@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Scratch notes in a yad window; Save writes the text back.
+f=${XDG_DATA_HOME:-$HOME/.local/share}/mabox-labwc-ce/notes.txt
+mkdir -p "${f%/*}"
+[[ -f $f ]] || : > "$f"
+out=$(yad --text-info --editable --title=Notes --width=600 --height=500 --filename="$f" \
+    --button=Close:1 --button=Save:0) || exit 0
+printf '%s\n' "$out" > "$f"

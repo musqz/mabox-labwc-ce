@@ -1,0 +1,39 @@
+  <separator />
+  <menu id="labwcconf" label="Labwc">
+  <!--<item label="Config helper">
+  <action name="Execute" command="yhtml ~/.config/mabox-labwc-ce/config-helper.html 'Mabox Labwc Config helper'" />
+  </item>//-->
+  <item label="󰑓 Reconfigure Labwc">
+    <action name="Reconfigure" />
+  </item>
+  <item label="Labwc Tweaks">
+    <action name="Execute" command="labwc-tweaks" />
+  </item>
+  <separator label="Menu type"/>
+  <item label="Static (apps in rootmenu)">
+    <action name="Execute" command="mabox-labwc-menu" />
+  </item>
+  <item label="Dynamic (apps in submenu)">
+    <action name="Execute" command="mabox-labwc-menu -p" />
+  </item>
+  <separator />
+  <item label="MENU_TOP.txt">
+    <action name="Execute" command="geany ~/.config/mabox-labwc-ce/MENU_TOP.txt" />
+  </item>
+  <item label="MENU_BOTTOM.txt">
+    <action name="Execute" command="geany ~/.config/mabox-labwc-ce/MENU_BOTTOM.txt" />
+  </item>
+  <item label="MENU_IGNORE.txt">
+    <action name="Execute" command="geany ~/.config/mabox-labwc-ce/MENU_IGNORE.txt" />
+  </item>
+  </menu>
+  <separator />
+  <item label="Exit">
+    <action name="Exit" />
+  </item>
+  <item label="Poweroff">
+    <action name="Execute" command="systemctl -i poweroff" />
+  </item>
+</menu>
+
+</openbox_menu>

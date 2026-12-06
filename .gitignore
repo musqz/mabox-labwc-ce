@@ -1,0 +1,8 @@
+CLAUDE.md
+claude.md
+__pycache__/
+*.pyc
+*.pkg.tar.*
+*.tar.gz
+/src/
+/pkg/

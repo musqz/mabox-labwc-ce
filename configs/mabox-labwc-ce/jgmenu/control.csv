@@ -1,0 +1,8 @@
+^sep(Control)
+Sound,pavucontrol,multimedia-volume-control
+Network,nm-connection-editor,preferences-system-network
+Bluetooth,blueman-manager,bluetooth
+Displays,wdisplays,video-display
+Equalizer on,mb-eq on,audio-card
+Equalizer off,mb-eq off,audio-card
+Config folder,pcmanfm ~/.config/mabox-labwc-ce,folder

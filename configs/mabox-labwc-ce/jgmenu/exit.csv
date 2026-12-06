@@ -1,0 +1,6 @@
+^sep(Exit...)
+Lock screen,swaylock -f -c 000000,system-lock-screen
+Logout,labwc --exit,system-log-out
+Suspend,systemctl suspend,system-suspend
+Reboot,systemctl reboot,system-reboot
+Shutdown,systemctl poweroff,system-shutdown

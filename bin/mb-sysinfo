@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# System overview in a yad window.
+mb-sysreport overview | yad --text-info --title="System info" --width=700 --height=600 --button=Close:0

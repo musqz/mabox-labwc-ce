@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Print the hotkeys of lists/keys.csv as a jgmenu csv: Basics first, then one submenu per group.
+
+  jgmenu --at-pointer --csv-cmd=mb-keys
+"""
+import csv
+import os
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+PATHS = (os.path.join(HERE, "..", "lists", "keys.csv"), "/usr/share/mabox-labwc-ce/keys.csv")
+MODS = {"W": "Super", "A": "Alt", "C": "Ctrl", "S": "Shift"}
+KEYS = {"space": "Space", "grave": "`", "slash": "/", "comma": ",", "Return": "Enter", "Prior": "PgUp", "Next": "PgDn"}
+
+
+def label(spec):
+    parts = spec.split("-")
+    if spec.endswith("-") and len(parts) > 1:
+        parts = parts[:-2] + ["-"]
+    key = KEYS.get(parts[-1], parts[-1])
+    return "+".join([MODS.get(m, m) for m in parts[:-1]] + [key])
+
+
+def item(row):
+    text = "<b>%s</b>  %s" % (label(row[0]), row[3])
+    return text.replace(",", ";").replace("&", "&amp;")
+
+
+path = next(p for p in PATHS if os.path.isfile(p))
+with open(path, newline="", encoding="utf-8") as f:
+    rows = [r for r in csv.reader(x for x in f if x.strip() and not x.startswith("#")) if len(r) >= 4]
+
+print("^sep(Basics)")
+for r in rows:
+    if r[2] == "1":
+        print(item(r) + ",,")
+print("^sep()")
+groups = list(dict.fromkeys(r[1] for r in rows))
+for g in groups:
+    print("%s,^checkout(keys-%s),folder" % (g, g))
+for g in groups:
+    print("^tag(keys-%s)" % g)
+    for r in rows:
+        if r[1] == g:
+            print(item(r) + ",,")
