@@ -3,5 +3,6 @@ cfg="$HOME/.config/mabox-labwc-ce"
 mkdir -p "$HOME/.config"
 [[ -d $cfg ]] || { mkdir -p "$cfg"; cp -rn /usr/share/mabox-labwc-ce/config/. "$cfg/"; cp -rn /etc/skel/.config/mabox-labwc/. "$cfg/"; }
 cp -rn /etc/skel/.config/sfwbar "$HOME/.config/"
-export PATH="$HOME/.local/bin:$HOME/bin:$PATH"
+export MABOX_CE_SESSION=labwc
+export PATH="$HOME/.local/bin:$HOME/bin:/usr/lib/mabox-labwc-ce:/usr/lib/mabox-ce:$PATH"
 exec labwc -C "$cfg"

@@ -7,7 +7,7 @@ import csv
 import os
 
 HERE = os.path.dirname(os.path.realpath(__file__))
-PATHS = (os.path.join(HERE, "..", "lists", "keys.csv"), "/usr/share/mabox-labwc-ce/keys.csv")
+PATHS = (os.path.join(HERE, "..", "..", "lists", "keys.csv"), "/usr/share/mabox-labwc-ce/keys.csv")
 MODS = {"W": "Super", "A": "Alt", "C": "Ctrl", "S": "Shift"}
 KEYS = {"space": "Space", "grave": "`", "slash": "/", "comma": ",", "Return": "Enter", "Prior": "PgUp", "Next": "PgDn"}
 

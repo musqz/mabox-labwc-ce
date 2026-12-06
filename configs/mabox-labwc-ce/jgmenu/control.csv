@@ -3,6 +3,6 @@ Sound,pavucontrol,multimedia-volume-control
 Network,nm-connection-editor,preferences-system-network
 Bluetooth,blueman-manager,bluetooth
 Displays,wdisplays,video-display
-Equalizer on,mb-eq on,audio-card
-Equalizer off,mb-eq off,audio-card
+Equalizer on,mabox-ce mb-eq on,audio-card
+Equalizer off,mabox-ce mb-eq off,audio-card
 Config folder,pcmanfm ~/.config/mabox-labwc-ce,folder

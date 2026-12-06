@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # cava in a frameless transparent foot window: 60% of one output's width, bottom centre.
 # mb-cava toggle: close the window when it is open, start it otherwise.
-# Key: jumpapp -m -c cava-transparent mb-cava (minimizes when focused)
+# Key: jumpapp -m -c cava-transparent mabox-ce mb-cava (minimizes when focused)
 # MB_CAVA_OUTPUT: part of the output make/model (default: first output); MB_CAVA_HEIGHT: pixels (default 200).
 # Layer: normal, top or below, from the state file written by the Cava panel. The window title
 # (cavatransparent, -top, -below) selects the window rule in rc.xml that sets the layer.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the packages mabox-labwc-ce needs, then build and install mabox-labwc-ce itself.
-# Already installed packages are skipped; mabox-labwc-ce is rebuilt on every run.
+# Already installed packages are skipped; mabox-labwc-ce is rebuilt on every run, and mabox-ce-common too when ../mabox-ce-common exists.
 # --uninstall removes the packages this script installed.
 # --save-config backs up ~/.config/mabox-labwc-ce.
 # --reset-config backs it up, then replaces it with the defaults of this repo.
@@ -54,18 +54,35 @@ if (( ${#need[@]} )); then
     printf '%s\n' "${need[@]}" >> "$state"
 fi
 
-pkgver=$(sed -n 's/^pkgver=//p' "$dir/packaging/PKGBUILD")
-[[ $pkgver =~ ^[0-9A-Za-z._+-]+$ ]] || { echo "cannot read pkgver from packaging/PKGBUILD" >&2; exit 1; }
+tmps=()
+trap 'rm -rf "${tmps[@]}"' EXIT
+# build_pkg NAME SRCDIR: build SRCDIR/packaging/PKGBUILD from a tarball of SRCDIR and install it.
+build_pkg() {
+    local name=$1 src=$2 ver t
+    ver=$(sed -n 's/^pkgver=//p' "$src/packaging/PKGBUILD")
+    [[ $ver =~ ^[0-9A-Za-z._+-]+$ ]] || { echo "cannot read pkgver from $src/packaging/PKGBUILD" >&2; exit 1; }
+    t=$(mktemp -d); tmps+=("$t")
+    echo "Building $name $ver"
+    tar -C "$src" --exclude-vcs --exclude=./packaging/src --exclude=./packaging/pkg --exclude='*.pkg.tar.*' \
+        --exclude='*.tar.gz' --exclude=CLAUDE.md --exclude=claude.md --exclude=./_site \
+        --transform "s,^\.,$name-$ver," -czf "$t/$name-$ver.tar.gz" .
+    cp "$src/packaging/PKGBUILD" "$t/"
+    cp "$src"/packaging/*.install "$t/" 2>/dev/null || true
+    (cd "$t" && makepkg -fsi --skipchecksums)
+}
+
+common=$dir/../mabox-ce-common
+if [[ -d $common ]]; then
+    build_pkg mabox-ce-common "$common"
+elif ! pacman -Qq mabox-ce-common >/dev/null 2>&1; then
+    echo "mabox-ce-common is missing: git clone https://github.com/musqz/mabox-ce-common \"$common\"" >&2
+    exit 1
+fi
 new=; pacman -Qq mabox-labwc-ce >/dev/null 2>&1 || new=1
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-echo "Building mabox-labwc-ce $pkgver"
-tar -C "$dir" --exclude-vcs --exclude=./packaging/src --exclude=./packaging/pkg --exclude='*.pkg.tar.*' \
-    --exclude='*.tar.gz' --exclude=CLAUDE.md --exclude=claude.md --exclude=./_site \
-    --transform "s,^\.,mabox-labwc-ce-$pkgver," -czf "$tmp/mabox-labwc-ce-$pkgver.tar.gz" .
-cp "$dir/packaging/PKGBUILD" "$dir"/packaging/*.install "$tmp/"
-(cd "$tmp" && makepkg -fsi --skipchecksums)
+build_pkg mabox-labwc-ce "$dir"
 [[ -z $new ]] || echo mabox-labwc-ce >> "$state"
+pkgver=$(pacman -Q mabox-labwc-ce | cut -d' ' -f2)
+pkgver=${pkgver%-*}
 
 command -v mabox-labwc-ce >/dev/null || { echo "mabox-labwc-ce is not in PATH" >&2; exit 1; }
 echo
