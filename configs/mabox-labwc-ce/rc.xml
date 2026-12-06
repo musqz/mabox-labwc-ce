@@ -341,19 +341,19 @@
     </keybind>
     <keybind key="XF86MonBrightnessUp">
       <action name="Execute">
-        <command>brightness-primary up</command>
+        <command>mabox-ce brightness-primary up</command>
       </action>
     </keybind>
     <keybind key="XF86MonBrightnessDown">
       <action name="Execute">
-        <command>brightness-primary down</command>
+        <command>mabox-ce brightness-primary down</command>
       </action>
     </keybind>
     <keybind key="F20">
       <action name="HideCursor" />
     </keybind>
     <keybind key="W-A-k">
-      <action name="Execute" command="mb-fitts" />
+      <action name="Execute" command="mabox-ce mb-fitts" />
     </keybind>
     <keybind key="W-A-C-F1">
       <action name="GoToDesktop" to="1" />
@@ -401,13 +401,13 @@
       <action name="Execute" command="jumpapp -m doublecmd" />
     </keybind>
     <keybind key="C-A-v">
-      <action name="Execute" command="jumpapp -m -c cava-transparent mb-cava" />
+      <action name="Execute" command="jumpapp -m -c cava-transparent mabox-ce mb-cava" />
     </keybind>
     <keybind key="W-p">
       <action name="Execute" command="jgmenu --csv-file=$HOME/.config/mabox/places.csv --at-pointer" />
     </keybind>
     <keybind key="C-S-1">
-      <action name="Execute" command="mpv-play-stream" />
+      <action name="Execute" command="mabox-ce mpv-play-stream" />
     </keybind>
     <keybind key="W-slash">
       <action name="Execute" command="runraisehide fsearch" />
@@ -499,24 +499,24 @@
     </keybind>
     <keybind key="S-W-r">
       <action name="Execute">
-        <command>screenrec-toggle</command>
+        <command>mabox-ce screenrec-toggle</command>
       </action>
     </keybind>
     <keybind key="W-S-x">
       <action name="Execute">
-        <command>capture-stop</command>
+        <command>mabox-ce capture-stop</command>
       </action>
     </keybind>
     <keybind key="C-Insert">
       <action name="Execute">
-        <command>bash -c 'f=$(ls -t "$(mb-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); xdg-open "$f"'</command>
+        <command>bash -c 'f=$(ls -t "$(mabox-ce mb-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); xdg-open "$f"'</command>
       </action>
     </keybind>
     <keybind key="F12">
-      <action name="Execute" command="q-term-toggle" />
+      <action name="Execute" command="mabox-ce q-term-toggle" />
     </keybind>
     <keybind key="C-grave">
-      <action name="Execute" command="q-term-toggle left" />
+      <action name="Execute" command="mabox-ce q-term-toggle left" />
     </keybind>
     <keybind key="C-KP_0">
       <action name="Execute" command="jumpapp -m /usr/bin/scrcpy" />
@@ -561,16 +561,16 @@
       <action name="MoveToOutput" direction="right" wrap="yes" />
     </keybind>
     <keybind key="W-A-t">
-      <action name="Execute" command="mb-tile" />
+      <action name="Execute" command="mabox-ce mb-tile" />
     </keybind>
     <keybind key="A-2">
-      <action name="Execute" command="mb-tile --last 2" />
+      <action name="Execute" command="mabox-ce mb-tile --last 2" />
     </keybind>
     <keybind key="A-3">
-      <action name="Execute" command="mb-tile --last 3" />
+      <action name="Execute" command="mabox-ce mb-tile --last 3" />
     </keybind>
     <keybind key="A-4">
-      <action name="Execute" command="mb-tile --last 4" />
+      <action name="Execute" command="mabox-ce mb-tile --last 4" />
     </keybind>
     <keybind key="W-KP_7">
       <action name="If">
@@ -809,16 +809,16 @@
       <action name="Execute" command="jgmenu --csv-file=$HOME/.config/mabox-labwc-ce/jgmenu/control.csv --at-pointer" />
     </keybind>
     <keybind key="W-A-i">
-      <action name="Execute" command="mb-sysinfo" />
+      <action name="Execute" command="mabox-ce mb-sysinfo" />
     </keybind>
     <keybind key="C-A-a">
       <action name="Execute" command="mb-wall random" />
     </keybind>
     <keybind key="W-n">
-      <action name="Execute" command="mb-notes" />
+      <action name="Execute" command="mabox-ce mb-notes" />
     </keybind>
     <keybind key="W-k">
-      <action name="Execute" command="jgmenu --at-pointer --csv-cmd=mb-keys" />
+      <action name="Execute" command="jgmenu --at-pointer --csv-cmd='mabox-ce mb-keys'" />
     </keybind>
   </keyboard>
   <!--

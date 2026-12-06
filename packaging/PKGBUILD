@@ -6,28 +6,21 @@ pkgdesc='Mabox labwc session with sfwbar, jgmenu and conky, plus CE hotkeys and 
 arch=('any')
 url='https://github.com/musqz/mabox-labwc-ce'
 license=('GPL')
-depends=('python' 'labwc' 'mabox-labwc-files' 'mabox-scripts-labwc' 'sfwbar' 'jgmenu' 'conky' 'mako'
+depends=('python' 'labwc' 'mabox-ce-common' 'mabox-labwc-files' 'mabox-scripts-labwc' 'sfwbar' 'jgmenu' 'conky' 'mako'
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'foot' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
          'wtype' 'wlrctl' 'yad' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
 optdepends=('wl-screenrec: screen recording keybind'
             'ddcutil: mb-screen-off dims monitors over DDC/CI'
             'ffmpeg: converter and gif maker'
             'gifski: gif maker'
-            'wl-clipboard: mpv-play-stream'
             'cava: audio visualizer (mb-cava)'
-            'fittsmon: provides fittsmon-wl (mb-fitts)'
             'skippy-wl: window switcher and mb-tile'
             'tabdock: Firefox tab panel keybinds'
             'jumpapp-ng: app launch/focus keybinds'
-            'luciole-git: file manager used by mb-files'
-            'pcmanfm-qt: file manager used by mb-files'
             'pavucontrol: sound entry in the control menu'
             'nm-connection-editor: network entry in the control menu'
             'blueman: bluetooth entry in the control menu'
-            'wdisplays: displays entry in the control menu'
-            'mabox-snapshot: ISO builds (mb-iso-next)'
-            'mabox-persistence-usb: write an ISO to a USB stick')
-conflicts=('mabox-noctalia-ce')
+            'wdisplays: displays entry in the control menu')
 install=mabox-labwc-ce.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
@@ -36,7 +29,7 @@ package() {
   local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/mabox-labwc-ce"
 
   install -Dm755 "$root/lib/mabox-labwc-ce" "$pkgdir/usr/bin/mabox-labwc-ce"
-  install -Dm755 "$root"/bin/* -t "$pkgdir/usr/bin"
+  install -Dm755 "$root"/lib/scripts/* -t "$pkgdir/usr/lib/mabox-labwc-ce"
   install -Dm644 "$root/configs/mabox-labwc-ce.desktop" -t "$pkgdir/usr/share/wayland-sessions"
   install -Dm644 "$root/lists/keys.csv" "$root/lists/session-apps.csv" -t "$share"
   install -Dm644 "$root/configs/pipewire/eq.conf" -t "$share/pipewire"

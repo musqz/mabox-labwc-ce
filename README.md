@@ -14,7 +14,7 @@ cd mabox-labwc-ce
 ./install.sh
 ```
 
-- Installs the missing packages and builds `mabox-labwc-ce`.
+- Installs the missing packages and builds `mabox-ce-common` (from `../mabox-ce-common`) and `mabox-labwc-ce`.
 - Pick *Mabox Labwc CE* at the login screen.
 - Config lives in `~/.config/mabox-labwc-ce/`. Other sessions are not touched.
 - `./install.sh --uninstall` removes the packages the script installed.
@@ -24,12 +24,12 @@ cd mabox-labwc-ce
 - Bar: sfwbar with the Mabox config. Widgets: conky from `~/.config/conky`.
 - Menus: jgmenu for the launcher (`W-space`), hotkey list (`W-k`), control menu (`W-s`), places (`W-p`) and exit (`W-x`).
 - Hotkeys: Mabox labwc binds plus window snapping, workspaces, capture and jump keys. List: `lists/keys.csv`.
-- Tools in `bin/`: `mb-tile`, `screenrec-toggle`, `mb-shots-interval`, `mb-gifmaker`, `mb-convert`, `mb-session`, `mb-sysreport` and more.
+- Tools in `lib/scripts/`, run as `mabox-ce <tool>`: `mb-tile`, `screenrec-toggle`, `mb-shots-interval`, `mb-gifmaker`, `mb-convert`, `mb-session`, `mb-sysreport` and more.
 - Lock, wallpaper, screenshots and updates use the Mabox tools: `swaylock`, `mb-wall`, `labshot`, `mabox-checkupdates`.
 
 ## Config
 
-- `mb-reset-wl` lists the differences with the package defaults; `mb-reset-wl <item>` resets one.
+- `mabox-ce mb-reset-wl` lists the differences with the package defaults; `mabox-ce mb-reset-wl <item>` resets one.
 - Personal autostart lines go in `~/.config/mabox-labwc-ce/autostart.local`.
 - Capture folders: `~/.config/mabox/mb-capture.conf` with `shot_dir=`, `rec_dir=`, `iv_dir=`, `gif_dir=`.
 

@@ -33,7 +33,7 @@ from xml.sax.saxutils import quoteattr
 HOME = os.environ["HOME"]
 DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "mabox-labwc-ce", "sessions")
 HERE = os.path.dirname(os.path.realpath(__file__))
-LIST_PATHS = (os.path.join(HERE, "..", "lists", "session-apps.csv"), "/usr/share/mabox-labwc-ce/session-apps.csv")
+LIST_PATHS = (os.path.join(HERE, "..", "..", "lists", "session-apps.csv"), "/usr/share/mabox-labwc-ce/session-apps.csv")
 APP_DIRS = ("/usr/share/applications", HOME + "/.local/share/applications",
             "/var/lib/flatpak/exports/share/applications", HOME + "/.local/share/flatpak/exports/share/applications")
 BASELINE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mb-session-baseline")
@@ -341,7 +341,7 @@ def menu():
     here = current_workspace()
     for n in names():
         mark = "● " if here and session_at(here) == n else ""
-        out.append(item(mark + n, f"setsid -f mb-session start {shlex.quote(n)}"))
+        out.append(item(mark + n, f"setsid -f mabox-ce mb-session start {shlex.quote(n)}"))
     out.append("</openbox_pipe_menu>")
     print("\n".join(out))
 

@@ -1,5 +1,7 @@
 # Tools
 
+Run a tool as `mabox-ce <tool>`. `mb-files` comes from `mabox-ce-common`.
+
 | Tool | Does |
 |---|---|
 | `q-term-toggle [left\|right]` | Drop-down terminal (`F12`, `C-grave`) |

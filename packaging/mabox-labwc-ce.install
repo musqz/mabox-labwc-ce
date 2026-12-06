@@ -3,5 +3,6 @@ post_install() {
 }
 
 post_upgrade() {
-  echo "Config defaults may have changed: mb-reset-wl lists the differences, mb-reset-wl <item> resets one."
+  echo "Log out and back in to use the new version."
+  echo "Config defaults may have changed: /usr/lib/mabox-labwc-ce/mb-reset-wl lists the differences, mb-reset-wl <item> resets one."
 }
