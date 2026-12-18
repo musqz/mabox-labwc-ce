@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+- Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
+- Add `mbwl-menu`, a Wayland menu that reads jgmenu csv: submenus, search, app categories from `.desktop` files, `^pipe()` and `^term()`, `mbwl-menurc` for sizes and colors.
+- Add the settings panel (`W-s`, `mbwl-settings`): bar, colors, menus, autostart, keyboard and system, with toggles for running apps, workspaces, monitor graphs, equalizer and do not disturb.
+- Add an sfwbar bar in the style of the Mabox tint2 panel: menu button, workspaces, running apps, tray and clock. Running apps and workspaces are on by default.
+- Add `mbwl-bar` for quick bar settings: position, width, height, icon and text size, rounding and opacity.
+- Add `mbwl-hwmon` for CPU, memory, swap, network and disk graphs in the bar, switchable one by one.
+- Add `mbwl-colors`: derive the desktop colors from a wallpaper or a palette (labwc theme, bar, menu, foot, mako, swaylock) and reload.
+- Add `mbwl-wallpaper`, a wallpaper picker with thumbnails, and `mbwl-term` and `mbwl-lock` that follow the colors.
+- Add `mbwl-shot` for screenshots (`Print`, `S-Print`, `C-S-a`) and a Screenshot submenu in the main menu.
+- Add `mbwl-displays save` to store the screen layout as a kanshi profile; kanshi starts only when a config exists.
+- Open the main menu with a right click on the desktop; the left click no longer opens the labwc menu.
+- Add `LICENSE` (GPL-3.0-or-later), `tests/lint.sh` and a CI workflow.
