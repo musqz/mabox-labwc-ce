@@ -1,9 +1,7 @@
 # Example autostart file
 
-swaybg -i /usr/share/backgrounds/labwall0-1920x1080.png -m fill >/dev/null 2>&1 &   
-
-# Set background color.
-# swaybg -c '#113344' >/dev/null 2>&1 &
+# Wallpaper from mb-colors; the desktop colors follow it.
+mb-colors restore >/dev/null 2>&1 &
 
 # Configure output directives such as mode, position, scale and transform.
 # Use wlr-randr to get your output names

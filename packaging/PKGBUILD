@@ -36,6 +36,7 @@ package() {
   ln -s /usr/lib/mabox-labwc-ce/mbx-menu/mbx-menu "$pkgdir/usr/bin/mbx-menu"
   install -Dm644 "$root/configs/mabox-labwc-ce.desktop" -t "$pkgdir/usr/share/wayland-sessions"
   install -Dm644 "$root/lists/keys.csv" "$root/lists/session-apps.csv" -t "$share"
+  install -Dm644 "$root"/lists/palettes/*.pal -t "$share/palettes"
   install -Dm644 "$root/configs/pipewire/eq.conf" -t "$share/pipewire"
   install -Dm644 "$root"/configs/eq-presets/*.json -t "$share/eq-presets"
   install -dm755 "$share/config"

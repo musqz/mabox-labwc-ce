@@ -27,6 +27,25 @@ def load(path: str | None) -> dict[str, str]:
     return cfg
 
 
+def apply_colors(cfg: dict[str, str], path: str) -> None:
+    """Overlay colors.conf (written by mb-colors) on the color_* keys."""
+    if not os.path.exists(path):
+        return
+    c = {}
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if "=" in line:
+                k, v = line.strip().split("=", 1)
+                c[k] = v
+    if "bg" not in c:
+        return
+    cfg.update({
+        "color_menu_bg": f"{c['bg']} 95", "color_menu_border": f"{c['border']} 100",
+        "color_norm_fg": f"{c['fg']} 100", "color_sel_bg": f"{c['accent']} 100",
+        "color_sel_fg": f"{c['accent_fg']} 100", "color_sep_fg": f"{c['fg']} 50",
+    })
+
+
 def num(cfg: dict[str, str], key: str) -> int:
     try:
         return int(cfg[key])

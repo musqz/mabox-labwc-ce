@@ -6,7 +6,7 @@ import sys
 from . import config
 from .csvparse import ROOT, dump, parse
 
-CFG_DIR = os.path.expanduser("~/.config/mabox-labwc-ce")
+CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 
 
 def read_csv(paths: list[str]) -> dict:
@@ -49,7 +49,9 @@ lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbx-menu-" + arg
 toggle(lock)
 try:
     from .window import run
-    run(menus, config.load(args.config), args.tag)
+    cfg = config.load(args.config)
+    config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))
+    run(menus, cfg, args.tag)
 finally:
     try:
         os.remove(lock)

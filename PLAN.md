@@ -79,6 +79,19 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 
 **Klaar als:** het Mabox-menu toont in de geneste labwc met iconen, maten en kleuren instelbaar, en is volledig met het toetsenbord te bedienen.
 
+## Fase 2b — Automatische kleuren
+Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en de zustersessie).
+
+**Taken**
+- [x] `lib/scripts/mb-colors`: `wall IMAGE` leidt bg, bg_alt, fg, accent en border af uit de wallpaper (ImageMagick); `pal NAME` gebruikt `lists/palettes/*.pal`; `restore` start de opgeslagen wallpaper.
+- [x] Output: `~/.config/mabox-labwc-ce/colors.conf`, `colors.css` (`@define_color mb_*` voor de bar) en een blok in `themerc-override` (randen, titelbalk, labwc-menu, osd), daarna `labwc -r`.
+- [x] `mbx-menu` leest `colors.conf` bovenop `mbx-menurc`.
+- [ ] Bar (sfwbar) importeert `colors.css`.
+- [ ] mako, swaylock, foot en GTK/Qt volgen `colors.conf`.
+- [ ] Kleurkeuze in het instellingenpaneel (fase 6): wallpaper kiezen, profiel kiezen, accent wisselen.
+
+**Klaar als:** `mb-colors wall <img>` herkleurt titelbalk, menu en bar zichtbaar zonder uitloggen.
+
 ## Fase 3 — Exit-dialoog en zijpanelen
 **Taken**
 - [ ] Exit-CSV: lock, logout (`labwc -e`), suspend, reboot, poweroff.
