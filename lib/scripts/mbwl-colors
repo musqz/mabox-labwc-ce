@@ -159,7 +159,8 @@ def write_terminal(c: dict[str, str]) -> None:
 
 def write_notify(c: dict[str, str]) -> None:
     body = (f"background-color={c['bg']}f2\ntext-color={c['fg']}\nborder-color={c['accent']}\n"
-            f"progress-color=over {c['accent']}\nborder-size=2\nfont=Noto Sans 10\n")
+            f"progress-color=over {c['accent']}\nborder-size=2\nfont=Noto Sans 10\n"
+            "\n[mode=do-not-disturb]\ninvisible=1\n")
     with open(os.path.join(CFG, "mako.conf"), "w", encoding="utf-8") as fh:
         fh.write(body)
 

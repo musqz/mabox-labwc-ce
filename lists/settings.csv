@@ -1,9 +1,12 @@
-# Settings panel. jgmenu csv. A bar: or hwmon: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, eq: or dnd: key in curly braces becomes a filled or empty dot.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 ^sep(Quick)
 {bar:taskbar} Running apps,mbwl-settings --do "mbwl-bar taskbar toggle",view-list-details
 {bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle",view-grid
 {hwmon:monitor} Monitor graphs,mbwl-settings --do "mbwl-hwmon toggle",utilities-system-monitor
+{eq:on} Equalizer,mbwl-settings --do "if mbwl-eq status | grep -qx default; then mbwl-eq off; else mbwl-eq on; fi",audio-card
+{dnd:on} Do not disturb,mbwl-settings --do "makoctl mode -t do-not-disturb",notifications-disabled
+Screen off,mbwl-screen-off,video-display
 ^sep()
 Bar,^checkout(bar),preferences-desktop
 Colors,^checkout(colors),preferences-desktop-theme
@@ -83,8 +86,6 @@ Sound,pavucontrol,multimedia-volume-control
 Network,nm-connection-editor,preferences-system-network
 Bluetooth,blueman-manager,bluetooth
 Displays,wdisplays,video-display
-Equalizer on,mbwl-eq on,audio-card
-Equalizer off,mbwl-eq off,audio-card
 ^sep()
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder

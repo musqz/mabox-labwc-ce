@@ -20,8 +20,15 @@ LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/mabox-labwc-ce/settings.
 ON, OFF = "●", "○"
 
 
+def output(*cmd: str) -> str:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True).stdout
+    except OSError:
+        return ""
+
+
 def status(tool: str) -> dict[str, str]:
-    out = subprocess.run([tool, "status"], capture_output=True, text=True).stdout
+    out = output(tool, "status")
     return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
 
 
@@ -29,16 +36,19 @@ def render() -> str:
     path = next((p for p in LISTS if os.path.isfile(p)), None)
     if not path:
         sys.exit("mbwl-settings: settings.csv not found")
-    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon")}
+    eq, mode = output("mbwl-eq", "status").split(), output("makoctl", "mode").split()
+    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"),
+             "eq": {"on": "true" if "default" in eq else "false"},
+             "dnd": {"on": "true" if "do-not-disturb" in mode else "false"}}
 
     def mark(m: re.Match) -> str:
         return ON if state.get(m.group(1), {}).get(m.group(2)) == "true" else OFF
 
-    return re.sub(r"\{(bar|hwmon):(\w+)\}", mark, open(path, encoding="utf-8").read())
+    return re.sub(r"\{(bar|hwmon|eq|dnd):(\w+)\}", mark, open(path, encoding="utf-8").read())
 
 
 def palettes() -> str:
-    names = subprocess.run(["mbwl-colors", "list"], capture_output=True, text=True).stdout.split()
+    names = output("mbwl-colors", "list").split()
     return "".join(f"{n},mbwl-colors pal {n},preferences-desktop-theme\n" for n in names)
 
 
