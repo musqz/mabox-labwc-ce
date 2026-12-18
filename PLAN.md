@@ -88,7 +88,8 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 - [x] `mbwl-menu` leest `colors.conf` bovenop `mbwl-menurc`.
 - [x] Bar (sfwbar) volgt de kleuren via `sfwbar/mabox.css` (sfwbar accepteert geen `@define_color`, dus de tokens `@mb_*` worden vervangen door hex).
 - [x] Hardware-monitor in de bar: `mbwl-hwmon` (cpu, mem, swap, net, io als grafiekjes; aan/uit en keuze per grafiek; dezelfde `phwmon_*`-sleutels als Mabox in `hwmon.conf`).
-- [ ] Monitor-keuze en aan/uit in het instellingenpaneel (fase 6).
+- [x] Taakbalk (draaiende apps) en werkbladen staan standaard aan en zijn uit te zetten met `mbwl-bar` (Mabox-gebruikers verwachten ze).
+- [ ] Monitor-keuze en bar-schakelaars in het instellingenpaneel (fase 6).
 - [x] foot (`mbwl-term` + `foot.ini`), mako (`mako.conf`), swaylock (`mbwl-lock` + `swaylock.conf`) volgen `colors.conf`; mako en swaylock zijn niet getest (niet geïnstalleerd).
 - [ ] GTK/Qt-apps: niet globaal herkleuren, dat raakt de andere Mabox-sessies.
 - [ ] Kleurkeuze in het instellingenpaneel (fase 6): wallpaper kiezen, profiel kiezen, accent wisselen.

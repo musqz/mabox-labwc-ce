@@ -92,6 +92,8 @@ def render(cfg: dict[str, str]) -> str:
     action = ExecTerm("btop")
   }}""")
         out.append("}")
+    else:
+        out.append('layout {\n  label { value = "" }\n}')
     return "\n".join(out) + "\n"
 
 

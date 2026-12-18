@@ -22,6 +22,7 @@ cd mabox-labwc-ce
 ## What it adds
 
 - Bar: sfwbar, laid out like the Mabox tint2 panel. Widgets: conky from `~/.config/conky`.
+- Bar: the running-apps list (taskbar) and the workspace switcher are on by default. `mbwl-bar taskbar off`, `mbwl-bar pager off`.
 - Monitor: cpu, memory, swap, net and disk graphs in the bar. `mbwl-hwmon status|on|off|toggle|set cpu mem net`.
 - Menus: `mbwl-menu` (jgmenu csv, native Wayland) for the launcher (`W-space`), hotkey list (`W-k`), control menu (`W-s`), places (`W-p`) and exit (`W-x`).
 - Hotkeys: Mabox labwc binds plus window snapping, workspaces, capture and jump keys. List: `lists/keys.csv`.
