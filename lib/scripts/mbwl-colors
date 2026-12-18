@@ -106,7 +106,7 @@ def bar_tokens() -> dict[str, str]:
     except OSError:
         pass
     sc, fs = float(v["scale"]), float(v["font_scale"])
-    return {"thickness": f"{int(v['thickness'])}px", "font": f"{round(12 * fs)}px", "radius": f"{int(v['radius'])}px",
+    return {"thickness": f"{int(float(v['thickness']))}px", "font": f"{round(12 * fs)}px", "radius": f"{int(float(v['radius']))}px",
             "icon": f"{round(20 * sc)}px", "starticon": f"{round(24 * sc)}px",
             "taskwidth": f"{round(120 * sc)}px", "opacity": v["opacity"]}
 
@@ -214,6 +214,25 @@ def set_wall(img: str) -> None:
         sys.exit(f"mbwl-colors: swaybg failed: {exc}")
 
 
+def conf_color(key: str) -> str:
+    try:
+        for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
+            if line.startswith(key + "="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return "#1a1b26"
+
+
+def set_color(color: str) -> None:
+    """No wallpaper file (for instance the default one is not installed): a solid background."""
+    subprocess.run(["pkill", "-x", "swaybg"], check=False)
+    try:
+        subprocess.Popen(["swaybg", "-c", color], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
 def saved_wall() -> str:
     try:
         for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
@@ -258,6 +277,8 @@ def main(argv: list[str]) -> None:
         wall = saved_wall()
         if os.path.isfile(wall):
             set_wall(wall)
+        else:
+            set_color(conf_color("bg"))
     else:
         sys.exit(__doc__)
 

@@ -9,6 +9,7 @@ Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line), else ~/Pictures
 import hashlib
 import os
 import random
+import shlex
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -31,7 +32,7 @@ def images() -> list[str]:
     found = []
     for d in folders():
         for root, _dirs, files in os.walk(d):
-            found += [os.path.join(root, f) for f in files if f.lower().endswith(EXT)]
+            found += [p for p in (os.path.join(root, f) for f in files if f.lower().endswith(EXT)) if os.path.isfile(p)]
     return sorted(found, key=lambda p: os.path.basename(p).lower())
 
 
@@ -59,8 +60,9 @@ def csv() -> str:
     lines = ["^sep(Wallpaper)", "Random,mbwl-wallpaper random,view-refresh"]
     for img, th in zip(imgs, thumbs):
         name = os.path.splitext(os.path.basename(img))[0].replace(",", " ")
-        quoted = img.replace('"', "")
-        lines.append(f'{name},"""mbwl-colors wall \'{quoted}\'""",{th},,size={THUMB}')
+        if name[:1] in "#@^." or name[:1].isspace():
+            name = "~" + name  # the csv parser would read these as comment, widget, markup or include
+        lines.append(f'{name},"""mbwl-colors wall {shlex.quote(img)}""",{th},,size={THUMB}')
     return "\n".join(lines) + "\n"
 
 

@@ -64,7 +64,11 @@ def main(argv: list[str]) -> None:
         sys.stdout.write(palettes())
     elif "--do" in argv:
         subprocess.run(["sh", "-c", argv[argv.index("--do") + 1]], check=False)
-        time.sleep(0.2)
+        lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
+        for _ in range(40):  # the menu that ran this command removes its lock on the way out
+            if not os.path.exists(lock):
+                break
+            time.sleep(0.05)
         open_panel(tag)
     else:
         open_panel(tag)

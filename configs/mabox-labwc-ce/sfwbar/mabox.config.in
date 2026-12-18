@@ -16,7 +16,7 @@ bar {
 
   button {
     style = "startmenu"
-    value = "distributor-logo-mabox"
+    value = "{{logo}}"
     tooltip = "Menu"
     action = Exec("mbwl-menu")
   }

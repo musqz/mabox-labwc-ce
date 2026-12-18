@@ -40,8 +40,8 @@ def parse(text: str) -> list[dict[str, str]]:
                 if m:
                     cur["mode"] = f"{m.group(1)}@{float(m.group(2)):g}Hz"
     for o in outs:
-        ident = " ".join(x for x in (o["make"], o["model"], o["serial"]) if x)
-        o["id"] = ident or o["name"]
+        # kanshi matches "make model serial"; without a serial that string is unreliable, so use the connector
+        o["id"] = " ".join((o["make"], o["model"], o["serial"])) if o["serial"] and o["make"] and o["model"] else o["name"]
     return outs
 
 

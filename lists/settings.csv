@@ -6,7 +6,6 @@
 {hwmon:monitor} Monitor graphs,mbwl-settings --do "mbwl-hwmon toggle",utilities-system-monitor
 {eq:on} Equalizer,mbwl-settings --do "if mbwl-eq status | grep -qx default; then mbwl-eq off; else mbwl-eq on; fi",audio-card
 {dnd:on} Do not disturb,mbwl-settings --do "makoctl mode -t do-not-disturb",notifications-disabled
-Screen off,mbwl-screen-off,video-display
 ^sep()
 Bar,^checkout(bar),preferences-desktop
 Colors,^checkout(colors),preferences-desktop-theme

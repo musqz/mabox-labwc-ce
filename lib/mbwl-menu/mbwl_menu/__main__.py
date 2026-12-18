@@ -15,7 +15,8 @@ def read_csv(paths: list[str]) -> dict:
     for p in paths:
         if os.path.exists(p):
             with open(p, encoding="utf-8") as fh:
-                text += fh.read() + "\n"
+                # each file starts in the root menu, whatever tag the previous one ended in
+                text += "^tag(root)\n" + fh.read() + "\n"
     base = os.path.dirname(paths[0]) if paths else "."
     return parse(text, base)
 
@@ -32,8 +33,11 @@ def toggle(lock: str) -> None:
     try:
         with open(lock) as fh:
             pid = int(fh.read())
-        os.kill(pid, signal.SIGTERM)
-        sys.exit(0)
+        with open(f"/proc/{pid}/cmdline", "rb") as fh:
+            ours = b"mbwl_menu" in fh.read()
+        if ours:
+            os.kill(pid, signal.SIGTERM)
+            sys.exit(0)
     except (OSError, ValueError):
         pass
     with open(lock, "w") as fh:
@@ -52,7 +56,10 @@ ap.add_argument("--dump", action="store_true", help="print the menu tree and exi
 args = ap.parse_args()
 
 if args.csv_cmd:
-    out = subprocess.run(["sh", "-c", args.csv_cmd], capture_output=True, text=True, timeout=10).stdout
+    try:
+        out = subprocess.run(["sh", "-c", args.csv_cmd], capture_output=True, text=True, timeout=120).stdout
+    except subprocess.SubprocessError:
+        sys.exit(f"mbwl-menu: {args.csv_cmd} failed or timed out")
     menus = parse(out)
 else:
     csvs = args.csv or default_csvs()

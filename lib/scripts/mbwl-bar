@@ -9,6 +9,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen), halign start|center
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1.
 Settings: ~/.config/mabox-labwc-ce/bar.conf. The monitor graphs have their own tool: mbwl-hwmon.
 """
+import glob
 import os
 import subprocess
 import sys
@@ -24,6 +25,7 @@ DEFAULTS = {"taskbar": "true", "pager": "true", "edge": "top", "width": "80", "h
 CHOICES = {"edge": ("top", "bottom"), "halign": ("start", "center", "end")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
           "font_scale": (0.5, 2.0), "radius": (0, 40), "opacity": (0.0, 1.0)}
+INTEGERS = ("width", "margin", "thickness", "radius")
 PARTS = {
     "taskbar": """taskbar {
     style = "taskbar"
@@ -46,6 +48,12 @@ PARTS = {
 }
 
 
+def logo_icon() -> str:
+    """The Mabox logo icon comes from mabox-tools; fall back to the theme's start icon."""
+    has = glob.glob("/usr/share/icons/*/*/apps/distributor-logo-mabox.*") or glob.glob("/usr/share/pixmaps/distributor-logo-mabox.*")
+    return "distributor-logo-mabox" if has else "start-here"
+
+
 def load() -> dict[str, str]:
     cfg = dict(DEFAULTS)
     if os.path.exists(CONF):
@@ -63,11 +71,11 @@ def check(key: str, val: str) -> str:
     if key in RANGES:
         lo, hi = RANGES[key]
         try:
-            ok = lo <= float(val) <= hi
+            ok = lo <= float(val) <= hi and (key not in INTEGERS or val.isdigit())
         except ValueError:
             ok = False
         if not ok:
-            sys.exit(f"mbwl-bar: {key} must be a number from {lo} to {hi}")
+            sys.exit(f"mbwl-bar: {key} must be {'a whole ' if key in INTEGERS else 'a '}number from {lo} to {hi}")
     if key not in CHOICES and key not in RANGES:
         sys.exit(f"mbwl-bar: unknown setting: {key}")
     return val
@@ -83,6 +91,7 @@ def write(cfg: dict[str, str], reload: bool) -> None:
         text = open(tpl, encoding="utf-8").read()
         for k in ("edge", "width", "halign", "margin", "thickness"):
             text = text.replace("{{%s}}" % k, cfg[k] + ("%" if k == "width" else ""))
+        text = text.replace("{{logo}}", logo_icon())
         with open(BAR, "w", encoding="utf-8") as fh:
             fh.write(text)
     for k, body in PARTS.items():

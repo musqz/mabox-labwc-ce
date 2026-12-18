@@ -65,7 +65,8 @@ class MenuWindow(Gtk.Window):
             GtkLayerShell.set_margin(self, edge, margin)
 
     def _max_height(self) -> int:
-        mon = Gdk.Display.get_default().get_monitor(0)
+        display = Gdk.Display.get_default()
+        mon = display.get_primary_monitor() or display.get_monitor(0)
         return mon.get_geometry().height - 2 * num(self.cfg, "menu_margin_y") - 60
 
     def items(self, tag: str) -> list[Item]:
@@ -88,7 +89,7 @@ class MenuWindow(Gtk.Window):
         if query:
             seen, rows = set(), []
             for tag in list(self.menus):
-                for it in self.items(tag):
+                for it in self.menus[tag]:
                     if it.kind == "item" and it.cmd and query in it.desc.lower() and (it.desc, it.cmd) not in seen:
                         seen.add((it.desc, it.cmd))
                         rows.append(it)
