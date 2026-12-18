@@ -1,6 +1,6 @@
 <h1 align="center">mabox-labwc-ce</h1>
 
-<h3 align="center">Labwc session for Mabox Linux Community Edition: sfwbar, jgmenu, conky.</h3>
+<h3 align="center">Labwc session for Mabox Linux Community Edition: sfwbar, mbwl-menu, conky.</h3>
 
 <h4 align="center">Work in progress: features, keys and docs change.</h4>
 
@@ -23,9 +23,10 @@ cd mabox-labwc-ce
 
 - Bar: sfwbar, laid out like the Mabox tint2 panel. Widgets: conky from `~/.config/conky`.
 - Monitor: cpu, memory, swap, net and disk graphs in the bar. `mbwl-hwmon status|on|off|toggle|set cpu mem net`.
-- Menus: jgmenu for the launcher (`W-space`), hotkey list (`W-k`), control menu (`W-s`), places (`W-p`) and exit (`W-x`).
+- Menus: `mbwl-menu` (jgmenu csv, native Wayland) for the launcher (`W-space`), hotkey list (`W-k`), control menu (`W-s`), places (`W-p`) and exit (`W-x`).
 - Hotkeys: Mabox labwc binds plus window snapping, workspaces, capture and jump keys. List: `lists/keys.csv`.
 - Tools in `lib/scripts/`, `mbwl-tile`, `screenrec-toggle`, `mbwl-shots-interval`, `mbwl-gifmaker`, `mbwl-convert`, `mbwl-session`, `mbwl-sysreport` and more.
+- Colors: `mbwl-colors wall <image>` or `mbwl-colors pal <name>` recolors labwc, bar, menu, terminal (`mbwl-term`), notifications (mako) and lock screen (`mbwl-lock`).
 - Lock, wallpaper, screenshots and updates use the Mabox tools: `swaylock`, `mb-wall`, `labshot`, `mabox-checkupdates`.
 
 ## Config

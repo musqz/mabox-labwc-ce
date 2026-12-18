@@ -237,10 +237,10 @@
       <action name="NextWindow"/>
     </keybind>
     <keybind key="W-Return">
-      <action name="Execute" command="foot"/>
+      <action name="Execute" command="mbwl-term"/>
     </keybind>
     <keybind key="W-t">
-      <action name="Execute" command="foot"/>
+      <action name="Execute" command="mbwl-term"/>
     </keybind>
     <keybind key="A-F2">
       <action name="Execute" command="gmrun"/>
@@ -261,7 +261,7 @@
       <action name="Execute" command="pavucontrol"/>
     </keybind>
     <keybind key="W-r">
-      <action name="Execute" command="foot pyradio"/>
+      <action name="Execute" command="mbwl-term pyradio"/>
     </keybind>
     <keybind key="W-m">
       <action name="Execute" command="mb-music -s"/>
@@ -316,7 +316,7 @@
 
     <!-- mabox-labwc-ce binds -->
     <keybind key="W-space">
-      <action name="Execute" command="jgmenu --at-pointer" />
+      <action name="Execute" command="mbwl-menu" />
     </keybind>
     <keybind key="XF86AudioRaiseVolume">
       <action name="Execute" command="amixer sset Master 5%+" />
@@ -389,10 +389,10 @@
       <action name="Execute" command="labshot --notify copy area" />
     </keybind>
     <keybind key="W-l">
-      <action name="Execute" command="swaylock -f -c 000000" />
+      <action name="Execute" command="mbwl-lock" />
     </keybind>
     <keybind key="W-x">
-      <action name="Execute" command="jgmenu --csv-file=$HOME/.config/mabox-labwc-ce/jgmenu/exit.csv --at-pointer" />
+      <action name="Execute" command="mbwl-menu --center --csv $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv" />
     </keybind>
     <keybind key="F1">
       <action name="Execute" command="jumpapp -m firefox" />
@@ -404,7 +404,7 @@
       <action name="Execute" command="jumpapp -m -c cava-transparent mbwl-cava" />
     </keybind>
     <keybind key="W-p">
-      <action name="Execute" command="jgmenu --csv-file=$HOME/.config/mabox/places.csv --at-pointer" />
+      <action name="Execute" command="mbwl-menu --csv $HOME/.config/mabox/places.csv" />
     </keybind>
     <keybind key="C-S-1">
       <action name="Execute" command="mpv-play-stream" />
@@ -806,7 +806,7 @@
       <action name="SendToDesktop" to="right" follow="yes" wrap="yes" />
     </keybind>
     <keybind key="W-s">
-      <action name="Execute" command="jgmenu --csv-file=$HOME/.config/mabox-labwc-ce/jgmenu/control.csv --at-pointer" />
+      <action name="Execute" command="mbwl-menu --csv $HOME/.config/mabox-labwc-ce/jgmenu/control.csv" />
     </keybind>
     <keybind key="W-A-i">
       <action name="Execute" command="mbwl-sysinfo" />
@@ -818,7 +818,7 @@
       <action name="Execute" command="mbwl-notes" />
     </keybind>
     <keybind key="W-k">
-      <action name="Execute" command="jgmenu --at-pointer --csv-cmd='mbwl-keys'" />
+      <action name="Execute" command="mbwl-menu --center --csv-cmd mbwl-keys" />
     </keybind>
   </keyboard>
   <!--
@@ -982,11 +982,8 @@
       </mousebind>
     </context>
     <context name="Root">
-      <mousebind button="Left" action="Press">
-        <action name="ShowMenu" menu="root-menu"/>
-      </mousebind>
       <mousebind button="Right" action="Press">
-        <action name="ShowMenu" menu="root-menu"/>
+        <action name="Execute" command="mbwl-menu"/>
       </mousebind>
       <mousebind button="Middle" action="Press">
         <action name="ShowMenu" menu="root-menu"/>

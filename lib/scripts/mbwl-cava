@@ -33,5 +33,5 @@ width=$(wlr-randr --json | jq -r --arg m "$match" '
     | ($w / .scale * 0.6 | floor)') || true
 [[ $width =~ ^[0-9]+$ ]] || die "no enabled output found"
 
-setsid -f foot -a cava-transparent -T "$title" --window-size-pixels="${width}x${height}" \
+setsid -f mbwl-term -a cava-transparent -T "$title" --window-size-pixels="${width}x${height}" \
     -o colors-dark.alpha=0.0 -o colors-light.alpha=0.0 -o pad=0x0 -o font=monospace:size=2 -o csd.preferred=none cava

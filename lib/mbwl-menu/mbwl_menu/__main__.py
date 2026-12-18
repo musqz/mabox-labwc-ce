@@ -1,9 +1,10 @@
 import argparse
 import os
 import signal
+import subprocess
 import sys
 
-from . import config
+from . import config, xdgapps
 from .csvparse import ROOT, dump, parse
 
 CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
@@ -17,6 +18,13 @@ def read_csv(paths: list[str]) -> dict:
                 text += fh.read() + "\n"
     base = os.path.dirname(paths[0]) if paths else "."
     return parse(text, base)
+
+
+def default_csvs() -> list[str]:
+    for d in (os.path.join(CFG_DIR, "jgmenu"), os.path.expanduser("~/.config/jgmenu")):
+        if os.path.exists(os.path.join(d, "prepend.csv")):
+            return [os.path.join(d, "prepend.csv"), os.path.join(d, "append.csv")]
+    return []
 
 
 def toggle(lock: str) -> None:
@@ -34,22 +42,33 @@ def toggle(lock: str) -> None:
 
 ap = argparse.ArgumentParser(prog="mbwl-menu")
 ap.add_argument("--csv", action="append", help="menu csv; repeat to concatenate")
+ap.add_argument("--csv-cmd", help="command whose output is the menu csv")
+ap.add_argument("--center", action="store_true", help="open in the middle of the screen")
+ap.add_argument("--at-pointer", action="store_true", help="accepted for jgmenu compatibility; layer-shell cannot do it")
 ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
 ap.add_argument("--tag", default=ROOT)
 ap.add_argument("--dump", action="store_true", help="print the menu tree and exit")
 args = ap.parse_args()
 
-csvs = args.csv or [os.path.expanduser("~/.config/jgmenu/prepend.csv"), os.path.expanduser("~/.config/jgmenu/append.csv")]
-menus = read_csv(csvs)
+if args.csv_cmd:
+    out = subprocess.run(["sh", "-c", args.csv_cmd], capture_output=True, text=True, timeout=10).stdout
+    menus = parse(out)
+else:
+    csvs = args.csv or default_csvs()
+    menus = read_csv(csvs)
+if "lx-apps" in menus or any(i.submenu == "lx-apps" for items in menus.values() for i in items):
+    xdgapps.build(menus)
 if args.dump:
     print(dump(menus))
     sys.exit(0)
 
-lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu-" + args.tag + ".pid")
+lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
 toggle(lock)
 try:
     from .window import run
     cfg = config.load(args.config)
+    if args.center:
+        cfg.update(menu_halign="center", menu_valign="center")
     config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))
     run(menus, cfg, args.tag)
 finally:

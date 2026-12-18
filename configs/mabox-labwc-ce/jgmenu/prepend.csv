@@ -1,0 +1,16 @@
+^sep(Favorites)
+Terminal,mbwl-term,utilities-terminal
+Web Browser,firefox,firefox
+File Manager,pcmanfm,system-file-manager
+^sep()
+Applications,^checkout(lx-apps),applications-other
+^sep()
+Screenshot,grim -g "$(slurp)" - | wl-copy,emblem-photos
+Lock screen,mbwl-lock,system-lock-screen
+^sep()
+Settings,^checkout(settings),applications-utilities
+^sep()
+Exit,mbwl-menu --center --csv $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv,system-shutdown
+
+^tag(settings)
+. ~/.config/mabox-labwc-ce/jgmenu/control.csv

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Desktop colors from a wallpaper or a palette: menu, labwc theme and bar.
+"""Desktop colors from a wallpaper or a palette: labwc theme, menu, bar, terminal, notifications and lock screen.
 
 usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it
        mbwl-colors pal NAME [--no-reload]     use a palette from lists/palettes
@@ -111,11 +111,56 @@ def restart_bar() -> None:
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
+def ansi(c: dict[str, str]) -> list[str]:
+    """Eight normal ANSI colors: fixed hues at the lightness and saturation of the accent."""
+    _, sat, lit = hsl(c["accent"])
+    sat, lit = clamp(sat, 0.4, 0.8), clamp(lit, 0.5, 0.65)
+    hues = [0, 120, 45, 215, 290, 180]
+    return [c["bg_alt"]] + [hexc(h / 360, sat, lit) for h in hues] + [c["fg"]]
+
+
+def write_terminal(c: dict[str, str]) -> None:
+    norm = ansi(c)
+    lines = []
+    user = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "foot", "foot.ini")
+    if os.path.isfile(user):
+        lines.append(f"include={user}")
+    lines += ["", "[main]", "initial-color-theme=dark", "", "[colors-dark]", "alpha=0.95",
+              f"background={c['bg'][1:]}", f"foreground={c['fg'][1:]}"]
+    lines += [f"regular{i}={h[1:]}" for i, h in enumerate(norm)]
+    for i, h in enumerate(norm):
+        hh, ss, ll = hsl(h)
+        lines.append(f"bright{i}={hexc(hh, ss, clamp(ll + 0.1, 0, 0.95))[1:]}")
+    lines += [f"selection-background={c['accent'][1:]}", f"selection-foreground={c['accent_fg'][1:]}"]
+    with open(os.path.join(CFG, "foot.ini"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+def write_notify(c: dict[str, str]) -> None:
+    body = (f"background-color={c['bg']}f2\ntext-color={c['fg']}\nborder-color={c['accent']}\n"
+            f"progress-color=over {c['accent']}\nborder-size=2\nfont=Noto Sans 10\n")
+    with open(os.path.join(CFG, "mako.conf"), "w", encoding="utf-8") as fh:
+        fh.write(body)
+
+
+def write_lock(c: dict[str, str]) -> None:
+    keys = {"color": c["bg"], "inside-color": c["bg_alt"], "inside-clear-color": c["bg_alt"],
+            "inside-ver-color": c["bg_alt"], "ring-color": c["border"], "ring-clear-color": c["fg"],
+            "ring-ver-color": c["accent"], "key-hl-color": c["accent"], "bs-hl-color": c["fg"],
+            "line-color": c["bg"], "separator-color": c["bg"], "text-color": c["fg"],
+            "text-clear-color": c["fg"], "text-ver-color": c["accent"]}
+    with open(os.path.join(CFG, "swaylock.conf"), "w", encoding="utf-8") as fh:
+        fh.write("".join(f"{k}={v[1:]}\n" for k, v in keys.items()))
+
+
+def write_all(c: dict[str, str], source: str, wall: str) -> None:
     os.makedirs(CFG, exist_ok=True)
     with open(os.path.join(CFG, "colors.conf"), "w", encoding="utf-8") as fh:
         fh.write(f"source={source}\nwallpaper={wall}\n" + "".join(f"{k}={v}\n" for k, v in c.items()))
     write_bar_css(c)
+    write_terminal(c)
+    write_notify(c)
+    write_lock(c)
     theme = {
         "window.active.border.color": c["accent"], "window.inactive.border.color": c["border"],
         "window.active.title.bg.color": c["bg_alt"], "window.inactive.title.bg.color": c["bg"],
@@ -128,8 +173,13 @@ def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
         "osd.label.text.color": c["fg"],
     }
     write_block(os.path.join(CFG, "themerc-override"), "\n".join(f"{k}: {v}" for k, v in theme.items()))
+
+
+def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
+    write_all(c, source, wall)
     if reload and os.environ.get("WAYLAND_DISPLAY"):
         subprocess.run(["labwc", "-r"], check=False)
+        subprocess.run(["makoctl", "reload"], check=False, stderr=subprocess.DEVNULL)
         restart_bar()
 
 
@@ -171,11 +221,11 @@ def main(argv: list[str]) -> None:
         names = {f[:-4] for d in PAL_DIRS if os.path.isdir(d) for f in os.listdir(d) if f.endswith(".pal")}
         print("\n".join(sorted(names)))
     elif cmd == "restore":
-        if not os.path.exists(os.path.join(CFG, "colors.conf")):
-            apply(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, DEFAULT_WALL, False)
-        elif not os.path.exists(os.path.join(CFG, "sfwbar", "mabox.css")):
-            conf = dict(l.strip().split("=", 1) for l in open(os.path.join(CFG, "colors.conf")) if "=" in l)
-            write_bar_css(conf)
+        try:
+            conf = dict(l.strip().split("=", 1) for l in open(os.path.join(CFG, "colors.conf"), encoding="utf-8") if "=" in l)
+            write_all({k: v for k, v in conf.items() if k not in ("source", "wallpaper")}, conf.get("source", ""), conf.get("wallpaper", ""))
+        except OSError:
+            write_all(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, DEFAULT_WALL)
         wall = saved_wall()
         if os.path.isfile(wall):
             set_wall(wall)

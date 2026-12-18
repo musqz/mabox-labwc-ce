@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# swaylock with the session colors (swaylock.conf is written by mbwl-colors).
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/swaylock.conf"
+[[ -f $cfg ]] && exec swaylock -f -C "$cfg" "$@"
+exec swaylock -f -c 000000 "$@"

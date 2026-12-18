@@ -1,6 +1,5 @@
 labwc
 sfwbar
-jgmenu
 conky
 mako
 swaybg

@@ -8,7 +8,7 @@ DEFAULTS = {
     "menu_border": "1", "item_margin_y": "2", "item_padding_x": "8", "item_radius": "0",
     "sep_height": "5", "menu_margin_x": "4", "menu_margin_y": "32",
     "menu_halign": "left", "menu_valign": "top", "position_mode": "fixed",
-    "terminal_exec": "foot", "terminal_args": "-e",
+    "terminal_exec": "mbwl-term", "terminal_args": "-e",
     "color_menu_bg": "#2b303b 100", "color_menu_border": "#eeeeee 8",
     "color_norm_fg": "#8fa1b3 100", "color_sel_bg": "#8fa1b3 60",
     "color_sel_fg": "#2b303b 100", "color_sep_fg": "#8fa1b3 40",

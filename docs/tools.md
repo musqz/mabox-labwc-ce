@@ -13,7 +13,7 @@ Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
 | `mbwl-session` | Save and start named sets of apps per workspace |
 | `mbwl-sysreport` | System report with personal data removed; `mbwl-sysinfo` shows the overview |
 | `mbwl-notes` | Scratch notes (`W-n`) |
-| `mbwl-keys` | Hotkey list as a jgmenu csv (`W-k`) |
+| `mbwl-keys` | Hotkey list as a menu csv (`W-k`) |
 | `mbwl-reset-wl` | Compare or reset the session config |
 | `mbwl-screen-off`, `mbwl-screen-on` | Turn monitors off over DDC/CI |
 

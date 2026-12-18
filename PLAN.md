@@ -74,7 +74,7 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 - [x] `lib/mbwl-menu/`: jgmenu-CSV-parser (`^sep()`, `^tag()`, `^checkout()`, `^back()`, `^pipe()`, `^term()`, triple-quote-velden); `.`-includes lezen, `@`-regels negeren met waarschuwing.
 - [x] GTK3-venster via layer-shell, vaste positie via marges, toetsenbord, zoeken, sluiten bij focusverlies, toggle bij tweede aanroep. Submenu's openen in hetzelfde venster (drill-down, Back-item); flyout-submenu's en hover-open volgen.
 - [x] Config `mbwl-menurc` met jgmenurc-sleutels (breedte, itemhoogte, icoonmaat, font, kleuren, marges, radius), omgezet naar GTK-CSS.
-- [ ] XDG-appcategorieën uit `.desktop`-bestanden.
+- [x] XDG-appcategorieën uit `.desktop`-bestanden (`xdgapps.py`, gevuld in tag `lx-apps`).
 - [ ] Unit tests met echte Mabox-CSV (`tests/`).
 
 **Klaar als:** het Mabox-menu toont in de geneste labwc met iconen, maten en kleuren instelbaar, en is volledig met het toetsenbord te bedienen.
@@ -89,14 +89,15 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 - [x] Bar (sfwbar) volgt de kleuren via `sfwbar/mabox.css` (sfwbar accepteert geen `@define_color`, dus de tokens `@mb_*` worden vervangen door hex).
 - [x] Hardware-monitor in de bar: `mbwl-hwmon` (cpu, mem, swap, net, io als grafiekjes; aan/uit en keuze per grafiek; dezelfde `phwmon_*`-sleutels als Mabox in `hwmon.conf`).
 - [ ] Monitor-keuze en aan/uit in het instellingenpaneel (fase 6).
-- [ ] mako, swaylock, foot en GTK/Qt volgen `colors.conf`.
+- [x] foot (`mbwl-term` + `foot.ini`), mako (`mako.conf`), swaylock (`mbwl-lock` + `swaylock.conf`) volgen `colors.conf`; mako en swaylock zijn niet getest (niet geïnstalleerd).
+- [ ] GTK/Qt-apps: niet globaal herkleuren, dat raakt de andere Mabox-sessies.
 - [ ] Kleurkeuze in het instellingenpaneel (fase 6): wallpaper kiezen, profiel kiezen, accent wisselen.
 
 **Klaar als:** `mbwl-colors wall <img>` herkleurt titelbalk, menu en bar zichtbaar zonder uitloggen.
 
 ## Fase 3 — Exit-dialoog en zijpanelen
 **Taken**
-- [ ] Exit-CSV: lock, logout (`labwc -e`), suspend, reboot, poweroff.
+- [x] Exit-CSV: lock, logout, suspend, reboot, poweroff; `W-x` opent hem gecentreerd.
 - [ ] Minstens één zijpaneel via dezelfde CSV-engine (anchor links/rechts, volle hoogte).
 
 **Klaar als:** exit en zijpaneel werken met dezelfde config en thema.
