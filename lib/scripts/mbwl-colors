@@ -16,6 +16,7 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 PAL_DIRS = [os.path.join(CFG, "palettes"), "/usr/share/mabox-labwc-ce/palettes",
             os.path.join(HERE, "..", "..", "lists", "palettes")]
+DEFAULT_PAL = "tokyo-night"
 DEFAULT_WALL = "/usr/share/backgrounds/labwall0-1920x1080.png"
 BEGIN, END = "# mbwl-colors begin", "# mbwl-colors end"
 
@@ -90,12 +91,31 @@ def write_block(path: str, body: str) -> None:
         fh.write(text)
 
 
+def write_bar_css(c: dict[str, str]) -> None:
+    """sfwbar reads mabox.css next to mabox.config: the shipped bar.css with the colors filled in."""
+    bar = os.path.join(CFG, "sfwbar")
+    tpl = os.path.join(bar, "bar.css")
+    if not os.path.isfile(tpl):
+        tpl = "/usr/share/mabox-labwc-ce/config/sfwbar/bar.css"
+    if not os.path.isfile(tpl):
+        return
+    os.makedirs(bar, exist_ok=True)
+    with open(os.path.join(bar, "mabox.css"), "w", encoding="utf-8") as fh:
+        # sfwbar rejects @define_color, so the @mb_* tokens are replaced by the hex values.
+        fh.write(re.sub(r"@mb_(\w+)", lambda m: c.get(m.group(1), m.group(0)), open(tpl, encoding="utf-8").read()))
+
+
+def restart_bar() -> None:
+    if subprocess.run(["pkill", "-x", "sfwbar"], check=False).returncode == 0:
+        subprocess.Popen(["sfwbar", "-f", os.path.join(CFG, "sfwbar", "mabox.config")], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
     os.makedirs(CFG, exist_ok=True)
     with open(os.path.join(CFG, "colors.conf"), "w", encoding="utf-8") as fh:
         fh.write(f"source={source}\nwallpaper={wall}\n" + "".join(f"{k}={v}\n" for k, v in c.items()))
-    with open(os.path.join(CFG, "colors.css"), "w", encoding="utf-8") as fh:
-        fh.write("".join(f"@define_color mb_{k} {v};\n" for k, v in c.items()))
+    write_bar_css(c)
     theme = {
         "window.active.border.color": c["accent"], "window.inactive.border.color": c["border"],
         "window.active.title.bg.color": c["bg_alt"], "window.inactive.title.bg.color": c["bg"],
@@ -110,12 +130,16 @@ def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
     write_block(os.path.join(CFG, "themerc-override"), "\n".join(f"{k}: {v}" for k, v in theme.items()))
     if reload and os.environ.get("WAYLAND_DISPLAY"):
         subprocess.run(["labwc", "-r"], check=False)
+        restart_bar()
 
 
 def set_wall(img: str) -> None:
     subprocess.run(["pkill", "-x", "swaybg"], check=False)
-    subprocess.Popen(["swaybg", "-i", img, "-m", "fill"], start_new_session=True,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        subprocess.Popen(["swaybg", "-i", img, "-m", "fill"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as exc:
+        sys.exit(f"mbwl-colors: swaybg failed: {exc}")
 
 
 def saved_wall() -> str:
@@ -147,6 +171,11 @@ def main(argv: list[str]) -> None:
         names = {f[:-4] for d in PAL_DIRS if os.path.isdir(d) for f in os.listdir(d) if f.endswith(".pal")}
         print("\n".join(sorted(names)))
     elif cmd == "restore":
+        if not os.path.exists(os.path.join(CFG, "colors.conf")):
+            apply(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, DEFAULT_WALL, False)
+        elif not os.path.exists(os.path.join(CFG, "sfwbar", "mabox.css")):
+            conf = dict(l.strip().split("=", 1) for l in open(os.path.join(CFG, "colors.conf")) if "=" in l)
+            write_bar_css(conf)
         wall = saved_wall()
         if os.path.isfile(wall):
             set_wall(wall)

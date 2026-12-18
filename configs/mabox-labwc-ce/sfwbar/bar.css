@@ -1,0 +1,134 @@
+/* Template: mbwl-colors replaces the @mb_* tokens and writes mabox.css. */
+
+window#sfwbar {
+  background-color: alpha(@mb_bg, 0.85);
+  border-bottom: 1px solid @mb_border;
+  border-radius: 0;
+}
+
+* {
+  color: @mb_fg;
+  font-family: "Noto Sans", Sans;
+  font-size: 12px;
+}
+
+button,
+button image {
+  min-height: 0;
+  outline-style: none;
+  box-shadow: none;
+  background-image: none;
+  border-image: none;
+}
+
+button#startmenu {
+  border: none;
+  border-radius: 0;
+  padding: 0 8px;
+  -GtkWidget-vexpand: true;
+}
+
+button#startmenu image {
+  min-width: 24px;
+  min-height: 24px;
+  -ScaleImage-symbolic: false;
+}
+
+button#startmenu:hover,
+button#taskbar_item:hover {
+  background-color: alpha(@mb_accent, 0.35);
+}
+
+/* taskbar */
+button#taskbar_item {
+  background-color: alpha(@mb_bg_alt, 0.8);
+  border: none;
+  border-bottom: 3px solid @mb_border;
+  border-radius: 0;
+  padding: 0 6px;
+  margin: 2px 1px;
+  min-width: 120px;
+  -GtkWidget-hexpand: false;
+}
+
+button#taskbar_item.focused {
+  background-color: alpha(@mb_accent, 0.25);
+  border-bottom-color: @mb_accent;
+}
+
+button#taskbar_item.minimized label {
+  color: alpha(@mb_fg, 0.5);
+}
+
+button#taskbar_item image {
+  min-width: 20px;
+  min-height: 20px;
+  padding-right: 6px;
+  -ScaleImage-symbolic: false;
+}
+
+.urgent label {
+  color: @mb_accent;
+}
+
+/* workspace names */
+grid#pager {
+  border: none;
+  margin: 2px 4px;
+  padding: 0;
+}
+
+button#pager_item {
+  border: none;
+  border-radius: 0;
+  margin: 0 1px;
+  padding: 0 8px;
+  background-color: alpha(@mb_bg_alt, 0.8);
+  color: alpha(@mb_fg, 0.6);
+}
+
+button#pager_item.focused {
+  background-color: @mb_accent;
+}
+
+button#pager_item.focused label {
+  color: @mb_accent_fg;
+}
+
+button#pager_item label {
+  font-size: 12px;
+}
+
+/* tray, clock */
+button#tray_item {
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+
+button#tray_item.passive {
+  -GtkWidget-visible: false;
+}
+
+button#tray_item image {
+  -GtkWidget-valign: center;
+  padding: 3px;
+}
+
+label#clock {
+  padding: 0 8px;
+  -GtkWidget-vexpand: true;
+  -GtkWidget-valign: center;
+}
+
+#menu_item,
+#menu_item image,
+#menu_item label {
+  -GtkWidget-halign: start;
+}
+
+menuitem image {
+  min-width: 16px;
+  min-height: 16px;
+  padding-right: 2px;
+}
