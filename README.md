@@ -29,6 +29,7 @@ cd mabox-labwc-ce
 - Menus: `mbwl-menu` (jgmenu csv, native Wayland) for the launcher (`W-space`), hotkey list (`W-k`), settings panel (`W-s`), places (`W-p`) and exit (`W-x`).
 - Hotkeys: Mabox labwc binds plus window snapping, workspaces, capture and jump keys. List: `lists/keys.csv`.
 - Tools in `lib/scripts/`, `mbwl-tile`, `screenrec-toggle`, `mbwl-shots-interval`, `mbwl-gifmaker`, `mbwl-convert`, `mbwl-session`, `mbwl-sysreport` and more.
+- Wallpaper: `mbwl-wallpaper` shows thumbnails; picking one sets it and recolors the desktop.
 - Colors: `mbwl-colors wall <image>` or `mbwl-colors pal <name>` recolors labwc, bar, menu, terminal (`mbwl-term`), notifications (mako) and lock screen (`mbwl-lock`).
 - Lock, wallpaper, screenshots and updates use the Mabox tools: `swaylock`, `mb-wall`, `labshot`, `mabox-checkupdates`.
 

@@ -43,6 +43,7 @@ def toggle(lock: str) -> None:
 ap = argparse.ArgumentParser(prog="mbwl-menu")
 ap.add_argument("--csv", action="append", help="menu csv; repeat to concatenate")
 ap.add_argument("--csv-cmd", help="command whose output is the menu csv")
+ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width")
 ap.add_argument("--center", action="store_true", help="open in the middle of the screen")
 ap.add_argument("--at-pointer", action="store_true", help="accepted for jgmenu compatibility; layer-shell cannot do it")
 ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
@@ -67,6 +68,8 @@ toggle(lock)
 try:
     from .window import run
     cfg = config.load(args.config)
+    if args.width:
+        cfg["menu_width"] = str(args.width)
     if args.center:
         cfg.update(menu_halign="center", menu_valign="center")
     config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))

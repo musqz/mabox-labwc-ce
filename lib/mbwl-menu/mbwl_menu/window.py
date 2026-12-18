@@ -1,5 +1,5 @@
 import os
-import shlex
+import re
 import subprocess
 
 import gi
@@ -7,8 +7,9 @@ import gi
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "3.0")
+gi.require_version("Pango", "1.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, GdkPixbuf, Gtk, GtkLayerShell  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, Gtk, GtkLayerShell, Pango  # noqa: E402
 
 from . import theme  # noqa: E402
 from .config import num  # noqa: E402
@@ -115,11 +116,15 @@ class MenuWindow(Gtk.Window):
             return row
         box = Gtk.Box(spacing=8)
         size = num(self.cfg, "icon_size")
+        m = re.search(r"\bsize=(\d+)", it.meta)
+        if m:
+            size = int(m.group(1))
         icon = self._icon(it.icon, size) if it.icon else None
         box.pack_start(icon or Gtk.Box(), False, False, 0)
         if icon is None:
             box.get_children()[0].set_size_request(size, size)
-        box.pack_start(Gtk.Label(label=it.desc, xalign=0), True, True, 0)
+        label = Gtk.Label(label=it.desc, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
+        box.pack_start(label, True, True, 0)
         if it.submenu:
             box.pack_end(Gtk.Label(label="▸"), False, False, 0)
         row.add(box)
