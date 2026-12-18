@@ -1,0 +1,91 @@
+# Settings panel. jgmenu csv. A bar:, hwmon:, eq: or dnd: key in curly braces becomes a filled or empty dot.
+# mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
+^sep(Quick)
+{bar:taskbar} Running apps,mbwl-settings --do "mbwl-bar taskbar toggle",view-list-details
+{bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle",view-grid
+{hwmon:monitor} Monitor graphs,mbwl-settings --do "mbwl-hwmon toggle",utilities-system-monitor
+{eq:on} Equalizer,mbwl-settings --do "if mbwl-eq status | grep -qx default; then mbwl-eq off; else mbwl-eq on; fi",audio-card
+{dnd:on} Do not disturb,mbwl-settings --do "makoctl mode -t do-not-disturb",notifications-disabled
+^sep()
+Bar,^checkout(bar),preferences-desktop
+Colors,^checkout(colors),preferences-desktop-theme
+Menu and side panels,^checkout(menus),applications-other
+Autostart,^checkout(autostart),system-run
+Keyboard,^checkout(keyboard),input-keyboard
+System,^checkout(system),computer
+
+^tag(bar)
+^sep(Bar)
+{bar:taskbar} Running apps,mbwl-settings --do "mbwl-bar taskbar toggle" --tag bar,view-list-details
+{bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle" --tag bar,view-grid
+^sep(Position)
+Top,mbwl-settings --do "mbwl-bar set edge=top" --tag bar,go-top
+Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag bar,go-bottom
+^sep(Height)
+Small,mbwl-settings --do "mbwl-bar set thickness=26" --tag bar,zoom-out
+Normal,mbwl-settings --do "mbwl-bar set thickness=34" --tag bar,zoom-original
+Large,mbwl-settings --do "mbwl-bar set thickness=44" --tag bar,zoom-in
+^sep(Width)
+Full width,mbwl-settings --do "mbwl-bar set width=100 margin=0" --tag bar,view-fullscreen
+Floating 80%,mbwl-settings --do "mbwl-bar set width=80 margin=4" --tag bar,view-restore
+^sep(Text and icons)
+Small,mbwl-settings --do "mbwl-bar set font_scale=0.9 scale=0.9" --tag bar,format-text-bold
+Normal,mbwl-settings --do "mbwl-bar set font_scale=1.0 scale=1.0" --tag bar,format-text-bold
+Large,mbwl-settings --do "mbwl-bar set font_scale=1.25 scale=1.25" --tag bar,format-text-bold
+^sep(Look)
+Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag bar,object-select
+Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag bar,object-select
+Rounded,mbwl-settings --do "mbwl-bar set radius=10" --tag bar,object-rotate-right
+Square,mbwl-settings --do "mbwl-bar set radius=0" --tag bar,object-flip-horizontal
+^sep()
+Monitor graphs,^checkout(hwmon),utilities-system-monitor
+Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
+
+^tag(hwmon)
+^sep(Monitor graphs)
+{hwmon:monitor} Show monitor,mbwl-settings --do "mbwl-hwmon toggle" --tag hwmon,utilities-system-monitor
+^sep()
+{hwmon:cpu} CPU,mbwl-settings --do "mbwl-hwmon toggle-graph cpu" --tag hwmon,cpu
+{hwmon:mem} Memory,mbwl-settings --do "mbwl-hwmon toggle-graph mem" --tag hwmon,media-memory
+{hwmon:swap} Swap,mbwl-settings --do "mbwl-hwmon toggle-graph swap" --tag hwmon,drive-harddisk
+{hwmon:net} Network,mbwl-settings --do "mbwl-hwmon toggle-graph net" --tag hwmon,network-wired
+{hwmon:io} Disk,mbwl-settings --do "mbwl-hwmon toggle-graph io" --tag hwmon,drive-harddisk
+
+^tag(colors)
+^sep(Color profile)
+Profiles,^pipe(mbwl-settings --palettes),preferences-desktop-theme
+^sep(Wallpaper)
+Pick wallpaper,mbwl-wallpaper,preferences-desktop-wallpaper
+Random wallpaper,mbwl-wallpaper random,view-refresh
+
+^tag(menus)
+^sep(Edit)
+Main menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/prepend.csv,text-x-generic
+Main menu (end),geany $HOME/.config/mabox-labwc-ce/jgmenu/append.csv,text-x-generic
+Exit menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv,text-x-generic
+Menu look,geany $HOME/.config/mabox-labwc-ce/mbwl-menurc,text-x-generic
+Desktop right-click menu,geany $HOME/.config/mabox-labwc-ce/menu.xml,text-x-generic
+
+^tag(autostart)
+^sep(Autostart)
+Edit autostart,geany $HOME/.config/mabox-labwc-ce/autostart,text-x-script
+Personal autostart,geany $HOME/.config/mabox-labwc-ce/autostart.local,text-x-script
+
+^tag(keyboard)
+^sep(Keyboard)
+Hotkey list,mbwl-menu --center --csv-cmd mbwl-keys,input-keyboard
+Edit hotkeys,geany $HOME/.config/mabox-labwc-ce/rc.xml,text-x-generic
+Reload labwc,labwc -r,view-refresh
+
+^tag(system)
+^sep(System)
+System info,mbwl-sysinfo,dialog-information
+System report,mbwl-term -e sh -c 'mbwl-sysreport; read -r',utilities-terminal
+Sound,pavucontrol,multimedia-volume-control
+Network,nm-connection-editor,preferences-system-network
+Bluetooth,blueman-manager,bluetooth
+Displays,wdisplays,video-display
+Save screen layout,mbwl-displays save,document-save
+^sep()
+Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
+Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder

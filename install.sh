@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the packages mabox-labwc-ce needs, then build and install mabox-labwc-ce itself.
-# Already installed packages are skipped; mabox-labwc-ce is rebuilt on every run, and mabox-ce-common too when ../mabox-ce-common exists.
+# Already installed packages are skipped; mabox-labwc-ce is rebuilt on every run.
 # --uninstall removes the packages this script installed.
 # --save-config backs up ~/.config/mabox-labwc-ce.
 # --reset-config backs it up, then replaces it with the defaults of this repo.
@@ -71,13 +71,6 @@ build_pkg() {
     (cd "$t" && makepkg -fsi --skipchecksums)
 }
 
-common=$dir/../mabox-ce-common
-if [[ -d $common ]]; then
-    build_pkg mabox-ce-common "$common"
-elif ! pacman -Qq mabox-ce-common >/dev/null 2>&1; then
-    echo "mabox-ce-common is missing: git clone https://github.com/musqz/mabox-ce-common \"$common\"" >&2
-    exit 1
-fi
 new=; pacman -Qq mabox-labwc-ce >/dev/null 2>&1 || new=1
 build_pkg mabox-labwc-ce "$dir"
 [[ -z $new ]] || echo mabox-labwc-ce >> "$state"

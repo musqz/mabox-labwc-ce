@@ -1,12 +1,12 @@
 <h1 align="center">mabox-labwc-ce</h1>
 
-<h3 align="center">Labwc session for Mabox Linux Community Edition: sfwbar, jgmenu, conky.</h3>
+<h3 align="center">Labwc session for Mabox Linux Community Edition: sfwbar, mbwl-menu, conky.</h3>
 
 <h4 align="center">Work in progress: features, keys and docs change.</h4>
 
 ## Install
 
-Needs Mabox Linux with the Mabox labwc packages (`mabox-labwc-files`, `mabox-scripts-labwc`).
+Needs Arch, Manjaro or Mabox with pacman.
 
 ```sh
 git clone https://github.com/musqz/mabox-labwc-ce
@@ -14,22 +14,29 @@ cd mabox-labwc-ce
 ./install.sh
 ```
 
-- Installs the missing packages and builds `mabox-ce-common` (from `../mabox-ce-common`) and `mabox-labwc-ce`.
+- Installs the missing packages and `mabox-labwc-ce`.
 - Pick *Mabox Labwc CE* at the login screen.
 - Config lives in `~/.config/mabox-labwc-ce/`. Other sessions are not touched.
 - `./install.sh --uninstall` removes the packages the script installed.
 
 ## What it adds
 
-- Bar: sfwbar with the Mabox config. Widgets: conky from `~/.config/conky`.
-- Menus: jgmenu for the launcher (`W-space`), hotkey list (`W-k`), control menu (`W-s`), places (`W-p`) and exit (`W-x`).
+- Bar: sfwbar, laid out like the Mabox tint2 panel. Widgets: conky from `~/.config/conky`.
+- Bar: the running-apps list (taskbar) and the workspace switcher are on by default. `mbwl-bar taskbar off`, `mbwl-bar pager off`.
+- Screens: arrange them with Settings > System > Displays, then Save screen layout. kanshi restores the layout when monitors change (`mbwl-displays save`).
+- Settings panel (`W-s`): bar, colors, menus, autostart, keyboard and system, with quick toggles on top.
+- Bar quick settings: `mbwl-bar set thickness=40 font_scale=1.2 scale=1.2 width=100 edge=bottom radius=8 opacity=0.9`, `mbwl-bar reset`.
+- Monitor: cpu, memory, swap, net and disk graphs in the bar. `mbwl-hwmon status|on|off|toggle|set cpu mem net`.
+- Menus: `mbwl-menu` (jgmenu csv, native Wayland) for the launcher (`W-space`), hotkey list (`W-k`), settings panel (`W-s`), places (`W-p`) and exit (`W-x`).
 - Hotkeys: Mabox labwc binds plus window snapping, workspaces, capture and jump keys. List: `lists/keys.csv`.
-- Tools in `lib/scripts/`, run as `mabox-ce <tool>`: `mb-tile`, `screenrec-toggle`, `mb-shots-interval`, `mb-gifmaker`, `mb-convert`, `mb-session`, `mb-sysreport` and more.
-- Lock, wallpaper, screenshots and updates use the Mabox tools: `swaylock`, `mb-wall`, `labshot`, `mabox-checkupdates`.
+- Tools in `lib/scripts/`, `mbwl-tile`, `screenrec-toggle`, `mbwl-shots-interval`, `mbwl-gifmaker`, `mbwl-convert`, `mbwl-session`, `mbwl-sysreport` and more.
+- Wallpaper: `mbwl-wallpaper` shows thumbnails; picking one sets it and recolors the desktop.
+- Colors: `mbwl-colors wall <image>` or `mbwl-colors pal <name>` recolors labwc, bar, menu, terminal (`mbwl-term`), notifications (mako) and lock screen (`mbwl-lock`).
+- Screenshots: `mbwl-shot copy|save area|screen|output` (grim, slurp). Lock: `mbwl-lock` (swaylock). Wallpaper: `mbwl-wallpaper`.
 
 ## Config
 
-- `mabox-ce mb-reset-wl` lists the differences with the package defaults; `mabox-ce mb-reset-wl <item>` resets one.
+- `mbwl-reset-wl` lists the differences with the package defaults; `mbwl-reset-wl <item>` resets one.
 - Personal autostart lines go in `~/.config/mabox-labwc-ce/autostart.local`.
 - Capture folders: `~/.config/mabox/mb-capture.conf` with `shot_dir=`, `rec_dir=`, `iv_dir=`, `gif_dir=`.
 
@@ -37,5 +44,5 @@ cd mabox-labwc-ce
 
 ```sh
 tests/keys.sh      # keys.csv and rc.xml list the same keys
-tests/session.sh   # mb-session with stubbed wlrctl and wtype
+tests/session.sh   # mbwl-session with stubbed wlrctl and wtype
 ```

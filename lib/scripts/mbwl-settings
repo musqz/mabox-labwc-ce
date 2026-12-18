@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Settings panel: a menu built from lists/settings.csv.
+
+usage: mbwl-settings [--tag TAG]       open the panel
+       mbwl-settings --do CMD [--tag TAG]   run CMD, then reopen the panel
+       mbwl-settings --csv             print the csv (used by the menu)
+       mbwl-settings --palettes        print the color profiles as csv
+A copy of settings.csv in ~/.config/mabox-labwc-ce/ replaces the shipped list.
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+HERE = os.path.dirname(os.path.realpath(__file__))
+LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/mabox-labwc-ce/settings.csv",
+         os.path.join(HERE, "..", "..", "lists", "settings.csv")]
+ON, OFF = "●", "○"
+
+
+def output(*cmd: str) -> str:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True).stdout
+    except OSError:
+        return ""
+
+
+def status(tool: str) -> dict[str, str]:
+    out = output(tool, "status")
+    return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+
+
+def render() -> str:
+    path = next((p for p in LISTS if os.path.isfile(p)), None)
+    if not path:
+        sys.exit("mbwl-settings: settings.csv not found")
+    eq, mode = output("mbwl-eq", "status").split(), output("makoctl", "mode").split()
+    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"),
+             "eq": {"on": "true" if "default" in eq else "false"},
+             "dnd": {"on": "true" if "do-not-disturb" in mode else "false"}}
+
+    def mark(m: re.Match) -> str:
+        return ON if state.get(m.group(1), {}).get(m.group(2)) == "true" else OFF
+
+    return re.sub(r"\{(bar|hwmon|eq|dnd):(\w+)\}", mark, open(path, encoding="utf-8").read())
+
+
+def palettes() -> str:
+    names = output("mbwl-colors", "list").split()
+    return "".join(f"{n},mbwl-colors pal {n},preferences-desktop-theme\n" for n in names)
+
+
+def open_panel(tag: str) -> None:
+    os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--csv-cmd", "mbwl-settings --csv", "--tag", tag])
+
+
+def main(argv: list[str]) -> None:
+    tag = argv[argv.index("--tag") + 1] if "--tag" in argv else "root"
+    if "--csv" in argv:
+        sys.stdout.write(render())
+    elif "--palettes" in argv:
+        sys.stdout.write(palettes())
+    elif "--do" in argv:
+        subprocess.run(["sh", "-c", argv[argv.index("--do") + 1]], check=False)
+        lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
+        for _ in range(40):  # the menu that ran this command removes its lock on the way out
+            if not os.path.exists(lock):
+                break
+            time.sleep(0.05)
+        open_panel(tag)
+    else:
+        open_panel(tag)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

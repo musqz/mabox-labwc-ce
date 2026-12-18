@@ -2,25 +2,27 @@
 pkgname=mabox-labwc-ce
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Mabox labwc session with sfwbar, jgmenu and conky, plus CE hotkeys and tools'
+pkgdesc='Mabox-style labwc session for Wayland: menu, sfwbar bar, wallpaper colors, hotkeys and tools'
 arch=('any')
 url='https://github.com/musqz/mabox-labwc-ce'
-license=('GPL')
-depends=('python' 'labwc' 'mabox-ce-common' 'mabox-labwc-files' 'mabox-scripts-labwc' 'sfwbar' 'jgmenu' 'conky' 'mako'
+license=('GPL-3.0-or-later')
+depends=('python' 'python-gobject' 'python-pywayland' 'python-cairo' 'glib2' 'gdk-pixbuf2' 'pango' 'gtk3' 'gtk-layer-shell' 'labwc' 'sfwbar' 'conky' 'mako'
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'foot' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
-         'wtype' 'wlrctl' 'yad' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
-optdepends=('wl-screenrec: screen recording keybind'
-            'ddcutil: mb-screen-off dims monitors over DDC/CI'
+         'wtype' 'wlrctl' 'wl-clipboard' 'yad' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
+optdepends=('firefox: browser entries'
+            'pcmanfm-qt: file manager entries'
+            'wl-screenrec: screen recording keybind'
+            'ddcutil: mbwl-screen-off dims monitors over DDC/CI'
             'ffmpeg: converter and gif maker'
             'gifski: gif maker'
-            'cava: audio visualizer (mb-cava)'
-            'skippy-wl: window switcher and mb-tile'
+            'cava: audio visualizer (mbwl-cava)'
+            'skippy-wl: window switcher and mbwl-tile'
             'tabdock: Firefox tab panel keybinds'
             'jumpapp-ng: app launch/focus keybinds'
-            'pavucontrol: sound entry in the control menu'
-            'nm-connection-editor: network entry in the control menu'
-            'blueman: bluetooth entry in the control menu'
-            'wdisplays: displays entry in the control menu')
+            'pavucontrol: sound entry in the settings panel'
+            'nm-connection-editor: network entry in the settings panel'
+            'blueman: bluetooth entry in the settings panel'
+            'wdisplays: displays entry in the settings panel')
 install=mabox-labwc-ce.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
@@ -30,8 +32,13 @@ package() {
 
   install -Dm755 "$root/lib/mabox-labwc-ce" "$pkgdir/usr/bin/mabox-labwc-ce"
   install -Dm755 "$root"/lib/scripts/* -t "$pkgdir/usr/lib/mabox-labwc-ce"
+  install -Dm755 "$root/lib/mbwl-menu/mbwl-menu" "$pkgdir/usr/lib/mabox-labwc-ce/mbwl-menu/mbwl-menu"
+  install -Dm644 "$root"/lib/mbwl-menu/mbwl_menu/*.py -t "$pkgdir/usr/lib/mabox-labwc-ce/mbwl-menu/mbwl_menu"
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s /usr/lib/mabox-labwc-ce/mbwl-menu/mbwl-menu "$pkgdir/usr/bin/mbwl-menu"
   install -Dm644 "$root/configs/mabox-labwc-ce.desktop" -t "$pkgdir/usr/share/wayland-sessions"
-  install -Dm644 "$root/lists/keys.csv" "$root/lists/session-apps.csv" -t "$share"
+  install -Dm644 "$root/lists/keys.csv" "$root/lists/session-apps.csv" "$root/lists/settings.csv" -t "$share"
+  install -Dm644 "$root"/lists/palettes/*.pal -t "$share/palettes"
   install -Dm644 "$root/configs/pipewire/eq.conf" -t "$share/pipewire"
   install -Dm644 "$root"/configs/eq-presets/*.json -t "$share/eq-presets"
   install -dm755 "$share/config"

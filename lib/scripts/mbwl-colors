@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Desktop colors from a wallpaper or a palette: labwc theme, menu, bar, terminal, notifications and lock screen.
+
+usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it
+       mbwl-colors pal NAME [--no-reload]     use a palette from lists/palettes
+       mbwl-colors list                       list palettes
+       mbwl-colors restore                    rewrite the files and start the saved wallpaper (autostart)
+       mbwl-colors refresh                    rewrite the files only
+"""
+import colorsys
+import os
+import re
+import subprocess
+import sys
+
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+HERE = os.path.dirname(os.path.realpath(__file__))
+PAL_DIRS = [os.path.join(CFG, "palettes"), "/usr/share/mabox-labwc-ce/palettes",
+            os.path.join(HERE, "..", "..", "lists", "palettes")]
+DEFAULT_PAL = "tokyo-night"
+DEFAULT_WALL = "/usr/share/backgrounds/labwall0-1920x1080.png"
+BEGIN, END = "# mbwl-colors begin", "# mbwl-colors end"
+
+
+def hsl(h: str) -> tuple[float, float, float]:
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    hh, l, s = colorsys.rgb_to_hls(r, g, b)
+    return hh, s, l
+
+
+def hexc(h: float, s: float, l: float) -> str:
+    r, g, b = colorsys.hls_to_rgb(h, l, s)
+    return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
+
+
+def clamp(v: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, v))
+
+
+def derive(colors: list[str], fit: bool) -> dict[str, str]:
+    """fit=True forces readable lightness (wallpapers); False keeps palette colors as they are."""
+    cs = sorted(set(colors), key=lambda c: hsl(c)[2])
+    dh, ds, dl = hsl(cs[0])
+    lh, ls, ll = hsl(cs[-1])
+    if fit:
+        bg = hexc(dh, clamp(ds, 0, 0.5), clamp(dl, 0.08, 0.16))
+        fg = hexc(lh, clamp(ls, 0, 0.3), clamp(ll, 0.8, 0.9))
+    else:
+        bg, fg = cs[0], cs[-1]
+    mid = [c for c in cs if 0.3 <= hsl(c)[2] <= 0.85] or cs
+    acc = max(mid, key=lambda c: hsl(c)[1])
+    ah, as_, al = hsl(acc)
+    if fit:
+        acc = hexc(ah, clamp(as_, 0.45, 0.85), clamp(al, 0.5, 0.65))
+    bh, bs, bl = hsl(bg)
+    alt = hexc(bh, bs, clamp(bl + 0.07, 0, 1))
+    border = hexc(bh, bs, clamp(bl + 0.15, 0, 1))
+    afg = bg if hsl(acc)[2] >= 0.55 else fg
+    return {"bg": bg, "bg_alt": alt, "fg": fg, "accent": acc, "accent_fg": afg, "border": border}
+
+
+def wall_colors(img: str) -> list[str]:
+    out = subprocess.run(["magick", img, "-resize", "120x120", "-colors", "10", "-unique-colors", "txt:-"],
+                         capture_output=True, text=True, check=True).stdout
+    return [m.lower() for m in re.findall(r"^\S+: \([^)]*\)\s+(#[0-9A-Fa-f]{6})", out, re.M)]
+
+
+def find_pal(name: str) -> str:
+    for d in PAL_DIRS:
+        p = os.path.join(d, name + ".pal")
+        if os.path.isfile(p):
+            return p
+    sys.exit(f"mbwl-colors: unknown palette: {name} (see list)")
+
+
+def pal_colors(path: str) -> list[str]:
+    for line in open(path, encoding="utf-8"):
+        if line.startswith("all:"):
+            return re.findall(r"#[0-9A-Fa-f]{6}", line.lower())
+    sys.exit(f"mbwl-colors: {path} has no 'all' group")
+
+
+def write_block(path: str, body: str) -> None:
+    text = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    block = f"{BEGIN}\n{body}\n{END}\n"
+    if BEGIN in text and END in text:
+        a, b = text.index(BEGIN), text.index(END) + len(END) + 1
+        text = text[:a] + block + text[b:]
+    else:
+        text = text.rstrip("\n") + ("\n\n" if text else "") + block
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+BAR_DEFAULTS = {"thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85"}
+
+
+def bar_tokens() -> dict[str, str]:
+    """Sizes from bar.conf (written by mbwl-bar) as css values."""
+    v = dict(BAR_DEFAULTS)
+    try:
+        for line in open(os.path.join(CFG, "bar.conf"), encoding="utf-8"):
+            if "=" in line:
+                k, val = line.strip().split("=", 1)
+                v[k] = val
+    except OSError:
+        pass
+    sc, fs = float(v["scale"]), float(v["font_scale"])
+    return {"thickness": f"{int(float(v['thickness']))}px", "font": f"{round(12 * fs)}px", "radius": f"{int(float(v['radius']))}px",
+            "icon": f"{round(20 * sc)}px", "starticon": f"{round(24 * sc)}px",
+            "taskwidth": f"{round(120 * sc)}px", "opacity": v["opacity"]}
+
+
+def write_bar_css(c: dict[str, str]) -> None:
+    """sfwbar reads mabox.css next to mabox.config: the shipped bar.css with the colors filled in."""
+    bar = os.path.join(CFG, "sfwbar")
+    tpl = os.path.join(bar, "bar.css")
+    if not os.path.isfile(tpl):
+        tpl = "/usr/share/mabox-labwc-ce/config/sfwbar/bar.css"
+    if not os.path.isfile(tpl):
+        return
+    os.makedirs(bar, exist_ok=True)
+    tokens = {**c, **bar_tokens()}
+    with open(os.path.join(bar, "mabox.css"), "w", encoding="utf-8") as fh:
+        # sfwbar rejects @define_color, so the @mb_* tokens are replaced by the hex values.
+        fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), open(tpl, encoding="utf-8").read()))
+
+
+def restart_bar() -> None:
+    if subprocess.run(["pkill", "-x", "sfwbar"], check=False).returncode == 0:
+        subprocess.Popen(["sfwbar", "-f", os.path.join(CFG, "sfwbar", "mabox.config")], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def ansi(c: dict[str, str]) -> list[str]:
+    """Eight normal ANSI colors: fixed hues at the lightness and saturation of the accent."""
+    _, sat, lit = hsl(c["accent"])
+    sat, lit = clamp(sat, 0.4, 0.8), clamp(lit, 0.5, 0.65)
+    hues = [0, 120, 45, 215, 290, 180]
+    return [c["bg_alt"]] + [hexc(h / 360, sat, lit) for h in hues] + [c["fg"]]
+
+
+def write_terminal(c: dict[str, str]) -> None:
+    norm = ansi(c)
+    lines = []
+    user = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "foot", "foot.ini")
+    if os.path.isfile(user):
+        lines.append(f"include={user}")
+    lines += ["", "[main]", "initial-color-theme=dark", "", "[colors-dark]", "alpha=0.95",
+              f"background={c['bg'][1:]}", f"foreground={c['fg'][1:]}"]
+    lines += [f"regular{i}={h[1:]}" for i, h in enumerate(norm)]
+    for i, h in enumerate(norm):
+        hh, ss, ll = hsl(h)
+        lines.append(f"bright{i}={hexc(hh, ss, clamp(ll + 0.1, 0, 0.95))[1:]}")
+    lines += [f"selection-background={c['accent'][1:]}", f"selection-foreground={c['accent_fg'][1:]}"]
+    with open(os.path.join(CFG, "foot.ini"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+def write_notify(c: dict[str, str]) -> None:
+    body = (f"background-color={c['bg']}f2\ntext-color={c['fg']}\nborder-color={c['accent']}\n"
+            f"progress-color=over {c['accent']}\nborder-size=2\nfont=Noto Sans 10\n"
+            "\n[mode=do-not-disturb]\ninvisible=1\n")
+    with open(os.path.join(CFG, "mako.conf"), "w", encoding="utf-8") as fh:
+        fh.write(body)
+
+
+def write_lock(c: dict[str, str]) -> None:
+    keys = {"color": c["bg"], "inside-color": c["bg_alt"], "inside-clear-color": c["bg_alt"],
+            "inside-ver-color": c["bg_alt"], "ring-color": c["border"], "ring-clear-color": c["fg"],
+            "ring-ver-color": c["accent"], "key-hl-color": c["accent"], "bs-hl-color": c["fg"],
+            "line-color": c["bg"], "separator-color": c["bg"], "text-color": c["fg"],
+            "text-clear-color": c["fg"], "text-ver-color": c["accent"]}
+    with open(os.path.join(CFG, "swaylock.conf"), "w", encoding="utf-8") as fh:
+        fh.write("".join(f"{k}={v[1:]}\n" for k, v in keys.items()))
+
+
+def write_all(c: dict[str, str], source: str, wall: str) -> None:
+    os.makedirs(CFG, exist_ok=True)
+    with open(os.path.join(CFG, "colors.conf"), "w", encoding="utf-8") as fh:
+        fh.write(f"source={source}\nwallpaper={wall}\n" + "".join(f"{k}={v}\n" for k, v in c.items()))
+    write_bar_css(c)
+    write_terminal(c)
+    write_notify(c)
+    write_lock(c)
+    theme = {
+        "window.active.border.color": c["accent"], "window.inactive.border.color": c["border"],
+        "window.active.title.bg.color": c["bg_alt"], "window.inactive.title.bg.color": c["bg"],
+        "window.active.label.text.color": c["fg"], "window.inactive.label.text.color": c["border"],
+        "window.active.button.unpressed.image.color": c["fg"],
+        "window.inactive.button.unpressed.image.color": c["border"],
+        "menu.items.bg.color": c["bg"], "menu.items.text.color": c["fg"],
+        "menu.items.active.bg.color": c["accent"], "menu.items.active.text.color": c["accent_fg"],
+        "menu.separator.color": c["border"], "osd.bg.color": c["bg"], "osd.border.color": c["accent"],
+        "osd.label.text.color": c["fg"],
+    }
+    write_block(os.path.join(CFG, "themerc-override"), "\n".join(f"{k}: {v}" for k, v in theme.items()))
+
+
+def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
+    write_all(c, source, wall)
+    if reload and os.environ.get("WAYLAND_DISPLAY"):
+        subprocess.run(["labwc", "-r"], check=False)
+        subprocess.run(["makoctl", "reload"], check=False, stderr=subprocess.DEVNULL)
+        restart_bar()
+
+
+def set_wall(img: str) -> None:
+    subprocess.run(["pkill", "-x", "swaybg"], check=False)
+    try:
+        subprocess.Popen(["swaybg", "-i", img, "-m", "fill"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as exc:
+        sys.exit(f"mbwl-colors: swaybg failed: {exc}")
+
+
+def conf_color(key: str) -> str:
+    try:
+        for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
+            if line.startswith(key + "="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return "#1a1b26"
+
+
+def set_color(color: str) -> None:
+    """No wallpaper file (for instance the default one is not installed): a solid background."""
+    subprocess.run(["pkill", "-x", "swaybg"], check=False)
+    try:
+        subprocess.Popen(["swaybg", "-c", color], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+def saved_wall() -> str:
+    try:
+        for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
+            if line.startswith("wallpaper=") and line.strip() != "wallpaper=":
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return DEFAULT_WALL
+
+
+def restore_files() -> None:
+    """Rewrite every generated file from colors.conf (default palette on the first run)."""
+    try:
+        conf = dict(l.strip().split("=", 1) for l in open(os.path.join(CFG, "colors.conf"), encoding="utf-8") if "=" in l)
+        write_all({k: v for k, v in conf.items() if k not in ("source", "wallpaper")}, conf.get("source", ""), conf.get("wallpaper", ""))
+    except OSError:
+        write_all(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, DEFAULT_WALL)
+
+
+def main(argv: list[str]) -> None:
+    reload = "--no-reload" not in argv
+    args = [a for a in argv if a != "--no-reload"]
+    if not args:
+        sys.exit(__doc__)
+    cmd, rest = args[0], args[1:]
+    if cmd == "wall" and rest:
+        img = os.path.abspath(os.path.expanduser(rest[0]))
+        if not os.path.isfile(img):
+            sys.exit(f"mbwl-colors: no such file: {img}")
+        apply(derive(wall_colors(img), True), "wallpaper", img, reload)
+        if reload:
+            set_wall(img)
+    elif cmd == "pal" and rest:
+        apply(derive(pal_colors(find_pal(rest[0])), False), "palette:" + rest[0], saved_wall(), reload)
+    elif cmd == "refresh":
+        restore_files()
+    elif cmd == "list":
+        names = {f[:-4] for d in PAL_DIRS if os.path.isdir(d) for f in os.listdir(d) if f.endswith(".pal")}
+        print("\n".join(sorted(names)))
+    elif cmd == "restore":
+        restore_files()
+        wall = saved_wall()
+        if os.path.isfile(wall):
+            set_wall(wall)
+        else:
+            set_color(conf_color("bg"))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

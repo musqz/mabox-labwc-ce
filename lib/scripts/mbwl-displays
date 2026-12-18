@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Save the current screen layout as a kanshi profile, so it comes back when monitors are plugged in.
+
+usage: mbwl-displays save           write the profile to ~/.config/kanshi/config and (re)start kanshi
+       mbwl-displays save --print   print the profile only
+The profile is named after the set of connected monitors; saving again replaces it. Other profiles stay.
+"""
+import hashlib
+import os
+import re
+import subprocess
+import sys
+
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "kanshi", "config")
+
+
+def parse(text: str) -> list[dict[str, str]]:
+    """wlr-randr output -> one dict per monitor: id (kanshi criteria), mode, pos, scale, transform, enabled."""
+    outs, cur = [], None
+    for line in text.splitlines():
+        if line and not line[0].isspace():
+            cur = {"name": line.split()[0], "make": "", "model": "", "serial": "", "enabled": "yes",
+                   "mode": "", "pos": "0,0", "scale": "1", "transform": "normal"}
+            outs.append(cur)
+        elif cur is not None:
+            key, _, val = line.strip().partition(":")
+            val = val.strip()
+            if key in ("Make", "Model", "Serial"):
+                cur[key.lower()] = val
+            elif key == "Enabled":
+                cur["enabled"] = val
+            elif key == "Position":
+                cur["pos"] = val
+            elif key == "Transform":
+                cur["transform"] = val
+            elif key == "Scale":
+                cur["scale"] = f"{float(val):g}"
+            elif "current" in line:
+                m = re.match(r"\s*(\d+x\d+) px, ([\d.]+) Hz", line)
+                if m:
+                    cur["mode"] = f"{m.group(1)}@{float(m.group(2)):g}Hz"
+    for o in outs:
+        # kanshi matches "make model serial"; without a serial that string is unreliable, so use the connector
+        o["id"] = " ".join((o["make"], o["model"], o["serial"])) if o["serial"] and o["make"] and o["model"] else o["name"]
+    return outs
+
+
+def profile(outs: list[dict[str, str]]) -> tuple[str, str]:
+    name = "mbwl-" + hashlib.sha1("|".join(sorted(o["id"] for o in outs)).encode()).hexdigest()[:8]
+    lines = [f"# mbwl-displays begin {name}", f"profile {name} {{"]
+    for o in outs:
+        if o["enabled"] != "yes":
+            lines.append(f'\toutput "{o["id"]}" disable')
+        else:
+            mode = f" mode {o['mode']}" if o["mode"] else ""
+            lines.append(f'\toutput "{o["id"]}"{mode} position {o["pos"]} scale {o["scale"]} transform {o["transform"]}')
+    lines += ["}", f"# mbwl-displays end {name}"]
+    return name, "\n".join(lines) + "\n"
+
+
+def write(name: str, block: str) -> None:
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    text = open(CONF, encoding="utf-8").read() if os.path.exists(CONF) else ""
+    pat = re.compile(rf"# mbwl-displays begin {name}\n.*?# mbwl-displays end {name}\n", re.S)
+    text = pat.sub(lambda _m: block, text) if pat.search(text) else text.rstrip("\n") + ("\n\n" if text else "") + block
+    with open(CONF, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def main(argv: list[str]) -> None:
+    if argv[:1] != ["save"]:
+        sys.exit(__doc__)
+    outs = parse(subprocess.run(["wlr-randr"], capture_output=True, text=True, check=True).stdout)
+    if not outs:
+        sys.exit("mbwl-displays: no monitors found")
+    name, block = profile(outs)
+    if "--print" in argv:
+        sys.stdout.write(block)
+        return
+    write(name, block)
+    if subprocess.run(["kanshictl", "reload"], capture_output=True).returncode != 0:
+        subprocess.Popen(["kanshi"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["notify-send", "-a", "Displays", "Screen layout saved", f"{len(outs)} monitor(s), profile {name}"], check=False)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

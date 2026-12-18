@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# foot with the session colors (foot.ini is written by mbwl-colors).
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/foot.ini"
+[[ -f $cfg ]] && exec foot -c "$cfg" "$@"
+exec foot "$@"

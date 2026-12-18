@@ -1,0 +1,42 @@
+#Api2
+# Template for the bar. mbwl-bar fills the {{tokens}} and writes mabox.config; mbwl-colors writes mabox.css.
+
+Set ThicknessHint = "{{thickness}}px"
+
+include("winops.widget")
+
+bar {
+  edge = "{{edge}}"
+  layer = "top"
+  size = "{{width}}"
+  halign = "{{halign}}"
+  margin = {{margin}}
+  mirror = "*"
+  exclusive_zone = "auto"
+
+  button {
+    style = "startmenu"
+    value = "{{logo}}"
+    tooltip = "Menu"
+    action = Exec("mbwl-menu")
+  }
+
+  widget "pager.widget"
+
+  widget "taskbar.widget"
+
+  label {
+    css = "* { -GtkWidget-hexpand: true; }"
+  }
+
+  widget "hwmon.widget"
+
+  tray {
+    rows = 1
+  }
+
+  widget "clock.widget" {
+    time_format = "%H:%M"
+    tooltip_format = "%H:%M\n%x"
+  }
+}
