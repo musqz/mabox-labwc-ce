@@ -113,8 +113,8 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 
 ## Fase 5 — Packaging
 **Taken**
-- [ ] `PKGBUILD` en `.SRCINFO` bijwerken, `namcap` draaien.
-- [ ] CI uit de bronsessie overnemen (`ci.yml`: shellcheck + tests).
+- [x] `PKGBUILD` (zonder jgmenu, met wl-clipboard) en `.SRCINFO` bijgewerkt; `makepkg --nodeps` bouwt het pakket. `namcap` is hier niet geïnstalleerd.
+- [x] CI: `.github/workflows/ci.yml` (lint, unittests, keys/session-tests, pakket bouwen) en `tests/lint.sh`.
 - [ ] Testinstallatie in een VM.
 
 **Klaar als:** `makepkg -si` levert een sessie die via de display manager start.

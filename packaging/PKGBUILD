@@ -2,14 +2,16 @@
 pkgname=mabox-labwc-ce
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Mabox labwc session with sfwbar, jgmenu and conky, plus CE hotkeys and tools'
+pkgdesc='Mabox-style labwc session for Wayland: menu, sfwbar bar, wallpaper colors, hotkeys and tools'
 arch=('any')
 url='https://github.com/musqz/mabox-labwc-ce'
 license=('GPL')
-depends=('python' 'python-gobject' 'gtk3' 'gtk-layer-shell' 'labwc' 'sfwbar' 'jgmenu' 'conky' 'mako'
+depends=('python' 'python-gobject' 'gtk3' 'gtk-layer-shell' 'labwc' 'sfwbar' 'conky' 'mako'
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'foot' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
-         'wtype' 'wlrctl' 'yad' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
-optdepends=('wl-screenrec: screen recording keybind'
+         'wtype' 'wlrctl' 'wl-clipboard' 'yad' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
+optdepends=('firefox: browser entries'
+            'pcmanfm-qt: file manager entries'
+            'wl-screenrec: screen recording keybind'
             'ddcutil: mbwl-screen-off dims monitors over DDC/CI'
             'ffmpeg: converter and gif maker'
             'gifski: gif maker'

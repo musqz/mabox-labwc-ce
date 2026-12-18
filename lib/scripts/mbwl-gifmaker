@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2154  # quality and fps come from the sourced config
 
 CONF_FILE="$HOME/.config/mabox/mbwl-gifmaker.conf"
 
@@ -32,6 +33,7 @@ quality=100
 EOF
 fi
 
+# shellcheck source=/dev/null
 source "$CONF_FILE"
 # Read the interval folder from the interval config, so both tools agree.
 icnf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-interval-shots.conf
