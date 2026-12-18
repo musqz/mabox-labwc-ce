@@ -1,0 +1,42 @@
+"""mbx-menurc: jgmenurc-style `key = value` file."""
+import os
+
+DEFAULTS = {
+    "menu_width": "220", "item_height": "20", "icon_size": "20",
+    "font": "Ubuntu 12px", "menu_padding_top": "4", "menu_padding_right": "2",
+    "menu_padding_bottom": "4", "menu_padding_left": "2", "menu_radius": "0",
+    "menu_border": "1", "item_margin_y": "2", "item_padding_x": "8", "item_radius": "0",
+    "sep_height": "5", "menu_margin_x": "4", "menu_margin_y": "32",
+    "menu_halign": "left", "menu_valign": "top", "position_mode": "fixed",
+    "terminal_exec": "foot", "terminal_args": "-e",
+    "color_menu_bg": "#2b303b 100", "color_menu_border": "#eeeeee 8",
+    "color_norm_fg": "#8fa1b3 100", "color_sel_bg": "#8fa1b3 60",
+    "color_sel_fg": "#2b303b 100", "color_sep_fg": "#8fa1b3 40",
+}
+
+
+def load(path: str | None) -> dict[str, str]:
+    cfg = dict(DEFAULTS)
+    if path and os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    cfg[k.strip()] = v.strip()
+    return cfg
+
+
+def num(cfg: dict[str, str], key: str) -> int:
+    try:
+        return int(cfg[key])
+    except ValueError:
+        return int(DEFAULTS[key])
+
+
+def rgba(value: str) -> str:
+    """'#rrggbb NN' (alpha in percent) -> css rgba()."""
+    parts = value.split()
+    h = parts[0].lstrip("#")
+    alpha = int(parts[1]) / 100 if len(parts) > 1 and parts[1].isdigit() else 1
+    return f"rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},{alpha:.2f})"

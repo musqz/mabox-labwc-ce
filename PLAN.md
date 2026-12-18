@@ -71,9 +71,9 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 
 ## Fase 2 — Eigen menu (Python + GTK3 + gtk-layer-shell)
 **Taken**
-- [ ] `lib/mbx-menu/`: jgmenu-CSV-parser (`^sep()`, `^tag()`, `^checkout()`, `^back()`, `^pipe()`, `^term()`, triple-quote-velden); `@`- en `.`-regels negeren met waarschuwing.
-- [ ] GTK3-venster via layer-shell; positie bij paneelknop of vast; submenu's, toetsenbord, zoeken, sluiten bij focusverlies; tweede aanroep sluit het menu.
-- [ ] Config `mbx-menurc` met jgmenurc-sleutels (breedte, itemhoogte, icoonmaat, font, kleuren, marges, radius), omgezet naar GTK-CSS.
+- [x] `lib/mbx-menu/`: jgmenu-CSV-parser (`^sep()`, `^tag()`, `^checkout()`, `^back()`, `^pipe()`, `^term()`, triple-quote-velden); `.`-includes lezen, `@`-regels negeren met waarschuwing.
+- [x] GTK3-venster via layer-shell, vaste positie via marges, toetsenbord, zoeken, sluiten bij focusverlies, toggle bij tweede aanroep. Submenu's openen in hetzelfde venster (drill-down, Back-item); flyout-submenu's en hover-open volgen.
+- [x] Config `mbx-menurc` met jgmenurc-sleutels (breedte, itemhoogte, icoonmaat, font, kleuren, marges, radius), omgezet naar GTK-CSS.
 - [ ] XDG-appcategorieën uit `.desktop`-bestanden.
 - [ ] Unit tests met echte Mabox-CSV (`tests/`).
 

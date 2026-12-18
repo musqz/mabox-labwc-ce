@@ -6,7 +6,7 @@ pkgdesc='Mabox labwc session with sfwbar, jgmenu and conky, plus CE hotkeys and 
 arch=('any')
 url='https://github.com/musqz/mabox-labwc-ce'
 license=('GPL')
-depends=('python' 'labwc' 'sfwbar' 'jgmenu' 'conky' 'mako'
+depends=('python' 'python-gobject' 'gtk3' 'gtk-layer-shell' 'labwc' 'sfwbar' 'jgmenu' 'conky' 'mako'
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'foot' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
          'wtype' 'wlrctl' 'yad' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
 optdepends=('wl-screenrec: screen recording keybind'
@@ -30,6 +30,10 @@ package() {
 
   install -Dm755 "$root/lib/mabox-labwc-ce" "$pkgdir/usr/bin/mabox-labwc-ce"
   install -Dm755 "$root"/lib/scripts/* -t "$pkgdir/usr/lib/mabox-labwc-ce"
+  install -Dm755 "$root/lib/mbx-menu/mbx-menu" "$pkgdir/usr/lib/mabox-labwc-ce/mbx-menu/mbx-menu"
+  install -Dm644 "$root"/lib/mbx-menu/mbx_menu/*.py -t "$pkgdir/usr/lib/mabox-labwc-ce/mbx-menu/mbx_menu"
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s /usr/lib/mabox-labwc-ce/mbx-menu/mbx-menu "$pkgdir/usr/bin/mbx-menu"
   install -Dm644 "$root/configs/mabox-labwc-ce.desktop" -t "$pkgdir/usr/share/wayland-sessions"
   install -Dm644 "$root/lists/keys.csv" "$root/lists/session-apps.csv" -t "$share"
   install -Dm644 "$root/configs/pipewire/eq.conf" -t "$share/pipewire"
