@@ -88,7 +88,7 @@ def render(cfg: dict[str, str]) -> str:
     style = "hwmon"
     value = {val}
     tooltip = {tip}
-    css = "* {{ color: {color}; min-width: 34px; min-height: 22px; margin: 4px 2px; -GtkWidget-vexpand: true; background: alpha(#000000, 0.3); border: 1px solid alpha({color}, 0.5); }}"
+    css = "* {{ color: {color}; min-width: 34px; min-height: 10px; margin: 4px 2px; -GtkWidget-vexpand: true; background: alpha(#000000, 0.3); border: 1px solid alpha({color}, 0.5); }}"
     action = ExecTerm("btop")
   }}""")
         out.append("}")

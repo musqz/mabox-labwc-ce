@@ -1,16 +1,16 @@
 #Api2
-# Top bar in the style of the Mabox tint2 panel. Colors come from mabox.css, written by mbwl-colors.
+# Template for the bar. mbwl-bar fills the {{tokens}} and writes mabox.config; mbwl-colors writes mabox.css.
 
-Set ThicknessHint = "34px"
+Set ThicknessHint = "{{thickness}}px"
 
 include("winops.widget")
 
 bar {
-  edge = "top"
+  edge = "{{edge}}"
   layer = "top"
-  size = "80%"
-  halign = "center"
-  margin = 4
+  size = "{{width}}"
+  halign = "{{halign}}"
+  margin = {{margin}}
   mirror = "*"
   exclusive_zone = "auto"
 

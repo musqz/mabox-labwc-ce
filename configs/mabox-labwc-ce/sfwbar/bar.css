@@ -1,15 +1,15 @@
 /* Template: mbwl-colors replaces the @mb_* tokens and writes mabox.css. */
 
 window#sfwbar {
-  background-color: alpha(@mb_bg, 0.85);
-  border-bottom: 1px solid @mb_border;
-  border-radius: 0;
+  background-color: alpha(@mb_bg, @mb_opacity);
+  border: 1px solid @mb_border;
+  border-radius: @mb_radius;
 }
 
 * {
   color: @mb_fg;
   font-family: "Noto Sans", Sans;
-  font-size: 12px;
+  font-size: @mb_font;
 }
 
 button,
@@ -22,6 +22,7 @@ button image {
 }
 
 button#startmenu {
+  min-height: @mb_thickness;
   border: none;
   border-radius: 0;
   padding: 0 8px;
@@ -29,8 +30,8 @@ button#startmenu {
 }
 
 button#startmenu image {
-  min-width: 24px;
-  min-height: 24px;
+  min-width: @mb_starticon;
+  min-height: @mb_starticon;
   -ScaleImage-symbolic: false;
 }
 
@@ -47,7 +48,7 @@ button#taskbar_item {
   border-radius: 0;
   padding: 0 6px;
   margin: 2px 1px;
-  min-width: 120px;
+  min-width: @mb_taskwidth;
   -GtkWidget-hexpand: false;
 }
 
@@ -61,8 +62,8 @@ button#taskbar_item.minimized label {
 }
 
 button#taskbar_item image {
-  min-width: 20px;
-  min-height: 20px;
+  min-width: @mb_icon;
+  min-height: @mb_icon;
   padding-right: 6px;
   -ScaleImage-symbolic: false;
 }
@@ -81,7 +82,8 @@ grid#pager {
 button#pager_item {
   border: none;
   border-radius: 0;
-  margin: 0 1px;
+  margin: 2px 1px;
+  -GtkWidget-vexpand: true;
   padding: 0 8px;
   background-color: alpha(@mb_bg_alt, 0.8);
   color: alpha(@mb_fg, 0.6);
@@ -96,7 +98,7 @@ button#pager_item.focused label {
 }
 
 button#pager_item label {
-  font-size: 12px;
+  font-size: @mb_font;
 }
 
 /* tray, clock */

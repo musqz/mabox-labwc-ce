@@ -4,7 +4,8 @@
 usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it
        mbwl-colors pal NAME [--no-reload]     use a palette from lists/palettes
        mbwl-colors list                       list palettes
-       mbwl-colors restore                    start the saved wallpaper (autostart)
+       mbwl-colors restore                    rewrite the files and start the saved wallpaper (autostart)
+       mbwl-colors refresh                    rewrite the files only
 """
 import colorsys
 import os
@@ -91,6 +92,25 @@ def write_block(path: str, body: str) -> None:
         fh.write(text)
 
 
+BAR_DEFAULTS = {"thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85"}
+
+
+def bar_tokens() -> dict[str, str]:
+    """Sizes from bar.conf (written by mbwl-bar) as css values."""
+    v = dict(BAR_DEFAULTS)
+    try:
+        for line in open(os.path.join(CFG, "bar.conf"), encoding="utf-8"):
+            if "=" in line:
+                k, val = line.strip().split("=", 1)
+                v[k] = val
+    except OSError:
+        pass
+    sc, fs = float(v["scale"]), float(v["font_scale"])
+    return {"thickness": f"{int(v['thickness'])}px", "font": f"{round(12 * fs)}px", "radius": f"{int(v['radius'])}px",
+            "icon": f"{round(20 * sc)}px", "starticon": f"{round(24 * sc)}px",
+            "taskwidth": f"{round(120 * sc)}px", "opacity": v["opacity"]}
+
+
 def write_bar_css(c: dict[str, str]) -> None:
     """sfwbar reads mabox.css next to mabox.config: the shipped bar.css with the colors filled in."""
     bar = os.path.join(CFG, "sfwbar")
@@ -100,9 +120,10 @@ def write_bar_css(c: dict[str, str]) -> None:
     if not os.path.isfile(tpl):
         return
     os.makedirs(bar, exist_ok=True)
+    tokens = {**c, **bar_tokens()}
     with open(os.path.join(bar, "mabox.css"), "w", encoding="utf-8") as fh:
         # sfwbar rejects @define_color, so the @mb_* tokens are replaced by the hex values.
-        fh.write(re.sub(r"@mb_(\w+)", lambda m: c.get(m.group(1), m.group(0)), open(tpl, encoding="utf-8").read()))
+        fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), open(tpl, encoding="utf-8").read()))
 
 
 def restart_bar() -> None:
@@ -202,6 +223,15 @@ def saved_wall() -> str:
     return DEFAULT_WALL
 
 
+def restore_files() -> None:
+    """Rewrite every generated file from colors.conf (default palette on the first run)."""
+    try:
+        conf = dict(l.strip().split("=", 1) for l in open(os.path.join(CFG, "colors.conf"), encoding="utf-8") if "=" in l)
+        write_all({k: v for k, v in conf.items() if k not in ("source", "wallpaper")}, conf.get("source", ""), conf.get("wallpaper", ""))
+    except OSError:
+        write_all(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, DEFAULT_WALL)
+
+
 def main(argv: list[str]) -> None:
     reload = "--no-reload" not in argv
     args = [a for a in argv if a != "--no-reload"]
@@ -217,15 +247,13 @@ def main(argv: list[str]) -> None:
             set_wall(img)
     elif cmd == "pal" and rest:
         apply(derive(pal_colors(find_pal(rest[0])), False), "palette:" + rest[0], saved_wall(), reload)
+    elif cmd == "refresh":
+        restore_files()
     elif cmd == "list":
         names = {f[:-4] for d in PAL_DIRS if os.path.isdir(d) for f in os.listdir(d) if f.endswith(".pal")}
         print("\n".join(sorted(names)))
     elif cmd == "restore":
-        try:
-            conf = dict(l.strip().split("=", 1) for l in open(os.path.join(CFG, "colors.conf"), encoding="utf-8") if "=" in l)
-            write_all({k: v for k, v in conf.items() if k not in ("source", "wallpaper")}, conf.get("source", ""), conf.get("wallpaper", ""))
-        except OSError:
-            write_all(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, DEFAULT_WALL)
+        restore_files()
         wall = saved_wall()
         if os.path.isfile(wall):
             set_wall(wall)
