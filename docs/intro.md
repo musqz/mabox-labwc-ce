@@ -4,4 +4,4 @@ Labwc session for Mabox Linux. It uses the Mabox labwc setup and adds hotkeys an
 
 - Bar: sfwbar. Widgets: conky.
 - Menus: mbwl-menu (jgmenu csv).
-- Lock: swaylock. Wallpaper: `mb-wall`. Screenshots: `labshot`.
+- Lock: `mbwl-lock`. Wallpaper: `mbwl-wallpaper`. Screenshots: `mbwl-shot`.

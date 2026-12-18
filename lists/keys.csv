@@ -44,7 +44,9 @@ W-1,Workspaces,1,Workspace 1 (again: back to the previous one)
 W-2,Workspaces,1,Workspace 2 (again: back to the previous one)
 W-3,Workspaces,0,Workspace 3 (again: back to the previous one)
 W-4,Workspaces,0,Workspace 4 (again: back to the previous one)
-C-S-a,Capture,1,Screenshot of an area
+C-S-a,Capture,1,Screenshot of an area to the clipboard
+Print,Capture,0,Screenshot of the screen to a file
+S-Print,Capture,0,Screenshot of an area to a file
 W-l,Desktop,1,Lock screen
 W-x,Panels,1,"Session menu (logout, reboot, shutdown)"
 F1,Apps,0,Firefox: focus or start

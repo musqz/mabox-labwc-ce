@@ -31,7 +31,7 @@ cd mabox-labwc-ce
 - Tools in `lib/scripts/`, `mbwl-tile`, `screenrec-toggle`, `mbwl-shots-interval`, `mbwl-gifmaker`, `mbwl-convert`, `mbwl-session`, `mbwl-sysreport` and more.
 - Wallpaper: `mbwl-wallpaper` shows thumbnails; picking one sets it and recolors the desktop.
 - Colors: `mbwl-colors wall <image>` or `mbwl-colors pal <name>` recolors labwc, bar, menu, terminal (`mbwl-term`), notifications (mako) and lock screen (`mbwl-lock`).
-- Lock, wallpaper, screenshots and updates use the Mabox tools: `swaylock`, `mb-wall`, `labshot`, `mabox-checkupdates`.
+- Screenshots: `mbwl-shot copy|save area|screen|output` (grim, slurp). Lock: `mbwl-lock` (swaylock). Wallpaper: `mbwl-wallpaper`.
 
 ## Config
 

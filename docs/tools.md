@@ -7,6 +7,7 @@ Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
 | `q-term-toggle [left\|right]` | Drop-down terminal (`F12`, `C-grave`) |
 | `mbwl-tile` | Tile the windows you pick; `mbwl-tile --last N` |
 | `screenrec-toggle` | Start or stop a screen recording (`S-W-r`) |
+| `mbwl-shot` | Screenshot: `copy` or `save`, `area`, `screen` or `output`, `--delay N` (`Print`, `S-Print`, `C-S-a`) |
 | `mbwl-shots-interval` | Interval screenshots; `capture-stop` stops them (`W-S-x`) |
 | `mbwl-gifmaker` | Make a GIF from a recording |
 | `mbwl-convert` | Convert media with ffmpeg |

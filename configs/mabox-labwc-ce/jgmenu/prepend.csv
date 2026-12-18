@@ -5,9 +5,16 @@ File Manager,pcmanfm,system-file-manager
 ^sep()
 Applications,^checkout(lx-apps),applications-other
 ^sep()
-Screenshot,grim -g "$(slurp)" - | wl-copy,emblem-photos
+Screenshot,^checkout(shot),emblem-photos
 Lock screen,mbwl-lock,system-lock-screen
 ^sep()
 Settings,mbwl-settings,applications-utilities
 ^sep()
 Exit,mbwl-menu --center --csv $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv,system-shutdown
+
+^tag(shot)
+^sep(Screenshot)
+Area to clipboard,mbwl-shot copy area,edit-copy
+Area to file,mbwl-shot save area,document-save
+Screen to file,mbwl-shot save screen,video-display
+Screen in 5 seconds,mbwl-shot --delay 5 save screen,appointment-soon

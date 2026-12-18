@@ -129,7 +129,9 @@ Generated from `lists/keys.csv`. `W` = Super, `A` = Alt, `C` = Ctrl, `S` = Shift
 
 | Key | Action |
 |---|---|
-| `C-S-a` | Screenshot of an area |
+| `C-S-a` | Screenshot of an area to the clipboard |
+| `Print` | Screenshot of the screen to a file |
+| `S-Print` | Screenshot of an area to a file |
 | `S-W-r` | Start / stop screen recording |
 | `W-S-x` | Stop recording and interval screenshots |
 | `C-Insert` | Show the last screenshot |

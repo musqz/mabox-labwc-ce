@@ -106,8 +106,8 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 
 ## Fase 4 — Lock, wallpaper, screenshots
 **Taken**
-- [ ] Vervang `mb-wall`, `labshot`, Mabox-lock door lokale tools (zie Beslissingen).
-- [ ] Wallpaper via `swaybg`, lock via de gekozen locker, screenshots via `grim`/`slurp`.
+- [x] `mb-wall` → `mbwl-wallpaper` (swaybg), `labshot` → `mbwl-shot` (grim, slurp, wl-copy), Mabox-lock → `mbwl-lock` (swaylock). `Print`, `S-Print` en `C-S-a` zijn gebonden; het hoofdmenu heeft een Screenshot-submenu.
+- [ ] Screenshot van één venster: labwc heeft geen IPC voor vensterpositie, dus niet in v1.
 
 **Klaar als:** geen van de drie hangt nog aan een Mabox-pakket.
 
