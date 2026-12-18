@@ -6,7 +6,7 @@ pkgdesc='Mabox-style labwc session for Wayland: menu, sfwbar bar, wallpaper colo
 arch=('any')
 url='https://github.com/musqz/mabox-labwc-ce'
 license=('GPL')
-depends=('python' 'python-gobject' 'gtk3' 'gtk-layer-shell' 'labwc' 'sfwbar' 'conky' 'mako'
+depends=('python' 'python-gobject' 'python-pywayland' 'python-cairo' 'glib2' 'gdk-pixbuf2' 'pango' 'gtk3' 'gtk-layer-shell' 'labwc' 'sfwbar' 'conky' 'mako'
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'foot' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
          'wtype' 'wlrctl' 'wl-clipboard' 'yad' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
 optdepends=('firefox: browser entries'
