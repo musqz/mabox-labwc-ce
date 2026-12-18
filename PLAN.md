@@ -87,6 +87,8 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 - [x] Output: `~/.config/mabox-labwc-ce/colors.conf`, `sfwbar/mabox.css` en een blok in `themerc-override` (randen, titelbalk, labwc-menu, osd), daarna `labwc -r`.
 - [x] `mbwl-menu` leest `colors.conf` bovenop `mbwl-menurc`.
 - [x] Bar (sfwbar) volgt de kleuren via `sfwbar/mabox.css` (sfwbar accepteert geen `@define_color`, dus de tokens `@mb_*` worden vervangen door hex).
+- [x] Hardware-monitor in de bar: `mbwl-hwmon` (cpu, mem, swap, net, io als grafiekjes; aan/uit en keuze per grafiek; dezelfde `phwmon_*`-sleutels als Mabox in `hwmon.conf`).
+- [ ] Monitor-keuze en aan/uit in het instellingenpaneel (fase 6).
 - [ ] mako, swaylock, foot en GTK/Qt volgen `colors.conf`.
 - [ ] Kleurkeuze in het instellingenpaneel (fase 6): wallpaper kiezen, profiel kiezen, accent wisselen.
 

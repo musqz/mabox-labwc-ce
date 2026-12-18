@@ -13,6 +13,7 @@ mbwl-colors restore >/dev/null 2>&1
 #kanshi >/dev/null 2>&1 &
 
 # Launch a panel such as sfwbar or waybar.
+mbwl-hwmon restore --no-reload
 sfwbar -f "$HOME/.config/mabox-labwc-ce/sfwbar/mabox.config" >/dev/null 2>&1 &
 #waybar >/dev/null 2>&1 &
 
