@@ -86,6 +86,7 @@ Sound,pavucontrol,multimedia-volume-control
 Network,nm-connection-editor,preferences-system-network
 Bluetooth,blueman-manager,bluetooth
 Displays,wdisplays,video-display
+Save screen layout,mbwl-displays save,document-save
 ^sep()
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder

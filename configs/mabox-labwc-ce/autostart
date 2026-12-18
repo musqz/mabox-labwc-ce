@@ -3,14 +3,8 @@
 # Wallpaper from mbwl-colors; the desktop colors follow it.
 mbwl-colors restore >/dev/null 2>&1
 
-# Configure output directives such as mode, position, scale and transform.
-# Use wlr-randr to get your output names
-# Example ~/.config/kanshi/config below:
-#   profile {
-#     output HDMI-A-1 position 1366,0
-#     output eDP-1 position 0,0
-#   }
-#kanshi >/dev/null 2>&1 &
+# Screen layout: Settings > System > Save screen layout writes the kanshi profile.
+[ -f "$HOME/.config/kanshi/config" ] && kanshi >/dev/null 2>&1 &
 
 # Launch a panel such as sfwbar or waybar.
 mbwl-bar restore

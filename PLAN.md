@@ -57,7 +57,7 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 - [x] Alle `mabox-ce <tool>` in `rc.xml`, `control.csv`, `session-apps.csv`, scripts en docs vervangen door de toolnaam; PATH zorgt voor `/usr/lib/mabox-labwc-ce`.
 - [x] Keybinds naar tools die ontbreken: tool toevoegen of bind weghalen (`brightness-primary`, `mbwl-fitts`, `mpv-play-stream`, `capture-stop`, `mb-files`).
 - [x] `PKGBUILD`, `lists/pacman.txt`, `install.sh`: Mabox-pakketten eruit.
-- [ ] `LICENSE` toevoegen (zie Beslissingen).
+- [x] `LICENSE` toevoegen: GPL-3.0-or-later.
 
 **Klaar als:** `pacman -Qi mabox-labwc-ce` toont geen Mabox-depends; `grep -r "mabox-ce\|/etc/skel" lib configs lists packaging install.sh` is leeg.
 
@@ -117,6 +117,8 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 - [x] CI: `.github/workflows/ci.yml` (lint, unittests, keys/session-tests, pakket bouwen) en `tests/lint.sh`.
 - [ ] Testinstallatie in een VM.
 
+- [x] Schermen: kanshi start alleen met een config; `mbwl-displays save` schrijft het huidige scherm-profiel (uit `wlr-randr`).
+
 **Klaar als:** `makepkg -si` levert een sessie die via de display manager start.
 
 ## Fase 6 — Instellingenpaneel
@@ -138,7 +140,7 @@ Inspiratie: `/usr/bin/mcc` (yad-script uit `mabox-tools`) en het config-paneel v
 ## Beslissingen (in te vullen)
 | Onderwerp | Opties | Keuze |
 |---|---|---|
-| Licentie | GPL-2.0 / GPL-3.0 | |
+| Licentie | GPL-2.0 / GPL-3.0 | GPL-3.0-or-later |
 | Bar (tint2-vervanger) | sfwbar (nu) / waybar | |
 | Mabox-pakketten behouden | `mabox-labwc-files`, `mabox-scripts-labwc`, `mabox-ce-common` | Nee, alles zelf leveren |
 | Notificaties | mako (nu) / swaync | |

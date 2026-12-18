@@ -23,6 +23,7 @@ cd mabox-labwc-ce
 
 - Bar: sfwbar, laid out like the Mabox tint2 panel. Widgets: conky from `~/.config/conky`.
 - Bar: the running-apps list (taskbar) and the workspace switcher are on by default. `mbwl-bar taskbar off`, `mbwl-bar pager off`.
+- Screens: arrange them with Settings > System > Displays, then Save screen layout. kanshi restores the layout when monitors change (`mbwl-displays save`).
 - Settings panel (`W-s`): bar, colors, menus, autostart, keyboard and system, with quick toggles on top.
 - Bar quick settings: `mbwl-bar set thickness=40 font_scale=1.2 scale=1.2 width=100 edge=bottom radius=8 opacity=0.9`, `mbwl-bar reset`.
 - Monitor: cpu, memory, swap, net and disk graphs in the bar. `mbwl-hwmon status|on|off|toggle|set cpu mem net`.
