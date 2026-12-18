@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# mb-session against stubbed wlrctl and wtype.
+# mbwl-session against stubbed wlrctl and wtype.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -23,7 +23,7 @@ STUB
 chmod +x "$tmp/bin/"*
 export PATH=$tmp/bin:$PATH HOME=$tmp XDG_CONFIG_HOME=$tmp/.config XDG_RUNTIME_DIR=$tmp/run
 export MB_WINDOWS=$tmp/windows MB_WTYPE=$tmp/wtype MB_SESSION_WAIT=0
-ms=$root/lib/scripts/mb-session
+ms=$root/lib/scripts/mbwl-session
 fail() { echo "FAIL $1"; exit 1; }
 
 printf '[Desktop Entry]\nName=Sleeper\nExec=sleep 5 %%U\n' > "$tmp/.local/share/applications/sleeper.desktop"

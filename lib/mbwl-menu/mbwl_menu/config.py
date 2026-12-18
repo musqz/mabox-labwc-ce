@@ -1,4 +1,4 @@
-"""mbx-menurc: jgmenurc-style `key = value` file."""
+"""mbwl-menurc: jgmenurc-style `key = value` file."""
 import os
 
 DEFAULTS = {
@@ -28,7 +28,7 @@ def load(path: str | None) -> dict[str, str]:
 
 
 def apply_colors(cfg: dict[str, str], path: str) -> None:
-    """Overlay colors.conf (written by mb-colors) on the color_* keys."""
+    """Overlay colors.conf (written by mbwl-colors) on the color_* keys."""
     if not os.path.exists(path):
         return
     c = {}

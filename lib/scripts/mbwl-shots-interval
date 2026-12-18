@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Toggle interval screenshots with grim; run again to stop.
-#   mb-shots-interval [-o OUTPUT|auto | -a] [SECONDS]
-#   mb-shots-interval -s | -n | -b | -x     count the images / move them to backup/DATE / delete them
+#   mbwl-shots-interval [-o OUTPUT|auto | -a] [SECONDS]
+#   mbwl-shots-interval -s | -n | -b | -x     count the images / move them to backup/DATE / delete them
 # -o: one monitor (auto = SCREENSHOT_OUTPUT, the only monitor, or a click on one of several), -a: select an area once.
 # Without either option all monitors are captured into one image.
 # Config: ~/.config/mabox/mb-interval-shots.conf (interval=, screenshot_dir=).
 set -euo pipefail
 
 conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-interval-shots.conf
-pidfile=${XDG_RUNTIME_DIR:-/tmp}/mb-shots-interval.pid
+pidfile=${XDG_RUNTIME_DIR:-/tmp}/mbwl-shots-interval.pid
 
 load_conf() {
     interval=5
@@ -26,7 +26,7 @@ load_conf() {
     return 0
 }
 
-running() { [[ -f $pidfile ]] && grep -qa mb-shots-interval "/proc/$(<"$pidfile")/cmdline" 2>/dev/null; }
+running() { [[ -f $pidfile ]] && grep -qa mbwl-shots-interval "/proc/$(<"$pidfile")/cmdline" 2>/dev/null; }
 
 case ${1-} in
     -s) if running; then kill "$(<"$pidfile")"; rm -f "$pidfile"; fi; exit 0 ;;

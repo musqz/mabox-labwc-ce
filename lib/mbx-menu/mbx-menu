@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-dir=$(dirname "$(readlink -f "$0")")
-[[ -d $dir/mbx_menu ]] || dir=/usr/lib/mabox-labwc-ce/mbx-menu
-PYTHONPATH=$dir${PYTHONPATH:+:$PYTHONPATH} exec python3 -m mbx_menu "$@"

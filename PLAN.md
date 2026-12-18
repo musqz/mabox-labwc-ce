@@ -25,7 +25,7 @@ docs/      mdBook (intro, install, keys, tools)
 tests/     keys.sh, session.sh
 install.sh
 ```
-Nieuw: `lib/mb-settings` (instellingenpaneel), `lists/settings.csv`, `configs/mabox-labwc-ce/waybar/` of sfwbar-config (zie Beslissingen), `LICENSE`.
+Nieuw: `lib/mbwl-settings` (instellingenpaneel), `lists/settings.csv`, `configs/mabox-labwc-ce/waybar/` of sfwbar-config (zie Beslissingen), `LICENSE`.
 
 ---
 
@@ -35,10 +35,10 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 | Onderdeel | Status | Opmerking |
 |---|---|---|
 | `lib/mabox-labwc-ce` | aanpassen | kopieert nu uit `/etc/skel/.config/mabox-labwc` en `sfwbar`; zet `MABOX_CE_SESSION`, PATH naar `/usr/lib/mabox-ce` |
-| `lib/scripts/*` (18 tools) | houden, nalopen | `mb-cava`, `mb-session`, `mb-sysreport` noemen `mabox-ce` of `sfwbar`; `mb-reset-wl` is al lokaal |
-| `configs/mabox-labwc-ce/rc.xml` | aanpassen | ~25 `mabox-ce <tool>`-calls; `brightness-primary`, `mb-fitts`, `mpv-play-stream`, `capture-stop` bestaan hier niet |
+| `lib/scripts/*` (18 tools) | houden, nalopen | `mbwl-cava`, `mbwl-session`, `mbwl-sysreport` noemen `mabox-ce` of `sfwbar`; `mbwl-reset-wl` is al lokaal |
+| `configs/mabox-labwc-ce/rc.xml` | aanpassen | ~25 `mabox-ce <tool>`-calls; `brightness-primary`, `mbwl-fitts`, `mpv-play-stream`, `capture-stop` bestaan hier niet |
 | `configs/.../autostart` | aanpassen | start `sfwbar --config mabox.config`; config komt uit het weggelaten pakket |
-| `configs/.../jgmenu/control.csv` | aanpassen | `mabox-ce mb-eq` → `mb-eq` |
+| `configs/.../jgmenu/control.csv` | aanpassen | `mabox-ce mbwl-eq` → `mbwl-eq` |
 | `lists/pacman.txt` | aanpassen | haal `mabox-labwc-files`, `mabox-scripts-labwc` weg; `mabox-snapshot`, `mabox-persistence-usb`, `luciole-git` apart beoordelen |
 | `lists/session-apps.csv` | aanpassen | regel met `mb-files` hangt aan `mabox-ce-common` |
 | `packaging/PKGBUILD` | aanpassen | depends zonder de drie Mabox-pakketten; `sfwbar` hangt aan de bar-keuze |
@@ -55,7 +55,7 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 - [x] `lib/mabox-labwc-ce`: eigen config uit `/usr/share/mabox-labwc-ce/config` kopiëren (`cp -rn`), geen `/etc/skel`, geen sfwbar-kopie. PATH zonder `/usr/lib/mabox-ce`.
 - [ ] Bar-config meeleveren (sfwbar-config uit het weggelaten pakket is niet op deze machine; zelf schrijven) onder `configs/mabox-labwc-ce/` en vanuit `autostart` starten.
 - [x] Alle `mabox-ce <tool>` in `rc.xml`, `control.csv`, `session-apps.csv`, scripts en docs vervangen door de toolnaam; PATH zorgt voor `/usr/lib/mabox-labwc-ce`.
-- [x] Keybinds naar tools die ontbreken: tool toevoegen of bind weghalen (`brightness-primary`, `mb-fitts`, `mpv-play-stream`, `capture-stop`, `mb-files`).
+- [x] Keybinds naar tools die ontbreken: tool toevoegen of bind weghalen (`brightness-primary`, `mbwl-fitts`, `mpv-play-stream`, `capture-stop`, `mb-files`).
 - [x] `PKGBUILD`, `lists/pacman.txt`, `install.sh`: Mabox-pakketten eruit.
 - [ ] `LICENSE` toevoegen (zie Beslissingen).
 
@@ -71,9 +71,9 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 
 ## Fase 2 — Eigen menu (Python + GTK3 + gtk-layer-shell)
 **Taken**
-- [x] `lib/mbx-menu/`: jgmenu-CSV-parser (`^sep()`, `^tag()`, `^checkout()`, `^back()`, `^pipe()`, `^term()`, triple-quote-velden); `.`-includes lezen, `@`-regels negeren met waarschuwing.
+- [x] `lib/mbwl-menu/`: jgmenu-CSV-parser (`^sep()`, `^tag()`, `^checkout()`, `^back()`, `^pipe()`, `^term()`, triple-quote-velden); `.`-includes lezen, `@`-regels negeren met waarschuwing.
 - [x] GTK3-venster via layer-shell, vaste positie via marges, toetsenbord, zoeken, sluiten bij focusverlies, toggle bij tweede aanroep. Submenu's openen in hetzelfde venster (drill-down, Back-item); flyout-submenu's en hover-open volgen.
-- [x] Config `mbx-menurc` met jgmenurc-sleutels (breedte, itemhoogte, icoonmaat, font, kleuren, marges, radius), omgezet naar GTK-CSS.
+- [x] Config `mbwl-menurc` met jgmenurc-sleutels (breedte, itemhoogte, icoonmaat, font, kleuren, marges, radius), omgezet naar GTK-CSS.
 - [ ] XDG-appcategorieën uit `.desktop`-bestanden.
 - [ ] Unit tests met echte Mabox-CSV (`tests/`).
 
@@ -83,14 +83,14 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en de zustersessie).
 
 **Taken**
-- [x] `lib/scripts/mb-colors`: `wall IMAGE` leidt bg, bg_alt, fg, accent en border af uit de wallpaper (ImageMagick); `pal NAME` gebruikt `lists/palettes/*.pal`; `restore` start de opgeslagen wallpaper.
+- [x] `lib/scripts/mbwl-colors`: `wall IMAGE` leidt bg, bg_alt, fg, accent en border af uit de wallpaper (ImageMagick); `pal NAME` gebruikt `lists/palettes/*.pal`; `restore` start de opgeslagen wallpaper.
 - [x] Output: `~/.config/mabox-labwc-ce/colors.conf`, `colors.css` (`@define_color mb_*` voor de bar) en een blok in `themerc-override` (randen, titelbalk, labwc-menu, osd), daarna `labwc -r`.
-- [x] `mbx-menu` leest `colors.conf` bovenop `mbx-menurc`.
+- [x] `mbwl-menu` leest `colors.conf` bovenop `mbwl-menurc`.
 - [ ] Bar (sfwbar) importeert `colors.css`.
 - [ ] mako, swaylock, foot en GTK/Qt volgen `colors.conf`.
 - [ ] Kleurkeuze in het instellingenpaneel (fase 6): wallpaper kiezen, profiel kiezen, accent wisselen.
 
-**Klaar als:** `mb-colors wall <img>` herkleurt titelbalk, menu en bar zichtbaar zonder uitloggen.
+**Klaar als:** `mbwl-colors wall <img>` herkleurt titelbalk, menu en bar zichtbaar zonder uitloggen.
 
 ## Fase 3 — Exit-dialoog en zijpanelen
 **Taken**
@@ -123,7 +123,7 @@ Inspiratie: `/usr/bin/mcc` (yad-script uit `mabox-tools`) en het config-paneel v
 - [ ] `lists/settings.csv`: categorie, label, commando, icoon. Zelfde formaat als de menu-CSV.
 - [ ] Categorieën: Systeem, Uiterlijk, Menu/zijpanelen, Autostart, Toetsenbord.
 - [ ] Snelle toggles bovenaan: equalizer, schermuit, notificaties dempen, nachtmodus.
-- [ ] `lib/mb-settings` bouwt het paneel op de menu-engine; `W-s` opent het.
+- [ ] `lib/mbwl-settings` bouwt het paneel op de menu-engine; `W-s` opent het.
 - [ ] Items starten tools of openen een configbestand in de editor.
 
 **Klaar als:** alle categorieën openen, toggles tonen hun status, `mcc`-functies voor de sessie zijn gedekt.

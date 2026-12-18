@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 # Hide the pointer after N seconds without keyboard or mouse input; any input shows it again.
 # Playing video and Caffeine do not delay it: the input idle timer ignores idle inhibitors.
-#   mb-hide-cursor            start when enabled (autostart)
-#   mb-hide-cursor on [secs]  enable (default: the last value, else 5) and start now
-#   mb-hide-cursor off        disable and stop
+#   mbwl-hide-cursor            start when enabled (autostart)
+#   mbwl-hide-cursor on [secs]  enable (default: the last value, else 5) and start now
+#   mbwl-hide-cursor off        disable and stop
 # Sends F20 once per idle period; rc.xml binds F20 to HideCursor. F20 counts as input
 #: keep N below the screen-off and lock times.
 set -euo pipefail
 
 conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/hide-cursor
 run=${XDG_RUNTIME_DIR:-/tmp}
-flag=$run/mb-hide-cursor.flag
+flag=$run/mbwl-hide-cursor.flag
 now() { date +%s%N; }
 
 state=off secs=5
 [[ -f $conf ]] && read -r state secs < "$conf" || true
 
 stop() {
-    pkill -f '^mb-hide-cursor-watch ' || true
+    pkill -f '^mbwl-hide-cursor-watch ' || true
     rm -f "$flag"
 }
 
@@ -42,7 +42,7 @@ off)
     ;;
 on)
     secs=${2:-$secs}
-    [[ $secs =~ ^[0-9]+$ && $secs -ge 1 ]] || { echo "mb-hide-cursor: seconds must be a number" >&2; exit 2; }
+    [[ $secs =~ ^[0-9]+$ && $secs -ge 1 ]] || { echo "mbwl-hide-cursor: seconds must be a number" >&2; exit 2; }
     mkdir -p "${conf%/*}"
     echo "on $secs" > "$conf"
     stop
@@ -54,7 +54,7 @@ esac
 [[ $state == on ]] || exit 0
 self=$(readlink -f "$0")
 stop
-exec -a mb-hide-cursor-watch python3 -I - "$secs" "$self" <<'PY'
+exec -a mbwl-hide-cursor-watch python3 -I - "$secs" "$self" <<'PY'
 import os, subprocess, sys
 from pywayland.client import Display
 from pywayland.protocol.wayland import WlSeat
@@ -65,7 +65,7 @@ display = Display()
 try:
     display.connect()
 except Exception as e:
-    subprocess.run(["logger", "-t", "mb-hide-cursor", f"no Wayland display: {e}"], check=False)
+    subprocess.run(["logger", "-t", "mbwl-hide-cursor", f"no Wayland display: {e}"], check=False)
     os._exit(1)
 found = {}
 
@@ -81,7 +81,7 @@ registry = display.get_registry()
 registry.dispatcher["global"] = on_global
 display.roundtrip()
 if "notifier" not in found or "seat" not in found:
-    subprocess.run(["logger", "-t", "mb-hide-cursor", "the compositor has no input idle timer"], check=False)
+    subprocess.run(["logger", "-t", "mbwl-hide-cursor", "the compositor has no input idle timer"], check=False)
     os._exit(1)
 note = found["notifier"].get_input_idle_notification(secs * 1000, found["seat"])
 note.dispatcher["idled"] = lambda _n: subprocess.run([me, "fire"], check=False)

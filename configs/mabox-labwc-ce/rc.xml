@@ -353,7 +353,7 @@
       <action name="HideCursor" />
     </keybind>
     <keybind key="W-A-k">
-      <action name="Execute" command="mb-fitts" />
+      <action name="Execute" command="mbwl-fitts" />
     </keybind>
     <keybind key="W-A-C-F1">
       <action name="GoToDesktop" to="1" />
@@ -401,7 +401,7 @@
       <action name="Execute" command="jumpapp -m doublecmd" />
     </keybind>
     <keybind key="C-A-v">
-      <action name="Execute" command="jumpapp -m -c cava-transparent mb-cava" />
+      <action name="Execute" command="jumpapp -m -c cava-transparent mbwl-cava" />
     </keybind>
     <keybind key="W-p">
       <action name="Execute" command="jgmenu --csv-file=$HOME/.config/mabox/places.csv --at-pointer" />
@@ -509,7 +509,7 @@
     </keybind>
     <keybind key="C-Insert">
       <action name="Execute">
-        <command>bash -c 'f=$(ls -t "$(mb-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); xdg-open "$f"'</command>
+        <command>bash -c 'f=$(ls -t "$(mbwl-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); xdg-open "$f"'</command>
       </action>
     </keybind>
     <keybind key="F12">
@@ -561,16 +561,16 @@
       <action name="MoveToOutput" direction="right" wrap="yes" />
     </keybind>
     <keybind key="W-A-t">
-      <action name="Execute" command="mb-tile" />
+      <action name="Execute" command="mbwl-tile" />
     </keybind>
     <keybind key="A-2">
-      <action name="Execute" command="mb-tile --last 2" />
+      <action name="Execute" command="mbwl-tile --last 2" />
     </keybind>
     <keybind key="A-3">
-      <action name="Execute" command="mb-tile --last 3" />
+      <action name="Execute" command="mbwl-tile --last 3" />
     </keybind>
     <keybind key="A-4">
-      <action name="Execute" command="mb-tile --last 4" />
+      <action name="Execute" command="mbwl-tile --last 4" />
     </keybind>
     <keybind key="W-KP_7">
       <action name="If">
@@ -809,16 +809,16 @@
       <action name="Execute" command="jgmenu --csv-file=$HOME/.config/mabox-labwc-ce/jgmenu/control.csv --at-pointer" />
     </keybind>
     <keybind key="W-A-i">
-      <action name="Execute" command="mb-sysinfo" />
+      <action name="Execute" command="mbwl-sysinfo" />
     </keybind>
     <keybind key="C-A-a">
       <action name="Execute" command="mb-wall random" />
     </keybind>
     <keybind key="W-n">
-      <action name="Execute" command="mb-notes" />
+      <action name="Execute" command="mbwl-notes" />
     </keybind>
     <keybind key="W-k">
-      <action name="Execute" command="jgmenu --at-pointer --csv-cmd='mb-keys'" />
+      <action name="Execute" command="jgmenu --at-pointer --csv-cmd='mbwl-keys'" />
     </keybind>
   </keyboard>
   <!--

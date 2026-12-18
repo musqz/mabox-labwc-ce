@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""mb-sysreport - system info with personal data removed.
+"""mbwl-sysreport - system info with personal data removed.
 
-  mb-sysreport overview|hardware|logs|report|<category> [--parts A,B,...] [--save [--dir DIR]] [--raw] [--hide WORDS]
-  mb-sysreport scrub [--hide WORDS]   sanitize stdin
-  mb-sysreport put FILE [--raw] [--dir DIR]   save a report text, then delete FILE
+  mbwl-sysreport overview|hardware|logs|report|<category> [--parts A,B,...] [--save [--dir DIR]] [--raw] [--hide WORDS]
+  mbwl-sysreport scrub [--hide WORDS]   sanitize stdin
+  mbwl-sysreport put FILE [--raw] [--dir DIR]   save a report text, then delete FILE
 
 --raw keeps everything (private copy, never share it). --hide takes
 comma-separated words that are replaced by <hidden>. word=label uses

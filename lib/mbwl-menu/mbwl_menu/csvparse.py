@@ -54,7 +54,7 @@ def _command(item: Item) -> None:
 
 
 def parse(text: str, base: str = ".", warn=None, depth: int = 0) -> dict[str, list[Item]]:
-    warn = warn or (lambda msg: print(f"mbx-menu: {msg}", file=sys.stderr))
+    warn = warn or (lambda msg: print(f"mbwl-menu: {msg}", file=sys.stderr))
     menus: dict[str, list[Item]] = {ROOT: []}
     cur = ROOT
     for raw in text.splitlines():

@@ -24,12 +24,12 @@ cd mabox-labwc-ce
 - Bar: sfwbar with the Mabox config. Widgets: conky from `~/.config/conky`.
 - Menus: jgmenu for the launcher (`W-space`), hotkey list (`W-k`), control menu (`W-s`), places (`W-p`) and exit (`W-x`).
 - Hotkeys: Mabox labwc binds plus window snapping, workspaces, capture and jump keys. List: `lists/keys.csv`.
-- Tools in `lib/scripts/`, `mb-tile`, `screenrec-toggle`, `mb-shots-interval`, `mb-gifmaker`, `mb-convert`, `mb-session`, `mb-sysreport` and more.
+- Tools in `lib/scripts/`, `mbwl-tile`, `screenrec-toggle`, `mbwl-shots-interval`, `mbwl-gifmaker`, `mbwl-convert`, `mbwl-session`, `mbwl-sysreport` and more.
 - Lock, wallpaper, screenshots and updates use the Mabox tools: `swaylock`, `mb-wall`, `labshot`, `mabox-checkupdates`.
 
 ## Config
 
-- `mb-reset-wl` lists the differences with the package defaults; `mb-reset-wl <item>` resets one.
+- `mbwl-reset-wl` lists the differences with the package defaults; `mbwl-reset-wl <item>` resets one.
 - Personal autostart lines go in `~/.config/mabox-labwc-ce/autostart.local`.
 - Capture folders: `~/.config/mabox/mb-capture.conf` with `shot_dir=`, `rec_dir=`, `iv_dir=`, `gif_dir=`.
 
@@ -37,5 +37,5 @@ cd mabox-labwc-ce
 
 ```sh
 tests/keys.sh      # keys.csv and rc.xml list the same keys
-tests/session.sh   # mb-session with stubbed wlrctl and wtype
+tests/session.sh   # mbwl-session with stubbed wlrctl and wtype
 ```

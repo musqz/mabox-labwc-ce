@@ -48,7 +48,7 @@ def card(output, zone, cmds, monitor):
     win = Gtk.Window()
     GtkLayerShell.init_for_window(win)
     GtkLayerShell.set_layer(win, GtkLayerShell.Layer.OVERLAY)
-    GtkLayerShell.set_namespace(win, "mb-fitts")
+    GtkLayerShell.set_namespace(win, "mbwl-fitts")
     GtkLayerShell.set_monitor(win, monitor)
     for edge, on in ((GtkLayerShell.Edge.LEFT, x == 0), (GtkLayerShell.Edge.RIGHT, x == 1),
                      (GtkLayerShell.Edge.TOP, y == 0), (GtkLayerShell.Edge.BOTTOM, y == 1)):
@@ -116,7 +116,7 @@ def catcher(monitor):
     win = Gtk.Window()
     GtkLayerShell.init_for_window(win)
     GtkLayerShell.set_layer(win, GtkLayerShell.Layer.OVERLAY)
-    GtkLayerShell.set_namespace(win, "mb-fitts")
+    GtkLayerShell.set_namespace(win, "mbwl-fitts")
     GtkLayerShell.set_monitor(win, monitor)
     for edge in (GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT, GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM):
         GtkLayerShell.set_anchor(win, edge, True)
@@ -140,12 +140,12 @@ def draw_bg(widget, cr):
 
 
 def main():
-    pidfile = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mb-fitts.pid")
+    pidfile = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-fitts.pid")
     try:
         with open(pidfile) as f:
             pid = int(f.read())
         with open(f"/proc/{pid}/cmdline", "rb") as f:
-            running = b"mb-fitts" in f.read()
+            running = b"mbwl-fitts" in f.read()
         if running:
             os.kill(pid, 15)
             return 0
@@ -154,7 +154,7 @@ def main():
     try:
         rc = read_rc()
     except OSError as e:
-        print(f"mb-fitts: {e}", file=sys.stderr)
+        print(f"mbwl-fitts: {e}", file=sys.stderr)
         return 1
     with open(pidfile, "w") as f:
         f.write(str(os.getpid()))

@@ -32,9 +32,9 @@ def toggle(lock: str) -> None:
         fh.write(str(os.getpid()))
 
 
-ap = argparse.ArgumentParser(prog="mbx-menu")
+ap = argparse.ArgumentParser(prog="mbwl-menu")
 ap.add_argument("--csv", action="append", help="menu csv; repeat to concatenate")
-ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbx-menurc"))
+ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
 ap.add_argument("--tag", default=ROOT)
 ap.add_argument("--dump", action="store_true", help="print the menu tree and exit")
 args = ap.parse_args()
@@ -45,7 +45,7 @@ if args.dump:
     print(dump(menus))
     sys.exit(0)
 
-lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbx-menu-" + args.tag + ".pid")
+lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu-" + args.tag + ".pid")
 toggle(lock)
 try:
     from .window import run

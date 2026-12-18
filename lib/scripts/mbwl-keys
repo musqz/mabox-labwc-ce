@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print the hotkeys of lists/keys.csv as a jgmenu csv: Basics first, then one submenu per group.
 
-  jgmenu --at-pointer --csv-cmd=mb-keys
+  jgmenu --at-pointer --csv-cmd=mbwl-keys
 """
 import csv
 import os

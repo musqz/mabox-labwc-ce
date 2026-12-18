@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-CONF_FILE="$HOME/.config/mabox/mb-gifmaker.conf"
+CONF_FILE="$HOME/.config/mabox/mbwl-gifmaker.conf"
 
 mkdir -p "${CONF_FILE%/*}"
 
@@ -47,7 +47,7 @@ v=$(sed -n 's/^gif_dir=//p' "$cap" 2>/dev/null | tail -n1) || v=
 # -s N: longest side in pixels (0 = original size); overrides width and height.
 while getopts s: opt; do
     case $opt in
-        s) [[ $OPTARG =~ ^[0-9]+$ ]] || { echo "usage: mb-gifmaker [-s PIXELS]" >&2; exit 2; }
+        s) [[ $OPTARG =~ ^[0-9]+$ ]] || { echo "usage: mbwl-gifmaker [-s PIXELS]" >&2; exit 2; }
            width=$OPTARG; height=$OPTARG ;;
         *) exit 2 ;;
     esac

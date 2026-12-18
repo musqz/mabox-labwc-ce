@@ -2,9 +2,9 @@
 # Idle screen off through the monitors' backlight (DDC/CI) instead of DPMS: the video signal stays up,
 # so the monitors do not scan for a signal, show "power save" and re-announce themselves.
 # Monitors without DDC/CI fall back to DPMS.
-#   mb-screen-off   remember brightness and contrast of every monitor, set both to 0
-#   mb-screen-off on   restore them (mb-screen-on is a wrapper for it)
-# swayidle: timeout N mb-screen-off resume mb-screen-on
+#   mbwl-screen-off   remember brightness and contrast of every monitor, set both to 0
+#   mbwl-screen-off on   restore them (mbwl-screen-on is a wrapper for it)
+# swayidle: timeout N mbwl-screen-off resume mbwl-screen-on
 set -u
 
 dir=${XDG_RUNTIME_DIR:-/tmp}/mb-screen

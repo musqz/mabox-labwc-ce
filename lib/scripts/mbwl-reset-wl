@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Compare or reset the Mabox Labwc CE session configs to the shipped defaults.
-#   mb-reset-wl                  list items and their state
-#   mb-reset-wl -c <item>        show the difference (meld if installed, else diff)
-#   mb-reset-wl <item>...        overwrite with the default (backup: <file>.bak-DATE)
-#   mb-reset-wl all              reset every item
+#   mbwl-reset-wl                  list items and their state
+#   mbwl-reset-wl -c <item>        show the difference (meld if installed, else diff)
+#   mbwl-reset-wl <item>...        overwrite with the default (backup: <file>.bak-DATE)
+#   mbwl-reset-wl all              reset every item
 # Items: rc menu autostart environment shutdown
 # Never touched: autostart.local, themerc-override.
 set -euo pipefail
@@ -60,7 +60,7 @@ reset() {
 case ${1:-} in
     "")  list ;;
     -h|--help) sed -n '2,9p' "$0" | sed 's/^# \?//' ;;
-    -c)  [[ -n ${2:-} ]] || { echo "usage: mb-reset-wl -c <item>" >&2; exit 2; }; compare "$2" ;;
+    -c)  [[ -n ${2:-} ]] || { echo "usage: mbwl-reset-wl -c <item>" >&2; exit 2; }; compare "$2" ;;
     *)
         targets=()
         for t in "$@"; do

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Convert media files with ffmpeg / magick. Usage: mb-convert <preset> [file...]
+# Convert media files with ffmpeg / magick. Usage: mbwl-convert <preset> [file...]
 # Without files a picker opens. Output goes next to the source, never overwriting.
 set -euo pipefail
 
 preset=${1:-}
-[[ -n $preset ]] || { echo "usage: mb-convert <preset> [file...]" >&2; exit 2; }
+[[ -n $preset ]] || { echo "usage: mbwl-convert <preset> [file...]" >&2; exit 2; }
 shift
 
 # "pick" (the Luciole script "convert") offers the conversions that fit the first file's extension.
@@ -96,7 +96,7 @@ case $kind in image) need magick ;; *) need ffmpeg ;; esac
 
 if (($# == 0)); then
     case $kind in
-        video) dir=$(mb-capture-dir rec); filter="Video|*.mkv *.mp4 *.webm *.mov *.avi *.gif *.m4v *.ts" ;;
+        video) dir=$(mbwl-capture-dir rec); filter="Video|*.mkv *.mp4 *.webm *.mov *.avi *.gif *.m4v *.ts" ;;
         audio) dir=$HOME/Music;             filter="Audio and video|*.mp3 *.flac *.ogg *.opus *.m4a *.wav *.aac *.mkv *.mp4 *.webm *.mov" ;;
         image) dir=$HOME/Pictures;          filter="Images|*.png *.jpg *.jpeg *.webp *.avif *.bmp *.tiff *.gif *.svg *.svgz" ;;
     esac

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Desktop colors from a wallpaper or a palette: menu, labwc theme and bar.
 
-usage: mb-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it
-       mb-colors pal NAME [--no-reload]     use a palette from lists/palettes
-       mb-colors list                       list palettes
-       mb-colors restore                    start the saved wallpaper (autostart)
+usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it
+       mbwl-colors pal NAME [--no-reload]     use a palette from lists/palettes
+       mbwl-colors list                       list palettes
+       mbwl-colors restore                    start the saved wallpaper (autostart)
 """
 import colorsys
 import os
@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 PAL_DIRS = [os.path.join(CFG, "palettes"), "/usr/share/mabox-labwc-ce/palettes",
             os.path.join(HERE, "..", "..", "lists", "palettes")]
 DEFAULT_WALL = "/usr/share/backgrounds/labwall0-1920x1080.png"
-BEGIN, END = "# mb-colors begin", "# mb-colors end"
+BEGIN, END = "# mbwl-colors begin", "# mbwl-colors end"
 
 
 def hsl(h: str) -> tuple[float, float, float]:
@@ -68,14 +68,14 @@ def find_pal(name: str) -> str:
         p = os.path.join(d, name + ".pal")
         if os.path.isfile(p):
             return p
-    sys.exit(f"mb-colors: unknown palette: {name} (see list)")
+    sys.exit(f"mbwl-colors: unknown palette: {name} (see list)")
 
 
 def pal_colors(path: str) -> list[str]:
     for line in open(path, encoding="utf-8"):
         if line.startswith("all:"):
             return re.findall(r"#[0-9A-Fa-f]{6}", line.lower())
-    sys.exit(f"mb-colors: {path} has no 'all' group")
+    sys.exit(f"mbwl-colors: {path} has no 'all' group")
 
 
 def write_block(path: str, body: str) -> None:
@@ -137,7 +137,7 @@ def main(argv: list[str]) -> None:
     if cmd == "wall" and rest:
         img = os.path.abspath(os.path.expanduser(rest[0]))
         if not os.path.isfile(img):
-            sys.exit(f"mb-colors: no such file: {img}")
+            sys.exit(f"mbwl-colors: no such file: {img}")
         apply(derive(wall_colors(img), True), "wallpaper", img, reload)
         if reload:
             set_wall(img)

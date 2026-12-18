@@ -6,7 +6,7 @@
 # Without -o you select a region; -o auto uses SCREENSHOT_OUTPUT, the only monitor, or a click on one of several. -a records the default sink or microphone.
 set -euo pipefail
 
-ctl=${XDG_RUNTIME_DIR:-/tmp}/mb-screenrec
+ctl=${XDG_RUNTIME_DIR:-/tmp}/mbwl-screenrec
 if [[ -d $ctl ]] && kill -0 "$(<"$ctl/pid")" 2>/dev/null; then
     if [[ ${1-} == --pause ]]; then
         if [[ -e $ctl/pause ]]; then rm -f "$ctl/pause"; else touch "$ctl/pause"; fi

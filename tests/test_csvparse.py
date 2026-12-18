@@ -3,8 +3,8 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbx-menu"))
-from mbx_menu.csvparse import ROOT, parse, run_pipe  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
+from mbwl_menu.csvparse import ROOT, parse, run_pipe  # noqa: E402
 
 quiet = lambda msg: None  # noqa: E731
 
