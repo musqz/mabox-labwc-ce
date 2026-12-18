@@ -19,7 +19,7 @@ class MenuWindow(Gtk.Window):
     def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT):
         super().__init__()
         self.menus, self.cfg = menus, cfg
-        self.trail = [tag]
+        self.trail = [ROOT, tag] if tag != ROOT else [ROOT]
         self.pipes: dict[str, list[Item]] = {}
         self.rows: list[Item] = []
 

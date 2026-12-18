@@ -90,7 +90,7 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 - [x] Hardware-monitor in de bar: `mbwl-hwmon` (cpu, mem, swap, net, io als grafiekjes; aan/uit en keuze per grafiek; dezelfde `phwmon_*`-sleutels als Mabox in `hwmon.conf`).
 - [x] Taakbalk (draaiende apps) en werkbladen staan standaard aan en zijn uit te zetten met `mbwl-bar` (Mabox-gebruikers verwachten ze).
 - [x] Snelle bar-instellingen zoals de tint2-paneelinstellingen: `mbwl-bar set` (positie, breedte, uitlijning, marge, hoogte, icoon- en fontschaal, afronding, doorzichtigheid) en `reset`. `mabox.config` wordt uit `mabox.config.in` gegenereerd.
-- [ ] Monitor-keuze en bar-instellingen in het instellingenpaneel (fase 6).
+- [x] Monitor-keuze en bar-instellingen staan in het instellingenpaneel.
 - [x] foot (`mbwl-term` + `foot.ini`), mako (`mako.conf`), swaylock (`mbwl-lock` + `swaylock.conf`) volgen `colors.conf`; mako en swaylock zijn niet getest (niet geïnstalleerd).
 - [ ] GTK/Qt-apps: niet globaal herkleuren, dat raakt de andere Mabox-sessies.
 - [ ] Kleurkeuze in het instellingenpaneel (fase 6): wallpaper kiezen, profiel kiezen, accent wisselen.
@@ -125,11 +125,11 @@ Inspiratie: `/usr/bin/mcc` (yad-script uit `mabox-tools`) en het config-paneel v
 **Voorwerk:** bekijk het config-paneel in `~/Github/noctabox` voor de indeling; de shell zelf wordt niet gebruikt.
 
 **Taken**
-- [ ] `lists/settings.csv`: categorie, label, commando, icoon. Zelfde formaat als de menu-CSV.
-- [ ] Categorieën: Systeem, Uiterlijk, Menu/zijpanelen, Autostart, Toetsenbord.
-- [ ] Snelle toggles bovenaan: equalizer, schermuit, notificaties dempen, nachtmodus.
+- [x] `lists/settings.csv`: zelfde formaat als de menu-CSV; `{bar:KEY}` en `{hwmon:KEY}` tonen de stand als ● of ○.
+- [x] Categorieën: Bar, Colors, Menu and side panels, Autostart, Keyboard, System. Wallpaperkiezer volgt.
+- [x] Snelle toggles bovenaan: taakbalk, werkbladen, monitor. Equalizer, schermuit, notificaties dempen en nachtmodus volgen.
 - [ ] `lib/mbwl-settings` bouwt het paneel op de menu-engine; `W-s` opent het.
-- [ ] Items starten tools of openen een configbestand in de editor.
+- [x] Items starten tools of openen een configbestand in geany.
 
 **Klaar als:** alle categorieën openen, toggles tonen hun status, `mcc`-functies voor de sessie zijn gedekt.
 

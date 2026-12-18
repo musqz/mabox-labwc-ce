@@ -806,7 +806,7 @@
       <action name="SendToDesktop" to="right" follow="yes" wrap="yes" />
     </keybind>
     <keybind key="W-s">
-      <action name="Execute" command="mbwl-menu --csv $HOME/.config/mabox-labwc-ce/jgmenu/control.csv" />
+      <action name="Execute" command="mbwl-settings" />
     </keybind>
     <keybind key="W-A-i">
       <action name="Execute" command="mbwl-sysinfo" />

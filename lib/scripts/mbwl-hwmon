@@ -4,7 +4,7 @@
 usage: mbwl-hwmon status
        mbwl-hwmon on | off | toggle
        mbwl-hwmon set cpu mem swap net io     show exactly these graphs
-       mbwl-hwmon add|remove cpu|mem|swap|net|io
+       mbwl-hwmon add|remove|toggle-graph cpu|mem|swap|net|io
 Settings: ~/.config/mabox-labwc-ce/hwmon.conf (same phwmon_* keys as Mabox).
 """
 import os
@@ -117,9 +117,9 @@ def main(argv: list[str]) -> None:
     if bad:
         sys.exit(f"mbwl-hwmon: unknown graph: {bad[0]} (cpu mem swap net io)")
     if cmd == "status":
-        print("monitor:", "on" if cfg["phwmon_monitor"] == "true" else "off")
+        print(f"monitor={cfg['phwmon_monitor']}")
         for k in KINDS:
-            print(f"  {k}: {cfg[f'phwmon_{k}']}")
+            print(f"{k}={cfg[f'phwmon_{k}']}")
         return
     if cmd in ("on", "off"):
         cfg["phwmon_monitor"] = "true" if cmd == "on" else "false"
@@ -129,6 +129,8 @@ def main(argv: list[str]) -> None:
         for k in KINDS:
             cfg[f"phwmon_{k}"] = "true" if k in rest else "false"
         cfg["phwmon_monitor"] = "true"
+    elif cmd == "toggle-graph" and len(rest) == 1:
+        cfg[f"phwmon_{rest[0]}"] = "false" if cfg[f"phwmon_{rest[0]}"] == "true" else "true"
     elif cmd in ("add", "remove") and rest:
         for k in rest:
             cfg[f"phwmon_{k}"] = "true" if cmd == "add" else "false"

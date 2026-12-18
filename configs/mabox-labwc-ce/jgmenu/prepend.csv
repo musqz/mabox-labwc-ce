@@ -8,9 +8,6 @@ Applications,^checkout(lx-apps),applications-other
 Screenshot,grim -g "$(slurp)" - | wl-copy,emblem-photos
 Lock screen,mbwl-lock,system-lock-screen
 ^sep()
-Settings,^checkout(settings),applications-utilities
+Settings,mbwl-settings,applications-utilities
 ^sep()
 Exit,mbwl-menu --center --csv $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv,system-shutdown
-
-^tag(settings)
-. ~/.config/mabox-labwc-ce/jgmenu/control.csv

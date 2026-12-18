@@ -17,10 +17,10 @@ optdepends=('wl-screenrec: screen recording keybind'
             'skippy-wl: window switcher and mbwl-tile'
             'tabdock: Firefox tab panel keybinds'
             'jumpapp-ng: app launch/focus keybinds'
-            'pavucontrol: sound entry in the control menu'
-            'nm-connection-editor: network entry in the control menu'
-            'blueman: bluetooth entry in the control menu'
-            'wdisplays: displays entry in the control menu')
+            'pavucontrol: sound entry in the settings panel'
+            'nm-connection-editor: network entry in the settings panel'
+            'blueman: bluetooth entry in the settings panel'
+            'wdisplays: displays entry in the settings panel')
 install=mabox-labwc-ce.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
@@ -35,7 +35,7 @@ package() {
   install -dm755 "$pkgdir/usr/bin"
   ln -s /usr/lib/mabox-labwc-ce/mbwl-menu/mbwl-menu "$pkgdir/usr/bin/mbwl-menu"
   install -Dm644 "$root/configs/mabox-labwc-ce.desktop" -t "$pkgdir/usr/share/wayland-sessions"
-  install -Dm644 "$root/lists/keys.csv" "$root/lists/session-apps.csv" -t "$share"
+  install -Dm644 "$root/lists/keys.csv" "$root/lists/session-apps.csv" "$root/lists/settings.csv" -t "$share"
   install -Dm644 "$root"/lists/palettes/*.pal -t "$share/palettes"
   install -Dm644 "$root/configs/pipewire/eq.conf" -t "$share/pipewire"
   install -Dm644 "$root"/configs/eq-presets/*.json -t "$share/eq-presets"
