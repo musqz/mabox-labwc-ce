@@ -7,7 +7,7 @@ Mabox Openbox (jgmenu + tint2) nabouwen op labwc/Wayland. Hoofdcriterium: een de
 - Menu: eigen Wayland-native menu (layer-shell, geen X11, geen jgmenu-binary). Leest bestaande jgmenu-CSV en een `jgmenurc`-achtige config, ook voor zijpanelen en exit-dialoog.
 - Zelfde keybinds (`lists/keys.csv`), thema, iconen en tools als Mabox Openbox.
 - Ideeën en tools uit de zustersessie  overnemen waar ze passen, zonder die shell.
-- Mabox-pakketten voor thema's en configs zijn toegestaan als dat de look 1:1 oplevert; de lijst staat onder Beslissingen.
+- Alles zelf leveren: geen `mabox-labwc-files`, `mabox-scripts-labwc` of `mabox-ce-common`.
 
 ## Kernprincipes
 1. Geen nieuwe DSL. Menu-invoer blijft jgmenu-CSV, config lijkt op `jgmenurc`.
@@ -50,13 +50,13 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 
 ---
 
-## Fase 0 — Mabox-pakketafhankelijkheden (afhankelijk van Beslissing "Mabox-pakketten behouden")
+## Fase 0 — Mabox-pakketafhankelijkheden eruit
 **Taken**
-- [ ] `lib/mabox-labwc-ce`: eigen config uit `/usr/share/mabox-labwc-ce/config` kopiëren (`cp -rn`), geen `/etc/skel`, geen sfwbar-kopie. PATH zonder `/usr/lib/mabox-ce`.
-- [ ] Bar-config meeleveren onder `configs/mabox-labwc-ce/` en vanuit `autostart` starten.
-- [ ] Alle `mabox-ce <tool>` in `rc.xml`, `control.csv`, `session-apps.csv`, scripts en docs vervangen door de toolnaam; PATH zorgt voor `/usr/lib/mabox-labwc-ce`.
-- [ ] Keybinds naar tools die ontbreken: tool toevoegen of bind weghalen (`brightness-primary`, `mb-fitts`, `mpv-play-stream`, `capture-stop`, `mb-files`).
-- [ ] `PKGBUILD`, `lists/pacman.txt`, `install.sh`: Mabox-pakketten eruit.
+- [x] `lib/mabox-labwc-ce`: eigen config uit `/usr/share/mabox-labwc-ce/config` kopiëren (`cp -rn`), geen `/etc/skel`, geen sfwbar-kopie. PATH zonder `/usr/lib/mabox-ce`.
+- [ ] Bar-config meeleveren (sfwbar-config uit het weggelaten pakket is niet op deze machine; zelf schrijven) onder `configs/mabox-labwc-ce/` en vanuit `autostart` starten.
+- [x] Alle `mabox-ce <tool>` in `rc.xml`, `control.csv`, `session-apps.csv`, scripts en docs vervangen door de toolnaam; PATH zorgt voor `/usr/lib/mabox-labwc-ce`.
+- [x] Keybinds naar tools die ontbreken: tool toevoegen of bind weghalen (`brightness-primary`, `mb-fitts`, `mpv-play-stream`, `capture-stop`, `mb-files`).
+- [x] `PKGBUILD`, `lists/pacman.txt`, `install.sh`: Mabox-pakketten eruit.
 - [ ] `LICENSE` toevoegen (zie Beslissingen).
 
 **Klaar als:** `pacman -Qi mabox-labwc-ce` toont geen Mabox-depends; `grep -r "mabox-ce\|/etc/skel" lib configs lists packaging install.sh` is leeg.
@@ -122,7 +122,7 @@ Inspiratie: `/usr/bin/mcc` (yad-script uit `mabox-tools`) en het config-paneel v
 |---|---|---|
 | Licentie | GPL-2.0 / GPL-3.0 | |
 | Bar (tint2-vervanger) | sfwbar (nu) / waybar | |
-| Mabox-pakketten behouden | `mabox-labwc-files`, `mabox-scripts-labwc`, `mabox-ce-common`: houden voor 1:1 look, of alles zelf leveren | |
+| Mabox-pakketten behouden | `mabox-labwc-files`, `mabox-scripts-labwc`, `mabox-ce-common` | Nee, alles zelf leveren |
 | Notificaties | mako (nu) / swaync | |
 | Lockscreen | swaylock (nu) / gtklock | |
 | Menu-taal | Python+GTK3 (advies) / Rust / Go | Python+GTK3 |

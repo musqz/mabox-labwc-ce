@@ -1,6 +1,4 @@
 labwc
-mabox-labwc-files
-mabox-scripts-labwc
 sfwbar
 jgmenu
 conky

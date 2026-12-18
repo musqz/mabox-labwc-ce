@@ -1,6 +1,6 @@
 # Tools
 
-Run a tool as `mabox-ce <tool>`. `mb-files` comes from `mabox-ce-common`.
+Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
 
 | Tool | Does |
 |---|---|

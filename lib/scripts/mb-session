@@ -341,7 +341,7 @@ def menu():
     here = current_workspace()
     for n in names():
         mark = "● " if here and session_at(here) == n else ""
-        out.append(item(mark + n, f"setsid -f mabox-ce mb-session start {shlex.quote(n)}"))
+        out.append(item(mark + n, f"setsid -f mb-session start {shlex.quote(n)}"))
     out.append("</openbox_pipe_menu>")
     print("\n".join(out))
 
