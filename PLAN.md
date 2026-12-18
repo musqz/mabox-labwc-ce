@@ -1,0 +1,136 @@
+# Werkplan — mabox-labwc-ce
+
+## Doel
+Mabox Openbox (jgmenu + tint2) nabouwen op labwc/Wayland. Hoofdcriterium: een desktop-screenshot van Mabox Openbox en een van mabox-labwc-ce zien er bijna hetzelfde uit en werken bijna hetzelfde.
+
+- tint2-vervanger: bar met dezelfde indeling, kleuren en gedrag (sfwbar of waybar, zie Beslissingen). tint2 zelf draait niet native op Wayland.
+- Menu: eigen Wayland-native menu (layer-shell, geen X11, geen jgmenu-binary). Leest bestaande jgmenu-CSV en een `jgmenurc`-achtige config, ook voor zijpanelen en exit-dialoog.
+- Zelfde keybinds (`lists/keys.csv`), thema, iconen en tools als Mabox Openbox.
+- Ideeën en tools uit de zustersessie  overnemen waar ze passen, zonder die shell.
+- Mabox-pakketten voor thema's en configs zijn toegestaan als dat de look 1:1 oplevert; de lijst staat onder Beslissingen.
+
+## Kernprincipes
+1. Geen nieuwe DSL. Menu-invoer blijft jgmenu-CSV, config lijkt op `jgmenurc`.
+2. Eigen config-map: `labwc -C ~/.config/mabox-labwc-ce`. Een gewone labwc-config blijft onaangeroerd.
+3. Alleen standaardprotocollen (wayland/wlr), `labwc -r` en scripts. Geen eigen IPC.
+4. X11-only tools vervangen door Wayland-equivalenten; geen X11-aannames in de sessie.
+
+## Repo-structuur (bestaand)
+```
+configs/   rc.xml, menu.xml, autostart, environment, shutdown, themerc-override, jgmenu/*.csv, .desktop, pipewire, eq-presets
+lib/       mabox-labwc-ce (sessiestart), scripts/* (tools)
+lists/     keys.csv, session-apps.csv, pacman.txt
+packaging/ PKGBUILD, .install
+docs/      mdBook (intro, install, keys, tools)
+tests/     keys.sh, session.sh
+install.sh
+```
+Nieuw: `lib/mb-settings` (instellingenpaneel), `lists/settings.csv`, `configs/mabox-labwc-ce/waybar/` of sfwbar-config (zie Beslissingen), `LICENSE`.
+
+---
+
+## Inventaris tegenover de bronsessie (zusterrepo, zie `~/Github`)
+Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
+
+| Onderdeel | Status | Opmerking |
+|---|---|---|
+| `lib/mabox-labwc-ce` | aanpassen | kopieert nu uit `/etc/skel/.config/mabox-labwc` en `sfwbar`; zet `MABOX_CE_SESSION`, PATH naar `/usr/lib/mabox-ce` |
+| `lib/scripts/*` (18 tools) | houden, nalopen | `mb-cava`, `mb-session`, `mb-sysreport` noemen `mabox-ce` of `sfwbar`; `mb-reset-wl` is al lokaal |
+| `configs/mabox-labwc-ce/rc.xml` | aanpassen | ~25 `mabox-ce <tool>`-calls; `brightness-primary`, `mb-fitts`, `mpv-play-stream`, `capture-stop` bestaan hier niet |
+| `configs/.../autostart` | aanpassen | start `sfwbar --config mabox.config`; config komt uit het weggelaten pakket |
+| `configs/.../jgmenu/control.csv` | aanpassen | `mabox-ce mb-eq` → `mb-eq` |
+| `lists/pacman.txt` | aanpassen | haal `mabox-labwc-files`, `mabox-scripts-labwc` weg; `mabox-snapshot`, `mabox-persistence-usb`, `luciole-git` apart beoordelen |
+| `lists/session-apps.csv` | aanpassen | regel met `mb-files` hangt aan `mabox-ce-common` |
+| `packaging/PKGBUILD` | aanpassen | depends zonder de drie Mabox-pakketten; `sfwbar` hangt aan de bar-keuze |
+| `install.sh` | aanpassen | bouwt `mabox-ce-common` uit `../mabox-ce-common`; dat deel eruit |
+| `README.md`, `docs/intro.md`, `docs/tools.md` | aanpassen | "Needs Mabox labwc packages" en "run as `mabox-ce <tool>`" vervallen |
+| Shell-binary, plugins, shell-config, qt6ct-kleuren, `mb-migrate`, `mb-umbriel-*` | niet overnemen | shell-specifiek |
+| Bron-only tools (`mb-wallpaper-*`, `mb-recolor`, `mb-postits`, `mb-places-menu`, …) | later | alleen overnemen als ze zonder shell werken |
+| `lib/mb-promote`, `systemd/`, CI-workflows | later | CI (`ci.yml`) wel overnemen in fase 6 |
+
+---
+
+## Fase 0 — Mabox-pakketafhankelijkheden (afhankelijk van Beslissing "Mabox-pakketten behouden")
+**Taken**
+- [ ] `lib/mabox-labwc-ce`: eigen config uit `/usr/share/mabox-labwc-ce/config` kopiëren (`cp -rn`), geen `/etc/skel`, geen sfwbar-kopie. PATH zonder `/usr/lib/mabox-ce`.
+- [ ] Bar-config meeleveren onder `configs/mabox-labwc-ce/` en vanuit `autostart` starten.
+- [ ] Alle `mabox-ce <tool>` in `rc.xml`, `control.csv`, `session-apps.csv`, scripts en docs vervangen door de toolnaam; PATH zorgt voor `/usr/lib/mabox-labwc-ce`.
+- [ ] Keybinds naar tools die ontbreken: tool toevoegen of bind weghalen (`brightness-primary`, `mb-fitts`, `mpv-play-stream`, `capture-stop`, `mb-files`).
+- [ ] `PKGBUILD`, `lists/pacman.txt`, `install.sh`: Mabox-pakketten eruit.
+- [ ] `LICENSE` toevoegen (zie Beslissingen).
+
+**Klaar als:** `pacman -Qi mabox-labwc-ce` toont geen Mabox-depends; `grep -r "mabox-ce\|/etc/skel" lib configs lists packaging install.sh` is leeg.
+
+## Fase 1 — Sessie testen
+**Taken**
+- [ ] Geneste labwc: `labwc -C ~/.config/mabox-labwc-ce` binnen de bestaande sessie.
+- [ ] Controleer: bar, menu (`W-space`), exit (`W-x`), keys (`W-k`), tile, capture, sessie-tools.
+- [ ] Ontbrekende tools of keybinds uit fase 0 afsluiten.
+
+**Klaar als:** `tests/keys.sh`, `tests/session.sh` en `shellcheck lib/mabox-labwc-ce lib/scripts/*` slagen; de geneste sessie start zonder foutmeldingen in de log.
+
+## Fase 2 — Eigen menu (Python + GTK3 + gtk-layer-shell)
+**Taken**
+- [ ] `lib/mbx-menu/`: jgmenu-CSV-parser (`^sep()`, `^tag()`, `^checkout()`, `^back()`, `^pipe()`, `^term()`, triple-quote-velden); `@`- en `.`-regels negeren met waarschuwing.
+- [ ] GTK3-venster via layer-shell; positie bij paneelknop of vast; submenu's, toetsenbord, zoeken, sluiten bij focusverlies; tweede aanroep sluit het menu.
+- [ ] Config `mbx-menurc` met jgmenurc-sleutels (breedte, itemhoogte, icoonmaat, font, kleuren, marges, radius), omgezet naar GTK-CSS.
+- [ ] XDG-appcategorieën uit `.desktop`-bestanden.
+- [ ] Unit tests met echte Mabox-CSV (`tests/`).
+
+**Klaar als:** het Mabox-menu toont in de geneste labwc met iconen, maten en kleuren instelbaar, en is volledig met het toetsenbord te bedienen.
+
+## Fase 3 — Exit-dialoog en zijpanelen
+**Taken**
+- [ ] Exit-CSV: lock, logout (`labwc -e`), suspend, reboot, poweroff.
+- [ ] Minstens één zijpaneel via dezelfde CSV-engine (anchor links/rechts, volle hoogte).
+
+**Klaar als:** exit en zijpaneel werken met dezelfde config en thema.
+
+## Fase 4 — Lock, wallpaper, screenshots
+**Taken**
+- [ ] Vervang `mb-wall`, `labshot`, Mabox-lock door lokale tools (zie Beslissingen).
+- [ ] Wallpaper via `swaybg`, lock via de gekozen locker, screenshots via `grim`/`slurp`.
+
+**Klaar als:** geen van de drie hangt nog aan een Mabox-pakket.
+
+## Fase 5 — Packaging
+**Taken**
+- [ ] `PKGBUILD` en `.SRCINFO` bijwerken, `namcap` draaien.
+- [ ] CI uit de bronsessie overnemen (`ci.yml`: shellcheck + tests).
+- [ ] Testinstallatie in een VM.
+
+**Klaar als:** `makepkg -si` levert een sessie die via de display manager start.
+
+## Fase 6 — Instellingenpaneel
+Inspiratie: `/usr/bin/mcc` (yad-script uit `mabox-tools`) en het config-paneel van de andere Mabox-sessie. Geen yad.
+
+**Voorwerk:** bekijk het config-paneel in `~/Github/noctabox` voor de indeling; de shell zelf wordt niet gebruikt.
+
+**Taken**
+- [ ] `lists/settings.csv`: categorie, label, commando, icoon. Zelfde formaat als de menu-CSV.
+- [ ] Categorieën: Systeem, Uiterlijk, Menu/zijpanelen, Autostart, Toetsenbord.
+- [ ] Snelle toggles bovenaan: equalizer, schermuit, notificaties dempen, nachtmodus.
+- [ ] `lib/mb-settings` bouwt het paneel op de menu-engine; `W-s` opent het.
+- [ ] Items starten tools of openen een configbestand in de editor.
+
+**Klaar als:** alle categorieën openen, toggles tonen hun status, `mcc`-functies voor de sessie zijn gedekt.
+
+---
+
+## Beslissingen (in te vullen)
+| Onderwerp | Opties | Keuze |
+|---|---|---|
+| Licentie | GPL-2.0 / GPL-3.0 | |
+| Bar (tint2-vervanger) | sfwbar (nu) / waybar | |
+| Mabox-pakketten behouden | `mabox-labwc-files`, `mabox-scripts-labwc`, `mabox-ce-common`: houden voor 1:1 look, of alles zelf leveren | |
+| Notificaties | mako (nu) / swaync | |
+| Lockscreen | swaylock (nu) / gtklock | |
+| Menu-taal | Python+GTK3 (advies) / Rust / Go | Python+GTK3 |
+| Wallpaper, screenshots | `swaybg` + `grim`/`slurp` lokaal / Mabox-pakketten behouden | |
+| Config-map | `~/.config/mabox-labwc-ce` | vast |
+
+## Buiten scope
+- Eigen DSL voor menu's.
+- Volledige jgmenu-widgetsupport (`@`-regels).
+- Openbox/X11.
+- Andere shells als bar of notificatielaag.
