@@ -20,6 +20,9 @@ from .csvparse import ROOT, Item, run_pipe  # noqa: E402
 GAP = 2
 
 
+PIXBUFS: dict = {}
+
+
 class Column:
     """One list of a menu level. The first column also holds the search entry."""
 
@@ -390,7 +393,10 @@ class MenuWindow(Gtk.Window):
     def _icon(name: str, size: int) -> Gtk.Image | None:
         if os.path.isabs(name):
             try:
-                return Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(name, size, size))
+                key = (name, size)
+                if key not in PIXBUFS:  # a flyout is rebuilt on every hover; decoding 60 thumbnails each time made it lag
+                    PIXBUFS[key] = GdkPixbuf.Pixbuf.new_from_file_at_size(name, size, size)
+                return Gtk.Image.new_from_pixbuf(PIXBUFS[key])
             except Exception:
                 return None
         img = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.MENU)
