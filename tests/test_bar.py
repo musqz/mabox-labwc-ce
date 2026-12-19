@@ -104,6 +104,12 @@ class WriteTest(unittest.TestCase):
         self.assertIn("on-scroll-up", b["clock"]["actions"])
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")
 
+    def test_workspace_edit_button(self):
+        b = self.bars()[0]
+        self.assertEqual((b["custom/wsedit"]["on-click"], b["custom/wsedit"]["on-click-right"]), ("mbwl-workspaces add", "mbwl-workspaces remove"))
+        self.assertLess(b["modules-left"].index("ext/workspaces"), b["modules-left"].index("custom/wsedit"))
+        self.assertNotIn("custom/wsedit", self.bars(pager="false")[0]["modules-left"])
+
     def test_task_text_and_layer(self):
         b = self.bars(task_text="false", layer="background", clock_format="%a")[0]
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon}")

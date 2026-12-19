@@ -28,6 +28,7 @@ tooltip {
 }
 
 #image:hover,
+#custom-wsedit:hover,
 #taskbar button:hover,
 #tray > *:hover {
   background-color: alpha(@mb_accent, 0.35);
@@ -98,4 +99,9 @@ tooltip {
 
 #clock {
   padding: 0 8px;
+}
+
+#custom-wsedit {
+  padding: 0 6px;
+  color: alpha(@mb_fg, 0.6);
 }

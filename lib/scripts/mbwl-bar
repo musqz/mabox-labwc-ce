@@ -13,6 +13,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       tray_icon_size 12-48 (pixels),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
+Workspace button ±: left click adds a workspace, right click removes the last (mbwl-workspaces).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
 Launcher buttons: one "icon,command,tooltip" per line in ~/.config/mabox-labwc-ce/launchers.csv.
 Settings: [bar] in ~/.config/mabox-labwc-ce/mbwl.conf. The monitor graphs have their own tool: mbwl-hwmon.
@@ -178,6 +179,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         left["image#wallpaper"] = wallpaper_module(wp)
     if cfg["pager"] == "true":
         left["ext/workspaces"] = {"format": "{name}", "on-click": "activate", "disable-scroll": True}
+        left["custom/wsedit"] = {"format": "±", "tooltip": False, "on-click": "mbwl-workspaces add", "on-click-right": "mbwl-workspaces remove"}
     if cfg["taskbar"] == "true":
         left["wlr/taskbar"] = {"format": "{icon} {title}" if cfg["task_text"] == "true" else "{icon}", "icon-size": icon,
                                "tooltip-format": "{title}", "on-click": "activate", "on-click-middle": "close"}
