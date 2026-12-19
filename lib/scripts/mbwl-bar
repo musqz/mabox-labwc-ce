@@ -8,6 +8,10 @@ usage: mbwl-bar status
        mbwl-bar reset
 Keys: edge top|bottom, width 20-100 (percent of the screen), halign start|center|end, margin 0-40,
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
+      layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar and workspace buttons),
+      task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
+      icon_theme (name of an icon theme for the bar, empty for the system one),
+      autohide 0-10000 (milliseconds until the bar hides when the pointer leaves it, 0 keeps it visible),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
 Launcher buttons: one "icon,command,tooltip" per line in ~/.config/mabox-labwc-ce/launchers.csv.
@@ -31,18 +35,22 @@ TEMPLATES = ["/usr/share/mabox-labwc-ce/config/sfwbar/mabox.config.in",
              os.path.join(HERE, "..", "..", "configs", "mabox-labwc-ce", "sfwbar", "mabox.config.in"),
              os.path.join(CFG, "sfwbar", "mabox.config.in")]
 DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "edge": "top", "width": "80", "halign": "center", "margin": "4",
-            "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*"}
-CHOICES = {"edge": ("top", "bottom"), "halign": ("start", "center", "end")}
+            "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
+            "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
+            "clock_format": "%H:%M", "icon_theme": "", "autohide": "0"}
+CHOICES = {"edge": ("top", "bottom"), "halign": ("start", "center", "end"), "task_text": ("true", "false"),
+           "layer": ("top", "bottom", "background", "overlay")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
-          "font_scale": (0.5, 2.0), "radius": (0, 40), "opacity": (0.0, 1.0)}
-INTEGERS = ("width", "margin", "thickness", "radius")
+          "font_scale": (0.5, 2.0), "radius": (0, 40), "opacity": (0.0, 1.0),
+          "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400), "autohide": (0, 10000)}
+INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "autohide")
 PARTS = {
     "taskbar": """taskbar {
     style = "taskbar"
     rows = 1
     tooltips = true
     icons = true
-    labels = true
+    labels = {{labels}}
     sort = false
     action[RightClick] = Menu("winops")
     action[Drag] = Focus()
@@ -105,8 +113,21 @@ def logo_icon() -> str:
 
 def load() -> dict[str, str]:
     cfg = dict(DEFAULTS)
-    cfg.update({k: v for k, v in mbwl_conf.section("bar").items() if k in cfg})
+    for k, v in mbwl_conf.section("bar").items():
+        if k in cfg and valid(k, v):
+            cfg[k] = v
     return cfg
+
+
+def valid(key: str, val: str) -> bool:
+    """A hand-edited value that check() would refuse is ignored."""
+    if key in TOGGLES:
+        return val in ("true", "false")
+    try:
+        check(key, val)
+    except SystemExit:
+        return False
+    return True
 
 
 def check(key: str, val: str) -> str:
@@ -123,6 +144,12 @@ def check(key: str, val: str) -> str:
     if key == "output":
         if val != "*" and not re.fullmatch(r"[A-Za-z0-9_.-]+", val):
             sys.exit("mbwl-bar: output must be * or a name from `wlr-randr`, e.g. HDMI-A-2")
+    elif key == "icon_theme":
+        if not re.fullmatch(r"[A-Za-z0-9_.+-]*", val):
+            sys.exit("mbwl-bar: icon_theme must be the name of an installed icon theme, e.g. Papirus")
+    elif key == "clock_format":
+        if not re.fullmatch(r"[^\"\\\n]{1,30}", val):
+            sys.exit("mbwl-bar: clock_format must be 1-30 characters without quotes or backslashes, e.g. %a %H:%M")
     elif key not in CHOICES and key not in RANGES:
         sys.exit(f"mbwl-bar: unknown setting: {key}")
     return val
@@ -135,11 +162,20 @@ def write(cfg: dict[str, str], reload: bool) -> None:
     tpl = next((t for t in TEMPLATES if os.path.isfile(t)), None)
     if tpl:
         text = open(tpl, encoding="utf-8").read()
-        for k in ("edge", "width", "halign", "margin", "thickness"):
-            text = text.replace("{{%s}}" % k, cfg[k] + ("%" if k == "width" else ""))
+        hide = int(cfg["autohide"])
         out = cfg["output"]
-        text = text.replace("{{output}}", 'mirror = "*"' if out == "*" else f'monitor = "static:{out}"')
-        text = text.replace("{{logo}}", logo_icon())
+        # the pointer stops at the screen edge, so a margin would put the hide sensor out of reach; a bar that hides must also
+        # stay on the top layer and not reserve space (with "auto" every maximized window moves each time the bar shows or hides)
+        values = {"edge": cfg["edge"], "width": cfg["width"] + "%", "halign": cfg["halign"], "thickness": cfg["thickness"],
+                  "margin": "0" if hide else cfg["margin"],
+                  "layer": "top" if hide and cfg["layer"] in ("bottom", "background") else cfg["layer"],
+                  "zone": "0" if hide else "auto",
+                  "autohide": f"sensor = {hide}\n  sensor_delay = 300" if hide else "",
+                  "icontheme": f'IconTheme "{cfg["icon_theme"]}"' if cfg["icon_theme"] else "",
+                  "output": 'mirror = "*"' if out == "*" else f'monitor = "static:{out}"',
+                  "logo": logo_icon(), "clock_format": cfg["clock_format"]}
+        # one pass, so a value that looks like a token stays as typed
+        text = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), m.group(0)), text)
         with open(BAR, "w", encoding="utf-8") as fh:
             fh.write(text)
     wall = None
@@ -147,7 +183,8 @@ def write(cfg: dict[str, str], reload: bool) -> None:
         if not os.path.isfile(ICON):
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
         wall = wallpaper_button()
-    parts = dict(PARTS, launchers=launcher_parts() or None, wallpaper=wall, power=button("power", "system-shutdown", "mbwl-exit", "Exit"))
+    taskbar = PARTS["taskbar"].replace("{{labels}}", cfg["task_text"])
+    parts = dict(PARTS, taskbar=taskbar, launchers=launcher_parts() or None, wallpaper=wall, power=button("power", "system-shutdown", "mbwl-exit", "Exit"))
     for k, body in parts.items():
         # sfwbar rejects a widget file without a layout, so "off" is an empty label
         text = "#Api2\n# Generated by mbwl-bar.\n"

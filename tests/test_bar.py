@@ -1,0 +1,77 @@
+import importlib.machinery
+import importlib.util
+import os
+import shutil
+import tempfile
+import unittest
+
+bar = None
+
+
+def setUpModule():
+    global bar, tmp, env
+    tmp = tempfile.mkdtemp()
+    env = {k: os.environ.get(k) for k in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME")}
+    os.environ["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
+    os.environ["XDG_CACHE_HOME"] = os.path.join(tmp, "cache")
+    path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl-bar")
+    spec = importlib.util.spec_from_loader("mbwl_bar", importlib.machinery.SourceFileLoader("mbwl_bar", path))
+    bar = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bar)
+    bar.TEMPLATES = [os.path.join(os.path.dirname(__file__), "..", "configs", "mabox-labwc-ce", "sfwbar", "mabox.config.in")]  # not the installed one
+
+
+def tearDownModule():
+    for k, v in env.items():
+        os.environ.pop(k, None) if v is None else os.environ.update({k: v})
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+class CheckTest(unittest.TestCase):
+    def test_accepts(self):
+        for key, val in (("layer", "overlay"), ("task_text", "false"), ("task_width", "200"), ("border_width", "0"),
+                         ("widget_spacing", "8"), ("autohide", "800"), ("icon_theme", "Papirus-Dark"), ("icon_theme", ""),
+                         ("clock_format", "%a %d %H:%M")):
+            self.assertEqual(bar.check(key, val), val)
+
+    def test_rejects(self):
+        for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_width", "5"), ("autohide", "-1"),
+                         ("widget_spacing", "1.5"), ("icon_theme", "a b"), ("clock_format", 'a"b'), ("clock_format", ""),
+                         ("nonsense", "1")):
+            with self.assertRaises(SystemExit, msg=f"{key}={val}"):
+                bar.check(key, val)
+
+    def test_new_keys_have_defaults(self):
+        for key in ("layer", "task_text", "task_width", "border_width", "widget_spacing", "clock_format", "icon_theme", "autohide"):
+            self.assertIn(key, bar.DEFAULTS)
+
+    def test_hand_edited_garbage_is_ignored(self):
+        os.makedirs(bar.CFG, exist_ok=True)
+        open(os.path.join(bar.CFG, "mbwl.conf"), "w").write('[bar]\nautohide = 1s\nclock_format = a"b\nedge = bottom\n')
+        cfg = bar.load()
+        self.assertEqual((cfg["autohide"], cfg["clock_format"], cfg["edge"]), ("0", "%H:%M", "bottom"))
+        os.remove(os.path.join(bar.CFG, "mbwl.conf"))
+
+
+class WriteTest(unittest.TestCase):
+    def test_autohide_and_task_text(self):
+        cfg = dict(bar.DEFAULTS, autohide="800", layer="bottom", task_text="false", icon_theme="Adwaita",
+                   clock_format="{{autohide}}", wallpaper="false")
+        bar.write(cfg, False)
+        text = open(bar.BAR).read()
+        for want in ('layer = "top"', "margin = 0", 'exclusive_zone = "0"', "sensor = 800", 'IconTheme "Adwaita"',
+                     'time_format = "{{autohide}}"'):
+            self.assertIn(want, text)
+        self.assertIn("labels = false", open(os.path.join(bar.CFG, "sfwbar", "taskbar.widget")).read())
+
+    def test_defaults_keep_the_old_behaviour(self):
+        bar.write(dict(bar.DEFAULTS, wallpaper="false"), False)
+        text = open(bar.BAR).read()
+        for want in ('layer = "top"', 'exclusive_zone = "auto"', "margin = 4", 'time_format = "%H:%M"'):
+            self.assertIn(want, text)
+        self.assertNotIn("sensor", text)
+        self.assertNotIn("IconTheme", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
