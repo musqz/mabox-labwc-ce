@@ -1,0 +1,92 @@
+import importlib.machinery
+import importlib.util
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+root = os.path.join(os.path.dirname(__file__), "..")
+sys.path.insert(0, os.path.join(root, "lib", "mbwl-menu"))
+from mbwl_menu import config  # noqa: E402
+
+tmp = tempfile.mkdtemp()
+path = os.path.join(root, "lib", "scripts", "mbwl-menucfg")
+spec = importlib.util.spec_from_loader("mbwl_menucfg", importlib.machinery.SourceFileLoader("mbwl_menucfg", path))
+mc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mc)
+CONF = os.path.join(tmp, "mabox-labwc-ce", "mbwl.conf")
+
+
+def setUpModule():
+    global old
+    old = os.environ.get("XDG_CONFIG_HOME")
+    os.environ["XDG_CONFIG_HOME"] = tmp
+
+
+def tearDownModule():
+    os.environ.pop("XDG_CONFIG_HOME", None) if old is None else os.environ.update(XDG_CONFIG_HOME=old)
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+class MenuCfgTest(unittest.TestCase):
+    def setUp(self):
+        if os.path.exists(CONF):
+            os.remove(CONF)
+
+    def test_set_keeps_only_changes(self):
+        mc.main(["set", "icon_size=0", "font_size=14"])
+        text = open(CONF).read()
+        self.assertIn("icon_size = 0", text)
+        self.assertNotIn("menu_width", text)
+        mc.main(["set", "icon_size=20"])
+        self.assertIn("icon_size = 20", open(CONF).read())  # a default choice still overrides mbwl-menurc
+        self.assertEqual(mc.load()["font_size"], "14")
+
+    def test_rejects(self):
+        for arg in ("icon_size=99", "icon_size=-1", "font_size=x", "nope=1", 'font=a"b'):
+            with self.assertRaises(SystemExit):
+                mc.main(["set", arg])
+
+    def test_bad_hand_edit_is_ignored(self):
+        os.makedirs(os.path.dirname(CONF), exist_ok=True)
+        open(CONF, "w").write("[menu]\nicon_size = lots\nmenu_border = 0\n")
+        self.assertEqual((mc.load()["icon_size"], mc.load()["menu_border"]), ("20", "0"))
+
+    def test_menu_reads_conf(self):
+        mc.main(["set", "icon_size=0", "font_size=16", "font=Noto Sans", "menu_border=0"])
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertEqual((cfg["icon_size"], cfg["menu_border"], cfg["font"]), ("0", "0", "Noto Sans 16px"))
+
+    def test_menu_ignores_garbage(self):
+        os.makedirs(os.path.dirname(CONF), exist_ok=True)
+        open(CONF, "w").write("[menu]\nicon_size = x\nfont_size = big\n")
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertEqual((cfg["icon_size"], cfg["font"]), ("20", "Ubuntu 12px"))
+
+    def test_reset(self):
+        mc.main(["set", "icon_size=0"])
+        mc.main(["reset"])
+        self.assertEqual(mc.load()["icon_size"], "20")
+        self.assertNotIn("[menu]", open(CONF).read())
+
+    def test_multi_word_font_keeps_its_name(self):
+        for font, want in (("Noto Sans", "Noto Sans 14px"), ("Noto Sans 11px", "Noto Sans 14px"), ("Ubuntu 12px", "Ubuntu 14px")):
+            os.makedirs(os.path.dirname(CONF), exist_ok=True)
+            open(CONF, "w").write("[menu]\nfont_size = 14\n")
+            cfg = {**config.DEFAULTS, "font": font}
+            config.apply_conf(cfg, CONF)
+            self.assertEqual(cfg["font"], want)
+
+    def test_menu_ignores_out_of_range(self):
+        os.makedirs(os.path.dirname(CONF), exist_ok=True)
+        open(CONF, "w").write("[menu]\nmenu_width = 5\nicon_size = 99999\n")
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertEqual((cfg["menu_width"], cfg["icon_size"]), ("220", "20"))
+
+
+if __name__ == "__main__":
+    unittest.main()

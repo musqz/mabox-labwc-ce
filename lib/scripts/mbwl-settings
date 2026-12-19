@@ -38,7 +38,7 @@ def render() -> str:
     if not path:
         sys.exit("mbwl-settings: settings.csv not found")
     eq, mode = output("mbwl-eq", "status").split(), output("makoctl", "mode").split()
-    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"),
+    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"), "menu": status("mbwl-menucfg"),
              "eq": {"on": "true" if "default" in eq else "false"},
              "dnd": {"on": "true" if "do-not-disturb" in mode else "false"}}
 
@@ -46,7 +46,7 @@ def render() -> str:
         # {bar:key} is on when the key is true; {bar:key=value} is on when the key has that value
         return ON if state.get(m.group(1), {}).get(m.group(2)) == (m.group(3) if m.group(3) is not None else "true") else OFF
 
-    text = re.sub(r"\{(bar|hwmon|eq|dnd):(\w+)(?:=([^}]*))?\}", mark, open(path, encoding="utf-8").read())
+    text = re.sub(r"\{(bar|hwmon|menu|eq|dnd):(\w+)(?:=([^}]*))?\}", mark, open(path, encoding="utf-8").read())
     return text.replace("{header}\n", header())
 
 

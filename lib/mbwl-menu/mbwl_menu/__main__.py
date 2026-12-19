@@ -82,6 +82,7 @@ toggle(lock)
 try:
     from .window import run
     cfg = config.load(args.config)
+    config.apply_conf(cfg, os.path.join(CFG_DIR, "mbwl.conf"))  # before the command line, so --width wins
     if args.width:
         cfg["menu_width"] = str(args.width)
     if args.max_height:

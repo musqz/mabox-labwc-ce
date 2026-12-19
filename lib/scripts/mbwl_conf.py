@@ -55,7 +55,10 @@ def save(name: str, values: dict[str, str]) -> None:
     if not ok and os.path.exists(path):
         os.replace(path, path + ".bak")  # keep what the user wrote
         print(f"mbwl: {path} could not be read; moved to {path}.bak", file=sys.stderr)
-    p[name] = values
+    if values:
+        p[name] = values
+    else:
+        p.remove_section(name)
     os.makedirs(cfg_dir(), exist_ok=True)
     tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w", encoding="utf-8") as fh:

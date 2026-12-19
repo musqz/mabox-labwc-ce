@@ -1,4 +1,4 @@
-# Settings panel. jgmenu csv. A bar:, hwmon:, eq: or dnd: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, eq: or dnd: key in curly braces becomes a filled or empty dot.
 # {bar:key} is filled when the key is true, {bar:key=value} when it has that value. Auto-hide moves a bottom or background bar to the top layer.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {header}
@@ -98,12 +98,45 @@ Pick wallpaper,mbwl-wallpaper,preferences-desktop-wallpaper
 Random wallpaper,mbwl-wallpaper random,view-refresh
 
 ^tag(menus)
+^sep(Look)
+Font, icons, frame and size,^checkout(menulook),preferences-desktop-font
 ^sep(Edit)
 Main menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/prepend.csv,text-x-generic
 Main menu (end),geany $HOME/.config/mabox-labwc-ce/jgmenu/append.csv,text-x-generic
 Exit menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv,text-x-generic
-Menu look,geany $HOME/.config/mabox-labwc-ce/mbwl-menurc,text-x-generic
+Menu look file,geany $HOME/.config/mabox-labwc-ce/mbwl-menurc,text-x-generic
 Desktop right-click menu,geany $HOME/.config/mabox-labwc-ce/menu.xml,text-x-generic
+
+^tag(menulook)
+^sep(Font size)
+{menu:font_size=10} Small,mbwl-settings --do "mbwl-menucfg set font_size=10" --tag menulook,format-text-bold
+{menu:font_size=12} Normal,mbwl-settings --do "mbwl-menucfg set font_size=12" --tag menulook,format-text-bold
+{menu:font_size=14} Large,mbwl-settings --do "mbwl-menucfg set font_size=14" --tag menulook,format-text-bold
+{menu:font_size=16} Extra large,mbwl-settings --do "mbwl-menucfg set font_size=16" --tag menulook,format-text-bold
+^sep(Icons)
+{menu:icon_size=0} No icons,mbwl-settings --do "mbwl-menucfg set icon_size=0" --tag menulook,image-missing
+{menu:icon_size=16} Small,mbwl-settings --do "mbwl-menucfg set icon_size=16" --tag menulook,image-x-generic
+{menu:icon_size=20} Normal,mbwl-settings --do "mbwl-menucfg set icon_size=20" --tag menulook,image-x-generic
+{menu:icon_size=24} Large,mbwl-settings --do "mbwl-menucfg set icon_size=24" --tag menulook,image-x-generic
+{menu:icon_size=32} Extra large,mbwl-settings --do "mbwl-menucfg set icon_size=32" --tag menulook,image-x-generic
+^sep(Frame)
+{menu:menu_border=0} No frame,mbwl-settings --do "mbwl-menucfg set menu_border=0" --tag menulook,object-flip-horizontal
+{menu:menu_border=1} Thin frame,mbwl-settings --do "mbwl-menucfg set menu_border=1" --tag menulook,object-flip-horizontal
+{menu:menu_border=3} Thick frame,mbwl-settings --do "mbwl-menucfg set menu_border=3" --tag menulook,object-flip-horizontal
+^sep(Corners)
+{menu:menu_radius=0} Square,mbwl-settings --do "mbwl-menucfg set menu_radius=0" --tag menulook,object-flip-horizontal
+{menu:menu_radius=8} Rounded,mbwl-settings --do "mbwl-menucfg set menu_radius=8" --tag menulook,object-flip-horizontal
+{menu:menu_radius=16} Very rounded,mbwl-settings --do "mbwl-menucfg set menu_radius=16" --tag menulook,object-flip-horizontal
+^sep(Row height)
+{menu:item_height=18} Compact,mbwl-settings --do "mbwl-menucfg set item_height=18" --tag menulook,view-list-details
+{menu:item_height=20} Normal,mbwl-settings --do "mbwl-menucfg set item_height=20" --tag menulook,view-list-details
+{menu:item_height=28} Relaxed,mbwl-settings --do "mbwl-menucfg set item_height=28" --tag menulook,view-list-details
+^sep(Width)
+{menu:menu_width=180} Narrow,mbwl-settings --do "mbwl-menucfg set menu_width=180" --tag menulook,zoom-original
+{menu:menu_width=220} Normal,mbwl-settings --do "mbwl-menucfg set menu_width=220" --tag menulook,zoom-original
+{menu:menu_width=300} Wide,mbwl-settings --do "mbwl-menucfg set menu_width=300" --tag menulook,zoom-original
+^sep()
+Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 
 ^tag(autostart)
 ^sep(Autostart)
