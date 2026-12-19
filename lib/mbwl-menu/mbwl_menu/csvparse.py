@@ -20,6 +20,7 @@ class Item:
     submenu: str = ""       # tag to open for ^checkout()/^pipe()
     pipe: str = ""          # command whose output becomes the submenu
     term: bool = False      # run cmd in a terminal (^term())
+    search: str = ""        # command that gets the typed text as $1 and prints the result menu (^search())
 
 
 def split_fields(line: str) -> list[str]:
@@ -49,6 +50,8 @@ def _command(item: Item) -> None:
         item.submenu, item.cmd = arg, ""
     elif name == "pipe":
         item.pipe, item.cmd = arg, ""
+    elif name == "search":
+        item.search, item.cmd = arg, ""
     elif name == "term":
         item.term, item.cmd = True, arg
 
@@ -117,6 +120,7 @@ def dump(menus: dict[str, list[Item]]) -> str:
             elif it.kind == "back":
                 lines.append("  <- back")
             else:
-                target = f" -> {it.submenu}" if it.submenu else f" => pipe:{it.pipe}" if it.pipe else f"  `{it.cmd}`"
+                target = (f" -> {it.submenu}" if it.submenu else f" => pipe:{it.pipe}" if it.pipe
+                          else f" => search:{it.search}" if it.search else f"  `{it.cmd}`")
                 lines.append(f"  {it.desc}{target}")
     return "\n".join(lines)

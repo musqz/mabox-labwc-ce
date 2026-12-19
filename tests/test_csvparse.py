@@ -32,6 +32,13 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(it.cmd, 'sh -c "a,b"')
         self.assertEqual(it.icon, "icon")
 
+    def test_search(self):
+        it = parse("Find online,^search(yt-dlp \"$1\")", warn=quiet)[ROOT][0]
+        self.assertEqual((it.search, it.cmd), ('yt-dlp "$1"', ""))
+
+    def test_pipe_with_argument(self):
+        self.assertEqual(run_pipe("set -- 'a b'; echo \"$1,x\"")[0].desc, "a b")
+
     def test_term_and_pipe(self):
         m = parse('Top,^term(btop)\nDirs,"""^pipe(echo A,a)"""', warn=quiet)
         self.assertTrue(m[ROOT][0].term)

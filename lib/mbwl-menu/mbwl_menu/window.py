@@ -1,5 +1,6 @@
 import os
 import re
+import shlex
 import subprocess
 
 import cairo
@@ -18,6 +19,7 @@ from .csvparse import ROOT, Item, run_pipe  # noqa: E402
 
 
 GAP = 2
+SEARCH_TIMEOUT = 30.0
 MAX_GROW = 640
 THUMB_WIDTHS: dict[tuple[str, int], int] = {}
 
@@ -93,6 +95,7 @@ class MenuWindow(Gtk.Window):
         self.active = 0
         self.close_timer = 0
         self.close_ci = 0
+        self.searches: set[str] = set()
 
         if cfg.get("icon_theme"):
             Gtk.Settings.get_default().set_property("gtk-icon-theme-name", cfg["icon_theme"])
@@ -183,7 +186,9 @@ class MenuWindow(Gtk.Window):
     def load(self, tag: str) -> None:
         """A ^pipe() runs when its flyout opens, not when its parent is listed (a list can hold hundreds)."""
         if tag.startswith("pipe:") and tag not in self.menus:
-            self.menus[tag] = run_pipe(tag[5:])
+            self.menus[tag] = run_pipe(tag[5:], SEARCH_TIMEOUT if tag in self.searches else 5.0)
+            if tag in self.searches and not self.menus[tag]:
+                self.menus[tag] = [Item(desc="No results")]
 
     def text_width(self, text: str, family: str, size: str, bold: bool) -> int:
         fd = Pango.FontDescription()
@@ -256,6 +261,7 @@ class MenuWindow(Gtk.Window):
                     if it.kind == "item" and it.cmd and query in it.desc.lower() and (it.desc, it.cmd) not in seen:
                         seen.add((it.desc, it.cmd))
                         rows.append(it)
+            rows += self.search_rows(query)
         else:
             rows = [i for i in self.items(col.tag) if i.kind != "back"]
         col.rows = rows
@@ -265,6 +271,16 @@ class MenuWindow(Gtk.Window):
         col.list.show_all()
         col.scroll.set_min_content_height(min(col.list.get_preferred_height()[1], self._max_height()))
         self.select_first(col)
+
+    def search_rows(self, query: str) -> list[Item]:
+        """One row per ^search() item: it opens the output of its command run with the typed text as $1."""
+        rows, seen = [], set()
+        for items in self.menus.values():
+            for it in items:
+                if it.search and it.search not in seen:
+                    seen.add(it.search)
+                    rows.append(Item(desc=f"{it.desc}: {query}", icon=it.icon, search=it.search))
+        return rows
 
     @staticmethod
     def select_first(col: Column) -> None:
@@ -496,6 +512,14 @@ class MenuWindow(Gtk.Window):
 
     def on_activate(self, ci: int, i: int, click: bool = False) -> None:
         it = self.cols[ci].rows[i]
+        if it.search:  # runs on activation only: a hover must not start an online search
+            text = self.entry.get_text().strip()
+            if not text:
+                self.entry.grab_focus()
+                return
+            it.submenu = "pipe:set -- " + shlex.quote(text) + "; " + it.search
+            self.searches.add(it.submenu)
+            self.menus.pop(it.submenu, None)
         if it.submenu:
             col = self.cols[ci]
             if click and col.open == i and len(self.cols) > ci + 1:
