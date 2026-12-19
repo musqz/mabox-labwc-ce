@@ -40,6 +40,7 @@ button#power image {
 }
 
 button#wallpaper image {
+  min-width: @mb_wpwidth;
   min-height: @mb_wpicon;
   -ScaleImage-symbolic: false;
 }

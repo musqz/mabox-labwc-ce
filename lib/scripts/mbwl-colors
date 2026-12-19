@@ -118,7 +118,7 @@ def bar_tokens() -> dict[str, str]:
         pass
     sc, fs = float(v["scale"]), float(v["font_scale"])
     return {"thickness": f"{int(float(v['thickness']))}px", "font": f"{round(12 * fs)}px", "radius": f"{int(float(v['radius']))}px",
-            "icon": f"{round(20 * sc)}px", "starticon": f"{round(24 * sc)}px", "wpicon": f"{round(28 * sc)}px",
+            "icon": f"{round(20 * sc)}px", "starticon": f"{round(24 * sc)}px", "wpicon": f"{round(28 * sc)}px", "wpwidth": f"{round(56 * sc)}px",
             "taskwidth": f"{round(120 * sc)}px", "opacity": v["opacity"]}
 
 
