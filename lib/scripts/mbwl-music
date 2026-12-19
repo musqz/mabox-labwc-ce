@@ -8,6 +8,7 @@
 import json
 import os
 import random
+import shlex
 import shutil
 import socket
 import subprocess
@@ -73,13 +74,16 @@ def running():
 
 
 def stop_player():
-    if not running():
-        return
-    mpv("quit")
-    for _ in range(20):
-        if not running():
-            return
-        time.sleep(0.05)
+    if running():
+        mpv("quit")
+        for _ in range(20):
+            if not running():
+                break
+            time.sleep(0.05)
+    # an mpv that has not opened its socket yet
+    subprocess.run(["pkill", "-f", "--", "--title=mbwl-music"], check=False)
+    if os.path.exists(SOCK) and not running():
+        os.unlink(SOCK)
 
 
 def start(entries, begin=0):
@@ -100,13 +104,15 @@ def start(entries, begin=0):
 
 def esc(text, width=60):
     text = text if len(text) <= width else text[:width - 1] + "…"
+    text = text.lstrip("#@. ")
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(",", "‚").replace("\n", " ")
 
 
 def menu():
     out = []
-    ok, title = mpv("get_property", "media-title")
-    if ok and title:
+    ok = running()
+    title = mpv("get_property", "media-title")[1] if ok else None
+    if title:
         out.append("^sep(♪ %s)" % esc(str(title)))
     if ok:
         paused = mpv("get_property", "pause")[1]
@@ -149,15 +155,15 @@ def menu():
     out.append("Volume mixer,pavucontrol,multimedia-volume-control")
     out.append("Cava,q-term-toggle cava-transparent mbwl-cava")
     out.append("PyRadio,q-term-toggle radio")
-    out.append("Edit tracks,xdg-open %s" % TRACKS.replace(",", "%2C"))
-    out.append("Edit stations,xdg-open %s" % STATIONS.replace(",", "%2C"))
+    out.append("Edit tracks,xdg-open " + shlex.quote(TRACKS))
+    out.append("Edit stations,xdg-open " + shlex.quote(STATIONS))
     print("\n".join(out))
 
 
 def control(mpv_cmd, player_cmd):
-    if mpv(*mpv_cmd)[0]:
-        return
-    if shutil.which("playerctl"):
+    if running():
+        mpv(*mpv_cmd)
+    elif shutil.which("playerctl"):
         subprocess.run(["playerctl", player_cmd], check=False)
 
 
