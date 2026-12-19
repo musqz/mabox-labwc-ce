@@ -1,6 +1,6 @@
 # Maintainer: musqz
 pkgname=mabox-labwc-ce
-pkgver=0.1.0
+pkgver=0.2.0beta1
 pkgrel=1
 pkgdesc='Mabox-style labwc session for Wayland: menu, sfwbar bar, wallpaper colors, hotkeys and tools'
 arch=('any')
