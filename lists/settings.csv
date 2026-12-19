@@ -148,13 +148,17 @@ Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 Side panel width,^checkout(menupanel),view-restore
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
 ^sep(Edit)
+Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/jgmenu/favorites.csv,text-x-generic
 Main menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/prepend.csv,text-x-generic
 Main menu (end),geany $HOME/.config/mabox-labwc-ce/jgmenu/append.csv,text-x-generic
 Exit menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv,text-x-generic
 Right side panel,geany $HOME/.config/mabox-labwc-ce/jgmenu/right.csv,text-x-generic
 Menu look file,geany $HOME/.config/mabox-labwc-ce/mbwl-menurc,text-x-generic
 Desktop right-click menu,geany $HOME/.config/mabox-labwc-ce/menu.xml,text-x-generic
-^sep()
+^sep(Reset)
+Reset main menu and favorites,mbwl-settings --do "mbwl-reset-wl prepend append favorites" --tag menus,edit-undo
+Reset right side panel,mbwl-settings --do "mbwl-reset-wl right" --tag menus,edit-undo
+Reset exit menu,mbwl-settings --do "mbwl-reset-wl exit" --tag menus,edit-undo
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
 
 ^tag(menupanel)

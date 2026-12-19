@@ -30,7 +30,7 @@ def load(path: str | None) -> dict[str, str]:
 
 
 RANGES = {"icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
-          "menu_width": (120, 600), "item_height": (14, 60)}  # same limits as mbwl-menucfg
+          "menu_width": (120, 600), "item_height": (14, 60), "panel_width": (160, 600)}  # same limits as mbwl-menucfg
 
 
 def apply_conf(cfg: dict[str, str], path: str) -> None:
@@ -57,8 +57,6 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
     for k in ("search", "apps_in_submenu"):
         if m.get(k) == "false":
             cfg[k] = "false"
-    if m.get("panel_width", "").isdigit() and 160 <= int(m["panel_width"]) <= 600:
-        cfg["panel_width"] = m["panel_width"]
     if re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", m.get("icon_theme", "")):
         cfg["icon_theme"] = m["icon_theme"]
     if m.get("profile") and all(re.fullmatch(r"#[0-9a-fA-F]{6}", m.get(f"pc_{k}", "")) for k in PROFILE_KEYS):
