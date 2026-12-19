@@ -53,6 +53,12 @@
 - Move the favorites to `jgmenu/favorites.csv`; reset the main menu, the right side panel and the exit menu with `mbwl-reset-wl prepend|append|favorites|right|exit`.
 - Widen a menu column when a title or item does not fit (`grow`, up to 640 px).
 - List the installed Mabox icon sets under Icon theme and offer to install a missing one with `pacman` in a terminal.
+- Show thumbnails in menus without a name (the name is a tooltip) and make a list of thumbnails as wide as its widest image.
+- Show the current wallpaper above the entries of the exit menu; remove the name under the settings banner.
+- Open the wallpaper favorites in Choose and Remove lists that hold only thumbnails.
+- Add `mbwl-volume up|down|mute`: change the volume with `wpctl` and show the level in a `wob` bar in the desktop colors; `wob` starts with the session when installed.
+- Use `mbwl-volume` for the volume keys.
+- Add a volume button to the bar: scroll changes the volume, middle click mutes (`mbwl-bar volume on|off`).
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
