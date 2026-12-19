@@ -28,9 +28,14 @@ class HeaderTest(unittest.TestCase):
         self.assertEqual(mbwl_header.mode("music"), "thumb")
 
     def test_menu_overrides_global(self):
-        self.conf("header = off\nheader_music = logo\n")
-        self.assertEqual(mbwl_header.mode("music"), "logo")
+        self.conf("header = off\nheader_music = thumb\n")
+        self.assertEqual(mbwl_header.mode("music"), "thumb")
         self.assertEqual(mbwl_header.mode("exit"), "off")
+
+    def test_removed_logo_modes_fall_back_to_the_picture(self):
+        self.conf("header = both\nheader_music = logo\n")
+        self.assertEqual(mbwl_header.mode("start"), "thumb")
+        self.assertEqual(mbwl_header.mode("music"), "thumb")
 
     def test_off_gives_no_row(self):
         self.conf("header = off\n")

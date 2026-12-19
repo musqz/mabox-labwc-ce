@@ -2,7 +2,7 @@
 """Print the header row of a menu as a menu csv line; prints nothing when headers are off.
 
 usage: mbwl-header NAME [--bars]
-Settings: header, header_NAME and header_logo in [menu] of mbwl.conf (see mbwl-menucfg).
+Settings: header and header_NAME in [menu] of mbwl.conf (see mbwl-menucfg).
 """
 import os
 import sys

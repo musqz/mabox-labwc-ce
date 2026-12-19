@@ -258,8 +258,6 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 ^tag(menuheader)
 ^sep(Image above a menu)
 {menu:header=thumb} Picture,mbwl-settings --do "mbwl-menucfg set header=thumb" --tag menuheader,preferences-desktop-wallpaper
-{menu:header=both} Picture with logo,mbwl-settings --do "mbwl-menucfg set header=both" --tag menuheader,image-x-generic
-{menu:header=logo} Logo and name,mbwl-settings --do "mbwl-menucfg set header=logo" --tag menuheader,distributor-logo-mabox
 {menu:header=off} No header,mbwl-settings --do "mbwl-menucfg set header=off" --tag menuheader,window-close
 
 ^tag(menupanel)
