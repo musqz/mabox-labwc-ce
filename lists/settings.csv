@@ -1,4 +1,4 @@
-# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, eq: or dnd: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, eq: or dnd: key in curly braces becomes a filled or empty dot.
 # {bar:key} is filled when the key is true, {bar:key=value} when it has that value.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {header}
@@ -227,6 +227,16 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 ^sep()
 Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 
+^tag(volpos)
+^sep(Volume bar position)
+{volume:position=top-left} Top left,mbwl-settings --do "mbwl-volume position top-left" --tag volpos,go-top
+{volume:position=top} Top,mbwl-settings --do "mbwl-volume position top" --tag volpos,go-top
+{volume:position=top-right} Top right,mbwl-settings --do "mbwl-volume position top-right" --tag volpos,go-top
+{volume:position=center} Center,mbwl-settings --do "mbwl-volume position center" --tag volpos,view-fullscreen
+{volume:position=bottom-left} Bottom left,mbwl-settings --do "mbwl-volume position bottom-left" --tag volpos,go-bottom
+{volume:position=bottom} Bottom,mbwl-settings --do "mbwl-volume position bottom" --tag volpos,go-bottom
+{volume:position=bottom-right} Bottom right,mbwl-settings --do "mbwl-volume position bottom-right" --tag volpos,go-bottom
+
 ^tag(autostart)
 ^sep(Autostart)
 Edit autostart,geany $HOME/.config/mabox-labwc-ce/autostart,text-x-script
@@ -244,6 +254,7 @@ Clipboard history,mbwl-clip,edit-paste
 System info,mbwl-sysinfo,dialog-information
 System report,mbwl-term -e sh -c 'mbwl-sysreport; read -r',utilities-terminal
 Sound,pavucontrol,multimedia-volume-control
+Volume bar position,^checkout(volpos),multimedia-volume-control
 Network,nm-connection-editor,preferences-system-network
 Bluetooth,blueman-manager,bluetooth
 Displays,wdisplays,video-display

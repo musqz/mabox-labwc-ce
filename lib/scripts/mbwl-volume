@@ -4,6 +4,8 @@
 usage: mbwl-volume up|down|mute   change the default output and show the level
        mbwl-volume start          start wob with the desktop colors (needs wob)
        mbwl-volume restart        restart a running wob, to pick up new colors
+       mbwl-volume position top|center|bottom|top-left|top-right|bottom-left|bottom-right   where the bar shows (default bottom)
+       mbwl-volume status         position=...
 Without a running wob the level goes to a notification (notify-send, mako).
 """
 import os
@@ -14,8 +16,12 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
+
 SINK = "@DEFAULT_AUDIO_SINK@"
 STEP = "5%"
+POSITIONS = ("top-left", "top", "top-right", "center", "bottom-left", "bottom", "bottom-right")
 RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 FIFO = os.path.join(RUN, "wob.sock")
 INI = os.path.join(RUN, "wob.ini")
@@ -73,9 +79,16 @@ def colors() -> dict[str, str]:
     return out
 
 
+def position() -> str:
+    pos = mbwl_conf.get("volume", "position", "bottom")
+    return pos if pos in POSITIONS else "bottom"
+
+
 def write_ini() -> None:
     c = colors()
-    lines = ["timeout = 1000", "overflow_mode = nowrap", "anchor = bottom", "margin = 80", "width = 300", "height = 36"]
+    pos = position()
+    anchor = [f"anchor = {pos.replace('-', ' ')}", f"margin = {20 if '-' in pos else 80}"] if pos != "center" else []
+    lines = ["timeout = 1000", "overflow_mode = nowrap", *anchor, "width = 300", "height = 36"]
     if c:
         lines += [f"background_color = {c.get('bg', '000000')}", f"border_color = {c.get('accent', 'ffffff')}",
                   f"bar_color = {c.get('accent', 'ffffff')}"]
@@ -110,9 +123,26 @@ def main(argv: list[str]) -> None:
     elif cmd == "start":
         start()
         return
+    elif cmd == "position":
+        if len(argv) != 2 or argv[1] not in POSITIONS:
+            sys.exit(f"mbwl-volume: position {'|'.join(POSITIONS)}")
+        mbwl_conf.save("volume", {"position": argv[1]})
+        if not shutil.which("wob"):
+            print("mbwl-volume: wob is not installed; the position applies once it is", file=sys.stderr)
+        elif wob_running():
+            main(["restart"])
+        else:
+            start()
+        now = level()
+        if now is not None and wob_running():
+            show(now)  # shows the bar in its new place
+        return
+    elif cmd == "status":
+        print(f"position={position()}")
+        return
     elif cmd == "restart":
         if wob_running():
-            subprocess.run(["pkill", "-x", "wob"], check=False)
+            subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "wob"], check=False)
             for _ in range(20):  # start() does nothing while the old wob still runs
                 if not wob_running():
                     break

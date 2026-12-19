@@ -69,6 +69,60 @@ class VolumeTest(unittest.TestCase):
         self.assertIn("background_color = 112233", text)
         self.assertIn("bar_color = ff0000", text)
 
+    def ini(self):
+        with mock.patch.object(vol, "CFG", self.tmp), mock.patch.object(vol, "INI", os.path.join(self.tmp, "wob.ini")):
+            vol.write_ini()
+        with open(os.path.join(self.tmp, "wob.ini")) as fh:
+            return fh.read()
+
+    def test_position_goes_into_the_wob_config(self):
+        for pos in ("top", "bottom"):
+            with mock.patch.object(vol.mbwl_conf, "get", return_value=pos):
+                self.assertIn(f"anchor = {pos}", self.ini())
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="center"):
+            self.assertNotIn("anchor", self.ini())
+
+    def test_corner_is_one_anchor_line(self):
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="top-right"):
+            self.assertIn("anchor = top right\n", self.ini())
+
+    def test_unknown_position_falls_back_to_bottom(self):
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="sideways"):
+            self.assertEqual(vol.position(), "bottom")
+
+    def test_position_command_saves_restarts_and_previews(self):
+        with mock.patch.object(vol.mbwl_conf, "save") as save, mock.patch.object(vol.shutil, "which", return_value="/usr/bin/wob"), \
+                mock.patch.object(vol, "wob_running", return_value=True), mock.patch.object(vol, "level", return_value=40), \
+                mock.patch.object(vol, "show") as show, mock.patch.object(vol.subprocess, "run"), mock.patch.object(vol, "start"):
+            vol.main(["position", "top"])
+        save.assert_called_once_with("volume", {"position": "top"})
+        show.assert_called_once_with(40)
+
+    def test_position_command_starts_a_stopped_wob(self):
+        with mock.patch.object(vol.mbwl_conf, "save"), mock.patch.object(vol.shutil, "which", return_value="/usr/bin/wob"), \
+                mock.patch.object(vol, "wob_running", return_value=False), mock.patch.object(vol, "level", return_value=None), \
+                mock.patch.object(vol, "start") as start:
+            vol.main(["position", "top"])
+        start.assert_called_once()
+
+    def test_unknown_position_exits(self):
+        with mock.patch.object(vol.mbwl_conf, "save") as save:
+            with self.assertRaises(SystemExit):
+                vol.main(["position", "left"])
+        save.assert_not_called()
+
+    def test_corners_sit_closer_to_the_edge(self):
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="top-left"):
+            self.assertIn("margin = 20\n", self.ini())
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="top"):
+            self.assertIn("margin = 80\n", self.ini())
+
+    def test_status_prints_the_position(self):
+        for stored, want in (("top", "top"), ("sideways", "bottom")):
+            with mock.patch.object(vol.mbwl_conf, "get", return_value=stored), mock.patch("builtins.print") as pr:
+                vol.main(["status"])
+            pr.assert_called_once_with(f"position={want}")
+
     def test_no_answer_from_wpctl_shows_nothing(self):
         self.out = ""
         self.assertEqual(self.run_cmd("up"), "")
@@ -101,7 +155,7 @@ class VolumeTest(unittest.TestCase):
         with mock.patch.object(vol, "wob_running", side_effect=[True, False]), mock.patch.object(vol.subprocess, "run") as run, \
                 mock.patch.object(vol, "start") as start:
             vol.main(["restart"])
-        self.assertEqual(run.call_args[0][0], ["pkill", "-x", "wob"])
+        self.assertEqual(run.call_args[0][0], ["pkill", "-u", str(os.getuid()), "-x", "wob"])
         start.assert_called_once()
 
     def test_unknown_command_exits(self):
