@@ -19,6 +19,7 @@ import importlib.machinery
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -87,14 +88,30 @@ def families() -> list[str]:
     return sorted({f for f in out.splitlines() if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", f)}, key=str.lower)
 
 
-# the Mabox icon sets, the ones that cover almost every application; only installed ones are listed
-ICON_THEMES = ("Numix-Square", "Numix-Circle", "Papirus", "BeautyLine", "BeautySolar",
-               "Sardi", "Sardi-Orb-Colora", "Sardi-Flat", "Sardi-Flexible", "Sardi-Mono")
+# the Mabox icon sets, the ones that cover almost every application, and their packages
+ICON_THEMES = {"Numix-Square": "numix-square-icon-theme", "Numix-Circle": "numix-circle-icon-theme", "Papirus": "papirus-icon-theme",
+               "BeautyLine": "beautyline", "BeautySolar": "beautysolar-icon-theme", "Sardi": "sardi-icons",
+               "Sardi-Orb-Colora": "sardi-icons", "Sardi-Flat": "sardi-icons", "Sardi-Flexible": "sardi-icons", "Sardi-Mono": "sardi-icons"}
 
 
 def icon_themes() -> list[str]:
+    """The installed Mabox sets."""
     dirs = ("/usr/share/icons", os.path.expanduser("~/.local/share/icons"), os.path.expanduser("~/.icons"))
     return [t for t in ICON_THEMES if any(os.path.isfile(os.path.join(d, t, "index.theme")) for d in dirs)]
+
+
+def icon_installs() -> str:
+    """csv lines that install a missing set (one line per package) in a terminal, where sudo asks for the password."""
+    if not shutil.which("pacman"):
+        return ""
+    have, seen, out = set(icon_themes()), set(), ""
+    for theme, pkg in ICON_THEMES.items():
+        if theme not in have and pkg not in seen and not any(ICON_THEMES[t] == pkg for t in have):
+            seen.add(pkg)
+            name = "Sardi" if pkg == "sardi-icons" else theme.replace("-", " ")
+            cmd = f"mbwl-term -e sh -c 'sudo pacman -S --needed {pkg}; read -r'"
+            out += f'Install {name} icons,mbwl-settings --do "{cmd}" --tag menus,system-software-install\n'
+    return out
 
 
 def choices(key: str, names: list[str], icon: str, tag: str) -> str:
@@ -130,6 +147,8 @@ def main(argv: list[str]) -> None:
     elif cmd == "--icon-themes":
         print('Same as the desktop,mbwl-settings --do "mbwl-menucfg set icon_theme=" --tag menus,edit-undo')
         print(choices("icon_theme", icon_themes(), "preferences-desktop-icons", "menus"), end="")
+        installs = icon_installs()
+        print(f"^sep()\n{installs}" if installs else "", end="")
     elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow"):
         cfg = stored()
         cfg[argv[1]] = "false" if load()[argv[1]] == "true" else "true"
