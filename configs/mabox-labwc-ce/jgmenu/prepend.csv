@@ -1,7 +1,5 @@
 ^sep(Favorites)
-Terminal,mbwl-term,utilities-terminal
-Web Browser,firefox,firefox
-File Manager,pcmanfm,system-file-manager
+. $HOME/.config/mabox-labwc-ce/jgmenu/favorites.csv
 ^sep()
 Applications,^checkout(lx-apps),applications-other
 ^sep()
