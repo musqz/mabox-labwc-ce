@@ -142,7 +142,7 @@ Own color profile,^pipe(mbwl-settings --menu-palettes),preferences-desktop-theme
 Item font and size,^checkout(menufont),preferences-desktop-font
 Title font and size,^checkout(menutitle),preferences-desktop-font
 ^sep(Look)
-Icons, frame, corners and size,^checkout(menulook),applications-other
+Shape and size,^checkout(menulook),applications-other
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
 Side panel size,^checkout(menupanel),view-restore
@@ -217,9 +217,12 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 {menu:item_height=20} Normal,mbwl-settings --do "mbwl-menucfg set item_height=20" --tag menulook,view-list-details
 {menu:item_height=28} Relaxed,mbwl-settings --do "mbwl-menucfg set item_height=28" --tag menulook,view-list-details
 ^sep(Width)
+{menu:grow=true} Grow with long titles,mbwl-settings --do "mbwl-menucfg toggle grow" --tag menulook,view-fullscreen
+{menu:menu_width=160} Very narrow,mbwl-settings --do "mbwl-menucfg set menu_width=160" --tag menulook,zoom-out
 {menu:menu_width=180} Narrow,mbwl-settings --do "mbwl-menucfg set menu_width=180" --tag menulook,zoom-original
 {menu:menu_width=220} Normal,mbwl-settings --do "mbwl-menucfg set menu_width=220" --tag menulook,zoom-original
 {menu:menu_width=300} Wide,mbwl-settings --do "mbwl-menucfg set menu_width=300" --tag menulook,zoom-original
+{menu:menu_width=380} Very wide,mbwl-settings --do "mbwl-menucfg set menu_width=380" --tag menulook,zoom-in
 ^sep()
 Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 

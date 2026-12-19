@@ -250,6 +250,9 @@ Doel: het menu aanpassen zonder een bestand te bewerken, zoals het jgmenu-instel
 - [x] Favorieten in `jgmenu/favorites.csv` (bewerken in het paneel); reset van hoofdmenu, rechterpaneel en exit-menu via `mbwl-reset-wl`.
 - [x] Paneelhoogte (`panel_height`: full, top of bottom, zo hoog als de lijst); getest met een screenshot in een geneste labwc.
 
+- [x] Kolommen groeien mee als een titel of item niet past (`grow`, tot 640 px); breedtes 160 en 380 erbij.
+- [ ] Lijst van icoonthema's beperken (nu alle thema's met `Directories=`).
+
 **Klaar als:** lettergrootte, iconen, frame, afronding, rijhoogte en breedte vanuit het paneel te wisselen zijn en het volgende menu de keuze gebruikt.
 
 ## Fase 14 — Systray

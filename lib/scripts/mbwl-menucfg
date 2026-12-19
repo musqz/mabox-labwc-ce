@@ -3,13 +3,13 @@
 
 usage: mbwl-menucfg status
        mbwl-menucfg set KEY=VALUE...
-       mbwl-menucfg toggle search|apps_in_submenu
+       mbwl-menucfg toggle search|apps_in_submenu|grow
        mbwl-menucfg profile NAME|follow   own color profile (a palette name), or follow the desktop colors
        mbwl-menucfg --fonts | --title-fonts | --icon-themes   print the choices as csv for the settings panel
        mbwl-menucfg reset
 Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no frame), menu_radius 0-30, item_radius 0-20,
       menu_width 120-600, item_height 14-60, font (family name), title_font (family name, empty = same as font),
-      title_size 8-24 (0 = same as font_size), search true|false, apps_in_submenu true|false (false = the app categories sit in the main menu itself),
+      title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
       panel_width 160-600 (side panels; empty = as opened), panel_height full|top|bottom (full height, or as tall as the list),
       frame_color accent|fg (empty = the theme border color), icon_theme (theme name, empty = desktop theme).
       profile and pc_* are written by the profile command only.
@@ -28,7 +28,7 @@ import mbwl_conf  # noqa: E402
 
 DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radius": "0", "item_radius": "0",
             "menu_width": "220", "item_height": "20", "font": "", "title_font": "", "title_size": "0", "search": "true",
-            "icon_theme": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": ""}
+            "icon_theme": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true"}
 PROFILE_KEYS = ("bg", "border", "fg", "accent", "accent_fg")  # stored as pc_<key>
 RANGES = {"font_size": (8, 24), "icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
           "menu_width": (120, 600), "item_height": (14, 60), "title_size": (8, 24), "panel_width": (160, 600)}
@@ -50,7 +50,7 @@ def check(key: str, val: str) -> str:
     elif key == "panel_height":
         if val not in ("full", "top", "bottom"):
             sys.exit("mbwl-menucfg: panel_height must be full, top or bottom")
-    elif key in ("search", "apps_in_submenu"):
+    elif key in ("search", "apps_in_submenu", "grow"):
         if val not in ("true", "false"):
             sys.exit(f"mbwl-menucfg: {key} must be true or false")
     elif key in ("icon_theme", "profile"):
@@ -127,7 +127,7 @@ def main(argv: list[str]) -> None:
         print(choices("title_font", families(), "preferences-desktop-font", "menutitle"), end="")
     elif cmd == "--icon-themes":
         print(choices("icon_theme", icon_themes(), "preferences-desktop-icons", "menus"), end="")
-    elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu"):
+    elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow"):
         cfg = stored()
         cfg[argv[1]] = "false" if load()[argv[1]] == "true" else "true"
         mbwl_conf.save("menu", cfg)

@@ -58,7 +58,7 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["frame_color"] = m["frame_color"]
     if m.get("panel_height") in ("full", "top", "bottom"):
         cfg["panel_height"] = m["panel_height"]
-    for k in ("search", "apps_in_submenu"):
+    for k in ("search", "apps_in_submenu", "grow"):
         if m.get(k) == "false":
             cfg[k] = "false"
     if re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", m.get("icon_theme", "")):
