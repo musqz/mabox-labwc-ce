@@ -58,6 +58,7 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 {bar:pager_label=icon} Icons,mbwl-settings --do "mbwl-bar set pager_label=icon" --tag barmore,view-grid
 {bar:pager_label=name} Names,mbwl-settings --do "mbwl-bar set pager_label=name" --tag barmore,view-grid
 {bar:pager_label=dot} Dots,mbwl-settings --do "mbwl-bar set pager_label=dot" --tag barmore,view-grid
+{bar:pager_names} Name next to the icon,mbwl-settings --do "mbwl-bar pager_names toggle" --tag barmore,format-text-bold
 Add a workspace,mbwl-settings --do "mbwl-workspaces add" --tag barmore,list-add
 Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barmore,list-remove
 ^sep(Clock)
