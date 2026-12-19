@@ -26,7 +26,7 @@ STATIONS = os.path.join(HOME, ".config/pyradio/stations.csv")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local/state")), "mabox-labwc-ce/music")
 SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-music.sock")
 PLAYLISTS = os.path.join(os.path.dirname(TRACKS), "playlists")
-SEARCH = os.path.join(STATE, "search.m3u")
+SEARCHES = os.path.join(STATE, "searches")
 RECENT = os.path.join(STATE, "recent.m3u")
 RECENT_MAX = 15
 MPRIS = "/usr/lib/mpv-mpris/mpris.so"
@@ -185,9 +185,9 @@ def watch():
                     write_m3u(RECENT, [(str(title), ev["data"])] + recent[:RECENT_MAX - 1])
 
 
-def esc(text, width=60):
+def esc(text, width=70):
     text = text if len(text) <= width else text[:width - 1] + "…"
-    text = text.lstrip("#@. ")
+    text = text.lstrip("#@.^ ")
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(",", "‚").replace("\n", " ")
 
 
@@ -236,11 +236,11 @@ def menu():
             out.append("Shuffle category,mbwl-music shuffle %d,media-playlist-shuffle" % n)
             out.append("^sep()")
             for i, (t, _) in enumerate(items):
-                out.append("%s,mbwl-music track %d %d" % (esc(t, 70), n, i))
+                out.append("%s,mbwl-music track %d %d" % (esc(t), n, i))
     if recent:
         out.append("^tag(recent)")
         for i, (t, _) in enumerate(recent):
-            out.append("%s,mbwl-music recent %d" % (esc(t, 70), i))
+            out.append("%s,mbwl-music recent %d" % (esc(t), i))
     if lists:
         out.append("^tag(pls)")
         for n, f in enumerate(lists):
@@ -250,7 +250,7 @@ def menu():
             out.append("Shuffle playlist,mbwl-music list %d shuffle,media-playlist-shuffle" % n)
             out.append("^sep()")
             for i, (t, _) in enumerate(read_m3u(f)):
-                out.append("%s,mbwl-music list %d %d" % (esc(t, 70), n, i))
+                out.append("%s,mbwl-music list %d %d" % (esc(t), n, i))
     if stations:
         out.append("^tag(radio)")
         for n, (name, _) in enumerate(stations):
@@ -258,7 +258,7 @@ def menu():
         for n, (_, items) in enumerate(stations):
             out.append("^tag(grp-%d)" % n)
             for i, (t, _) in enumerate(items):
-                out.append("%s,mbwl-music station %d %d" % (esc(t, 70), n, i))
+                out.append("%s,mbwl-music station %d %d" % (esc(t), n, i))
 
     out.append("^tag(tools)")
     out.append("Equalizer,mbwl-eq-gui,multimedia-volume-control")
@@ -310,16 +310,28 @@ def playing_track():
     return str(title or url), url
 
 
+def result_track(what):
+    """what is `playing` or `ID:N`, result N of the search ID."""
+    if what == "playing":
+        return playing_track()
+    sid, n = what.split(":")
+    return read_m3u(os.path.join(SEARCHES, os.path.basename(sid) + ".m3u"))[int(n)]
+
+
 def append(what, target):
-    """Add the playing track (what = playing) or search result N to Favourites (target = fav) or playlist N."""
-    title, url = playing_track() if what == "playing" else read_m3u(SEARCH)[int(what)]
+    """Add the playing track or a search result to Favourites (target = fav) or playlist N."""
+    title, url = result_track(what)
     plist = os.path.join(PLAYLISTS, "Favourites.m3u") if target == "fav" else playlist_files()[int(target)]
     name = os.path.basename(plist)[:-4]
-    items = read_m3u(plist)
-    if url in (u for _, u in items):
+    if url in (u for _, u in read_m3u(plist)):
         notify("Already in %s" % name)
         return
-    write_m3u(plist, items + [(title, url)])
+    os.makedirs(PLAYLISTS, exist_ok=True)
+    new = not os.path.exists(plist)
+    with open(plist, "a", encoding="utf-8") as f:
+        if new:
+            f.write("#EXTM3U\n")
+        f.write("#EXTINF:-1,%s\n%s\n" % (title.replace("\n", " "), url))
     notify("Added to %s: %s" % (name, title))
 
 
@@ -337,26 +349,33 @@ def search(kind, text):
             print("The search timed out")
             return
         found = [tuple(line.split("\t", 1)) for line in out.splitlines() if "\t" in line]
+        found = [(t, u) for t, u in found if re.fullmatch(r"https?://\S+", u)]
     else:
         url = "https://de1.api.radio-browser.info/json/stations/byname/%s?limit=15&hidebroken=true&order=clickcount&reverse=true" % urllib.parse.quote(text)
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mbwl-music"}), timeout=15) as r:
-                found = [(st["name"].strip(), st["url_resolved"]) for st in json.load(r) if st.get("url_resolved")]
-        except (OSError, ValueError):
+                found = [(str(st.get("name") or st["url_resolved"]).strip(), st["url_resolved"]) for st in json.load(r) if st.get("url_resolved")]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             print("The search failed")
             return
-    write_m3u(SEARCH, found)
+    if not found:
+        return
+    sid = "%x" % time.time_ns()
+    write_m3u(os.path.join(SEARCHES, sid + ".m3u"), found)
+    for old in sorted(glob.glob(os.path.join(SEARCHES, "*.m3u")), key=os.path.getmtime)[:-10]:
+        os.unlink(old)
     for n, (title, _) in enumerate(found):
-        print("%s,^pipe(mbwl-music result %d)" % (esc(title, 80), n))
+        print("%s,^pipe(mbwl-music result %s:%d)" % (esc(title), sid, n))
 
 
-def result_menu(n):
-    print("Play,mbwl-music result-play %d,media-playback-start" % n)
-    print("Add to Favourites,mbwl-music append %d fav" % n)
-    print("Add to playlist,^pipe(mbwl-music pick %d),folder" % n)
+def result_menu(what):
+    print("Play,mbwl-music result-play %s,media-playback-start" % what)
+    print("Add to Favourites,mbwl-music append %s fav" % what)
+    print("Add to playlist,^pipe(mbwl-music pick %s),folder" % what)
 
 
 def pick_menu(what):
+    print("Favourites,mbwl-music append %s fav" % what)
     for n, f in enumerate(playlist_files()):
         print("%s,mbwl-music append %s %d" % (esc(os.path.basename(f)[:-4]), what, n))
 
@@ -382,9 +401,9 @@ def main(argv):
     elif cmd == "search":
         search(args[0], " ".join(args[1:]))
     elif cmd == "result":
-        result_menu(int(args[0]))
+        result_menu(args[0])
     elif cmd == "result-play":
-        start([read_m3u(SEARCH)[int(args[0])]])
+        start([result_track(args[0])])
     elif cmd == "pick":
         pick_menu(args[0])
     elif cmd == "watch":
