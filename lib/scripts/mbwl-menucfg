@@ -34,33 +34,34 @@ def check(key: str, val: str) -> str:
     return val
 
 
-def load() -> dict[str, str]:
-    cfg = dict(DEFAULTS)
+def stored() -> dict[str, str]:
+    """What the user chose. A choice equal to the default stays, so it can override mbwl-menurc."""
+    out = {}
     for k, v in mbwl_conf.section("menu").items():
         try:
-            if k in cfg:
-                cfg[k] = check(k, v)
+            if k in DEFAULTS:
+                out[k] = check(k, v)
         except SystemExit:
             pass  # a hand-edited bad value is ignored, as mbwl-menu does
-    return cfg
+    return out
 
 
-def save(cfg: dict[str, str]) -> None:
-    mbwl_conf.save("menu", {k: v for k, v in cfg.items() if v != DEFAULTS[k]})
+def load() -> dict[str, str]:
+    return {**DEFAULTS, **stored()}
 
 
 def main(argv: list[str]) -> None:
     cmd = argv[0] if argv else "status"
-    cfg = load()
     if cmd == "status":
-        print("".join(f"{k}={v}\n" for k, v in cfg.items()), end="")
+        print("".join(f"{k}={v}\n" for k, v in load().items()), end="")
     elif cmd == "reset":
-        save(dict(DEFAULTS))
+        mbwl_conf.save("menu", {})
     elif cmd == "set" and len(argv) > 1 and all("=" in a for a in argv[1:]):
+        cfg = stored()
         for a in argv[1:]:
             k, v = a.split("=", 1)
             cfg[k] = check(k, v)
-        save(cfg)
+        mbwl_conf.save("menu", cfg)
     else:
         sys.exit(__doc__)
 

@@ -39,6 +39,8 @@ class MenuCfgTest(unittest.TestCase):
         text = open(CONF).read()
         self.assertIn("icon_size = 0", text)
         self.assertNotIn("menu_width", text)
+        mc.main(["set", "icon_size=20"])
+        self.assertIn("icon_size = 20", open(CONF).read())  # a default choice still overrides mbwl-menurc
         self.assertEqual(mc.load()["font_size"], "14")
 
     def test_rejects(self):
@@ -68,6 +70,22 @@ class MenuCfgTest(unittest.TestCase):
         mc.main(["set", "icon_size=0"])
         mc.main(["reset"])
         self.assertEqual(mc.load()["icon_size"], "20")
+        self.assertNotIn("[menu]", open(CONF).read())
+
+    def test_multi_word_font_keeps_its_name(self):
+        for font, want in (("Noto Sans", "Noto Sans 14px"), ("Noto Sans 11px", "Noto Sans 14px"), ("Ubuntu 12px", "Ubuntu 14px")):
+            os.makedirs(os.path.dirname(CONF), exist_ok=True)
+            open(CONF, "w").write("[menu]\nfont_size = 14\n")
+            cfg = {**config.DEFAULTS, "font": font}
+            config.apply_conf(cfg, CONF)
+            self.assertEqual(cfg["font"], want)
+
+    def test_menu_ignores_out_of_range(self):
+        os.makedirs(os.path.dirname(CONF), exist_ok=True)
+        open(CONF, "w").write("[menu]\nmenu_width = 5\nicon_size = 99999\n")
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertEqual((cfg["menu_width"], cfg["icon_size"]), ("220", "20"))
 
 
 if __name__ == "__main__":

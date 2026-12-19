@@ -1,6 +1,7 @@
 """mbwl-menurc: jgmenurc-style `key = value` file."""
 import configparser
 import os
+import re
 
 DEFAULTS = {
     "menu_width": "220", "item_height": "20", "icon_size": "20",
@@ -28,7 +29,8 @@ def load(path: str | None) -> dict[str, str]:
     return cfg
 
 
-NUMERIC = ("icon_size", "menu_border", "menu_radius", "item_radius", "menu_width", "item_height")
+RANGES = {"icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
+          "menu_width": (120, 600), "item_height": (14, 60)}  # same limits as mbwl-menucfg
 
 
 def apply_conf(cfg: dict[str, str], path: str) -> None:
@@ -41,13 +43,16 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
     if not p.has_section("menu"):
         return
     m = p["menu"]
-    for k in NUMERIC:
-        if m.get(k, "").isdigit():
+    for k, (lo, hi) in RANGES.items():
+        if m.get(k, "").isdigit() and lo <= int(m[k]) <= hi:
             cfg[k] = m[k]
-    family, _, size = cfg["font"].rpartition(" ") if " " in cfg["font"] else (cfg["font"], "", "12px")
+    # a menurc font is "Family 12px"; without a size the whole string is the family
+    parts = re.fullmatch(r"(.*?)\s*(\d+)(?:px)?", cfg["font"])
+    family, size = (parts.group(1), parts.group(2)) if parts and parts.group(1) else (cfg["font"], "12")
     family = m.get("font") or family
-    size = m["font_size"] + "px" if m.get("font_size", "").isdigit() else size
-    cfg["font"] = f"{family} {size}"
+    if m.get("font_size", "").isdigit() and 8 <= int(m["font_size"]) <= 24:
+        size = m["font_size"]
+    cfg["font"] = f"{family} {size}px"
 
 
 def apply_colors(cfg: dict[str, str], path: str) -> None:
