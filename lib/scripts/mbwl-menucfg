@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Quick settings of mbwl-menu: font size, icons, frame, spacing.
+
+usage: mbwl-menucfg status
+       mbwl-menucfg set KEY=VALUE...
+       mbwl-menucfg reset
+Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no frame), menu_radius 0-30, item_radius 0-20,
+      menu_width 120-600, item_height 14-60, font (family name).
+Settings: [menu] in ~/.config/mabox-labwc-ce/mbwl.conf. The next menu start uses them; mbwl-menurc holds the rest.
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
+
+DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radius": "0", "item_radius": "0",
+            "menu_width": "220", "item_height": "20", "font": ""}
+RANGES = {"font_size": (8, 24), "icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
+          "menu_width": (120, 600), "item_height": (14, 60)}
+
+
+def check(key: str, val: str) -> str:
+    if key in RANGES:
+        lo, hi = RANGES[key]
+        if not (val.isdigit() and lo <= int(val) <= hi):
+            sys.exit(f"mbwl-menucfg: {key} must be a whole number from {lo} to {hi}")
+    elif key == "font":
+        if not re.fullmatch(r"[A-Za-z0-9 _.+-]{0,40}", val):
+            sys.exit("mbwl-menucfg: font must be a font family name, e.g. Noto Sans")
+    else:
+        sys.exit(f"mbwl-menucfg: unknown setting: {key}")
+    return val
+
+
+def load() -> dict[str, str]:
+    cfg = dict(DEFAULTS)
+    for k, v in mbwl_conf.section("menu").items():
+        try:
+            if k in cfg:
+                cfg[k] = check(k, v)
+        except SystemExit:
+            pass  # a hand-edited bad value is ignored, as mbwl-menu does
+    return cfg
+
+
+def save(cfg: dict[str, str]) -> None:
+    mbwl_conf.save("menu", {k: v for k, v in cfg.items() if v != DEFAULTS[k]})
+
+
+def main(argv: list[str]) -> None:
+    cmd = argv[0] if argv else "status"
+    cfg = load()
+    if cmd == "status":
+        print("".join(f"{k}={v}\n" for k, v in cfg.items()), end="")
+    elif cmd == "reset":
+        save(dict(DEFAULTS))
+    elif cmd == "set" and len(argv) > 1 and all("=" in a for a in argv[1:]):
+        for a in argv[1:]:
+            k, v = a.split("=", 1)
+            cfg[k] = check(k, v)
+        save(cfg)
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -393,10 +393,11 @@ class MenuWindow(Gtk.Window):
         m = re.search(r"\bsize=(\d+)", it.meta)
         if m:
             size = int(m.group(1))
-        icon = self._icon(it.icon, size) if it.icon else None
-        box.pack_start(icon or Gtk.Box(), False, False, 0)
-        if icon is None:
-            box.get_children()[0].set_size_request(size, size)
+        icon = self._icon(it.icon, size) if it.icon and size else None
+        if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
+            box.pack_start(icon or Gtk.Box(), False, False, 0)
+            if icon is None:
+                box.get_children()[0].set_size_request(size, size)
         label = Gtk.Label(label=it.desc, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
         box.pack_start(label, True, True, 0)
         if it.submenu:

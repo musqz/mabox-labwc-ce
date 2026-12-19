@@ -1,4 +1,5 @@
 """mbwl-menurc: jgmenurc-style `key = value` file."""
+import configparser
 import os
 
 DEFAULTS = {
@@ -25,6 +26,28 @@ def load(path: str | None) -> dict[str, str]:
                     k, v = line.split("=", 1)
                     cfg[k.strip()] = v.strip()
     return cfg
+
+
+NUMERIC = ("icon_size", "menu_border", "menu_radius", "item_radius", "menu_width", "item_height")
+
+
+def apply_conf(cfg: dict[str, str], path: str) -> None:
+    """Overlay [menu] of mbwl.conf (written by mbwl-menucfg) on the menurc values."""
+    p = configparser.ConfigParser(delimiters=("=",), interpolation=None, strict=False)
+    try:
+        p.read(path, encoding="utf-8")
+    except (configparser.Error, OSError, UnicodeDecodeError):
+        return
+    if not p.has_section("menu"):
+        return
+    m = p["menu"]
+    for k in NUMERIC:
+        if m.get(k, "").isdigit():
+            cfg[k] = m[k]
+    family, _, size = cfg["font"].rpartition(" ") if " " in cfg["font"] else (cfg["font"], "", "12px")
+    family = m.get("font") or family
+    size = m["font_size"] + "px" if m.get("font_size", "").isdigit() else size
+    cfg["font"] = f"{family} {size}"
 
 
 def apply_colors(cfg: dict[str, str], path: str) -> None:

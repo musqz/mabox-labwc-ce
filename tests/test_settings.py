@@ -18,12 +18,16 @@ class SettingsTest(unittest.TestCase):
     def render(self, bar):
         st.LISTS = [os.path.join(root, "lists", "settings.csv")]
         st.output = lambda *cmd: ""
-        st.status = lambda tool: bar if tool == "mbwl-bar" else {}
+        st.status = lambda tool: bar if tool == "mbwl-bar" else ({"icon_size": "0"} if tool == "mbwl-menucfg" else {})
         st.header = lambda: ""
         return st.render()
 
     def items(self, text):
         return {i.desc: i for i in parse(text)["barmore"] if i.kind == "item"}
+
+    def test_menu_look_markers(self):
+        items = {i.desc: i for i in parse(self.render({}))["menulook"] if i.kind == "item"}
+        self.assertIn("● No icons", items)
 
     def test_value_markers(self):
         items = self.items(self.render({"task_text": "true", "layer": "bottom", "clock_format": "%a %H:%M", "autohide": "0"}))
