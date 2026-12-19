@@ -128,12 +128,15 @@ class WallpaperTest(unittest.TestCase):
         open(img, "w").close()
         wp.fav_add(img)
         menus = parse(wp.menu_csv())
-        for tag in ("fav", "favrm", "favclear", "dirs", "dirrm"):
+        for tag in ("fav", "favlist", "favrm", "favclear", "dirs", "dirrm"):
             self.assertIn(tag, menus)
-        self.assertEqual(menus["favrm"][0].submenu, "favclear")
+        self.assertEqual([i.submenu for i in menus["fav"] if i.submenu], ["favlist", "favrm", "favclear"])
         self.assertIn("fav clear", menus["favclear"][0].cmd)
-        self.assertIn("fav remove", menus["favrm"][1].cmd)
-        self.assertIn(img, menus["favrm"][1].cmd)
+        # the thumbnail lists hold nothing but thumbnails, so they are as wide as the images
+        for tag, action in (("favlist", " set "), ("favrm", "fav remove")):
+            self.assertEqual(len(menus[tag]), 1)
+            self.assertIn(action, menus[tag][0].cmd)
+            self.assertIn(img, menus[tag][0].cmd)
         self.assertTrue(menus["dirs"][-1].cmd.endswith(f"dir use '{d}'"))
 
 
