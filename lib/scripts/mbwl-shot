@@ -29,7 +29,7 @@ fi
 dir=$(mbwl-capture-dir shot)
 mkdir -p "$dir"
 format=$(sed -n 's/^shot_format=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf" 2>/dev/null | tail -n1) || format=
-[[ $format == jpg || $format == webp ]] || format=png
+[[ $format == jpg || $format == webp ]] && command -v magick >/dev/null || format=png
 file=$dir/Shot-$(date +%Y%m%d-%H%M%S).$format
 if [[ $format == png ]]; then
     grim "${args[@]}" "$file"

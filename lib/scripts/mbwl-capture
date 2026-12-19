@@ -95,11 +95,9 @@ choice() {
 quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
 
 outputs=()
-if [[ $view == shot || $view == rec || $view == timer ]]; then
-    while IFS= read -r o; do
-        [[ $o =~ ^[A-Za-z0-9._-]+$ ]] && outputs+=("$o")
-    done < <(wlr-randr 2>/dev/null | awk '/^[^ ]/{n=$1} /Enabled: yes/{print n}')
-fi
+while IFS= read -r o; do
+    [[ $o =~ ^[A-Za-z0-9._-]+$ ]] && outputs+=("$o")
+done < <(wlr-randr 2>/dev/null | awk '/^[^ ]/{n=$1} /Enabled: yes/{print n}')
 
 # recent KIND EXT...: the newest five files of a folder
 recent() {
