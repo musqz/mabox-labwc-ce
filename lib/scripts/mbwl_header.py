@@ -1,22 +1,21 @@
 """Banner image for the top of a menu, above the search field: a wallpaper picture with the menu name on it.
 
 row(name) returns a menu csv row for mbwl-menu (`,,image,,banner=1 header=1`), or "" when headers are off.
-[menu] header = thumb | both | logo | off, header_<name> overrides it for one menu, header_logo = path of an own logo.
-  thumb  the wallpaper picture with the menu name (default)
-  both   the same with the logo in the top left corner, in the accent color
-  logo   no picture: the logo and the menu name on the menu color
+[menu] header = thumb | off, header_<name> overrides it for one menu.
+  thumb  the wallpaper picture with the menu name (default); the music menu shows the visualizer alone
+  off    no header
 """
-import glob
 import os
 import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_cava  # noqa: E402
 import mbwl_conf  # noqa: E402
 
 W = 480
 PHOTO_H, PLAIN_H, BARS_H = 270, 150, 110
-MODES = ("thumb", "both", "logo", "off")
+MODES = ("thumb", "off")
 TITLES = {"start": "Mabox", "music": "Music"}
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce")
 
@@ -42,15 +41,6 @@ def colors() -> dict[str, str]:
     return out
 
 
-def logo_path() -> str:
-    own = os.path.expanduser(mbwl_conf.get("menu", "header_logo", ""))
-    if own and os.path.isfile(own):
-        return own
-    found = (glob.glob("/usr/share/icons/*/scalable/apps/distributor-logo-mabox.svg")
-             + glob.glob("/usr/share/icons/*/*/apps/distributor-logo-mabox.*") + glob.glob("/usr/share/pixmaps/distributor-logo-mabox.*"))
-    return found[0] if found else ""
-
-
 def hex_rgb(color: str) -> tuple[float, float, float]:
     c = color.lstrip("#")
     return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)) if len(c) == 6 else (0.5, 0.5, 0.5)
@@ -63,27 +53,7 @@ def rounded(cr, x: float, y: float, w: float, h: float, r: float = 6) -> None:
     cr.close_path()
 
 
-def logo_mask(pix, cairo, Gdk):
-    """The logo as an alpha mask; an image without alpha (the Mabox logo is green on white) counts its dark parts."""
-    mask = cairo.ImageSurface(cairo.FORMAT_ARGB32, pix.get_width(), pix.get_height())
-    if pix.get_has_alpha():
-        mcr = cairo.Context(mask)
-        Gdk.cairo_set_source_pixbuf(mcr, pix, 0, 0)
-        mcr.paint()
-        return mask
-    px, n, rs = pix.get_pixels(), pix.get_n_channels(), pix.get_rowstride()
-    dark = [[255 - min(px[y * rs + x * n:y * rs + x * n + 3]) for x in range(pix.get_width())] for y in range(pix.get_height())]
-    top = max(max(row) for row in dark) or 1
-    mask.flush()
-    data = mask.get_data()
-    for y, row in enumerate(dark):
-        for x, v in enumerate(row):
-            data[y * mask.get_stride() + x * 4 + 3] = min(255, v * 255 // top)
-    mask.mark_dirty()
-    return mask
-
-
-def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, wallpaper: bool = True, calm: bool = False) -> None:
+def render(name: str, bars: bool, path: str, wallpaper: bool = True, calm: bool = False) -> None:
     import cairo
     import gi
     gi.require_version("Gdk", "3.0")
@@ -93,12 +63,12 @@ def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, 
     col = colors()
     source = os.path.expanduser(col.get("wallpaper", "")) if wallpaper else ""
     pix = None
-    if show_thumb and source:
+    if source:
         try:
             pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(source, W, PHOTO_H * 4, True)
         except Exception as exc:
             print(f"mbwl-header: {exc}", file=sys.stderr)
-    only_bars = bars and not pix and not show_logo  # the music menu: the visualizer alone
+    only_bars = bars and not pix  # the music menu: the visualizer alone
     h = PHOTO_H if pix else BARS_H if only_bars else PLAIN_H
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, h)
     cr = cairo.Context(surf)
@@ -138,26 +108,17 @@ def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, 
         cr.set_source_rgb(1, 1, 1) if pix else cr.set_source_rgb(*hex_rgb(col["fg"]))
         cr.move_to(pad, foot)
         cr.show_text(TITLES.get(name, name.capitalize()))
-    if show_logo and logo_path():
-        try:
-            lp = GdkPixbuf.Pixbuf.new_from_file_at_size(logo_path(), 64, 64)
-            cr.set_source_rgb(*hex_rgb(col["accent"]))  # the logo's alpha is the shape, so it takes the theme color
-            cr.mask_surface(logo_mask(lp, cairo, Gdk), pad, pad)
-        except Exception as exc:
-            print(f"mbwl-header: {exc}", file=sys.stderr)
     if bars:
-        # on a plain background the bars sit right of the logo, on a picture below it
-        left = pad + 80 if show_logo and not pix else pad
-        top = 80 if show_logo and pix else 30
+        left, top = pad, pad if only_bars else 30
         base = h - pad if only_bars else foot - 50
-        if only_bars:
-            top = pad
-        n = 32 if left == pad else 24
+        n = 32
         step = (W - pad - left) / n
-        duo = cairo.LinearGradient(0, base, 0, top)  # two theme colors: the accent at the bottom, the text color at the top
-        duo.add_color_stop_rgb(0, *hex_rgb(col["accent"]))
-        duo.add_color_stop_rgb(1, *hex_rgb(col["fg"]))
-        cr.set_source(duo)
+        stops = mbwl_cava.stops() or [col["accent"], col["fg"]]  # the cava bar colors, bottom to top
+        stops = stops * 2 if len(stops) == 1 else stops
+        fade = cairo.LinearGradient(0, base, 0, top)
+        for i, c in enumerate(stops):
+            fade.add_color_stop_rgb(i / (len(stops) - 1), *hex_rgb(c))
+        cr.set_source(fade)
         for i in range(n):
             bh = 5 if calm else random.randint(8, max(9, base - top))
             cr.rectangle(left + i * step, base - bh, step * 0.6, bh)
@@ -189,7 +150,7 @@ def row(name: str, bars: bool = False, wallpaper: bool = True, calm: bool = Fals
     try:
         if not bars and fresh(path):
             return line
-        render(name, m in ("both", "logo"), m in ("thumb", "both"), bars, path, wallpaper, calm)
+        render(name, bars, path, wallpaper, calm)
     except Exception as exc:
         print(f"mbwl-header: {exc}", file=sys.stderr)
         return ""

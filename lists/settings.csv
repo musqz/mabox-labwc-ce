@@ -1,4 +1,4 @@
-# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, eq: or dnd: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, eq: or dnd: key in curly braces becomes a filled or empty dot.
 # {bar:key} is filled when the key is true, {bar:key=value} when it has that value.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {header}
@@ -12,7 +12,8 @@ Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
 ^sep()
 Bar,^checkout(bar),preferences-desktop
 Colors,^checkout(colors),preferences-desktop-theme
-Menu and side panels,^checkout(menus),applications-other
+Cava,^checkout(cava),audio-x-generic
+Menu settings,^checkout(menus),applications-other
 Autostart,^checkout(autostart),system-run
 Keyboard,^checkout(keyboard),input-keyboard
 System,^checkout(system),computer
@@ -138,6 +139,94 @@ Wallpaper menu,mbwl-wallpaper menu,preferences-desktop-wallpaper
 Pick wallpaper,mbwl-wallpaper,preferences-desktop-wallpaper
 Random wallpaper,mbwl-wallpaper random,view-refresh
 
+^tag(cava)
+^sep(Window)
+Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" --tag cava,audio-x-generic
+{cava:layer=normal} Normal window,mbwl-settings --do "mbwl-cavacfg set layer=normal" --tag cava,window
+{cava:layer=top} Always on top,mbwl-settings --do "mbwl-cavacfg set layer=top" --tag cava,go-top
+{cava:layer=below} Always below,mbwl-settings --do "mbwl-cavacfg set layer=below" --tag cava,go-bottom
+Size,^checkout(cavasize),view-fullscreen
+^sep(Style)
+Bars or waves,^checkout(cavastyle),audio-x-generic
+Shader window,^pipe(mbwl-cavacfg --shaders),video-display
+^sep(Color)
+{cava:follow} Follow desktop colors,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,preferences-desktop-theme
+Follow style,^checkout(cavafollow),preferences-desktop-theme
+Theme,^pipe(mbwl-cavacfg --themes),preferences-desktop-theme
+Own colors,^checkout(cavacolors),preferences-desktop-color
+^sep(Bars)
+Bar width and spacing,^checkout(cavabars),view-list-details
+Framerate and noise,^checkout(cavagen),preferences-system
+^sep(Config)
+Edit config,geany $HOME/.config/cava/config,text-x-generic
+Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag cava,edit-undo
+
+^tag(cavastyle)
+^sep(Style)
+{cava:style=bars} Bars,mbwl-settings --do "mbwl-cavacfg set style=bars" --tag cavastyle,audio-x-generic
+{cava:style=waves} Waves,mbwl-settings --do "mbwl-cavacfg set style=waves" --tag cavastyle,audio-x-generic
+^sep(Direction)
+{cava:orientation=bottom} Up from the bottom,mbwl-settings --do "mbwl-cavacfg set orientation=bottom" --tag cavastyle,object-flip-vertical
+{cava:orientation=top} Down from the top,mbwl-settings --do "mbwl-cavacfg set orientation=top" --tag cavastyle,object-flip-vertical
+{cava:orientation=horizontal} Mirrored from the middle,mbwl-settings --do "mbwl-cavacfg set orientation=horizontal" --tag cavastyle,object-flip-vertical
+
+{cava_colors}
+^tag(cavafollow)
+^sep(Follow style)
+{cava:follow_style=mono} Mono: accent,mbwl-settings --do "mbwl-cavacfg set follow_style=mono" --tag cavafollow,preferences-desktop-theme
+{cava:follow_style=duo} Duo: accent and text,mbwl-settings --do "mbwl-cavacfg set follow_style=duo" --tag cavafollow,preferences-desktop-theme
+{cava:follow_style=full} Full: border, accent, text,mbwl-settings --do "mbwl-cavacfg set follow_style=full" --tag cavafollow,preferences-desktop-theme
+^sep(Direction)
+{cava:follow_flip=0} Normal,mbwl-settings --do "mbwl-cavacfg set follow_flip=0" --tag cavafollow,object-flip-vertical
+{cava:follow_flip=1} Reverse colors,mbwl-settings --do "mbwl-cavacfg set follow_flip=1" --tag cavafollow,object-flip-vertical
+
+^tag(cavasize)
+^sep(Height)
+{cava:height=100} 100 px,mbwl-settings --do "mbwl-cavacfg set height=100" --tag cavasize,view-list-details
+{cava:height=150} 150 px,mbwl-settings --do "mbwl-cavacfg set height=150" --tag cavasize,view-list-details
+{cava:height=200} 200 px,mbwl-settings --do "mbwl-cavacfg set height=200" --tag cavasize,view-list-details
+{cava:height=300} 300 px,mbwl-settings --do "mbwl-cavacfg set height=300" --tag cavasize,view-list-details
+{cava:height=400} 400 px,mbwl-settings --do "mbwl-cavacfg set height=400" --tag cavasize,view-list-details
+^sep(Width)
+{cava:width=30} 30% of the screen,mbwl-settings --do "mbwl-cavacfg set width=30" --tag cavasize,view-list-details
+{cava:width=40} 40% of the screen,mbwl-settings --do "mbwl-cavacfg set width=40" --tag cavasize,view-list-details
+{cava:width=60} 60% of the screen,mbwl-settings --do "mbwl-cavacfg set width=60" --tag cavasize,view-list-details
+{cava:width=80} 80% of the screen,mbwl-settings --do "mbwl-cavacfg set width=80" --tag cavasize,view-list-details
+{cava:width=100} 100% of the screen,mbwl-settings --do "mbwl-cavacfg set width=100" --tag cavasize,view-list-details
+^tag(cavabars)
+^sep(Bar width)
+{cava:bar_width=1} 1,mbwl-settings --do "mbwl-cavacfg set bar_width=1" --tag cavabars,view-list-details
+{cava:bar_width=2} 2,mbwl-settings --do "mbwl-cavacfg set bar_width=2" --tag cavabars,view-list-details
+{cava:bar_width=3} 3,mbwl-settings --do "mbwl-cavacfg set bar_width=3" --tag cavabars,view-list-details
+{cava:bar_width=4} 4,mbwl-settings --do "mbwl-cavacfg set bar_width=4" --tag cavabars,view-list-details
+{cava:bar_width=5} 5,mbwl-settings --do "mbwl-cavacfg set bar_width=5" --tag cavabars,view-list-details
+{cava:bar_width=6} 6,mbwl-settings --do "mbwl-cavacfg set bar_width=6" --tag cavabars,view-list-details
+{cava:bar_width=8} 8,mbwl-settings --do "mbwl-cavacfg set bar_width=8" --tag cavabars,view-list-details
+{cava:bar_width=10} 10,mbwl-settings --do "mbwl-cavacfg set bar_width=10" --tag cavabars,view-list-details
+{cava:bar_width=20} 20,mbwl-settings --do "mbwl-cavacfg set bar_width=20" --tag cavabars,view-list-details
+^sep(Bar spacing)
+{cava:bar_spacing=0} 0,mbwl-settings --do "mbwl-cavacfg set bar_spacing=0" --tag cavabars,view-list-details
+{cava:bar_spacing=1} 1,mbwl-settings --do "mbwl-cavacfg set bar_spacing=1" --tag cavabars,view-list-details
+{cava:bar_spacing=2} 2,mbwl-settings --do "mbwl-cavacfg set bar_spacing=2" --tag cavabars,view-list-details
+{cava:bar_spacing=3} 3,mbwl-settings --do "mbwl-cavacfg set bar_spacing=3" --tag cavabars,view-list-details
+{cava:bar_spacing=4} 4,mbwl-settings --do "mbwl-cavacfg set bar_spacing=4" --tag cavabars,view-list-details
+{cava:bar_spacing=5} 5,mbwl-settings --do "mbwl-cavacfg set bar_spacing=5" --tag cavabars,view-list-details
+{cava:bar_spacing=6} 6,mbwl-settings --do "mbwl-cavacfg set bar_spacing=6" --tag cavabars,view-list-details
+{cava:bar_spacing=8} 8,mbwl-settings --do "mbwl-cavacfg set bar_spacing=8" --tag cavabars,view-list-details
+{cava:bar_spacing=10} 10,mbwl-settings --do "mbwl-cavacfg set bar_spacing=10" --tag cavabars,view-list-details
+^tag(cavagen)
+^sep(Framerate)
+{cava:framerate=60} 60,mbwl-settings --do "mbwl-cavacfg set framerate=60" --tag cavagen,view-list-details
+{cava:framerate=120} 120,mbwl-settings --do "mbwl-cavacfg set framerate=120" --tag cavagen,view-list-details
+{cava:framerate=144} 144,mbwl-settings --do "mbwl-cavacfg set framerate=144" --tag cavagen,view-list-details
+^sep(Noise reduction)
+{cava:noise_reduction=90} 90,mbwl-settings --do "mbwl-cavacfg set noise_reduction=90" --tag cavagen,view-list-details
+{cava:noise_reduction=77} 77,mbwl-settings --do "mbwl-cavacfg set noise_reduction=77" --tag cavagen,view-list-details
+{cava:noise_reduction=50} 50,mbwl-settings --do "mbwl-cavacfg set noise_reduction=50" --tag cavagen,view-list-details
+{cava:noise_reduction=25} 25,mbwl-settings --do "mbwl-cavacfg set noise_reduction=25" --tag cavagen,view-list-details
+^sep(Reverse frequencies)
+{cava:reverse=0} Off,mbwl-settings --do "mbwl-cavacfg set reverse=0" --tag cavagen,view-list-details
+{cava:reverse=1} On,mbwl-settings --do "mbwl-cavacfg set reverse=1" --tag cavagen,view-list-details
 ^tag(menus)
 ^sep(Colors)
 {menu:profile=} Follow desktop colors,mbwl-settings --do "mbwl-menucfg profile follow" --tag menus,preferences-desktop-theme
@@ -150,7 +239,7 @@ Shape and size,^checkout(menulook),applications-other
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
 Side panel size,^checkout(menupanel),view-restore
-Menu header (start and music menu),^checkout(menuheader),image-x-generic
+Menu header (start menu and panels),^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
 ^sep(Edit)
 Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/jgmenu/favorites.csv,text-x-generic
@@ -169,8 +258,6 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 ^tag(menuheader)
 ^sep(Image above a menu)
 {menu:header=thumb} Picture,mbwl-settings --do "mbwl-menucfg set header=thumb" --tag menuheader,preferences-desktop-wallpaper
-{menu:header=both} Picture with logo,mbwl-settings --do "mbwl-menucfg set header=both" --tag menuheader,image-x-generic
-{menu:header=logo} Logo and name,mbwl-settings --do "mbwl-menucfg set header=logo" --tag menuheader,distributor-logo-mabox
 {menu:header=off} No header,mbwl-settings --do "mbwl-menucfg set header=off" --tag menuheader,window-close
 
 ^tag(menupanel)

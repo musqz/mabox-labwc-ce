@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Cava settings without editing the config by hand.
+
+usage: mbwl-cavacfg status
+       mbwl-cavacfg get KEY
+       mbwl-cavacfg set KEY=VALUE...
+       mbwl-cavacfg follow on|off|toggle   colors from the desktop colors (theme mbwl) or the manual colors
+       mbwl-cavacfg theme NAME         use a theme from ~/.config/cava/themes
+       mbwl-cavacfg --themes           print the themes as csv for the settings panel
+       mbwl-cavacfg stops              the bar colors, bottom to top
+       mbwl-cavacfg colors             the own gradient, one line per color: #rrggbb and the path of a swatch image
+       mbwl-cavacfg color N HEX|pick|screen|remove   change color N of the own gradient (pick = dialog, screen = click a pixel)
+       mbwl-cavacfg color add|reverse
+       mbwl-cavacfg gradient           use the own gradient
+       mbwl-cavacfg solid HEX|pick|screen   one color for all bars
+       mbwl-cavacfg shader NAME        show a shader in its own cava window (--shaders lists them)
+       mbwl-cavacfg window             print the width and height of the window in pixels (used by mbwl-cava)
+       mbwl-cavacfg refresh | reset
+Keys: bar_width 1-20, bar_spacing 0-10, framerate 30-240, noise_reduction 0-100, reverse 0|1 (cava config);
+      layer normal|top|below, height 50-1000 (px), width 20-100 (% of the output), follow_style mono|duo|full, follow_flip 0|1;
+      style bars|waves, orientation bottom|top|horizontal (cava config).
+Settings: ~/.config/cava/config and [cava] in ~/.config/mabox-labwc-ce/mbwl.conf. Layer, height and width apply when the window opens.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_cava  # noqa: E402
+
+
+def main(argv: list[str]) -> None:
+    if not argv:
+        sys.exit(__doc__)
+    cmd, rest = argv[0], argv[1:]
+    try:
+        if cmd == "status":
+            sys.stdout.write("".join(f"{k}={v}\n" for k, v in mbwl_cava.status().items()))
+        elif cmd == "get" and len(rest) == 1:
+            print(mbwl_cava.status().get(rest[0], ""))
+        elif cmd == "set" and rest:
+            for item in rest:
+                key, sep, val = item.partition("=")
+                if not sep:
+                    sys.exit("mbwl-cavacfg: use KEY=VALUE")
+                mbwl_cava.set_value(key, val)
+        elif cmd == "follow" and rest in (["on"], ["off"], ["toggle"]):
+            mbwl_cava.set_follow(not mbwl_cava.following() if rest[0] == "toggle" else rest[0] == "on")
+        elif cmd == "theme" and len(rest) == 1:
+            mbwl_cava.set_theme(rest[0])
+        elif cmd == "--themes":
+            now = mbwl_cava.read().get("theme")
+            for name in mbwl_cava.themes():
+                print(f'{"●" if name == now else "○"} {name},mbwl-settings --do "mbwl-cavacfg theme {name}" --tag cava,preferences-desktop-theme')
+        elif cmd == "stops":
+            print("\n".join(mbwl_cava.stops()))
+        elif cmd == "colors":
+            print("\n".join(f"{c} {mbwl_cava.swatch(c)}" for c in mbwl_cava.manual()))
+        elif cmd == "color" and len(rest) in (1, 2):
+            mbwl_cava.edit_color(rest[0], rest[1] if len(rest) == 2 else "")
+        elif cmd == "gradient":
+            mbwl_cava.use_gradient()
+        elif cmd == "solid" and len(rest) == 1:
+            mbwl_cava.pick_solid(rest[0])
+        elif cmd == "shader" and len(rest) == 1:
+            mbwl_cava.start_shader(rest[0])
+        elif cmd == "--shaders":
+            for name in mbwl_cava.shaders():
+                print(f'{name[:-5].replace("_", " ")},mbwl-cavacfg shader {name},video-display')
+        elif cmd == "window":
+            size = mbwl_cava.window()
+            if not size:
+                sys.exit("mbwl-cavacfg: no enabled output found")
+            print(*size)
+        elif cmd == "refresh":
+            mbwl_cava.refresh()
+        elif cmd == "reset":
+            mbwl_cava.reset()
+        else:
+            sys.exit(__doc__)
+    except ValueError as exc:
+        sys.exit(f"mbwl-cavacfg: {exc}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

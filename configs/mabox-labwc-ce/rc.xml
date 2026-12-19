@@ -411,6 +411,9 @@
     <keybind key="C-A-v">
       <action name="Execute" command="q-term-toggle cava-transparent mbwl-cava" />
     </keybind>
+    <keybind key="W-A-v">
+      <action name="Execute" command="mbwl-settings --tag cava" />
+    </keybind>
     <keybind key="W-p">
       <action name="Execute" command="mbwl-menu --csv $HOME/.config/mabox/places.csv" />
     </keybind>

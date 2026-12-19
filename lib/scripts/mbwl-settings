@@ -39,7 +39,7 @@ def render() -> str:
     if not path:
         sys.exit("mbwl-settings: settings.csv not found")
     eq, mode = output("mbwl-eq", "status").split(), output("makoctl", "mode").split()
-    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"), "menu": status("mbwl-menucfg"), "volume": status("mbwl-volume"),
+    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"), "menu": status("mbwl-menucfg"), "volume": status("mbwl-volume"), "cava": status("mbwl-cavacfg"),
              "eq": {"on": "true" if "default" in eq else "false"},
              "dnd": {"on": "true" if "do-not-disturb" in mode else "false"}}
 
@@ -47,10 +47,13 @@ def render() -> str:
         # {bar:key} is on when the key is true; {bar:key=value} is on when the key has that value
         return ON if state.get(m.group(1), {}).get(m.group(2)) == (m.group(3) if m.group(3) is not None else "true") else OFF
 
-    text = re.sub(r"\{(bar|hwmon|menu|volume|eq|dnd):(\w+)(?:=([^}]*))?\}", mark, open(path, encoding="utf-8").read())
+    text = open(path, encoding="utf-8").read()
+    if "{cava_colors}\n" in text:  # before the dots, the generated entries have {cava:...} keys too
+        text = text.replace("{cava_colors}\n", cava_colors())
+    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|eq|dnd):(\w+)(?:=([^}]*))?\}", mark, text)
     if "{workspace_icons}\n" in text:
         text = text.replace("{workspace_icons}\n", workspace_icons())
-    return add_back(text.replace("{header}\n", header()))
+    return add_back(text.replace("{header}\n", "" if state["menu"].get("header") == "off" else header()))
 
 
 def add_back(text: str) -> str:
@@ -84,6 +87,31 @@ def workspace_icons() -> str:
         out += "".join(f'{ON if have == g else OFF} {g}  {label},mbwl-settings --do "mbwl-workspaces icon {i} {g}" --tag wsicons,\n' for g, label in ICON_CHOICES)
         known = any(have == g for g, _ in ICON_CHOICES)
         out += f'{OFF if known else ON} Default,mbwl-settings --do "mbwl-workspaces icon {i}" --tag wsicons,edit-undo\n'
+    return out
+
+
+def cava_colors() -> str:
+    """Submenus for the own cava gradient: one entry per color with the color as icon, each with pick, screen pick and remove."""
+    cols = [line.split() for line in output("mbwl-cavacfg", "colors").splitlines() if line.strip()]
+    back = 'mbwl-settings --do "{}" --tag cavacolors'
+    out = "^tag(cavacolors)\n^sep(Own colors)\n"
+    if cols:
+        out += f",,,,swatch={','.join(c for c, _ in cols)}\n"
+    out += "{cava:gradient=1} Use the gradient," + back.format("mbwl-cavacfg gradient") + ",preferences-desktop-color\n"
+    out += "".join(f"Color {i},^checkout(cavacolor{i}),{img}\n" for i, (_, img) in enumerate(cols, 1))
+    if len(cols) < 8:
+        out += "Add a color," + back.format("mbwl-cavacfg color add") + ",list-add\n"
+    out += "Reverse order," + back.format("mbwl-cavacfg color reverse") + ",object-flip-vertical\n"
+    out += "^sep(One color)\n{cava:gradient=0} Solid color,^checkout(cavasolid),preferences-desktop-color\n"
+    out += "^tag(cavasolid)\n^sep(Solid color)\n"
+    out += "Pick a color...," + back.format("mbwl-cavacfg solid pick") + ",preferences-desktop-color\n"
+    out += "Pick from the screen," + back.format("mbwl-cavacfg solid screen") + ",color-picker\n"
+    for i, (_, img) in enumerate(cols, 1):
+        out += f"^tag(cavacolor{i})\n^sep(Color {i})\n"
+        out += "Pick a color...," + back.format(f"mbwl-cavacfg color {i} pick") + ",preferences-desktop-color\n"
+        out += "Pick from the screen," + back.format(f"mbwl-cavacfg color {i} screen") + ",color-picker\n"
+        if len(cols) > 2:
+            out += "Remove," + back.format(f"mbwl-cavacfg color {i} remove") + ",list-remove\n"
     return out
 
 

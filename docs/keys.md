@@ -64,6 +64,7 @@ Generated from `lists/keys.csv`. `W` = Super, `A` = Alt, `C` = Ctrl, `S` = Shift
 | `F1` | Firefox: focus or start |
 | `F2` | Double Commander: focus or start |
 | `C-A-v` | Cava: show or hide |
+| `W-A-v` | Cava settings |
 | `W-slash` | File search (fsearch) |
 | `W-o` | Todo list |
 | `W-h` | System monitor (btop) |
