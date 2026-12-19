@@ -35,15 +35,20 @@ if [[ $format == png ]]; then
     grim "${args[@]}" "$file"
     wl-copy --type image/png < "$file"
 else
-    grim "${args[@]}" - | tee >(wl-copy --type image/png) | magick png:- "$file"
+    tmp=$(mktemp --suffix=.png)
+    trap 'rm -f "$tmp"' EXIT
+    grim "${args[@]}" "$tmp"
+    wl-copy --type image/png < "$tmp"
+    magick "$tmp" "$file"
 fi
 annotate=$(sed -n 's/^annotate=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf" 2>/dev/null | tail -n1) || annotate=
 if [[ $annotate == on ]]; then
     if command -v satty >/dev/null; then
         # satty saves over the file and copies the result
-        exec satty --filename "$file" --output-filename "$file" --copy-command wl-copy --early-exit
+        satty --filename "$file" --output-filename "$file" --copy-command wl-copy --early-exit || true
+    else
+        notify-send -a Screenshot "Annotate is on" "Install satty to annotate screenshots" || true
     fi
-    notify-send -a Screenshot "Annotate is on" "Install satty to annotate screenshots" || true
 fi
 # Clicking the notification opens the file in pix; the wait runs detached so the key binding returns at once.
 (

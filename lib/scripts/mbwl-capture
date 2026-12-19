@@ -102,17 +102,25 @@ while IFS= read -r o; do
     [[ $o =~ ^[A-Za-z0-9._-]+$ ]] && outputs+=("$o")
 done < <(wlr-randr 2>/dev/null | awk '/^[^ ]/{n=$1} /Enabled: yes/{print n}')
 
-# thumb FILE WIDTH: a cached png of an image, gif or the first frame of a video
+# thumb FILE WIDTH: a cached png of an image, gif or the first frame of a video.
+# A thumbnail that takes over 0.6 s is finished in the background, so the menu stays inside the pipe timeout.
 thumb() {
-    local dir=${XDG_CACHE_HOME:-$HOME/.cache}/mabox-labwc-ce/capture out
+    local dir=${XDG_CACHE_HOME:-$HOME/.cache}/mabox-labwc-ce/capture out tmp
     mkdir -p "$dir"
     out=$dir/$(printf '%s %s %s' "$1" "$(stat -c %Y "$1")" "$2" | cksum | tr ' ' -).png
     if [[ ! -s $out ]]; then
-        case ${1##*.} in
-            mp4|mkv) ffmpeg -loglevel error -y -i "$1" -frames:v 1 -vf "scale=$2:-1" "$out" </dev/null ;;
-            *) magick "$1[0]" -thumbnail "${2}x$2" "png:$out" ;;
-        esac 2>/dev/null || rm -f "$out"
+        tmp=$out.tmp.png
+        make_thumb() {
+            case ${1##*.} in
+                mp4|mkv) ffmpeg -loglevel error -y -i "$1" -frames:v 1 -vf "scale=$2:-1" "$3" </dev/null ;;
+                *) magick "$1[0]" -thumbnail "${2}x$2" "png:$3" ;;
+            esac 2>/dev/null && mv "$3" "$out" || rm -f "$3"
+        }
+        export -f make_thumb
+        export out
+        timeout 0.6 bash -c 'make_thumb "$@"' _ "$1" "$2" "$tmp" || { rm -f "$tmp"; setsid -f bash -c 'make_thumb "$@"' _ "$1" "$2" "$tmp" >/dev/null 2>&1 </dev/null; }
     fi
+    find "$dir" -type f -mtime +30 -delete 2>/dev/null
     [[ -s $out ]] && printf '%s' "$out"
     return 0
 }
