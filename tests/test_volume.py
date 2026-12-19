@@ -93,6 +93,12 @@ class VolumeTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 vol.main(["position", "left"])
 
+    def test_status_prints_the_position(self):
+        for stored, want in (("top", "top"), ("sideways", "bottom")):
+            with mock.patch.object(vol.mbwl_conf, "get", return_value=stored), mock.patch("builtins.print") as pr:
+                vol.main(["status"])
+            pr.assert_called_once_with(f"position={want}")
+
     def test_no_answer_from_wpctl_shows_nothing(self):
         self.out = ""
         self.assertEqual(self.run_cmd("up"), "")
@@ -125,7 +131,7 @@ class VolumeTest(unittest.TestCase):
         with mock.patch.object(vol, "wob_running", side_effect=[True, False]), mock.patch.object(vol.subprocess, "run") as run, \
                 mock.patch.object(vol, "start") as start:
             vol.main(["restart"])
-        self.assertEqual(run.call_args[0][0], ["pkill", "-x", "wob"])
+        self.assertEqual(run.call_args[0][0], ["pkill", "-u", str(os.getuid()), "-x", "wob"])
         start.assert_called_once()
 
     def test_unknown_command_exits(self):
