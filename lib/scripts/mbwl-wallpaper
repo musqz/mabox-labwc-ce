@@ -6,7 +6,7 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper random      pick one at random
        mbwl-wallpaper set FILE    set FILE as wallpaper
        mbwl-wallpaper fav add|random|remove FILE | clear
-       mbwl-wallpaper dir add|remove [DIR]
+       mbwl-wallpaper dir add|remove|use [DIR]   use: random draws only from DIR; no DIR = all folders
        mbwl-wallpaper autotheme on|off|toggle
        mbwl-wallpaper icon [FILE]   make the bar button icon from FILE or the current wallpaper
        mbwl-wallpaper menu [--at-pointer]   full menu, centered unless --at-pointer
@@ -64,7 +64,19 @@ def images_in(d: str) -> list[str]:
     return sorted(found, key=lambda p: os.path.basename(p).lower())
 
 
+def source() -> str:
+    """The folder random draws from ([wallpaper] source in mbwl.conf); empty means all folders."""
+    d = conf("source", "")
+    return d if d in folders() and os.path.isdir(d) else ""
+
+
+def set_source(d: str) -> None:
+    mbwl_conf.save("wallpaper", {**mbwl_conf.section("wallpaper"), "source": d})
+
+
 def images() -> list[str]:
+    if source():
+        return images_in(source())
     return sorted({p for d in folders() for p in images_in(d)}, key=lambda p: os.path.basename(p).lower())
 
 
@@ -260,7 +272,9 @@ def menu_csv() -> str:
     ds = folders()
     if ds:
         lines.append("Remove,^checkout(dirrm),list-remove")
-    lines += [f"{label(d)},{cmd('xdg-open ' + shlex.quote(d))},folder" for d in ds]
+    src = source()
+    lines.append(f"{'* ' if not src else ''}All folders,{me()} dir use,folder")
+    lines += [f"{'* ' if d == src else ''}{label(d)},{cmd(me() + ' dir use ' + shlex.quote(d))},folder" for d in ds]
     lines.append("^tag(dirrm)")
     lines += [f"{label(d)},{cmd(me() + ' dir remove ' + shlex.quote(d))},list-remove" for d in ds]
     return "\n".join(lines) + "\n"
@@ -347,6 +361,9 @@ def main(argv: list[str]) -> None:
         dir_add(args[1] if len(args) > 1 else "")
     elif cmd == "dir" and args[:1] == ["remove"] and len(args) > 1:
         write_dirs([d for d in folders() if d != args[1]])
+    elif cmd == "dir" and args[:1] == ["use"]:
+        d = os.path.abspath(os.path.expanduser(args[1])) if len(args) > 1 else ""
+        set_source(d if d in folders() else "")
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
         set_autotheme(args[0] == "on" or (args[0] == "toggle" and not autotheme_on()))
     elif cmd == "menu":
