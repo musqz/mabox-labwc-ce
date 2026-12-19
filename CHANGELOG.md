@@ -32,6 +32,12 @@
 - Add the bar setting `clock_command` to run another app when the clock is clicked (`mbwl-bar set clock_command=rencal`).
 - Set the workspace button gap to 1px; `widget_spacing` now spaces the taskbar buttons only.
 - Ship four workspaces in the default `rc.xml`; an existing config keeps its list until `mbwl-reset-wl rc` or an edit of `<names>`.
+- Add the bar setting `pager_label` (`icon`, `name` or `dot`) for the workspace buttons; the default is `icon`.
+- Add `mbwl-workspaces`: `add`, `remove`, `rename N NAME` and `icon N GLYPH`.
+- Add a `±` bar button next to the workspaces: left click adds a workspace, right click removes the last.
+- Add the workspace label style and "Add a workspace" / "Remove the last workspace" to Settings → Bar → More.
+- Sort the workspace buttons by id so a renamed workspace keeps its place.
+- Read the workspace count of `mbwl-session` from the names in `rc.xml`.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
