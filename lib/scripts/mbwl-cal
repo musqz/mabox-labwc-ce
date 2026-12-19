@@ -28,16 +28,18 @@ import mbwl_conf  # noqa: E402
 from mbwl_menu.window import locate_pointer  # noqa: E402
 
 CFG = mbwl_conf.cfg_dir()
-PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-cal.pid")
+PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "mbwl-cal.pid") if os.environ.get("XDG_RUNTIME_DIR") else ""
 COLORS = {"bg": "#1a1b26", "bg_alt": "#24253a", "fg": "#c0caf5", "accent": "#7aa2f7", "accent_fg": "#1a1b26", "border": "#3b3d57"}
 
 
 def toggle() -> None:
     """A second run closes the first."""
+    if not PIDFILE:
+        return
     try:
         pid = int(open(PIDFILE).read())
-        os.kill(pid, 0)
-        if "mbwl-cal" in open(f"/proc/{pid}/cmdline").read():
+        args = open(f"/proc/{pid}/cmdline").read().split("\0")
+        if any(os.path.basename(a) == "mbwl-cal" for a in args[:3]):
             os.kill(pid, signal.SIGTERM)
             sys.exit(0)
     except (OSError, ValueError):
@@ -101,7 +103,7 @@ def main() -> None:
     win.set_app_paintable(True)
     win.set_visual(win.get_screen().get_rgba_visual())
     cal = Gtk.Calendar()
-    cal.set_property("show-week-numbers", sec.get("week_numbers", "true") != "false")
+    cal.set_property("show-week-numbers", sec.get("week_numbers", "true").strip().lower() not in ("false", "no", "0", "off"))
     win.add(cal)
     width = cal.get_preferred_width()[1]
 
@@ -109,7 +111,12 @@ def main() -> None:
     GtkLayerShell.set_exclusive_zone(win, 0)
     for edge, on in ((GtkLayerShell.Edge.LEFT, True), (GtkLayerShell.Edge.TOP, True)):
         GtkLayerShell.set_anchor(win, edge, on)
-    if at:
+    if not at:
+        GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.LEFT, False)
+        GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.RIGHT, True)
+        GtkLayerShell.set_margin(win, GtkLayerShell.Edge.RIGHT, 4)
+        GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, 4)
+    else:
         x, y, mon = at
         geo = mon.get_geometry()
         GtkLayerShell.set_monitor(win, mon)
@@ -127,10 +134,11 @@ def main() -> None:
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: win.destroy() or False)
     win.show_all()
     Gtk.main()
-    try:
-        os.unlink(PIDFILE)
-    except OSError:
-        pass
+    if PIDFILE:
+        try:
+            os.unlink(PIDFILE)
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":
