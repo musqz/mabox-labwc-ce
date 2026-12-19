@@ -171,7 +171,7 @@ def write(cfg: dict[str, str], reload: bool) -> None:
                   "layer": "top" if hide and cfg["layer"] in ("bottom", "background") else cfg["layer"],
                   "zone": "0" if hide else "auto",
                   "autohide": f"sensor = {hide}\n  sensor_delay = 300" if hide else "",
-                  "icontheme": f'IconTheme "{cfg["icon_theme"]}"' if cfg["icon_theme"] else "",
+                  "icontheme": f'IconTheme = "{cfg["icon_theme"]}"' if cfg["icon_theme"] else "",
                   "output": 'mirror = "*"' if out == "*" else f'monitor = "static:{out}"',
                   "logo": logo_icon(), "clock_format": cfg["clock_format"]}
         # one pass, so a value that looks like a token stays as typed

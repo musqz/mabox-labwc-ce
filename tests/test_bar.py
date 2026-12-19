@@ -85,7 +85,7 @@ class WriteTest(unittest.TestCase):
                    clock_format="{{autohide}}", wallpaper="false")
         bar.write(cfg, False)
         text = open(bar.BAR).read()
-        for want in ('layer = "top"', "margin = 0", 'exclusive_zone = "0"', "sensor = 800", 'IconTheme "Adwaita"',
+        for want in ('layer = "top"', "margin = 0", 'exclusive_zone = "0"', "sensor = 800", 'IconTheme = "Adwaita"',
                      'time_format = "{{autohide}}"'):
             self.assertIn(want, text)
         self.assertIn("labels = false", open(os.path.join(bar.CFG, "sfwbar", "taskbar.widget")).read())
