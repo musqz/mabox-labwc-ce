@@ -5,7 +5,7 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper menu        open the full menu (random, pick, favorites, folders, autotheming)
        mbwl-wallpaper random      pick one at random
        mbwl-wallpaper set FILE    set FILE as wallpaper
-       mbwl-wallpaper fav add|random|remove FILE
+       mbwl-wallpaper fav add|random|remove FILE | clear
        mbwl-wallpaper dir add|remove [DIR]
        mbwl-wallpaper autotheme on|off|toggle
        mbwl-wallpaper icon [FILE]   make the bar button icon from FILE or the current wallpaper
@@ -254,7 +254,9 @@ def menu_csv() -> str:
         lines.append("Remove,^checkout(favrm),list-remove")
     lines += [entry(n, p, t) for (n, p), t in zip(favs, thumbs([p for _n, p in favs]))]
     lines.append("^tag(favrm)")
-    lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},list-remove" for n, p in favs]
+    if favs:
+        lines.append(f"Remove all,{me()} fav clear,edit-delete")
+    lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},{t},,size={THUMB}" for (n, p), t in zip(favs, thumbs([p for _n, p in favs]))]
     lines += ["^tag(dirs)", f"Add folder...,{me()} dir add,list-add"]
     ds = folders()
     if ds:
@@ -333,6 +335,8 @@ def main(argv: list[str]) -> None:
         apply(random.choice(favs))
     elif cmd == "fav" and args[:1] == ["add"] and len(args) > 1:
         fav_add(os.path.abspath(args[1]))
+    elif cmd == "fav" and args[:1] == ["clear"]:
+        write_favorites([])
     elif cmd == "fav" and args[:1] == ["remove"] and len(args) > 1:
         fav_remove(os.path.abspath(args[1]))
     elif cmd == "dir" and args[:1] == ["add"]:

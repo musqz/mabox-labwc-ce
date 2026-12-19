@@ -81,8 +81,9 @@ class WallpaperTest(unittest.TestCase):
         menus = parse(wp.menu_csv())
         for tag in ("fav", "favrm", "dirs", "dirrm"):
             self.assertIn(tag, menus)
-        self.assertIn("fav remove", menus["favrm"][0].cmd)
-        self.assertIn(img, menus["favrm"][0].cmd)
+        self.assertIn("fav clear", menus["favrm"][0].cmd)
+        self.assertIn("fav remove", menus["favrm"][1].cmd)
+        self.assertIn(img, menus["favrm"][1].cmd)
         self.assertEqual(menus["dirs"][-1].cmd, f"xdg-open '{d}'")
 
 
