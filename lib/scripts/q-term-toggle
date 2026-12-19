@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# Show, focus or hide a quake terminal: q-term-toggle [right|left]
-side=${1:-right}
-[[ $side == left || $side == right ]] || { echo "usage: q-term-toggle [right|left]" >&2; exit 1; }
-T=q-term-$side
+# Show, focus or hide a window by app id; start it when missing.
+#   q-term-toggle [right|left|radio]   quake terminal (radio runs pyradio)
+#   q-term-toggle APP_ID COMMAND...    any other program
+# Match on the app id: the title changes with the shell or program.
+case ${1:-right} in
+    right|left) id=q-term-${1:-right}; set -- mbwl-term --class "$id" ;;
+    radio) id=q-term-radio; set -- mbwl-term --class "$id" pyradio ;;
+    *) [[ $# -ge 2 ]] || { echo "usage: q-term-toggle [right|left|radio | APP_ID COMMAND...]" >&2; exit 1; }
+       id=$1; shift ;;
+esac
 
-if ! wlrctl toplevel find title:"$T"; then
-    mbwl-term -T "$T" &
-elif wlrctl toplevel find title:"$T" state:minimized; then
-    wlrctl toplevel focus title:"$T"
-elif wlrctl toplevel find title:"$T" state:focused; then
-    wlrctl toplevel minimize title:"$T"
+if ! wlrctl toplevel find app_id:"$id"; then
+    setsid -f "$@"
+elif wlrctl toplevel find app_id:"$id" state:minimized; then
+    wlrctl toplevel focus app_id:"$id"
+elif wlrctl toplevel find app_id:"$id" state:focused; then
+    wlrctl toplevel minimize app_id:"$id"
 else
-    wlrctl toplevel focus title:"$T"
+    wlrctl toplevel focus app_id:"$id"
 fi

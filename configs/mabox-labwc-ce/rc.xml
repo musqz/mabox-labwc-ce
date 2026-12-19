@@ -263,7 +263,7 @@
       <action name="Execute" command="pavucontrol"/>
     </keybind>
     <keybind key="W-r">
-      <action name="Execute" command="mbwl-term pyradio"/>
+      <action name="Execute" command="q-term-toggle radio"/>
     </keybind>
     <keybind key="W-m">
       <action name="Execute" command="mb-music -s"/>
@@ -409,7 +409,7 @@
       <action name="Execute" command="jumpapp -m doublecmd" />
     </keybind>
     <keybind key="C-A-v">
-      <action name="Execute" command="jumpapp -m -c cava-transparent mbwl-cava" />
+      <action name="Execute" command="q-term-toggle cava-transparent mbwl-cava" />
     </keybind>
     <keybind key="W-p">
       <action name="Execute" command="mbwl-menu --csv $HOME/.config/mabox/places.csv" />
@@ -1167,15 +1167,20 @@
     <useFilter>true</useFilter>
   </magnifier>
   <windowRules>
-    <windowRule title="q-term-right">
+    <windowRule identifier="q-term-right">
       <action name="SetDecorations" decorations="none"/>
       <action name="ResizeTo" width="1265" height="690"/>
       <action name="MoveTo" x="1285" y="60"/>
     </windowRule>
-    <windowRule title="q-term-left">
+    <windowRule identifier="q-term-left">
       <action name="SetDecorations" decorations="none"/>
       <action name="ResizeTo" width="1265" height="690"/>
       <action name="MoveTo" x="10" y="60"/>
+    </windowRule>
+    <windowRule identifier="q-term-radio">
+      <action name="SetDecorations" decorations="none"/>
+      <action name="ResizeTo" width="1265" height="690"/>
+      <action name="MoveTo" x="648" y="60"/>
     </windowRule>
     <windowRule title="gmrun">
       <action name="SetDecorations" decorations="none"/>

@@ -27,7 +27,7 @@ case ${1:-} in
         [[ $n =~ ^[1-9][0-9]*$ ]] || { echo "usage: mbwl-tile [--last N | ID...]" >&2; exit 1; }
         (( n > max )) && n=$max
         # not the scratch terminals, minimized or fullscreen windows
-        mapfile -t ids < <(skippy-wl --list --count "$n" --status '!minimized,!fullscreen' --title '!q-term-*') ;;
+        mapfile -t ids < <(skippy-wl --list --count "$n" --status '!minimized,!fullscreen' --app-id '!q-term-*') ;;
     -*)
         echo "usage: mbwl-tile [--last N | ID...]" >&2; exit 1 ;;
     *)
