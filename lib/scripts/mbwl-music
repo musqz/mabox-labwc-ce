@@ -231,7 +231,7 @@ def art():
 def menu():
     out = []
     ok = running()
-    banner = mbwl_header.row("music", bars=ok and mpv("get_property", "pause")[1] is False, image=art() if ok else "")
+    banner = mbwl_header.row("music", bars=True, image=art() if ok else "", wallpaper=False, calm=not (ok and mpv("get_property", "pause")[1] is False))
     if banner:
         out.append(banner)
     title = mpv("get_property", "media-title")[1] if ok else None
