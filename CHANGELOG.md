@@ -12,6 +12,11 @@
 - Give the workspace and running-app buttons the bar height.
 - Store bar and wallpaper settings in `~/.config/mabox-labwc-ce/mbwl.conf` (`[bar]`, `[wallpaper]`); `bar.conf` and `wallpaper.conf` are still read.
 - Add bar settings `icon_theme`, `layer`, `task_text`, `task_width`, `clock_format`, `border_width`, `widget_spacing` and `autohide` (`mbwl-bar set KEY=VALUE`).
+- Round the bar corners and give the end buttons the bar color.
+- Cap the bar opacity at 0.99 when `radius` is above 0, so the rounded corners stay transparent.
+- Fall back to the default for `nan`, `inf` and negative bar numbers in `mbwl.conf`.
+- Add a wallpaper source: click a folder under Folders to make `random` and the bar button use only that folder (`mbwl-wallpaper dir use [DIR]`, `source` under `[wallpaper]`).
+- Close a menu flyout when the pointer moves over plain rows below it.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
