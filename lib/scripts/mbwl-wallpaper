@@ -265,11 +265,12 @@ def menu_csv() -> str:
     if favs:
         # thumbnails only, so the list is as wide as its images
         lines += ["Choose,^checkout(favlist),emblem-favorite", "Remove,^checkout(favrm),list-remove", "Remove all,^checkout(favclear),edit-delete"]
-    fthumbs = thumbs([p for _n, p in favs])
-    lines.append("^tag(favlist)")
-    lines += [entry(n, p, t) for (n, p), t in zip(favs, fthumbs)]
-    lines.append("^tag(favrm)")
-    lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},{t},,size={THUMB}" for (n, p), t in zip(favs, fthumbs)]
+    if favs:
+        fthumbs = thumbs([p for _n, p in favs])
+        lines.append("^tag(favlist)")
+        lines += [entry(n, p, t) for (n, p), t in zip(favs, fthumbs)]
+        lines.append("^tag(favrm)")
+        lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},{t},,size={THUMB}" for (n, p), t in zip(favs, fthumbs)]
     lines += ["^tag(favclear)", f"Really remove all favorites,{me()} fav clear,edit-delete"]
     lines += ["^tag(dirs)", f"Add folder...,{me()} dir add,list-add"]
     ds = folders()
