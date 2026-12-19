@@ -21,12 +21,21 @@ button image {
   border-image: none;
 }
 
-button#startmenu {
+button#startmenu,
+button#launcher,
+button#power {
   min-height: @mb_thickness;
   border: none;
   border-radius: 0;
   padding: 0 8px;
   -GtkWidget-vexpand: true;
+}
+
+button#launcher image,
+button#power image {
+  min-width: @mb_icon;
+  min-height: @mb_icon;
+  -ScaleImage-symbolic: false;
 }
 
 button#startmenu image {
@@ -36,6 +45,8 @@ button#startmenu image {
 }
 
 button#startmenu:hover,
+button#launcher:hover,
+button#power:hover,
 button#taskbar_item:hover {
   background-color: alpha(@mb_accent, 0.35);
 }

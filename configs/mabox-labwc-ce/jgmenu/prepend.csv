@@ -10,7 +10,7 @@ Lock screen,mbwl-lock,system-lock-screen
 ^sep()
 Settings,mbwl-settings,applications-utilities
 ^sep()
-Exit,mbwl-menu --center --csv $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv,system-shutdown
+Exit,mbwl-exit,system-shutdown
 
 ^tag(shot)
 ^sep(Screenshot)

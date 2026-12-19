@@ -21,6 +21,8 @@ bar {
     action = Exec("mbwl-menu")
   }
 
+  widget "launchers.widget"
+
   widget "pager.widget"
 
   widget "taskbar.widget"
@@ -39,4 +41,6 @@ bar {
     time_format = "%H:%M"
     tooltip_format = "%H:%M\n%x"
   }
+
+  widget "power.widget"
 }
