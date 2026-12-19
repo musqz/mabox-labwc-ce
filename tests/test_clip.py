@@ -68,6 +68,35 @@ class ClipTest(unittest.TestCase):
         clip.main(["wipe"])
         self.assertFalse(os.path.exists(clip.CACHE))
 
+    @unittest.skipUnless(shutil.which("magick"), "needs ImageMagick")
+    def test_animated_gif_gets_a_thumbnail(self):
+        tool(self.tmp, "cliphist", CLIPHIST.replace("magick -size 10x10 xc:red png:-", "magick -size 10x10 xc:red xc:blue gif:-"))
+        icon = clip.thumb("2", "[[ binary data 1 KiB gif 10x10 ]]")
+        self.assertTrue(os.path.isfile(icon), icon)
+        self.assertEqual(os.listdir(clip.CACHE), [os.path.basename(icon)])
+
+    def test_label_drops_triple_quotes(self):
+        self.assertNotIn('"', clip.label('x = """doc, string"""'))
+
+    def test_wipe_removes_opened_images(self):
+        clip.main(["open", "2"])
+        self.assertTrue(os.path.isdir(os.path.join(self.tmp, "mbwl-clip")))
+        clip.main(["wipe"])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "mbwl-clip")))
+
+    def test_pick_without_wl_copy(self):
+        os.remove(os.path.join(self.tmp, "wl-copy"))
+        os.environ["PATH"] = self.tmp + os.pathsep + "/nonexistent"
+        with self.assertRaises(SystemExit):
+            clip.main(["pick", "3"])
+
+    def test_old_thumbnails_are_pruned(self):
+        os.makedirs(clip.CACHE)
+        old = os.path.join(clip.CACHE, "99-deadbeef.png")
+        open(old, "w").close()
+        clip.csv()
+        self.assertFalse(os.path.exists(old))
+
     def test_open_runs_the_default_viewer(self):
         clip.main(["open", "2"])
         for _ in range(50):
