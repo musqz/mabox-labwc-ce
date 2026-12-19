@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Equalizer window: ten sliders that apply live through mbwl-eq; Save keeps them for the next login."""
+import json
+import os
+import re
+import subprocess
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk  # noqa: E402
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "pipewire/pipewire.conf.d/eq.conf")
+PRESETS = ["/usr/share/mabox-labwc-ce/eq-presets", os.path.join(HERE, "..", "..", "configs", "eq-presets")]
+BANDS = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+RANGE = 12
+
+
+def saved_gains() -> list[float]:
+    """The ten band gains of the startup config (the preamp is derived)."""
+    try:
+        text = open(CONF, encoding="utf-8").read()
+    except OSError:
+        return [0.0] * 10
+    out = [float(m.group(1)) if (m := re.search(rf"name = eq{i} .*\"Gain\" = (-?[\d.]+)", text)) else 0.0 for i in range(1, 11)]
+    return out
+
+
+def presets() -> dict[str, list[float]]:
+    found = {"Flat": [0.0] * 10}
+    d = next((p for p in PRESETS if os.path.isdir(p)), None)
+    for f in sorted(os.listdir(d)) if d else []:
+        try:
+            data = json.load(open(os.path.join(d, f), encoding="utf-8"))
+            found[data["name"]] = [float(g) for g in data["gains"][1:]]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return found
+
+
+class Window(Gtk.Window):
+    def __init__(self) -> None:
+        super().__init__(title="Equalizer")
+        self.set_border_width(12)
+        self.set_default_size(560, 340)
+        self.presets = presets()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.add(box)
+
+        top = Gtk.Box(spacing=8)
+        self.on = Gtk.Switch(active="default" in subprocess.run(["mbwl-eq", "status"], capture_output=True, text=True).stdout.split())
+        self.on.connect("notify::active", lambda s, _p: subprocess.run(["mbwl-eq", "on" if s.get_active() else "off"]))
+        top.pack_start(Gtk.Label(label="On"), False, False, 0)
+        top.pack_start(self.on, False, False, 0)
+        self.combo = Gtk.ComboBoxText()
+        self.combo.append_text("Preset")
+        for name in self.presets:
+            self.combo.append_text(name)
+        self.combo.set_active(0)
+        self.combo.connect("changed", self.pick)
+        top.pack_end(self.combo, False, False, 0)
+        box.pack_start(top, False, False, 0)
+
+        bands = Gtk.Box(spacing=6, homogeneous=True)
+        self.scales = []
+        for band, gain in zip(BANDS, saved_gains()):
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            scale = Gtk.Scale.new_with_range(Gtk.Orientation.VERTICAL, -RANGE, RANGE, 0.5)
+            scale.set_inverted(True)
+            scale.set_value(gain)
+            scale.set_value_pos(Gtk.PositionType.TOP)
+            scale.add_mark(0, Gtk.PositionType.RIGHT, None)
+            scale.connect("value-changed", lambda _s: self.apply())
+            self.scales.append(scale)
+            col.pack_start(scale, True, True, 0)
+            col.pack_start(Gtk.Label(label=band), False, False, 0)
+            bands.pack_start(col, True, True, 0)
+        box.pack_start(bands, True, True, 0)
+
+        row = Gtk.Box(spacing=8)
+        for label, cb in (("Reset", lambda _b: self.set_all([0.0] * 10)), ("Save", self.save)):
+            b = Gtk.Button(label=label)
+            b.connect("clicked", cb)
+            row.pack_end(b, False, False, 0)
+        self.note = Gtk.Label(xalign=0)
+        row.pack_start(self.note, True, True, 0)
+        box.pack_start(row, False, False, 0)
+        self.connect("destroy", Gtk.main_quit)
+
+    def gains(self) -> list[str]:
+        return ["0"] + [f"{s.get_value():g}" for s in self.scales]
+
+    def apply(self) -> None:
+        r = subprocess.run(["mbwl-eq", "gains", *self.gains()], capture_output=True, text=True)
+        self.note.set_text(r.stderr.strip())
+
+    def set_all(self, gains: list[float]) -> None:
+        for s, g in zip(self.scales, gains):
+            s.set_value(g)
+
+    def pick(self, combo: Gtk.ComboBoxText) -> None:
+        if combo.get_active() > 0:
+            self.set_all(self.presets[combo.get_active_text()])
+
+    def save(self, _b: Gtk.Button) -> None:
+        r = subprocess.run(["mbwl-eq", "save", *self.gains()], capture_output=True, text=True)
+        self.note.set_text(r.stderr.strip() or "Saved")
+
+
+if __name__ == "__main__":
+    Window().show_all()
+    Gtk.main()
