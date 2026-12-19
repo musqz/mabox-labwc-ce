@@ -1180,7 +1180,7 @@
     <windowRule identifier="q-term-radio">
       <action name="SetDecorations" decorations="none"/>
       <action name="ResizeTo" width="1265" height="690"/>
-      <action name="AutoPlace" policy="center"/>
+      <action name="MoveTo" x="648" y="60"/>
     </windowRule>
     <windowRule title="gmrun">
       <action name="SetDecorations" decorations="none"/>
