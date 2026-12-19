@@ -5,6 +5,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 root = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(root, "lib", "mbwl-menu"))
@@ -117,6 +118,18 @@ class MenuCfgTest(unittest.TestCase):
 
     def test_icon_theme_list_is_the_mabox_selection(self):
         self.assertTrue(set(mc.icon_themes()) <= set(mc.ICON_THEMES))
+
+    def test_missing_icon_sets_offer_an_install(self):
+        with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/pamac-installer"):
+            with mock.patch.object(mc, "icon_themes", return_value=["Papirus"]):
+                out = mc.icon_installs()
+            self.assertIn("pamac-installer numix-circle-icon-theme", out)
+            self.assertEqual(out.count("sardi-icons"), 1)
+            self.assertNotIn("papirus", out)
+            with mock.patch.object(mc, "icon_themes", return_value=["Papirus", "Sardi"]):
+                self.assertNotIn("sardi", mc.icon_installs())
+        with mock.patch.object(mc.shutil, "which", return_value=None):
+            self.assertEqual(mc.icon_installs(), "")
 
     def test_toggle_search(self):
         mc.main(["toggle", "search"])
