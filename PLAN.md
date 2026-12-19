@@ -39,7 +39,7 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 | `configs/mabox-labwc-ce/rc.xml` | aanpassen | ~25 `mabox-ce <tool>`-calls; `brightness-primary`, `mbwl-fitts`, `mpv-play-stream`, `capture-stop` bestaan hier niet |
 | `configs/.../autostart` | aanpassen | start `sfwbar --config mabox.config`; config komt uit het weggelaten pakket |
 | `configs/.../jgmenu/control.csv` | aanpassen | `mabox-ce mbwl-eq` → `mbwl-eq` |
-| `lists/pacman.txt` | aanpassen | haal `mabox-labwc-files`, `mabox-scripts-labwc` weg; `mabox-snapshot`, `mabox-persistence-usb`, `luciole-git` apart beoordelen |
+| `lists/pacman.txt` | aanpassen | haal `mabox-labwc-files`, `mabox-scripts-labwc` weg; `mabox-snapshot` en `mabox-persistence-usb` verwijderd (snapshot-tool komt later, eigen tool) |
 | `lists/session-apps.csv` | aanpassen | regel met `mb-files` hangt aan `mabox-ce-common` |
 | `packaging/PKGBUILD` | aanpassen | depends zonder de drie Mabox-pakketten; `sfwbar` hangt aan de bar-keuze |
 | `install.sh` | aanpassen | bouwt `mabox-ce-common` uit `../mabox-ce-common`; dat deel eruit |
