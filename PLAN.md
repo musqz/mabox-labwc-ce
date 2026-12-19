@@ -199,9 +199,9 @@ Basis: `mb-music-simple` (shuffle, mpv-IPC-socket, mpris, `yt_music_list.csv`, r
 - [x] Zoeken in het menu: tekstvak → `yt-dlp "ytsearchN:term"` → resultaten → afspelen of toevoegen aan playlist/CSV. Radio zoeken via de radio-browser.info API.
 - [x] Track toevoegen (C-S-2) en URL afspelen (C-S-1) zonder yad (`mbwl-music add|play-url`; `mpv-play-stream` verwijderd).
 - [x] Playlists (.m3u), favorieten, recent.
-- [ ] Sleep-timer (optioneel).
-- [ ] Bar-knop met now-playing (mpris via `playerctl`); mediatoetsen binden.
-- [ ] Kleuren via `colors.conf`; `wmctrl -R cavatransparent` vervangen door een labwc-variant.
+- [x] Sleep-timer (optioneel).
+- [x] Bar-knop met now-playing (mpris via `playerctl`); mediatoetsen binden.
+- [x] Kleuren via `colors.conf`; `wmctrl -R cavatransparent` vervangen door een labwc-variant.
 
 **Klaar als:** zoeken, afspelen, shuffle en playlists werken met alleen mbwl-tools.
 

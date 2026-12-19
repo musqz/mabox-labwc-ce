@@ -30,6 +30,7 @@ tooltip {
 #image:hover,
 #custom-wsedit:hover,
 #wireplumber:hover,
+#custom-music:hover,
 #taskbar button:hover,
 #tray > *:hover {
   background-color: alpha(@mb_accent, 0.35);
@@ -94,7 +95,8 @@ tooltip {
   padding: 0 4px;
 }
 
-#wireplumber {
+#wireplumber,
+#custom-music {
   padding: 0 6px;
 }
 

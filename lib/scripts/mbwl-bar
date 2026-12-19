@@ -241,7 +241,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         if shutil.which("pavucontrol"):
             right["wireplumber"]["on-click-right"] = "pavucontrol"
     if cfg["music"] == "true":
-        right["custom/music"] = {"exec": "mbwl-music status", "interval": 5, "tooltip": False, "on-click": "mbwl-music toggle",
+        right["custom/music"] = {"exec": "mbwl-music status", "interval": 5, "tooltip": False, "escape": True, "on-click": "mbwl-music toggle",
                                  "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-music menu'",
                                  "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
     right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%x}\n<tt>{calendar}</tt>", "on-click": cfg["clock_command"],

@@ -26,7 +26,7 @@ System,^checkout(system),computer
 {bar:power} Power button,mbwl-settings --do "mbwl-bar power toggle" --tag bar,system-shutdown
 {bar:tray} System tray,mbwl-settings --do "mbwl-bar tray toggle" --tag bar,preferences-system-notifications
 {bar:volume} Volume,mbwl-settings --do "mbwl-bar volume toggle" --tag bar,multimedia-volume-control
-{bar:music} Now playing,mbwl-settings --do "mbwl-bar music toggle" --tag bar,multimedia-volume-control
+{bar:music} Now playing,mbwl-settings --do "mbwl-bar music toggle" --tag bar,audio-x-generic
 ^sep(Position)
 Top,mbwl-settings --do "mbwl-bar set edge=top" --tag bar,go-top
 Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag bar,go-bottom
