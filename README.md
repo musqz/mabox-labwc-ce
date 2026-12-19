@@ -25,7 +25,7 @@ cd mabox-labwc-ce
 - Bar: the running-apps list (taskbar) and the workspace switcher are on by default. `mbwl-bar taskbar off`, `mbwl-bar pager off`. The bar also has launcher buttons (terminal, browser, file manager; edit `~/.config/mabox-labwc-ce/launchers.csv`, then `mbwl-bar reload`) and a power button: `mbwl-bar launchers off`, `mbwl-bar power off`.
 - Screens: arrange them with Settings > System > Displays, then Save screen layout. kanshi restores the layout when monitors change (`mbwl-displays save`).
 - Settings panel (`W-s`): bar, colors, menus, autostart, keyboard and system, with quick toggles on top.
-- Bar quick settings: `mbwl-bar set thickness=40 font_scale=1.2 scale=1.2 width=100 edge=bottom radius=8 opacity=0.9`, `mbwl-bar reset`.
+- Bar quick settings: `mbwl-bar set thickness=40 font_scale=1.2 scale=1.2 width=90 edge=bottom radius=8 opacity=0.9`, `mbwl-bar floating off` (no gap to the screen edge), `mbwl-bar reset`.
 - Monitor: cpu, memory, swap, net and disk graphs in the bar. `mbwl-hwmon status|on|off|toggle|set cpu mem net`.
 - Menus: `mbwl-menu` (jgmenu csv, native Wayland) for the launcher (`W-space`), hotkey list (`W-k`), settings panel (`W-s`), places (`W-p`) and exit (`W-x`).
 - Clipboard history: `W-S-v` or `mbwl-clip` lists what `cliphist` stored; picking an entry copies it again. Images show a thumbnail and an *Open image* line that starts the default viewer (`xdg-open`).

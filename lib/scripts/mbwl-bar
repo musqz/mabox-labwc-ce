@@ -7,7 +7,7 @@ usage: mbwl-bar status
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar restart    rebuild the bar and start waybar anew (workspace buttons, icons)
        mbwl-bar reset
-Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40,
+Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40 (the gap to the screen edge), floating true|false (false: no gap),
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
@@ -38,7 +38,7 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_icon_size": "20", "edge": "top", "width": "80", "margin": "4",
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_icon_size": "20", "edge": "top", "width": "80", "margin": "4", "floating": "true",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "pager_label": "icon"}
@@ -49,7 +49,7 @@ RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale":
           "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400),
           "tray_icon_size": (12, 48)}
 INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "tray_icon_size")
-TOGGLES = ("taskbar", "pager", "launchers", "wallpaper", "power", "tray", "task_text")
+TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "task_text")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
@@ -214,7 +214,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     right = {k: v for k, v in right.items() if v.get("path", "x")}
     left = {k: v for k, v in left.items() if v.get("path", "x")}
 
-    margin = int(cfg["margin"])
+    margin = int(cfg["margin"]) if cfg["floating"] == "true" else 0
     edge = cfg["edge"]
     base = {"layer": "bottom" if cfg["layer"] == "background" else cfg["layer"], "position": edge, "height": int(cfg["thickness"]),
             "spacing": 0, "modules-left": list(left), "modules-right": list(right), **left, **right}
@@ -301,6 +301,8 @@ def main(argv: list[str]) -> None:
             restart()
     elif cmd in TOGGLES and len(args) == 2 and args[1] in ("on", "off", "toggle"):
         cfg[cmd] = {"on": "true", "off": "false", "toggle": "false" if cfg[cmd] == "true" else "true"}[args[1]]
+        if cmd == "floating" and cfg[cmd] == "true" and cfg["margin"] == "0":
+            cfg["margin"] = DEFAULTS["margin"]  # floating with no gap would change nothing
         write(cfg, reload)
     else:
         sys.exit(__doc__)

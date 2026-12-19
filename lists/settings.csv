@@ -32,8 +32,14 @@ Small,mbwl-settings --do "mbwl-bar set thickness=26" --tag bar,zoom-out
 Normal,mbwl-settings --do "mbwl-bar set thickness=34" --tag bar,zoom-original
 Large,mbwl-settings --do "mbwl-bar set thickness=44" --tag bar,zoom-in
 ^sep(Width)
-Full width,mbwl-settings --do "mbwl-bar set width=100 margin=0" --tag bar,view-fullscreen
-Floating 80%,mbwl-settings --do "mbwl-bar set width=80 margin=4" --tag bar,view-restore
+{bar:width=100} 100%,mbwl-settings --do "mbwl-bar set width=100" --tag bar,view-fullscreen
+{bar:width=95} 95%,mbwl-settings --do "mbwl-bar set width=95" --tag bar,view-restore
+{bar:width=90} 90%,mbwl-settings --do "mbwl-bar set width=90" --tag bar,view-restore
+{bar:width=85} 85%,mbwl-settings --do "mbwl-bar set width=85" --tag bar,view-restore
+{bar:width=80} 80%,mbwl-settings --do "mbwl-bar set width=80" --tag bar,view-restore
+{bar:width=75} 75%,mbwl-settings --do "mbwl-bar set width=75" --tag bar,view-restore
+{bar:width=70} 70%,mbwl-settings --do "mbwl-bar set width=70" --tag bar,view-restore
+{bar:floating} Floating (gap to the screen edge),mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 ^sep(Text and icons)
 Small,mbwl-settings --do "mbwl-bar set font_scale=0.9 scale=0.9" --tag bar,format-text-bold
 Normal,mbwl-settings --do "mbwl-bar set font_scale=1.0 scale=1.0" --tag bar,format-text-bold
