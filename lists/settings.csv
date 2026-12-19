@@ -32,13 +32,7 @@ Small,mbwl-settings --do "mbwl-bar set thickness=26" --tag bar,zoom-out
 Normal,mbwl-settings --do "mbwl-bar set thickness=34" --tag bar,zoom-original
 Large,mbwl-settings --do "mbwl-bar set thickness=44" --tag bar,zoom-in
 ^sep(Width)
-{bar:width=100} 100%,mbwl-settings --do "mbwl-bar set width=100" --tag bar,view-fullscreen
-{bar:width=95} 95%,mbwl-settings --do "mbwl-bar set width=95" --tag bar,view-restore
-{bar:width=90} 90%,mbwl-settings --do "mbwl-bar set width=90" --tag bar,view-restore
-{bar:width=85} 85%,mbwl-settings --do "mbwl-bar set width=85" --tag bar,view-restore
-{bar:width=80} 80%,mbwl-settings --do "mbwl-bar set width=80" --tag bar,view-restore
-{bar:width=75} 75%,mbwl-settings --do "mbwl-bar set width=75" --tag bar,view-restore
-{bar:width=70} 70%,mbwl-settings --do "mbwl-bar set width=70" --tag bar,view-restore
+Choose width,^checkout(barwidth),view-restore
 {bar:floating} Floating (gap to the screen edge),mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 ^sep(Text and icons)
 Small,mbwl-settings --do "mbwl-bar set font_scale=0.9 scale=0.9" --tag bar,format-text-bold
@@ -53,6 +47,16 @@ Square,mbwl-settings --do "mbwl-bar set radius=0" --tag bar,object-flip-horizont
 More bar settings,^checkout(barmore),preferences-other
 Monitor graphs,^checkout(hwmon),utilities-system-monitor
 Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
+
+^tag(barwidth)
+^sep(Bar width)
+{bar:width=100} 100%,mbwl-settings --do "mbwl-bar set width=100" --tag barwidth,view-fullscreen
+{bar:width=95} 95%,mbwl-settings --do "mbwl-bar set width=95" --tag barwidth,view-restore
+{bar:width=90} 90%,mbwl-settings --do "mbwl-bar set width=90" --tag barwidth,view-restore
+{bar:width=85} 85%,mbwl-settings --do "mbwl-bar set width=85" --tag barwidth,view-restore
+{bar:width=80} 80%,mbwl-settings --do "mbwl-bar set width=80" --tag barwidth,view-restore
+{bar:width=75} 75%,mbwl-settings --do "mbwl-bar set width=75" --tag barwidth,view-restore
+{bar:width=70} 70%,mbwl-settings --do "mbwl-bar set width=70" --tag barwidth,view-restore
 
 ^tag(tasks)
 ^sep(Running apps)
