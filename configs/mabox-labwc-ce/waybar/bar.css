@@ -93,6 +93,14 @@ tooltip {
   padding: 0 4px;
 }
 
+#wireplumber {
+  padding: 0 6px;
+}
+
+#wireplumber.muted {
+  opacity: 0.5;
+}
+
 #tray > .needs-attention {
   background-color: alpha(@mb_accent, 0.5);
 }

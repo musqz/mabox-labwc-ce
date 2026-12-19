@@ -2,7 +2,7 @@
 """Quick settings of the bar.
 
 usage: mbwl-bar status
-       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|task_text|floating on|off|toggle
+       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|task_text|floating on|off|toggle
        mbwl-bar set KEY=VALUE...
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar restart    rebuild the bar and start waybar anew (workspace buttons, icons)
@@ -38,7 +38,7 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_icon_size": "20", "wallpaper_size": "auto", "edge": "top", "width": "80", "margin": "4", "floating": "true",
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "tray_icon_size": "20", "wallpaper_size": "auto", "edge": "top", "width": "80", "margin": "4", "floating": "true",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "pager_label": "icon"}
@@ -49,7 +49,7 @@ RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale":
           "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400),
           "tray_icon_size": (12, 48), "wallpaper_size": (16, 96)}
 INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "tray_icon_size", "wallpaper_size")
-TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "task_text")
+TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "task_text")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
@@ -232,6 +232,10 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     right: dict[str, dict] = dict(hw)
     if cfg["tray"] == "true":
         right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
+    if cfg["volume"] == "true":
+        # scroll and middle click go through mbwl-volume, so the wob bar shows the change
+        right["wireplumber"] = {"format": "♪ {volume}%", "format-muted": "♪ ×", "tooltip-format": "{node_name}", "on-click": "pavucontrol",
+                                "on-click-middle": "mbwl-volume mute", "on-scroll-up": "mbwl-volume up", "on-scroll-down": "mbwl-volume down"}
     right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%x}\n<tt>{calendar}</tt>", "on-click": cfg["clock_command"],
                       "calendar": {"mode": "month", "weeks-pos": "left", "format": {"months": "<b>{}</b>", "weeks": "<span alpha='50%'>{}</span>",
                                                                                    "weekdays": "<b>{}</b>", "today": "<b><u>{}</u></b>"}},
