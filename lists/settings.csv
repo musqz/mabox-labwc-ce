@@ -81,7 +81,7 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 ^tag(tasks)
 ^sep(Running apps)
 {bar:taskbar} Show running apps,mbwl-settings --do "mbwl-bar taskbar toggle" --tag tasks,view-list-details
-{bar:task_group} One button per app,mbwl-settings --do "mbwl-bar task_group toggle" --tag tasks,view-group
+{bar:task_group} One button per app,mbwl-settings --do "mbwl-bar task_group toggle" --tag tasks,view-grid
 ^sep(View)
 {bar:task_text=false} Icons only,mbwl-settings --do "mbwl-bar set task_text=false" --tag tasks,view-list-icons
 {bar:task_text=true} Icons and titles,mbwl-settings --do "mbwl-bar set task_text=true" --tag tasks,view-list-details
