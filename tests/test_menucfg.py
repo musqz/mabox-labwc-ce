@@ -96,6 +96,18 @@ class MenuCfgTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             mc.main(["profile", "../../tmp/x"])
 
+    def test_frame_color(self):
+        colors = os.path.join(tmp, "colors.conf")
+        open(colors, "w").write("bg=#111111\nborder=#222222\nfg=#eeeeee\naccent=#ff0000\naccent_fg=#000000\n")
+        for choice, want in (("", "#222222"), ("accent", "#ff0000"), ("fg", "#eeeeee")):
+            mc.main(["set", f"frame_color={choice}"])
+            cfg = config.load(None)
+            config.apply_conf(cfg, CONF)
+            config.apply_colors(cfg, colors)
+            self.assertEqual(cfg["color_menu_border"], f"{want} 100")
+        with self.assertRaises(SystemExit):
+            mc.main(["set", "frame_color=red"])
+
     def test_toggle_search(self):
         mc.main(["toggle", "search"])
         self.assertEqual(mc.load()["search"], "false")
