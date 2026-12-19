@@ -10,6 +10,7 @@
 - Open the wallpaper menu from the bar button at the pointer.
 - Add "Remove all" to the wallpaper favorites, ask for confirmation and show thumbnails in the remove list.
 - Give the workspace and running-app buttons the bar height.
+- Store bar and wallpaper settings in `~/.config/mabox-labwc-ce/mbwl.conf` (`[bar]`, `[wallpaper]`); `bar.conf` and `wallpaper.conf` are still read.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
