@@ -2,7 +2,7 @@
 """Quick settings of the bar.
 
 usage: mbwl-bar status
-       mbwl-bar taskbar|pager|launchers|wallpaper|power on|off|toggle
+       mbwl-bar taskbar|pager|launchers|wallpaper|power|task_text on|off|toggle
        mbwl-bar set KEY=VALUE...
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar reset
@@ -66,7 +66,7 @@ PARTS = {
 }
 
 
-TOGGLES = ("taskbar", "pager", "launchers", "wallpaper", "power")
+TOGGLES = ("taskbar", "pager", "launchers", "wallpaper", "power", "task_text")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]

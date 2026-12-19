@@ -227,7 +227,7 @@ Doel: de instellingen die de gebruiker zelf bewerkt in één bestand met secties
 - [ ] `mbwl-hwmon`: blijft op `hwmon.conf` (Mabox `phwmon_*`-sleutels); nog te beslissen.
 - [ ] Instellingenpaneel (`settings.csv`) schrijft naar `mbwl.conf`.
 - [x] Nieuwe `[bar]`-sleutels (`icon_theme`, `layer`, `task_text`, `task_width`, `clock_format`, `border_width`, `widget_spacing`, `autohide`), elk getest met een screenshot in een geneste labwc. Bij `autohide` schrijft `mbwl-bar` `margin` 0 en `exclusive_zone` 0: de muis stopt aan de schermrand, dus met een marge ligt de sensor buiten bereik.
-- [ ] Sleutels in het instellingenpaneel zetten.
+- [x] Sleutels in het instellingenpaneel (Bar → More bar settings): knoppen met een stip bij de huidige waarde (`{bar:key=value}`), iconenthema's uit `/usr/share/icons`.
 - [ ] Release-notes: noem `mbwl-reset-wl`.
 
 **Klaar als:** alle gebruikersinstellingen in `mbwl.conf` staan, oude configs blijven werken en de bar-sleutels uit de lijst werken.

@@ -1,4 +1,5 @@
 # Settings panel. jgmenu csv. A bar:, hwmon:, eq: or dnd: key in curly braces becomes a filled or empty dot.
+# {bar:key} is filled when the key is true, {bar:key=value} when it has that value. Auto-hide moves a bottom or background bar to the top layer.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {header}
 ^sep(Quick)
@@ -42,8 +43,41 @@ Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag bar,object-selec
 Rounded,mbwl-settings --do "mbwl-bar set radius=10" --tag bar,object-rotate-right
 Square,mbwl-settings --do "mbwl-bar set radius=0" --tag bar,object-flip-horizontal
 ^sep()
+More bar settings,^checkout(barmore),preferences-other
 Monitor graphs,^checkout(hwmon),utilities-system-monitor
 Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
+
+^tag(barmore)
+^sep(Window titles)
+{bar:task_text} Titles in the taskbar,mbwl-settings --do "mbwl-bar task_text toggle" --tag barmore,view-list-details
+{bar:task_width=80} Narrow buttons,mbwl-settings --do "mbwl-bar set task_width=80" --tag barmore,zoom-out
+{bar:task_width=120} Normal buttons,mbwl-settings --do "mbwl-bar set task_width=120" --tag barmore,zoom-original
+{bar:task_width=200} Wide buttons,mbwl-settings --do "mbwl-bar set task_width=200" --tag barmore,zoom-in
+^sep(Clock)
+{bar:clock_format=%H:%M} Time,mbwl-settings --do "mbwl-bar set 'clock_format=%H:%M'" --tag barmore,appointment-soon
+{bar:clock_format=%a %H:%M} Weekday and time,mbwl-settings --do "mbwl-bar set 'clock_format=%a %H:%M'" --tag barmore,appointment-soon
+{bar:clock_format=%a %d %b %H:%M} Date and time,mbwl-settings --do "mbwl-bar set 'clock_format=%a %d %b %H:%M'" --tag barmore,appointment-soon
+{bar:clock_format=%I:%M %p} 12-hour clock,mbwl-settings --do "mbwl-bar set 'clock_format=%I:%M %p'" --tag barmore,appointment-soon
+^sep(Border)
+{bar:border_width=0} No border,mbwl-settings --do "mbwl-bar set border_width=0" --tag barmore,object-flip-horizontal
+{bar:border_width=1} Thin border,mbwl-settings --do "mbwl-bar set border_width=1" --tag barmore,object-flip-horizontal
+{bar:border_width=3} Thick border,mbwl-settings --do "mbwl-bar set border_width=3" --tag barmore,object-flip-horizontal
+^sep(Spacing between buttons)
+{bar:widget_spacing=1} Tight,mbwl-settings --do "mbwl-bar set widget_spacing=1" --tag barmore,zoom-out
+{bar:widget_spacing=4} Normal,mbwl-settings --do "mbwl-bar set widget_spacing=4" --tag barmore,zoom-original
+{bar:widget_spacing=8} Wide,mbwl-settings --do "mbwl-bar set widget_spacing=8" --tag barmore,zoom-in
+^sep(Auto-hide)
+{bar:autohide=0} Off,mbwl-settings --do "mbwl-bar set autohide=0" --tag barmore,view-fullscreen
+{bar:autohide=500} Hide after 0.5 s,mbwl-settings --do "mbwl-bar set autohide=500" --tag barmore,go-up
+{bar:autohide=1000} Hide after 1 s,mbwl-settings --do "mbwl-bar set autohide=1000" --tag barmore,go-up
+{bar:autohide=3000} Hide after 3 s,mbwl-settings --do "mbwl-bar set autohide=3000" --tag barmore,go-up
+^sep(Layer)
+{bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barmore,go-top
+{bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barmore,go-bottom
+{bar:layer=overlay} Over everything,mbwl-settings --do "mbwl-bar set layer=overlay" --tag barmore,go-top
+^sep(Icons)
+Icon theme,^pipe(mbwl-settings --icon-themes),preferences-desktop-icons
+{bar:icon_theme=} System icon theme,mbwl-settings --do "mbwl-bar set icon_theme=" --tag barmore,edit-undo
 
 ^tag(hwmon)
 ^sep(Monitor graphs)
