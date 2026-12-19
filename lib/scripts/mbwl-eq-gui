@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Equalizer window: ten sliders that apply live through mbwl-eq; Save keeps them for the next login."""
+"""Equalizer window: a level slider and ten band sliders that apply live through mbwl-eq; Save keeps them for the next login."""
 import json
 import os
 import re
@@ -13,27 +13,26 @@ from gi.repository import Gtk  # noqa: E402
 HERE = os.path.dirname(os.path.realpath(__file__))
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "pipewire/pipewire.conf.d/eq.conf")
 PRESETS = ["/usr/share/mabox-labwc-ce/eq-presets", os.path.join(HERE, "..", "..", "configs", "eq-presets")]
-BANDS = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+BANDS = ["Level", "31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
 RANGE = 12
 
 
 def saved_gains() -> list[float]:
-    """The ten band gains of the startup config (the preamp is derived)."""
+    """Level 0 and the ten band gains of the startup config (the preamp is derived from them)."""
     try:
         text = open(CONF, encoding="utf-8").read()
     except OSError:
-        return [0.0] * 10
-    out = [float(m.group(1)) if (m := re.search(rf"name = eq{i} .*\"Gain\" = (-?[\d.]+)", text)) else 0.0 for i in range(1, 11)]
-    return out
+        return [0.0] * 11
+    return [0.0] + [float(m.group(1)) if (m := re.search(rf"name = eq{i} .*\"Gain\" = (-?[\d.]+)", text)) else 0.0 for i in range(1, 11)]
 
 
 def presets() -> dict[str, list[float]]:
-    found = {"Flat": [0.0] * 10}
+    found = {"Flat": [0.0] * 11}
     for d in filter(os.path.isdir, PRESETS):
         for f in sorted(os.listdir(d)):
             try:
                 data = json.load(open(os.path.join(d, f), encoding="utf-8"))
-                found[data["name"]] = [float(g) for g in data["gains"][1:]]
+                found[data["name"]] = [float(g) for g in data["gains"]]
             except (OSError, ValueError, KeyError, TypeError):
                 pass
     return found
@@ -79,7 +78,7 @@ class Window(Gtk.Window):
         box.pack_start(bands, True, True, 0)
 
         row = Gtk.Box(spacing=8)
-        for label, cb in (("Reset", lambda _b: self.set_all([0.0] * 10)), ("Save", self.save)):
+        for label, cb in (("Reset", lambda _b: self.set_all([0.0] * 11)), ("Save", self.save)):
             b = Gtk.Button(label=label)
             b.connect("clicked", cb)
             row.pack_end(b, False, False, 0)
@@ -89,7 +88,7 @@ class Window(Gtk.Window):
         self.connect("destroy", Gtk.main_quit)
 
     def gains(self) -> list[str]:
-        return ["0"] + [f"{s.get_value():g}" for s in self.scales]
+        return [f"{s.get_value():g}" for s in self.scales]
 
     def apply(self) -> None:
         r = subprocess.run(["mbwl-eq", "gains", *self.gains()], capture_output=True, text=True)
