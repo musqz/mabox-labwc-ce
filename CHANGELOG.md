@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Add `^search(cmd)` to `mbwl-menu`: a row below the local matches runs `cmd` with the typed text as `$1` and shows its output as a submenu.
 - Add Favourites, Recent (last 15 played) and Playlists (`playlists/*.m3u`, with shuffle) to the music menu.
 - Add `mbwl-music`: a music menu with now playing, play/pause/next/previous/stop, shuffle, categories from `yt_music_list.csv` and radio from pyradio `stations.csv`.
 - Open the music menu with `W-m` or a click on the volume button; right click opens `pavucontrol`, the equalizer is under Tools.
