@@ -51,7 +51,7 @@ def hex_rgb(color: str) -> tuple[float, float, float]:
     return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)) if len(c) == 6 else (0.5, 0.5, 0.5)
 
 
-def render(show_logo: bool, show_thumb: bool, bars: bool, path: str, image: str = "") -> None:
+def render(show_logo: bool, show_thumb: bool, bars: bool, path: str, image: str = "", wallpaper: bool = True, calm: bool = False) -> None:
     import cairo
     import gi
     gi.require_version("Gdk", "3.0")
@@ -66,9 +66,10 @@ def render(show_logo: bool, show_thumb: bool, bars: bool, path: str, image: str 
     th = H - 12
     tw = x1 - x0 if bars else int(H * 1.7)
     left = x1 - tw
-    if show_thumb:
+    source = image or (os.path.expanduser(col.get("wallpaper", "")) if wallpaper else "")
+    if show_thumb and source:
         try:
-            pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(image or os.path.expanduser(col.get("wallpaper", "")), tw, th * 4, True)
+            pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(source, tw, th * 4, True)
             scale = max(tw / pix.get_width(), th / pix.get_height())
             pix = pix.scale_simple(int(pix.get_width() * scale) + 1, int(pix.get_height() * scale) + 1, GdkPixbuf.InterpType.BILINEAR)
             cr.save()
@@ -116,7 +117,7 @@ def render(show_logo: bool, show_thumb: bool, bars: bool, path: str, image: str 
         step = (x1 - x0) / n
         cr.set_source_rgba(*hex_rgb(col["accent"]), 0.9)
         for i in range(n):
-            h = random.randint(8, H - 24)
+            h = 5 if calm else random.randint(8, H - 24)
             cr.rectangle(x0 + i * step, H - 14 - h, step * 0.6, h)
         cr.fill()
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -124,14 +125,14 @@ def render(show_logo: bool, show_thumb: bool, bars: bool, path: str, image: str 
     os.replace(path + ".tmp", path)
 
 
-def row(name: str, bars: bool = False, image: str = "") -> str:
-    """image replaces the wallpaper in the thumbnail (album art)."""
+def row(name: str, bars: bool = False, image: str = "", wallpaper: bool = True, calm: bool = False) -> str:
+    """image replaces the wallpaper in the thumbnail (album art); wallpaper=False leaves the thumbnail out without an image; calm draws flat bars."""
     m = mode(name)
     if m == "off":
         return ""
     path = os.path.join(CACHE, "header-%s.png" % name)
     try:
-        render(m in ("both", "logo"), m in ("both", "thumb"), bars, path, image)
+        render(m in ("both", "logo"), m in ("both", "thumb"), bars, path, image, wallpaper, calm)
     except Exception as exc:
         print(f"mbwl-header: {exc}", file=sys.stderr)
         return ""
