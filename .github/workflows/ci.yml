@@ -19,7 +19,7 @@ jobs:
     steps:
       # git before checkout, or it downloads a tarball and `git ls-files` fails
       - name: Install tools
-        run: pacman -Syu --noconfirm --needed git python shellcheck
+        run: pacman -Syu --noconfirm --needed git python shellcheck imagemagick
 
       - uses: actions/checkout@v4
 
