@@ -148,7 +148,7 @@ class WriteTest(unittest.TestCase):
         v = b["wireplumber"]
         self.assertIn("wireplumber", b["modules-right"])
         self.assertEqual((v["on-scroll-up"], v["on-scroll-down"], v["on-click-middle"]), ("mbwl-volume up", "mbwl-volume down", "mbwl-volume mute"))
-        self.assertEqual(v["on-click-right"], "mbwl-volume mute")
+        self.assertEqual(v["on-click-right"], "mbwl-eq-gui")
         self.assertNotIn("wireplumber", self.bars(volume="false")[0])
 
     def test_tray_icon_size(self):
