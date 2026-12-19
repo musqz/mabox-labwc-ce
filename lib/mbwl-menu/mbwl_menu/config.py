@@ -54,7 +54,7 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["title_font"] = m["title_font"]
     if m.get("title_size", "").isdigit() and 8 <= int(m["title_size"]) <= 24:
         cfg["title_size"] = m["title_size"]
-    if m.get("panel_height") in ("top", "bottom"):
+    if m.get("panel_height") in ("full", "top", "bottom"):
         cfg["panel_height"] = m["panel_height"]
     for k in ("search", "apps_in_submenu"):
         if m.get(k) == "false":
