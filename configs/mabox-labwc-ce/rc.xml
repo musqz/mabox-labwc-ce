@@ -415,7 +415,10 @@
       <action name="Execute" command="mbwl-menu --csv $HOME/.config/mabox/places.csv" />
     </keybind>
     <keybind key="C-S-1">
-      <action name="Execute" command="mpv-play-stream" />
+      <action name="Execute" command="mbwl-music play-url" />
+    </keybind>
+    <keybind key="C-S-2">
+      <action name="Execute" command="mbwl-music add" />
     </keybind>
     <keybind key="W-slash">
       <action name="Execute" command="runraisehide fsearch" />

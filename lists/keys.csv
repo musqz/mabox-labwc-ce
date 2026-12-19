@@ -54,7 +54,8 @@ F1,Apps,0,Firefox: focus or start
 F2,Apps,0,Double Commander: focus or start
 C-A-v,Apps,0,Cava: show or hide
 W-p,Panels,1,Places menu
-C-S-1,Media,0,Play a stream from the clipboard
+C-S-1,Media,0,Play the URL on the clipboard
+C-S-2,Media,0,Add the playing track to Favourites
 W-slash,Apps,0,File search (fsearch)
 W-o,Apps,0,Todo list
 W-Tab,Windows,1,Window switcher: next

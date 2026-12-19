@@ -3,11 +3,13 @@
 
   mbwl-menu --center --csv-cmd "mbwl-music menu"
   mbwl-music toggle|next|prev|stop        control the player (playerctl when mpv is not running)
+  mbwl-music play-url | add        play the clipboard URL | add the playing track to Favourites
   mbwl-music track CAT I | shuffle [CAT] | station GROUP I
 """
 import json
 import os
 import random
+import re
 import shlex
 import shutil
 import socket
@@ -167,6 +169,42 @@ def control(mpv_cmd, player_cmd):
         subprocess.run(["playerctl", player_cmd], check=False)
 
 
+def notify(text):
+    subprocess.run(["notify-send", "-a", "mbwl-music", "Music", text], check=False)
+
+
+def play_url():
+    """Play the URL on the clipboard; anything else is refused."""
+    clip = subprocess.run(["wl-paste", "-n"], capture_output=True, text=True, check=False).stdout.strip()
+    if not re.fullmatch(r"https?://\S+", clip):
+        notify("The clipboard does not hold a http(s) URL")
+        sys.exit(1)
+    start([(clip, clip)])
+
+
+def add_favourite():
+    """Append the playing track to playlists/Favourites.m3u."""
+    if not running():
+        notify("Nothing is playing")
+        sys.exit(1)
+    url, title = mpv("get_property", "path")[1], mpv("get_property", "media-title")[1]
+    plist = os.path.join(os.path.dirname(TRACKS), "playlists", "Favourites.m3u")
+    os.makedirs(os.path.dirname(plist), exist_ok=True)
+    try:
+        with open(plist, encoding="utf-8") as f:
+            if url in (line.strip() for line in f):
+                notify("Already in Favourites")
+                return
+    except OSError:
+        pass
+    new = not os.path.exists(plist)
+    with open(plist, "a", encoding="utf-8") as f:
+        if new:
+            f.write("#EXTM3U\n")
+        f.write("#EXTINF:-1,%s\n%s\n" % (str(title or url).replace("\n", " "), url))
+    notify("Added to Favourites: %s" % (title or url))
+
+
 def main(argv):
     cmd, args = (argv[1] if len(argv) > 1 else "menu"), argv[2:]
     if cmd == "menu":
@@ -179,6 +217,10 @@ def main(argv):
         control(("playlist-prev",), "previous")
     elif cmd == "stop":
         control(("quit",), "stop")
+    elif cmd == "play-url":
+        play_url()
+    elif cmd == "add":
+        add_favourite()
     elif cmd in ("track", "shuffle", "station"):
         if cmd == "station":
             items = read_groups(STATIONS)[int(args[0])][1]
@@ -192,7 +234,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|play-url|add|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":
