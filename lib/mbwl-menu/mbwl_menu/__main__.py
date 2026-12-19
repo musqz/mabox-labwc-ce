@@ -49,7 +49,7 @@ ap.add_argument("--csv", action="append", help="menu csv; repeat to concatenate"
 ap.add_argument("--csv-cmd", help="command whose output is the menu csv")
 ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width")
 ap.add_argument("--center", action="store_true", help="open in the middle of the screen")
-ap.add_argument("--at-pointer", action="store_true", help="accepted for jgmenu compatibility; layer-shell cannot do it")
+ap.add_argument("--at-pointer", action="store_true", help="open at the mouse pointer")
 ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
 ap.add_argument("--tag", default=ROOT)
 ap.add_argument("--dump", action="store_true", help="print the menu tree and exit")
@@ -80,7 +80,7 @@ try:
     if args.center:
         cfg.update(menu_halign="center", menu_valign="center")
     config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))
-    run(menus, cfg, args.tag)
+    run(menus, cfg, args.tag, args.at_pointer and not args.center)
 finally:
     try:
         os.remove(lock)

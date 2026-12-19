@@ -141,7 +141,8 @@ Doel: `mbwl-menu` gedraagt zich als jgmenu in Mabox.
 **Taken**
 - [x] Flyout-submenu's: elke kolom is een eigen lijst in hetzelfde layer-shell-venster; hover of `Right` opent, `Left` of `Escape` sluit; input-regio beperkt tot de kolommen.
 - [ ] Hover met de muis in een echte sessie testen (nested test kan de muis niet bewegen).
-- [ ] Menu bij de muis of aan een schermrand (`--at-pointer`), zijpanelen links/rechts.
+- [x] Menu bij de muis (`--at-pointer`; rechtsklik op het bureaublad): een transparant oppervlak leest de muispositie; onder de helft van het scherm groeit het menu omhoog, rechts openen flyouts naar links.
+- [ ] Zijpanelen links/rechts langs de schermrand.
 - [ ] Rootmenu van labwc (`menu.xml`, middelste klik) vervangen door `mbwl-menu`.
 - [ ] Kleuren, afronding en schaduw naast een Mabox-screenshot leggen.
 

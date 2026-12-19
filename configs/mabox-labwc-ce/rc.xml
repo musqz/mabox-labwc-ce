@@ -989,7 +989,7 @@
     </context>
     <context name="Root">
       <mousebind button="Right" action="Press">
-        <action name="Execute" command="mbwl-menu"/>
+        <action name="Execute" command="mbwl-menu --at-pointer"/>
       </mousebind>
       <mousebind button="Middle" action="Press">
         <action name="ShowMenu" menu="root-menu"/>
