@@ -210,7 +210,7 @@ def overview():
         f"Labwc:         {run(['labwc', '-v'])}",
         f"Session:       {os.environ.get('XDG_SESSION_DESKTOP', '-')} ({os.environ.get('WAYLAND_DISPLAY', '-')})",
         "",
-        run(["pacman", "-Q", "mabox-labwc-ce", "labwc", "sfwbar"]),
+        run(["pacman", "-Q", "mabox-labwc-ce", "labwc", "waybar"]),
         "",
         "Outputs:",
         outputs(),

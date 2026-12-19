@@ -1,5 +1,5 @@
 labwc
-sfwbar
+waybar
 conky
 mako
 swaybg

@@ -1,0 +1,101 @@
+/* Template: mbwl-colors replaces the @mb_* tokens and writes style.css. */
+
+* {
+  font-family: "Noto Sans", Sans;
+  font-size: @mb_font;
+  color: @mb_fg;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+window#waybar {
+  background-color: alpha(@mb_bg, @mb_opacity);
+  border: @mb_borderwidth solid @mb_border;
+  border-radius: @mb_radius;
+}
+
+tooltip {
+  background-color: @mb_bg;
+  border: 1px solid @mb_border;
+}
+
+#image {
+  padding: 0 8px;
+  background-color: transparent;
+}
+
+#image:hover,
+#taskbar button:hover,
+#tray > *:hover {
+  background-color: alpha(@mb_accent, 0.35);
+}
+
+#image.startmenu {
+  border-top-left-radius: @mb_radius;
+  border-bottom-left-radius: @mb_radius;
+}
+
+#image.power {
+  border-top-right-radius: @mb_radius;
+  border-bottom-right-radius: @mb_radius;
+}
+
+/* taskbar */
+#taskbar button {
+  background-color: alpha(@mb_bg_alt, 0.8);
+  border-bottom: 3px solid @mb_border;
+  padding: 0 6px;
+  margin: 0 @mb_spacing;
+  min-width: @mb_taskwidth;
+}
+
+#taskbar button.active {
+  background-color: alpha(@mb_accent, 0.25);
+  border-bottom-color: @mb_accent;
+}
+
+#taskbar button.minimized {
+  color: alpha(@mb_fg, 0.5);
+}
+
+/* workspace names */
+#workspaces {
+  margin: 0 4px;
+}
+
+#workspaces button {
+  margin: 0 @mb_spacing;
+  padding: 0 8px;
+  background-color: alpha(@mb_bg_alt, 0.8);
+  color: alpha(@mb_fg, 0.6);
+}
+
+#workspaces button.active {
+  background-color: @mb_accent;
+  color: @mb_accent_fg;
+}
+
+/* monitor graphs, tray, clock */
+#cpu,
+#memory,
+#custom-hw-swap,
+#custom-hw-net,
+#custom-hw-io {
+  padding: 0 3px;
+  font-size: @mb_graphfont;
+}
+
+#tray {
+  padding: 0 4px;
+}
+
+#tray > .needs-attention {
+  background-color: alpha(@mb_accent, 0.5);
+}
+
+#clock {
+  padding: 0 8px;
+}
