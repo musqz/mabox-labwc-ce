@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
 - Add `mbwl-menu`, a Wayland menu that reads jgmenu csv: submenus, search, app categories from `.desktop` files, `^pipe()` and `^term()`, `mbwl-menurc` for sizes and colors.
 - Add the settings panel (`W-s`, `mbwl-settings`): bar, colors, menus, autostart, keyboard and system, with toggles for running apps, workspaces, monitor graphs, equalizer and do not disturb.
