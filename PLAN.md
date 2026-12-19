@@ -151,6 +151,65 @@ Doel: `mbwl-menu` gedraagt zich als jgmenu in Mabox.
 
 ---
 
+## Fase 8 — Wallpaper-beheer (jgwallpaperchanger)
+Doel: de Mabox-wallpaperkeuze zonder `jgwallpaperchanger` en tint2. Menu via `mbwl-menu` (dynamisch CSV, `mbwl-wallpaper --csv` bestaat al), indeling 1-op-1 als jgwallpaperchanger. Zelfde configbestanden als Mabox waar dat kan (`~/.config/mabox/wp_fav.csv`), zodat bestaande favorieten werken.
+
+**Taken**
+- [ ] `mbwl-wallpaper menu`: root met Random, Kiezen (thumbnails), Favorieten, Mappen, Slideshow, Autotheming aan/uit.
+- [ ] Favorieten: toevoegen, verwijderen, random uit favorieten.
+- [ ] Mappen beheren (`wallpaper-dirs` bewerken vanuit het menu).
+- [ ] Slideshow: interval en map, start/stop (service of `sleep`-lus in autostart; kiezen bij de bouw).
+- [ ] Bar-knop (tint2-thumbnail): sfwbar-knop met thumbnail van de huidige wallpaper. Links = instelbare actie (random/favoriet/kiezer/menu/slideshow), rechts = menu, scroll = instelbaar. Aan/uit met `mbwl-bar wallpaper`. `mbwl-wallpaper` maakt het icoon (`wpicon*.png`) bij elke wissel opnieuw.
+- [ ] pcmanfm-qt: actie "Set as wallpaper" en "Add to favorites" in de context-menu (`~/.local/share/file-manager/actions`), roept `mbwl-wallpaper set FILE` aan. `mbwl-wallpaper dirs` opent pcmanfm-qt in de wallpaper-mappen (zoals `pcmanwp`).
+- [ ] Generator (ImageMagick) zoals in jgwallpaperchanger.
+- [ ] Instellingenpaneel: items verwijzen naar dit menu.
+- Buiten scope v1: kleurtuning-submenu's.
+
+**Klaar als:** wisselen, favorieten, slideshow en bar-knop werken zonder jgwallpaperchanger of tint2.
+
+## Fase 9 — Autotheming controleren en afmaken
+Flow nu: `mbwl-colors wall IMG` schrijft `colors.conf`, `sfwbar/mabox.css`, `themerc-override`, foot, mako en swaylock; het menu leest `colors.conf`.
+
+**Taken**
+- [ ] Uitleg in `docs/`: wallpaper → `mbwl-colors` → bestanden → `labwc -r`; wat volgt wel en niet.
+- [ ] Testset van 10 uiteenlopende wallpapers (licht, donker, grijs, felle kleur) door `mbwl-colors wall`; contrast fg/bg boven een drempel; screenshot per run in een geneste labwc.
+- [ ] Schakelaar autotheming aan/uit, standaard aan (uit = wallpaper wisselt, palet blijft).
+- [ ] Palet, accent en licht/donker kiezen in het instellingenpaneel, naast wallpaper-kleuren (open punt fase 2b).
+- [ ] Cava en muziekpaneel volgen `colors.conf` (fase 10 en 11).
+- [ ] GTK/Qt alleen opt-in, nooit standaard.
+
+**Klaar als:** de testset geeft leesbare kleuren en de schakelaar werkt.
+
+## Fase 10 — Cava-manager
+Doel: cava beheren zonder de config met de hand te bewerken. Opties gelijk aan het cava-instellingenpaneel in `~/Github/mabox-noctalia-ce` (bij de start van de fase uitlezen).
+
+**Taken**
+- [ ] `mbwl-cava menu` (via `mbwl-menu`): aan/uit, laag (normal/top/below, bestaat), positie, hoogte, breedte %, output.
+- [ ] Kleuren: thema uit `~/.config/cava/themes`, of "volg autotheming" (gradient uit `colors.conf`, blokmarkering in de cava-config zoals `mbwl-colors`).
+- [ ] Stijl: bars/wave/shader, aantal bars, framerate.
+- [ ] Instellingen in de statefile naast `cava-layer`; item in `settings.csv`.
+
+**Klaar als:** thema, positie en stijl wijzigen zonder cava-config te bewerken.
+
+## Fase 11 — Muziek (mb-music-simple → mbwl-music)
+Basis: `mb-music-simple` (shuffle, mpv-IPC-socket, mpris, `yt_music_list.csv`, radio uit pyradio `stations.csv`). Leren van het Noctalia-muziekpaneel (`mabox-noctalia-ce/docs/music.md`): categorieën, zoeken, playlists, favorieten, recent, sleep-timer.
+
+**Taken**
+- [ ] `mbwl-music` via `mbwl-menu`: now-playing, play/pause/next/prev/stop, shuffle alles of categorie, categorieën uit `yt_music_list.csv`, radio uit `stations.csv`.
+- [ ] Zoeken in het menu: tekstvak → `yt-dlp "ytsearchN:term"` → resultaten → afspelen of toevoegen aan playlist/CSV. Radio zoeken via de radio-browser.info API.
+- [ ] Track toevoegen (C-S-2) en URL afspelen (C-S-1) zonder yad; `mpv-play-stream` hergebruiken.
+- [ ] Playlists (.m3u), favorieten, recent.
+- [ ] Sleep-timer (optioneel).
+- [ ] Bar-knop met now-playing (mpris via `playerctl`); mediatoetsen binden.
+- [ ] Kleuren via `colors.conf`; `wmctrl -R cavatransparent` vervangen door een labwc-variant.
+
+**Klaar als:** zoeken, afspelen, shuffle en playlists werken met alleen mbwl-tools.
+
+## Volgorde fases 8–11
+8 → 9 → 10 → 11. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
+
+---
+
 ## Beslissingen (in te vullen)
 | Onderwerp | Opties | Keuze |
 |---|---|---|
