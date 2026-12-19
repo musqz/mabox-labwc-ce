@@ -232,8 +232,35 @@ Doel: de instellingen die de gebruiker zelf bewerkt in één bestand met secties
 
 **Klaar als:** alle gebruikersinstellingen in `mbwl.conf` staan, oude configs blijven werken en de bar-sleutels uit de lijst werken.
 
-## Volgorde fases 8–12
-8 → 9 → 10 → 11 → 12. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
+## Fase 13 — Menu-instellingen
+Doel: het menu aanpassen zonder een bestand te bewerken, zoals het jgmenu-instellingenmenu in Mabox.
+
+**Ontwerp**
+- `[menu]` in `mbwl.conf`, alleen gewijzigde waarden. `mbwl-menu` leest eerst `mbwl-menurc`, daarna `[menu]`; `--width` op de command line wint.
+- `lib/scripts/mbwl-menucfg status|set KEY=VALUE|reset` met dezelfde validatie als `mbwl-bar`.
+- Sleutels: `font_size`, `font`, `icon_size` (0 = geen iconen), `menu_border` (0 = geen frame), `menu_radius`, `item_radius`, `menu_width`, `item_height`.
+
+**Taken**
+- [x] `mbwl-menucfg` en `[menu]` in `mbwl-menu`; `icon_size = 0` laat de iconenruimte weg, thumbnails met eigen `size=` blijven.
+- [x] Paneel: Menu and side panels → *Font, icons, frame and size* met stip bij de huidige waarde (`{menu:key=value}`).
+- [x] Getest met een screenshot van `mbwl-menu` met en zonder de instellingen.
+- [ ] Kleurkeuze van het frame; nu volgt het de wallpaper of het palet.
+- [ ] Lettertype kiezen uit een lijst (nu alleen `mbwl-menucfg set font=NAME`).
+
+**Klaar als:** lettergrootte, iconen, frame, afronding, rijhoogte en breedte vanuit het paneel te wisselen zijn en het volgende menu de keuze gebruikt.
+
+## Fase 14 — Systray
+Doel: de tray in de bar instelbaar en getest. De balk heeft `tray { rows = 1 }` en CSS voor `button#tray_item`; er is nog niets getest of instelbaar.
+
+**Taken**
+- [ ] Controleren in een geneste labwc of `tray` iconen toont (nm-applet, blueman, pasystray).
+- [ ] `[bar]`-sleutels `tray` (aan/uit), `tray_rows`, `tray_icon_size`; knoppen in Bar → More bar settings.
+- [ ] Niet haalbaar op sfwbar of labwc: noteren in fase 12.
+
+**Klaar als:** een tray-app een icoon in de bar toont en de sleutels werken.
+
+## Volgorde fases 8–14
+8 → 9 → 10 → 11 → 12 → 13 → 14. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
 
 ---
 
