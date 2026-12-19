@@ -23,6 +23,7 @@ optdepends=('firefox: browser entries'
             'pavucontrol: sound entry in the settings panel'
             'nm-connection-editor: network entry in the settings panel'
             'network-manager-applet: network icon in the system tray'
+            'cliphist: clipboard history, stored from the session start'
             'blueman: bluetooth entry in the settings panel'
             'wdisplays: displays entry in the settings panel')
 install=mabox-labwc-ce.install
