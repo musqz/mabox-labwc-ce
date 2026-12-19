@@ -99,7 +99,3 @@ tooltip {
 #clock {
   padding: 0 8px;
 }
-
-tooltip label {
-  font-family: monospace;
-}
