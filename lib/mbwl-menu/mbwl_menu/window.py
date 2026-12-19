@@ -84,7 +84,6 @@ class MenuWindow(Gtk.Window):
         super().__init__()
         self.menus, self.cfg, self.at = menus, cfg, at
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
-        self.pipes: dict[str, list[Item]] = {}
         self.cols: list[Column] = []
         self.active = 0
         self.close_timer = 0
@@ -167,15 +166,17 @@ class MenuWindow(Gtk.Window):
         res = []
         for it in out:
             if it.pipe:
-                key = it.pipe
-                if key not in self.pipes:
-                    self.pipes[key] = run_pipe(key)
-                it = Item(desc=it.desc, icon=it.icon, submenu="pipe:" + key)
-                self.menus["pipe:" + key] = self.pipes[key]
+                it = Item(desc=it.desc, icon=it.icon, submenu="pipe:" + it.pipe)
             res.append(it)
         return res
 
+    def load(self, tag: str) -> None:
+        """A ^pipe() runs when its flyout opens, not when its parent is listed (a list can hold hundreds)."""
+        if tag.startswith("pipe:") and tag not in self.menus:
+            self.menus[tag] = run_pipe(tag[5:])
+
     def add_column(self, tag: str) -> Column:
+        self.load(tag)
         col = Column(tag, num(self.cfg, "menu_width"))
         ci = len(self.cols)
         col.list.connect("row-activated", lambda _l, row: self.on_activate(ci, row.get_index(), True))
@@ -229,6 +230,7 @@ class MenuWindow(Gtk.Window):
             sub = self.cols[ci + 1]
         else:
             self.close_after(ci)
+            self.load(it.submenu)
             if not any(x.kind != "back" for x in self.menus.get(it.submenu, [])):
                 self.layout()
                 return
