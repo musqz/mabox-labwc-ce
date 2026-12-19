@@ -32,7 +32,7 @@ package() {
   local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/mabox-labwc-ce"
 
   install -Dm755 "$root/lib/mabox-labwc-ce" "$pkgdir/usr/bin/mabox-labwc-ce"
-  install -Dm755 "$root"/lib/scripts/* -t "$pkgdir/usr/lib/mabox-labwc-ce"
+  find "$root/lib/scripts" -maxdepth 1 -type f -exec install -Dm755 -t "$pkgdir/usr/lib/mabox-labwc-ce" {} +
   install -Dm755 "$root/lib/mbwl-menu/mbwl-menu" "$pkgdir/usr/lib/mabox-labwc-ce/mbwl-menu/mbwl-menu"
   install -Dm644 "$root"/lib/mbwl-menu/mbwl_menu/*.py -t "$pkgdir/usr/lib/mabox-labwc-ce/mbwl-menu/mbwl_menu"
   install -dm755 "$pkgdir/usr/bin"

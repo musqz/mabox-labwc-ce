@@ -23,6 +23,7 @@ button image {
 
 button#startmenu,
 button#launcher,
+button#wallpaper,
 button#power {
   min-height: @mb_thickness;
   border: none;
@@ -38,6 +39,12 @@ button#power image {
   -ScaleImage-symbolic: false;
 }
 
+button#wallpaper image {
+  min-width: @mb_wpwidth;
+  min-height: @mb_wpicon;
+  -ScaleImage-symbolic: false;
+}
+
 button#startmenu image {
   min-width: @mb_starticon;
   min-height: @mb_starticon;
@@ -46,6 +53,7 @@ button#startmenu image {
 
 button#startmenu:hover,
 button#launcher:hover,
+button#wallpaper:hover,
 button#power:hover,
 button#taskbar_item:hover {
   background-color: alpha(@mb_accent, 0.35);
@@ -60,6 +68,7 @@ button#taskbar_item {
   padding: 0 6px;
   margin: 0 1px;
   min-width: @mb_taskwidth;
+  min-height: @mb_thickness;
   -GtkWidget-vexpand: true;
   -GtkWidget-hexpand: false;
 }
@@ -97,6 +106,7 @@ button#pager_item {
   margin: 0 1px;
   -GtkWidget-vexpand: true;
   padding: 0 8px;
+  min-height: @mb_thickness;
   background-color: alpha(@mb_bg_alt, 0.8);
   color: alpha(@mb_fg, 0.6);
 }

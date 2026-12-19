@@ -28,7 +28,7 @@ BAR = os.path.join(CFG, "sfwbar", "mabox.config")
 TEMPLATES = ["/usr/share/mabox-labwc-ce/config/sfwbar/mabox.config.in",
              os.path.join(HERE, "..", "..", "configs", "mabox-labwc-ce", "sfwbar", "mabox.config.in"),
              os.path.join(CFG, "sfwbar", "mabox.config.in")]
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "false", "power": "true", "edge": "top", "width": "80", "halign": "center", "margin": "4",
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "edge": "top", "width": "80", "halign": "center", "margin": "4",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*"}
 CHOICES = {"edge": ("top", "bottom"), "halign": ("start", "center", "end")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
@@ -92,7 +92,7 @@ def wallpaper_button() -> str:
         wp = "mbwl-wallpaper"
     acts = "".join(f'    action[{ev}] = Exec("{wp} click {b}")\n' for ev, b in
                    (("LeftClick", "left"), ("RightClick", "right"), ("ScrollUp", "up"), ("ScrollDown", "down")))
-    return f'  button {{\n    style = "launcher"\n    value = "{icon}"\n    tooltip = "Wallpaper"\n{acts}  }}'
+    return f'  button {{\n    style = "wallpaper"\n    value = "{icon}"\n    tooltip = "Wallpaper"\n{acts}  }}'
 
 
 def logo_icon() -> str:

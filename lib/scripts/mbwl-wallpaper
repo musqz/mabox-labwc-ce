@@ -5,12 +5,14 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper menu        open the full menu (random, pick, favorites, folders, autotheming)
        mbwl-wallpaper random      pick one at random
        mbwl-wallpaper set FILE    set FILE as wallpaper
-       mbwl-wallpaper fav add|random|remove FILE
+       mbwl-wallpaper fav add|random|remove FILE | clear
        mbwl-wallpaper dir add|remove [DIR]
        mbwl-wallpaper autotheme on|off|toggle
        mbwl-wallpaper icon [FILE]   make the bar button icon from FILE or the current wallpaper
+       mbwl-wallpaper menu [--at-pointer]   full menu, centered unless --at-pointer
        mbwl-wallpaper click left|right|up|down   what the bar button does (bar_left, bar_right, bar_up, bar_down in wallpaper.conf:
                                   random, favorite, picker, menu or none)
+       Frame of the bar button: bar_border in wallpaper.conf, a color name or #rrggbb (default black), then `mbwl-wallpaper icon`.
        mbwl-wallpaper --csv       print the picker as menu csv
        mbwl-wallpaper --menu-csv  print the full menu as csv
 Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line), else ~/Pictures/wallpapers and /usr/share/backgrounds.
@@ -21,6 +23,7 @@ import glob
 import hashlib
 import os
 import random
+import re
 import shlex
 import subprocess
 import sys
@@ -250,9 +253,13 @@ def menu_csv() -> str:
         lines.append(f"Add current,{cmd(me() + ' fav add ' + shlex.quote(cur))},list-add")
     if favs:
         lines.append("Remove,^checkout(favrm),list-remove")
-    lines += [entry(n, p, t) for (n, p), t in zip(favs, thumbs([p for _n, p in favs]))]
+    fthumbs = thumbs([p for _n, p in favs])
+    lines += [entry(n, p, t) for (n, p), t in zip(favs, fthumbs)]
     lines.append("^tag(favrm)")
-    lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},list-remove" for n, p in favs]
+    if favs:
+        lines.append("Remove all,^checkout(favclear),edit-delete")
+    lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},{t},,size={THUMB}" for (n, p), t in zip(favs, fthumbs)]
+    lines += ["^tag(favclear)", f"Really remove all favorites,{me()} fav clear,edit-delete"]
     lines += ["^tag(dirs)", f"Add folder...,{me()} dir add,list-add"]
     ds = folders()
     if ds:
@@ -265,17 +272,22 @@ def menu_csv() -> str:
 
 ICON = os.path.join(os.path.dirname(CACHE), "wpicon.png")
 BAR_ACTIONS = {"left": "random", "right": "menu", "up": "none", "down": "none"}
-RUN = {"random": ["random"], "favorite": ["fav", "random"], "picker": [], "menu": ["menu"]}
+RUN = {"random": ["random"], "favorite": ["fav", "random"], "picker": [], "menu": ["menu", "--at-pointer"]}
+
+
+def border_color() -> str:
+    v = conf("bar_border", "black")
+    return v if re.fullmatch(r"#[0-9a-fA-F]{3,8}|[A-Za-z]+", v) else "black"
 
 
 def make_icon(wall: str = "") -> None:
-    """Square thumbnail of a wallpaper (default: the current one) for the bar button."""
+    """Thumbnail of a wallpaper (default: the current one) in its own aspect ratio with a colored border, for the bar button."""
     wall = wall or current()
     if os.path.isfile(wall):
         os.makedirs(os.path.dirname(ICON), exist_ok=True)
         tmp = f"{ICON}.{os.getpid()}.png"
-        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "64x64^", "-gravity", "center",
-                            "-extent", "64x64", tmp], capture_output=True)
+        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "192x64", "-bordercolor", border_color(),
+                            "-border", "6", tmp], capture_output=True)
         if r.returncode == 0:
             os.replace(tmp, ICON)
         else:
@@ -331,6 +343,8 @@ def main(argv: list[str]) -> None:
         apply(random.choice(favs))
     elif cmd == "fav" and args[:1] == ["add"] and len(args) > 1:
         fav_add(os.path.abspath(args[1]))
+    elif cmd == "fav" and args[:1] == ["clear"]:
+        write_favorites([])
     elif cmd == "fav" and args[:1] == ["remove"] and len(args) > 1:
         fav_remove(os.path.abspath(args[1]))
     elif cmd == "dir" and args[:1] == ["add"]:
@@ -340,7 +354,8 @@ def main(argv: list[str]) -> None:
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
         set_autotheme(args[0] == "on" or (args[0] == "toggle" and not autotheme_on()))
     elif cmd == "menu":
-        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --menu-csv"])
+        where = "--at-pointer" if "--at-pointer" in args else "--center"
+        os.execvp("mbwl-menu", ["mbwl-menu", where, "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --menu-csv"])
     elif not cmd:
         os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --csv"])
     else:
