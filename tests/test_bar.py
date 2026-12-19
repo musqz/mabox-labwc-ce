@@ -143,6 +143,13 @@ class WriteTest(unittest.TestCase):
         b = self.bars(tray="false", taskbar="false", pager="false")[0]
         self.assertFalse({"tray", "wlr/taskbar", "ext/workspaces"} & set(b["modules-left"] + b["modules-right"]))
 
+    def test_volume_module(self):
+        b = self.bars()[0]
+        v = b["wireplumber"]
+        self.assertIn("wireplumber", b["modules-right"])
+        self.assertEqual((v["on-scroll-up"], v["on-scroll-down"], v["on-click-middle"]), ("mbwl-volume up", "mbwl-volume down", "mbwl-volume mute"))
+        self.assertNotIn("wireplumber", self.bars(volume="false")[0])
+
     def test_tray_icon_size(self):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
 
