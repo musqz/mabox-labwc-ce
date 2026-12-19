@@ -13,7 +13,7 @@ Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
 Bar,^checkout(bar),preferences-desktop
 Colors,^checkout(colors),preferences-desktop-theme
 Cava,^checkout(cava),audio-x-generic
-Menu and side panels,^checkout(menus),applications-other
+Menu settings,^checkout(menus),applications-other
 Autostart,^checkout(autostart),system-run
 Keyboard,^checkout(keyboard),input-keyboard
 System,^checkout(system),computer
