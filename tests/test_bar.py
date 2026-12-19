@@ -30,12 +30,12 @@ def tearDownModule():
 
 class CheckTest(unittest.TestCase):
     def test_accepts(self):
-        for key, val in (("layer", "overlay"), ("task_text", "false"), ("task_width", "200"), ("border_width", "0"),
+        for key, val in (("layer", "overlay"), ("task_text", "false"), ("task_group", "true"), ("task_width", "200"), ("border_width", "0"),
                          ("widget_spacing", "8"), ("clock_format", "%a %d %H:%M"), ("clock_command", "rencal --small")):
             self.assertEqual(bar.check(key, val), val)
 
     def test_rejects(self):
-        for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_width", "5"),
+        for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_group", "yes"), ("task_width", "5"),
                          ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", ""), ("clock_command", ""),
                          ("autohide", "800"), ("nonsense", "1")):
             with self.assertRaises(SystemExit, msg=f"{key}={val}"):
@@ -138,6 +138,10 @@ class WriteTest(unittest.TestCase):
         self.assertNotIn("truncate", b["wlr/taskbar"])
         self.assertEqual(b["layer"], "bottom")
         self.assertEqual(b["clock"]["format"], "{:%a}")
+
+    def test_task_group(self):
+        self.assertNotIn("squash-list", self.bars()[0]["wlr/taskbar"])
+        self.assertEqual(self.bars(task_group="true")[0]["wlr/taskbar"]["squash-list"], ["*"])
 
     def test_toggles(self):
         b = self.bars(tray="false", taskbar="false", pager="false")[0]
