@@ -231,7 +231,14 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         if cfg["task_text"] == "true":
             left["wlr/taskbar"].update({"truncate": True, "expand": True})  # a long title ends in "…" at the task_width button width
     hw = hwmon_modules()
-    right: dict[str, dict] = dict(hw)
+    right: dict[str, dict] = {}
+    # the capture button sits left of the monitors; later quick-action buttons go here too
+    if cfg["capture"] == "true":
+        clicks = {"on-click": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot'", "on-click-middle": "mbwl-shot save area",
+                  "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu rec'"}
+        right["image#capture"] = {"path": icon_file("camera-photo", icon), "size": icon, "tooltip-format": "L: screenshot  M: area  R: record", **clicks}
+        right["custom/capture"] = {"exec": "mbwl-capture status", "interval": 2, "return-type": "json", "tooltip": False, **clicks}
+    right.update(hw)
     if cfg["tray"] == "true":
         right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
     if cfg["volume"] == "true":
@@ -244,11 +251,6 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         right["custom/music"] = {"exec": "mbwl-music status", "interval": 5, "tooltip": False, "escape": True, "on-click": "mbwl-music toggle",
                                  "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-music menu'",
                                  "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
-    if cfg["capture"] == "true":
-        clicks = {"on-click": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot'", "on-click-middle": "mbwl-shot save area",
-                  "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu rec'"}
-        right["image#capture"] = {"path": icon_file("camera-photo", icon), "size": icon, "tooltip-format": "L: screenshot  M: area  R: record", **clicks}
-        right["custom/capture"] = {"exec": "mbwl-capture status", "interval": 2, "return-type": "json", "tooltip": False, **clicks}
     right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%x}\n<tt>{calendar}</tt>", "on-click": cfg["clock_command"],
                       "calendar": {"mode": "month", "weeks-pos": "left", "format": {"months": "<b>{}</b>", "weeks": "<span alpha='50%'>{}</span>",
                                                                                    "weekdays": "<b>{}</b>", "today": "<b><u>{}</u></b>"}},
