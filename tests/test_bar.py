@@ -146,11 +146,27 @@ class WriteTest(unittest.TestCase):
     def test_tray_icon_size(self):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
 
+    def test_floating_set_and_old_flat_config(self):
+        self.assertEqual(bar.check("floating", "false"), "false")
+        os.makedirs(bar.CFG, exist_ok=True)
+        open(os.path.join(bar.CFG, "mbwl.conf"), "w").write("[bar]\nwidth = 100\nmargin = 0\n")
+        self.assertEqual(bar.load()["floating"], "false")
+        open(os.path.join(bar.CFG, "mbwl.conf"), "w").write("[bar]\nmargin = 6\n")
+        self.assertEqual(bar.load()["floating"], "true")
+
+    def test_floating_toggle_restores_a_gap(self):
+        cfg = dict(bar.DEFAULTS, margin="0", floating="false")
+        with mock.patch.object(bar, "load", return_value=cfg), mock.patch.object(bar, "write") as write:
+            bar.main(["floating", "toggle"])
+        self.assertEqual((write.call_args[0][0]["floating"], write.call_args[0][0]["margin"]), ("true", "4"))
+
     def test_width_per_screen(self):
         old = bar.screens
         bar.screens = lambda: [("A-1", 1920), ("B-2", 2560)]
         self.addCleanup(setattr, bar, "screens", old)
         self.assertEqual([(b["output"], b["width"]) for b in self.bars(width="50")], [("A-1", 960), ("B-2", 1280)])
+        flat = self.bars(width="70", floating="false")[0]
+        self.assertEqual(flat["margin"], "0 0 0 0")
         full = self.bars(width="100", margin="6", edge="bottom")
         self.assertNotIn("width", full[0])
         self.assertEqual(full[0]["margin"], "0 6 6 6")

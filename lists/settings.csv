@@ -27,26 +27,55 @@ System,^checkout(system),computer
 ^sep(Position)
 Top,mbwl-settings --do "mbwl-bar set edge=top" --tag bar,go-top
 Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag bar,go-bottom
-^sep(Height)
-Small,mbwl-settings --do "mbwl-bar set thickness=26" --tag bar,zoom-out
-Normal,mbwl-settings --do "mbwl-bar set thickness=34" --tag bar,zoom-original
-Large,mbwl-settings --do "mbwl-bar set thickness=44" --tag bar,zoom-in
-^sep(Width)
-Full width,mbwl-settings --do "mbwl-bar set width=100 margin=0" --tag bar,view-fullscreen
-Floating 80%,mbwl-settings --do "mbwl-bar set width=80 margin=4" --tag bar,view-restore
-^sep(Text and icons)
-Small,mbwl-settings --do "mbwl-bar set font_scale=0.9 scale=0.9" --tag bar,format-text-bold
-Normal,mbwl-settings --do "mbwl-bar set font_scale=1.0 scale=1.0" --tag bar,format-text-bold
-Large,mbwl-settings --do "mbwl-bar set font_scale=1.25 scale=1.25" --tag bar,format-text-bold
-^sep(Look)
-Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag bar,object-select
-Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag bar,object-select
-Rounded,mbwl-settings --do "mbwl-bar set radius=10" --tag bar,object-rotate-right
-Square,mbwl-settings --do "mbwl-bar set radius=0" --tag bar,object-flip-horizontal
+^sep(Appearance)
+Size and text,^checkout(barsize),zoom-original
+Choose width,^checkout(barwidth),view-restore
+{bar:floating} Floating (gap to the screen edge),mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
+Look,^checkout(barlook),object-select
 ^sep()
 More bar settings,^checkout(barmore),preferences-other
 Monitor graphs,^checkout(hwmon),utilities-system-monitor
 Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
+
+^tag(barsize)
+^sep(Height)
+{bar:thickness=26} Small,mbwl-settings --do "mbwl-bar set thickness=26" --tag barsize,zoom-out
+{bar:thickness=34} Normal,mbwl-settings --do "mbwl-bar set thickness=34" --tag barsize,zoom-original
+{bar:thickness=44} Large,mbwl-settings --do "mbwl-bar set thickness=44" --tag barsize,zoom-in
+^sep(Text and icons)
+{bar:font_scale=0.9} Small,mbwl-settings --do "mbwl-bar set font_scale=0.9 scale=0.9" --tag barsize,format-text-bold
+{bar:font_scale=1.0} Normal,mbwl-settings --do "mbwl-bar set font_scale=1.0 scale=1.0" --tag barsize,format-text-bold
+{bar:font_scale=1.25} Large,mbwl-settings --do "mbwl-bar set font_scale=1.25 scale=1.25" --tag barsize,format-text-bold
+
+^tag(barlook)
+^sep(Look)
+{bar:opacity=1.0} Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag barlook,object-select
+{bar:opacity=0.7} Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag barlook,object-select
+{bar:radius=10} Rounded,mbwl-settings --do "mbwl-bar set radius=10" --tag barlook,object-rotate-right
+{bar:radius=0} Square,mbwl-settings --do "mbwl-bar set radius=0" --tag barlook,object-flip-horizontal
+
+^tag(barclock)
+^sep(Clock)
+{bar:clock_format=%H:%M} Time,mbwl-settings --do "mbwl-bar set 'clock_format=%H:%M'" --tag barclock,appointment-soon
+{bar:clock_format=%a %H:%M} Weekday and time,mbwl-settings --do "mbwl-bar set 'clock_format=%a %H:%M'" --tag barclock,appointment-soon
+{bar:clock_format=%a %d %b %H:%M} Date and time,mbwl-settings --do "mbwl-bar set 'clock_format=%a %d %b %H:%M'" --tag barclock,appointment-soon
+{bar:clock_format=%I:%M %p} 12-hour clock,mbwl-settings --do "mbwl-bar set 'clock_format=%I:%M %p'" --tag barclock,appointment-soon
+
+^tag(barborder)
+^sep(Border)
+{bar:border_width=0} No border,mbwl-settings --do "mbwl-bar set border_width=0" --tag barborder,object-flip-horizontal
+{bar:border_width=1} Thin border,mbwl-settings --do "mbwl-bar set border_width=1" --tag barborder,object-flip-horizontal
+{bar:border_width=3} Thick border,mbwl-settings --do "mbwl-bar set border_width=3" --tag barborder,object-flip-horizontal
+
+^tag(barwidth)
+^sep(Bar width)
+{bar:width=100} 100%,mbwl-settings --do "mbwl-bar set width=100" --tag barwidth,view-fullscreen
+{bar:width=95} 95%,mbwl-settings --do "mbwl-bar set width=95" --tag barwidth,view-restore
+{bar:width=90} 90%,mbwl-settings --do "mbwl-bar set width=90" --tag barwidth,view-restore
+{bar:width=85} 85%,mbwl-settings --do "mbwl-bar set width=85" --tag barwidth,view-restore
+{bar:width=80} 80%,mbwl-settings --do "mbwl-bar set width=80" --tag barwidth,view-restore
+{bar:width=75} 75%,mbwl-settings --do "mbwl-bar set width=75" --tag barwidth,view-restore
+{bar:width=70} 70%,mbwl-settings --do "mbwl-bar set width=70" --tag barwidth,view-restore
 
 ^tag(tasks)
 ^sep(Running apps)
@@ -71,15 +100,9 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 Workspace icons,^checkout(wsicons),face-smile
 Add a workspace,mbwl-settings --do "mbwl-workspaces add" --tag barmore,list-add
 Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barmore,list-remove
-^sep(Clock)
-{bar:clock_format=%H:%M} Time,mbwl-settings --do "mbwl-bar set 'clock_format=%H:%M'" --tag barmore,appointment-soon
-{bar:clock_format=%a %H:%M} Weekday and time,mbwl-settings --do "mbwl-bar set 'clock_format=%a %H:%M'" --tag barmore,appointment-soon
-{bar:clock_format=%a %d %b %H:%M} Date and time,mbwl-settings --do "mbwl-bar set 'clock_format=%a %d %b %H:%M'" --tag barmore,appointment-soon
-{bar:clock_format=%I:%M %p} 12-hour clock,mbwl-settings --do "mbwl-bar set 'clock_format=%I:%M %p'" --tag barmore,appointment-soon
-^sep(Border)
-{bar:border_width=0} No border,mbwl-settings --do "mbwl-bar set border_width=0" --tag barmore,object-flip-horizontal
-{bar:border_width=1} Thin border,mbwl-settings --do "mbwl-bar set border_width=1" --tag barmore,object-flip-horizontal
-{bar:border_width=3} Thick border,mbwl-settings --do "mbwl-bar set border_width=3" --tag barmore,object-flip-horizontal
+^sep(Clock and border)
+Clock format,^checkout(barclock),appointment-soon
+Border,^checkout(barborder),object-flip-horizontal
 ^sep(Layer)
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barmore,go-top
 {bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barmore,go-bottom
