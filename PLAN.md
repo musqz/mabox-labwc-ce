@@ -248,7 +248,7 @@ Doel: het menu aanpassen zonder een bestand te bewerken, zoals het jgmenu-instel
 - [x] Lettertype (items en titels apart) kiezen uit een lijst, titelgrootte, icoonthema, zoekveld aan/uit, eigen kleurprofiel (`mbwl-menucfg profile NAME|follow`) of het bureaubladthema volgen.
 - [x] Apps in een submenu of los in het hoofdmenu (`apps_in_submenu`); breedte van de zijpanelen (`panel_width`, wint van `--width`).
 - [x] Favorieten in `jgmenu/favorites.csv` (bewerken in het paneel); reset van hoofdmenu, rechterpaneel en exit-menu via `mbwl-reset-wl`.
-- [ ] Paneelhoogte.
+- [x] Paneelhoogte (`panel_height`: full, top of bottom, zo hoog als de lijst); getest met een screenshot in een geneste labwc.
 
 **Klaar als:** lettergrootte, iconen, frame, afronding, rijhoogte en breedte vanuit het paneel te wisselen zijn en het volgende menu de keuze gebruikt.
 
