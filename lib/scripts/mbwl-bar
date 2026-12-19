@@ -92,7 +92,7 @@ def wallpaper_button() -> str:
         wp = "mbwl-wallpaper"
     acts = "".join(f'    action[{ev}] = Exec("{wp} click {b}")\n' for ev, b in
                    (("LeftClick", "left"), ("RightClick", "right"), ("ScrollUp", "up"), ("ScrollDown", "down")))
-    return f'  button {{\n    style = "launcher"\n    value = "{icon}"\n    tooltip = "Wallpaper"\n{acts}  }}'
+    return f'  button {{\n    style = "wallpaper"\n    value = "{icon}"\n    tooltip = "Wallpaper"\n{acts}  }}'
 
 
 def logo_icon() -> str:

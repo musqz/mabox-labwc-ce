@@ -23,6 +23,7 @@ button image {
 
 button#startmenu,
 button#launcher,
+button#wallpaper,
 button#power {
   min-height: @mb_thickness;
   border: none;
@@ -38,6 +39,11 @@ button#power image {
   -ScaleImage-symbolic: false;
 }
 
+button#wallpaper image {
+  min-height: @mb_icon;
+  -ScaleImage-symbolic: false;
+}
+
 button#startmenu image {
   min-width: @mb_starticon;
   min-height: @mb_starticon;
@@ -46,6 +52,7 @@ button#startmenu image {
 
 button#startmenu:hover,
 button#launcher:hover,
+button#wallpaper:hover,
 button#power:hover,
 button#taskbar_item:hover {
   background-color: alpha(@mb_accent, 0.35);
