@@ -4,7 +4,7 @@
 usage: mbwl-volume up|down|mute   change the default output and show the level
        mbwl-volume start          start wob with the desktop colors (needs wob)
        mbwl-volume restart        restart a running wob, to pick up new colors
-       mbwl-volume position top|center|bottom   where the bar shows (default bottom)
+       mbwl-volume position top|center|bottom|top-left|top-right|bottom-left|bottom-right   where the bar shows (default bottom)
        mbwl-volume status         position=...
 Without a running wob the level goes to a notification (notify-send, mako).
 """
@@ -21,7 +21,7 @@ import mbwl_conf  # noqa: E402
 
 SINK = "@DEFAULT_AUDIO_SINK@"
 STEP = "5%"
-POSITIONS = ("top", "center", "bottom")
+POSITIONS = ("top-left", "top", "top-right", "center", "bottom-left", "bottom", "bottom-right")
 RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 FIFO = os.path.join(RUN, "wob.sock")
 INI = os.path.join(RUN, "wob.ini")
@@ -87,7 +87,7 @@ def position() -> str:
 def write_ini() -> None:
     c = colors()
     pos = position()
-    anchor = [] if pos == "center" else [f"anchor = {pos}", "margin = 80"]
+    anchor = [f"anchor = {pos.replace('-', ' ')}", "margin = 80"] if pos != "center" else []
     lines = ["timeout = 1000", "overflow_mode = nowrap", *anchor, "width = 300", "height = 36"]
     if c:
         lines += [f"background_color = {c.get('bg', '000000')}", f"border_color = {c.get('accent', 'ffffff')}",

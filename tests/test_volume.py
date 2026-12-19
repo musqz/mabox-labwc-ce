@@ -82,6 +82,10 @@ class VolumeTest(unittest.TestCase):
         with mock.patch.object(vol.mbwl_conf, "get", return_value="center"):
             self.assertNotIn("anchor", self.ini())
 
+    def test_corner_is_one_anchor_line(self):
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="top-right"):
+            self.assertIn("anchor = top right\n", self.ini())
+
     def test_unknown_position_falls_back_to_bottom(self):
         with mock.patch.object(vol.mbwl_conf, "get", return_value="sideways"):
             self.assertEqual(vol.position(), "bottom")
