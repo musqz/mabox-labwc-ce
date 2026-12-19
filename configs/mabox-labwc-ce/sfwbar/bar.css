@@ -138,6 +138,7 @@ button#pager_item label {
 
 /* tray, clock */
 button#tray_item {
+  min-height: @mb_thickness;
   -GtkWidget-vexpand: true;
   -GtkWidget-valign: center;
   margin: 0;
