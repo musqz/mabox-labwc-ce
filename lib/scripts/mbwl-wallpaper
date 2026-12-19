@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 """Wallpaper picker with thumbnails. Picking one sets it and recolors the desktop (mbwl-colors wall).
 
-usage: mbwl-wallpaper            open the picker
-       mbwl-wallpaper random     pick one at random
-       mbwl-wallpaper --csv      print the picker as menu csv
+usage: mbwl-wallpaper             open the picker
+       mbwl-wallpaper menu        open the full menu (random, pick, favorites, folders, autotheming)
+       mbwl-wallpaper random      pick one at random
+       mbwl-wallpaper set FILE    set FILE as wallpaper
+       mbwl-wallpaper fav add|random|remove FILE
+       mbwl-wallpaper dir add|remove [DIR]
+       mbwl-wallpaper autotheme on|off|toggle
+       mbwl-wallpaper --csv       print the picker as menu csv
+       mbwl-wallpaper --menu-csv  print the full menu as csv
 Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line), else ~/Pictures/wallpapers and /usr/share/backgrounds.
+Favorites: ~/.config/mabox/wp_fav.csv (LABEL,PATH), the file jgwallpaperchanger uses.
 """
 import glob
 import hashlib
@@ -18,8 +25,21 @@ from concurrent.futures import ThreadPoolExecutor
 HOME = os.path.expanduser("~")
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox-labwc-ce")
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "mabox-labwc-ce", "thumbs")
+FAV = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox", "wp_fav.csv")
 EXT = (".jpg", ".jpeg", ".png", ".webp")
 THUMB = 128
+
+
+def page_size() -> int:
+    """Images per list; a folder with more is split into pages. `page_size=N` in wallpaper.conf."""
+    try:
+        for line in open(os.path.join(CFG, "wallpaper.conf"), encoding="utf-8"):
+            key, _, val = line.partition("=")
+            if key.strip() == "page_size" and val.strip().isdigit() and int(val) > 0:
+                return int(val)
+    except OSError:
+        pass
+    return 40
 
 
 def folders() -> list[str]:
@@ -29,12 +49,88 @@ def folders() -> list[str]:
     return [os.path.join(HOME, "Pictures", "wallpapers"), "/usr/share/backgrounds"]
 
 
-def images() -> list[str]:
+def images_in(d: str) -> list[str]:
     found = []
-    for d in folders():
-        for root, _dirs, files in os.walk(d):
-            found += [p for p in (os.path.join(root, f) for f in files if f.lower().endswith(EXT)) if os.path.isfile(p)]
+    for root, _dirs, files in os.walk(d):
+        found += [p for p in (os.path.join(root, f) for f in files if f.lower().endswith(EXT)) if os.path.isfile(p)]
     return sorted(found, key=lambda p: os.path.basename(p).lower())
+
+
+def images() -> list[str]:
+    return sorted({p for d in folders() for p in images_in(d)}, key=lambda p: os.path.basename(p).lower())
+
+
+def current() -> str:
+    try:
+        for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
+            if line.startswith("wallpaper="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def favorites() -> list[tuple[str, str]]:
+    try:
+        rows = [line.rstrip("\n").split(",", 1) for line in open(FAV, encoding="utf-8") if line.strip() and not line.startswith("#")]
+    except OSError:
+        return []
+    return [(r[0].strip(), os.path.expanduser(r[1].strip())) for r in rows if len(r) == 2]
+
+
+def write_favorites(favs: list[tuple[str, str]]) -> None:
+    os.makedirs(os.path.dirname(FAV), exist_ok=True)
+    with open(FAV, "w", encoding="utf-8") as fh:
+        fh.write("# Favorite wallpapers\n# LABEL(NAME),PATH_TO_WALLPAPER_FILE\n")
+        fh.writelines(f"{n},{p}\n" for n, p in favs)
+
+
+def fav_add(img: str) -> None:
+    favs = favorites()
+    if img and all(p != img for _n, p in favs):
+        write_favorites(favs + [(os.path.splitext(os.path.basename(img))[0].replace(",", " ").lstrip("#") or "wallpaper", img)])
+
+
+def fav_remove(img: str) -> None:
+    write_favorites([(n, p) for n, p in favorites() if p != img])
+
+
+def write_dirs(dirs: list[str]) -> None:
+    os.makedirs(CFG, exist_ok=True)
+    with open(os.path.join(CFG, "wallpaper-dirs"), "w", encoding="utf-8") as fh:
+        fh.writelines(d + "\n" for d in dirs)
+
+
+def dir_add(path: str) -> None:
+    if not path:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+        dlg = Gtk.FileChooserDialog(title="Wallpaper folder", action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dlg.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Add", Gtk.ResponseType.OK)
+        if dlg.run() == Gtk.ResponseType.OK:
+            path = dlg.get_filename()
+        dlg.destroy()
+    path = os.path.abspath(os.path.expanduser(path)) if path else ""
+    if os.path.isdir(path) and path not in folders():
+        write_dirs(folders() + [path])
+
+
+def autotheme_file() -> str:
+    return os.path.join(CFG, "autotheme")
+
+
+def autotheme_on() -> bool:
+    try:
+        return open(autotheme_file(), encoding="utf-8").read().strip() != "off"
+    except OSError:
+        return True
+
+
+def set_autotheme(on: bool) -> None:
+    os.makedirs(CFG, exist_ok=True)
+    with open(autotheme_file(), "w", encoding="utf-8") as fh:
+        fh.write("on\n" if on else "off\n")
 
 
 def thumb_path(img: str) -> str:
@@ -45,11 +141,14 @@ def thumb_path(img: str) -> str:
 def make_thumb(img: str) -> str:
     out = thumb_path(img)
     if not os.path.exists(out):
-        tmp = out + ".tmp.png"
-        r = subprocess.run(["magick", f"{img}[0]", "-thumbnail", f"{THUMB * 2}x{THUMB}", tmp], capture_output=True)
-        if r.returncode != 0:
+        tmp = f"{out}.{os.getpid()}.tmp.png"  # per process: two menus may thumbnail the same file
+        r = subprocess.run(["magick", "-define", f"jpeg:size={THUMB * 4}x{THUMB * 2}", f"{img}[0]", "-thumbnail", f"{THUMB * 2}x{THUMB}", tmp], capture_output=True)
+        try:
+            if r.returncode != 0:
+                return ""
+            os.replace(tmp, out)
+        except OSError:
             return ""
-        os.replace(tmp, out)
     return out
 
 
@@ -78,32 +177,129 @@ def header() -> str:
     return out
 
 
-def csv() -> str:
+def label(name: str) -> str:
+    name = name.replace(",", " ")
+    if name[:1] in "#@^." or name[:1].isspace():
+        name = "~" + name  # the csv parser would read these as comment, widget, markup or include
+    return name
+
+
+def cmd(c: str) -> str:
+    return f'"""{c}"""'  # keeps commas in paths out of the csv field split
+
+
+def entry(name: str, img: str, th: str) -> str:
+    return f"{label(name)},{cmd(me() + ' set ' + shlex.quote(img))},{th},,size={THUMB}"
+
+
+def thumbs(imgs: list[str]) -> list[str]:
     os.makedirs(CACHE, exist_ok=True)
-    imgs = images()
     with ThreadPoolExecutor(max_workers=4) as pool:
-        thumbs = list(pool.map(make_thumb, imgs))
-    lines = ["^sep(Wallpaper)", "Random,mbwl-wallpaper random,view-refresh"]
-    for img, th in zip(imgs, thumbs):
-        name = os.path.splitext(os.path.basename(img))[0].replace(",", " ")
-        if name[:1] in "#@^." or name[:1].isspace():
-            name = "~" + name  # the csv parser would read these as comment, widget, markup or include
-        lines.append(f'{name},"""mbwl-colors wall {shlex.quote(img)}""",{th},,size={THUMB}')
+        return list(pool.map(make_thumb, imgs))
+
+
+def me() -> str:
+    return shlex.quote(os.path.realpath(__file__))  # not PATH: an installed older copy lacks the newer options
+
+
+def pick_csv() -> str:
+    """One entry per folder; each opens its thumbnails on demand (a folder can hold thousands)."""
+    return "".join(f"{label(os.path.basename(d.rstrip('/')) or d)},^pipe({me()} --list {i}),folder\n"
+                   for i, d in enumerate(folders()) if os.path.isdir(d))
+
+
+def list_csv(i: int, page: int | None) -> str:
+    size = page_size()
+    try:
+        imgs = images_in(folders()[i])
+    except IndexError:  # the folder list changed after this menu was built
+        return ""
+    if page is None and len(imgs) > size:
+        return "".join(f"{n * size + 1}-{min((n + 1) * size, len(imgs))},^pipe({me()} --list {i} {n}),view-list-details\n"
+                       for n in range(-(-len(imgs) // size)))
+    imgs = imgs[(page or 0) * size:][:size]
+    return "".join(entry(os.path.splitext(os.path.basename(p))[0], p, t) + "\n" for p, t in zip(imgs, thumbs(imgs)))
+
+
+def csv() -> str:
+    return f"^sep(Wallpaper)\nRandom,{me()} random,view-refresh\n" + pick_csv()
+
+
+def menu_csv() -> str:
+    favs = [(n, p) for n, p in favorites() if os.path.isfile(p)]
+    cur = current()
+    on = autotheme_on()
+    lines = [
+        "^sep(Wallpaper)",
+        f"Random,{me()} random,view-refresh",
+        f"Pick,^pipe({me()} --pick),preferences-desktop-wallpaper",
+        "Favorites,^checkout(fav),emblem-favorite",
+        "Folders,^checkout(dirs),folder",
+        f"Autotheming: {'on' if on else 'off'},{me()} autotheme toggle,preferences-desktop-theme",
+        "^tag(fav)", f"Random favorite,{me()} fav random,view-refresh"]
+    if os.path.isfile(cur):
+        lines.append(f"Add current,{cmd(me() + ' fav add ' + shlex.quote(cur))},list-add")
+    if favs:
+        lines.append("Remove,^checkout(favrm),list-remove")
+    lines += [entry(n, p, t) for (n, p), t in zip(favs, thumbs([p for _n, p in favs]))]
+    lines.append("^tag(favrm)")
+    lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},list-remove" for n, p in favs]
+    lines += ["^tag(dirs)", f"Add folder...,{me()} dir add,list-add"]
+    ds = folders()
+    if ds:
+        lines.append("Remove,^checkout(dirrm),list-remove")
+    lines += [f"{label(d)},{cmd('xdg-open ' + shlex.quote(d))},folder" for d in ds]
+    lines.append("^tag(dirrm)")
+    lines += [f"{label(d)},{cmd(me() + ' dir remove ' + shlex.quote(d))},list-remove" for d in ds]
     return "\n".join(lines) + "\n"
 
 
+def apply(img: str) -> None:
+    os.execvp("mbwl-colors", ["mbwl-colors", "wall", img])
+
+
 def main(argv: list[str]) -> None:
-    if argv[:1] == ["--csv"]:
+    cmd, args = (argv[0] if argv else ""), argv[1:]
+    arg = args[-1] if args else ""
+    me = shlex.quote(os.path.realpath(__file__))  # not PATH: an installed older copy has no --menu-csv
+    if cmd == "--csv":
         sys.stdout.write(csv())
-    elif argv[:1] == ["--header"]:
+    elif cmd == "--menu-csv":
+        sys.stdout.write(menu_csv())
+    elif cmd == "--pick":
+        sys.stdout.write(pick_csv())
+    elif cmd == "--list" and args:
+        sys.stdout.write(list_csv(int(args[0]), int(args[1]) if len(args) > 1 else None))
+    elif cmd == "--header":
         print(header())
-    elif argv[:1] == ["random"]:
+    elif cmd == "random":
         imgs = images()
         if not imgs:
             sys.exit("mbwl-wallpaper: no images found")
-        os.execvp("mbwl-colors", ["mbwl-colors", "wall", random.choice(imgs)])
+        apply(random.choice(imgs))
+    elif cmd == "set" and arg:
+        apply(arg)
+    elif cmd == "fav" and args[:1] == ["random"]:
+        favs = [p for _n, p in favorites() if os.path.isfile(p)]
+        if not favs:
+            sys.exit("mbwl-wallpaper: no favorites")
+        apply(random.choice(favs))
+    elif cmd == "fav" and args[:1] == ["add"] and len(args) > 1:
+        fav_add(os.path.abspath(args[1]))
+    elif cmd == "fav" and args[:1] == ["remove"] and len(args) > 1:
+        fav_remove(os.path.abspath(args[1]))
+    elif cmd == "dir" and args[:1] == ["add"]:
+        dir_add(args[1] if len(args) > 1 else "")
+    elif cmd == "dir" and args[:1] == ["remove"] and len(args) > 1:
+        write_dirs([d for d in folders() if d != args[1]])
+    elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
+        set_autotheme(args[0] == "on" or (args[0] == "toggle" and not autotheme_on()))
+    elif cmd == "menu":
+        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --menu-csv"])
+    elif not cmd:
+        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --csv"])
     else:
-        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--csv-cmd", "mbwl-wallpaper --csv"])
+        sys.exit(__doc__)
 
 
 if __name__ == "__main__":

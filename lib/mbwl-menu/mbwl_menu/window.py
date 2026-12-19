@@ -20,6 +20,9 @@ from .csvparse import ROOT, Item, run_pipe  # noqa: E402
 GAP = 2
 
 
+PIXBUFS: dict = {}
+
+
 class Column:
     """One list of a menu level. The first column also holds the search entry."""
 
@@ -81,7 +84,6 @@ class MenuWindow(Gtk.Window):
         super().__init__()
         self.menus, self.cfg, self.at = menus, cfg, at
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
-        self.pipes: dict[str, list[Item]] = {}
         self.cols: list[Column] = []
         self.active = 0
         self.close_timer = 0
@@ -147,6 +149,11 @@ class MenuWindow(Gtk.Window):
             GtkLayerShell.set_margin(self, edge, margin)
 
     def _max_height(self) -> int:
+        room = self._room()
+        cap = num(self.cfg, "menu_max_height") if "menu_max_height" in self.cfg else 0
+        return min(room, cap) if cap else room
+
+    def _room(self) -> int:
         if self.at:  # only the room on the side the menu grows to
             _x, y, mon = self.at
             return (y if self.valign == "bottom" else mon.get_geometry().height - y) - 4
@@ -159,15 +166,17 @@ class MenuWindow(Gtk.Window):
         res = []
         for it in out:
             if it.pipe:
-                key = it.pipe
-                if key not in self.pipes:
-                    self.pipes[key] = run_pipe(key)
-                it = Item(desc=it.desc, icon=it.icon, submenu="pipe:" + key)
-                self.menus["pipe:" + key] = self.pipes[key]
+                it = Item(desc=it.desc, icon=it.icon, submenu="pipe:" + it.pipe)
             res.append(it)
         return res
 
+    def load(self, tag: str) -> None:
+        """A ^pipe() runs when its flyout opens, not when its parent is listed (a list can hold hundreds)."""
+        if tag.startswith("pipe:") and tag not in self.menus:
+            self.menus[tag] = run_pipe(tag[5:])
+
     def add_column(self, tag: str) -> Column:
+        self.load(tag)
         col = Column(tag, num(self.cfg, "menu_width"))
         ci = len(self.cols)
         col.list.connect("row-activated", lambda _l, row: self.on_activate(ci, row.get_index(), True))
@@ -183,6 +192,9 @@ class MenuWindow(Gtk.Window):
             col.list.remove(child)
         query = self.entry.get_text().strip().lower() if col is self.cols[0] else ""
         if query:
+            for it in self.menus.get(col.tag, []):
+                if it.pipe:  # searchable like a listed menu: run the pipes of the first column, not nested ones
+                    self.load("pipe:" + it.pipe)
             seen, rows = set(), []
             for tag in list(self.menus):
                 for it in self.menus[tag]:
@@ -221,6 +233,7 @@ class MenuWindow(Gtk.Window):
             sub = self.cols[ci + 1]
         else:
             self.close_after(ci)
+            self.load(it.submenu)
             if not any(x.kind != "back" for x in self.menus.get(it.submenu, [])):
                 self.layout()
                 return
@@ -251,11 +264,19 @@ class MenuWindow(Gtk.Window):
             ys[0] = total - hs[0]
             for i in range(1, n):
                 ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), total - hs[i]))
+        elif self.valign == "center":
+            # a surface of constant height keeps the compositor from re-centering (and the menu from jumping) when a taller flyout opens
+            total = maxh
+            ys[0] = (maxh - hs[0]) // 2
+            for i in range(1, n):
+                ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), maxh - hs[i]))
         else:
             for i in range(1, n):
                 ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), maxh - hs[i]))
             total = max(y + h for y, h in zip(ys, hs))
         width = n * w + (n - 1) * GAP
+        if self.valign == "center":
+            self.fixed.set_size_request(width, total)
         region = cairo.Region()
         for i, col in enumerate(self.cols):
             x = width - (i + 1) * w - i * GAP if self.halign == "right" else i * (w + GAP)
@@ -377,7 +398,12 @@ class MenuWindow(Gtk.Window):
     def _icon(name: str, size: int) -> Gtk.Image | None:
         if os.path.isabs(name):
             try:
-                return Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(name, size, size))
+                key = (name, size)
+                if len(PIXBUFS) > 400:
+                    PIXBUFS.clear()
+                if key not in PIXBUFS:  # a flyout is rebuilt on every hover; decoding 60 thumbnails each time made it lag
+                    PIXBUFS[key] = GdkPixbuf.Pixbuf.new_from_file_at_size(name, size, size)
+                return Gtk.Image.new_from_pixbuf(PIXBUFS[key])
             except Exception:
                 return None
         img = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.MENU)
