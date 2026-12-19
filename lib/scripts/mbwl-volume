@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Volume keys with an on-screen bar: wpctl changes the volume, wob shows it.
+
+usage: mbwl-volume up|down|mute   change the default output and show the level
+       mbwl-volume start          start wob with the desktop colors (needs wob)
+       mbwl-volume restart        restart a running wob, to pick up new colors
+Without a running wob the level goes to a notification (notify-send, mako).
+"""
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import time
+
+SINK = "@DEFAULT_AUDIO_SINK@"
+STEP = "5%"
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+FIFO = os.path.join(RUN, "wob.sock")
+INI = os.path.join(RUN, "wob.ini")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+
+
+def wpctl(*args: str) -> str:
+    try:
+        return subprocess.run(["wpctl", *args], capture_output=True, text=True).stdout
+    except OSError:
+        return ""
+
+
+def level() -> int | None:
+    """Percent of the default output; a muted output counts as 0. None when wpctl gives no answer."""
+    m = re.search(r"Volume:\s*([\d.]+)(\s*\[MUTED\])?", wpctl("get-volume", SINK))
+    if not m:
+        return None
+    return 0 if m.group(2) else round(float(m.group(1)) * 100)
+
+
+def wob_running() -> bool:
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "wob"], capture_output=True).returncode == 0
+
+
+def is_fifo(path: str) -> bool:
+    try:
+        return stat.S_ISFIFO(os.stat(path).st_mode)
+    except OSError:
+        return False
+
+
+def show(percent: int) -> None:
+    if wob_running() and is_fifo(FIFO):
+        try:
+            fd = os.open(FIFO, os.O_RDWR | os.O_NONBLOCK)  # read-write never blocks on a fifo
+            os.write(fd, f"{percent}\n".encode())
+            os.close(fd)
+        except OSError:
+            pass
+    elif shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-t", "1000", "-h", f"int:value:{percent}", "-h", "string:x-canonical-private-synchronous:volume",
+                        f"Volume {percent}%"], check=False)
+
+
+def colors() -> dict[str, str]:
+    out = {}
+    try:
+        for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
+            k, sep, v = line.strip().partition("=")
+            if sep and re.fullmatch(r"#[0-9a-fA-F]{6}", v):
+                out[k] = v[1:]
+    except OSError:
+        pass
+    return out
+
+
+def write_ini() -> None:
+    c = colors()
+    lines = ["timeout = 1000", "overflow_mode = nowrap", "anchor = bottom", "margin = 80", "width = 300", "height = 36"]
+    if c:
+        lines += [f"background_color = {c.get('bg', '000000')}", f"border_color = {c.get('accent', 'ffffff')}",
+                  f"bar_color = {c.get('accent', 'ffffff')}"]
+    with open(INI, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+def start() -> None:
+    if not shutil.which("wob"):
+        sys.exit("mbwl-volume: wob is not installed")
+    if wob_running():
+        return
+    if not is_fifo(FIFO):
+        if os.path.lexists(FIFO):
+            sys.exit(f"mbwl-volume: {FIFO} exists and is not a fifo")
+        os.mkfifo(FIFO, 0o600)
+    write_ini()
+    # wob reads a fifo that stays open read-write, so it never sees end-of-file
+    subprocess.Popen(["wob", "-c", INI], stdin=os.open(FIFO, os.O_RDWR), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+
+
+def main(argv: list[str]) -> None:
+    cmd = argv[0] if argv else ""
+    if cmd == "up":
+        wpctl("set-volume", "-l", "1.0", SINK, f"{STEP}+")
+        wpctl("set-mute", SINK, "0")
+    elif cmd == "down":
+        wpctl("set-volume", SINK, f"{STEP}-")
+    elif cmd == "mute":
+        wpctl("set-mute", SINK, "toggle")
+    elif cmd == "start":
+        start()
+        return
+    elif cmd == "restart":
+        if wob_running():
+            subprocess.run(["pkill", "-x", "wob"], check=False)
+            for _ in range(20):  # start() does nothing while the old wob still runs
+                if not wob_running():
+                    break
+                time.sleep(0.05)
+            start()
+        return
+    else:
+        sys.exit(__doc__)
+    now = level()
+    if now is not None:
+        show(now)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
