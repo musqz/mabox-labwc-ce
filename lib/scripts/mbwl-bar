@@ -199,6 +199,8 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     if cfg["taskbar"] == "true":
         left["wlr/taskbar"] = {"format": "{icon} {title}" if cfg["task_text"] == "true" else "{icon}", "icon-size": icon,
                                "tooltip-format": "{title}", "on-click": "activate", "on-click-middle": "close"}
+        if cfg["task_text"] == "true":
+            left["wlr/taskbar"].update({"truncate": True, "expand": True})  # a long title ends in "…" at the task_width button width
     hw = hwmon_modules()
     right: dict[str, dict] = dict(hw)
     if cfg["tray"] == "true":

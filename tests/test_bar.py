@@ -103,6 +103,7 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(b["clock"]["calendar"]["mode"], "month")
         self.assertIn("on-scroll-up", b["clock"]["actions"])
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")
+        self.assertTrue(b["wlr/taskbar"]["truncate"])
 
     def test_workspace_edit_button(self):
         b = self.bars()[0]
@@ -140,6 +141,7 @@ class WriteTest(unittest.TestCase):
     def test_task_text_and_layer(self):
         b = self.bars(task_text="false", layer="background", clock_format="%a")[0]
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon}")
+        self.assertNotIn("truncate", b["wlr/taskbar"])
         self.assertEqual(b["layer"], "bottom")
         self.assertEqual(b["clock"]["format"], "{:%a}")
 
