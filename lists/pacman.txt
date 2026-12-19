@@ -18,6 +18,9 @@ wlrctl
 yad
 libnotify
 playerctl
+mpv
+mpv-mpris
+yt-dlp
 ddcutil
 imagemagick
 python

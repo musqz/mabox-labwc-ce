@@ -195,7 +195,7 @@ Doel: cava beheren zonder de config met de hand te bewerken. Opties gelijk aan h
 Basis: `mb-music-simple` (shuffle, mpv-IPC-socket, mpris, `yt_music_list.csv`, radio uit pyradio `stations.csv`). Leren van het Noctalia-muziekpaneel (`mabox-noctalia-ce/docs/music.md`): categorieën, zoeken, playlists, favorieten, recent, sleep-timer.
 
 **Taken**
-- [ ] `mbwl-music` via `mbwl-menu`: now-playing, play/pause/next/prev/stop, shuffle alles of categorie, categorieën uit `yt_music_list.csv`, radio uit `stations.csv`.
+- [x] `mbwl-music` via `mbwl-menu`: now-playing, play/pause/next/prev/stop, shuffle alles of categorie, categorieën uit `yt_music_list.csv`, radio uit `stations.csv`.
 - [x] Zoeken in het menu: tekstvak → `yt-dlp "ytsearchN:term"` → resultaten → afspelen of toevoegen aan playlist/CSV. Radio zoeken via de radio-browser.info API.
 - [x] Track toevoegen (C-S-2) en URL afspelen (C-S-1) zonder yad (`mbwl-music add|play-url`; `mpv-play-stream` verwijderd).
 - [x] Playlists (.m3u), favorieten, recent.
@@ -297,6 +297,7 @@ Doel: één balk op waybar met dezelfde `mbwl-bar`- en `mbwl-colors`-instellinge
 | Menu-taal | Python+GTK3 (advies) / Rust / Go | Python+GTK3 |
 | Wallpaper, screenshots | `swaybg` + `grim`/`slurp` lokaal / Mabox-pakketten behouden | |
 | Config-map | `~/.config/mabox-labwc-ce` | vast |
+| Muziek | `mbwl-music` op mpv (IPC-socket in `$XDG_RUNTIME_DIR`, state in `~/.local/state/mabox-labwc-ce/music/`); zoeken via `^search()` in `mbwl-menu`; `mb-music-simple` blijft ongemoeid | Fase 11 |
 
 ## Buiten scope
 - Eigen DSL voor menu's.
