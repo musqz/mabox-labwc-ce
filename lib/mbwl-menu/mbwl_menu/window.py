@@ -147,6 +147,11 @@ class MenuWindow(Gtk.Window):
             GtkLayerShell.set_margin(self, edge, margin)
 
     def _max_height(self) -> int:
+        room = self._room()
+        cap = num(self.cfg, "menu_max_height") if "menu_max_height" in self.cfg else 0
+        return min(room, cap) if cap else room
+
+    def _room(self) -> int:
         if self.at:  # only the room on the side the menu grows to
             _x, y, mon = self.at
             return (y if self.valign == "bottom" else mon.get_geometry().height - y) - 4

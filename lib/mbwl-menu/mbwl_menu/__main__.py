@@ -50,6 +50,7 @@ ap = argparse.ArgumentParser(prog="mbwl-menu")
 ap.add_argument("--csv", action="append", help="menu csv; repeat to concatenate")
 ap.add_argument("--csv-cmd", help="command whose output is the menu csv")
 ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width")
+ap.add_argument("--max-height", type=int, help="tallest column in pixels; longer lists scroll")
 ap.add_argument("--center", action="store_true", help="open in the middle of the screen")
 ap.add_argument("--side", choices=("left", "right"), help="full-height panel along a screen edge")
 ap.add_argument("--at-pointer", action="store_true", help="open at the mouse pointer")
@@ -83,6 +84,8 @@ try:
     cfg = config.load(args.config)
     if args.width:
         cfg["menu_width"] = str(args.width)
+    if args.max_height:
+        cfg["menu_max_height"] = str(args.max_height)
     if args.side:
         cfg["menu_side"] = args.side
     if args.center:

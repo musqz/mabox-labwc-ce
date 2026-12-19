@@ -261,9 +261,9 @@ def main(argv: list[str]) -> None:
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
         set_autotheme(args[0] == "on" or (args[0] == "toggle" and not autotheme_on()))
     elif cmd == "menu":
-        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--csv-cmd", f"{me} --menu-csv"])
+        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --menu-csv"])
     elif not cmd:
-        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--csv-cmd", f"{me} --csv"])
+        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --csv"])
     else:
         sys.exit(__doc__)
 
