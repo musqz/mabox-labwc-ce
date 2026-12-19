@@ -1,6 +1,6 @@
 # key,group,basic,description  (key as written in rc.xml; basic=1 shows in the Basics view)
 A-Tab,Windows,0,Window switcher: next (labwc)
-W-Return,Apps,0,Terminal (foot)
+W-Return,Apps,0,Terminal (kitty)
 W-t,Apps,1,Terminal
 A-F2,Apps,0,Run a command
 A-F3,Apps,0,Run a command (bemenu)
@@ -9,7 +9,7 @@ W-f,Apps,1,File manager
 W-e,Apps,1,Text editor
 W-v,Apps,0,Volume control
 W-S-v,Apps,0,Clipboard history
-W-r,Apps,0,Internet radio (pyradio)
+W-r,Apps,0,Internet radio (pyradio): show or hide
 W-m,Apps,0,Music (mb-music)
 A-F4,Windows,0,Close window
 F11,Windows,0,Toggle fullscreen

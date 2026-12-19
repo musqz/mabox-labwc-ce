@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# foot with the session colors (foot.ini is written by mbwl-colors).
-cfg="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/foot.ini"
-[[ -f $cfg ]] && exec foot -c "$cfg" "$@"
-exec foot "$@"
+# kitty with the session colors (kitty.conf is written by mbwl-colors). A leading -e is ignored.
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/kitty.conf"
+[[ ${1:-} == -e ]] && shift
+[[ -f $cfg ]] && exec kitty --config "$cfg" "$@"
+exec kitty "$@"

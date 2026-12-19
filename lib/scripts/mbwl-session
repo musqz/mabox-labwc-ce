@@ -63,10 +63,7 @@ def windows(all_windows=False):
         die("wlrctl is not installed")
     ids = []
     for line in out.splitlines():
-        app_id, _, title = line.partition(": ")
-        app_id = app_id.strip()
-        if title.startswith("q-term-"):  # the quake terminals have the terminal's app id
-            continue
+        app_id = line.partition(": ")[0].strip()
         if app_id and (all_windows or app_id not in ids) and not app_id.lower().startswith(SKIP):
             ids.append(app_id)
     return ids

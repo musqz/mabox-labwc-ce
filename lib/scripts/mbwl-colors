@@ -159,17 +159,16 @@ def ansi(c: dict[str, str]) -> list[str]:
 def write_terminal(c: dict[str, str]) -> None:
     norm = ansi(c)
     lines = []
-    user = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "foot", "foot.ini")
+    user = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "kitty", "kitty.conf")
     if os.path.isfile(user):
-        lines.append(f"include={user}")
-    lines += ["", "[main]", "initial-color-theme=dark", "", "[colors-dark]", "alpha=0.95",
-              f"background={c['bg'][1:]}", f"foreground={c['fg'][1:]}"]
-    lines += [f"regular{i}={h[1:]}" for i, h in enumerate(norm)]
+        lines.append(f"include {user}")
+    lines += [f"background {c['bg']}", f"foreground {c['fg']}", "background_opacity 0.95"]
+    lines += [f"color{i} {h}" for i, h in enumerate(norm)]
     for i, h in enumerate(norm):
         hh, ss, ll = hsl(h)
-        lines.append(f"bright{i}={hexc(hh, ss, clamp(ll + 0.1, 0, 0.95))[1:]}")
-    lines += [f"selection-background={c['accent'][1:]}", f"selection-foreground={c['accent_fg'][1:]}"]
-    with open(os.path.join(CFG, "foot.ini"), "w", encoding="utf-8") as fh:
+        lines.append(f"color{i + 8} {hexc(hh, ss, clamp(ll + 0.1, 0, 0.95))}")
+    lines += [f"selection_background {c['accent']}", f"selection_foreground {c['accent_fg']}"]
+    with open(os.path.join(CFG, "kitty.conf"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
 
 

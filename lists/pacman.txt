@@ -6,7 +6,7 @@ swaybg
 swayidle
 swaylock
 kanshi
-foot
+kitty
 grim
 slurp
 wf-recorder

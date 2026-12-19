@@ -22,7 +22,7 @@ Tick each line; note the error text when one fails.
 Start
 - [ ] The session starts and `~/.config/mabox-labwc-ce/` exists.
 - [ ] The bar shows: menu button, workspaces, running apps, monitor graphs, tray, clock.
-- [ ] `W-Return` opens foot in the session colors.
+- [ ] `W-Return` opens kitty in the session colors.
 
 Menus
 - [ ] `W-space` opens the main menu; Applications lists categories; typing searches.
@@ -33,7 +33,7 @@ Menus
 Settings (`W-s`)
 - [ ] Toggles flip: running apps, workspaces, monitor graphs, equalizer, do not disturb.
 - [ ] Bar: top/bottom, height, width, text size, opacity, rounding, reset.
-- [ ] Colors: a profile recolors the titlebar, bar, menu and a new foot window.
+- [ ] Colors: a profile recolors the titlebar, bar, menu and a new terminal window.
 - [ ] Pick wallpaper: thumbnails show; picking one sets it and recolors.
 - [ ] Save screen layout writes `~/.config/kanshi/config`.
 

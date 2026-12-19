@@ -50,7 +50,7 @@ Generated from `lists/keys.csv`. `W` = Super, `A` = Alt, `C` = Ctrl, `S` = Shift
 
 | Key | Action |
 |---|---|
-| `W-Return` | Terminal (foot) |
+| `W-Return` | Terminal (kitty) |
 | `W-t` | Terminal |
 | `A-F2` | Run a command |
 | `A-F3` | Run a command (bemenu) |
@@ -59,7 +59,7 @@ Generated from `lists/keys.csv`. `W` = Super, `A` = Alt, `C` = Ctrl, `S` = Shift
 | `W-e` | Text editor |
 | `W-v` | Volume control |
 | `W-S-v` | Clipboard history |
-| `W-r` | Internet radio (pyradio) |
+| `W-r` | Internet radio (pyradio): show or hide |
 | `W-m` | Music (mb-music) |
 | `F1` | Firefox: focus or start |
 | `F2` | Double Commander: focus or start |
