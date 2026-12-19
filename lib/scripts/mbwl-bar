@@ -8,12 +8,13 @@ usage: mbwl-bar status
        mbwl-bar reset
 Keys: edge top|bottom, width 20-100 (percent of the screen), halign start|center|end, margin 0-40,
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
-      output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2.
+      output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Launcher buttons: one "icon,command,tooltip" per line in ~/.config/mabox-labwc-ce/launchers.csv.
 Settings: ~/.config/mabox-labwc-ce/bar.conf. The monitor graphs have their own tool: mbwl-hwmon.
 """
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -108,7 +109,10 @@ def check(key: str, val: str) -> str:
             ok = False
         if not ok:
             sys.exit(f"mbwl-bar: {key} must be {'a whole ' if key in INTEGERS else 'a '}number from {lo} to {hi}")
-    if key not in CHOICES and key not in RANGES and key != "output":
+    if key == "output":
+        if val != "*" and not re.fullmatch(r"[A-Za-z0-9_.-]+", val):
+            sys.exit("mbwl-bar: output must be * or a name from `wlr-randr`, e.g. HDMI-A-2")
+    elif key not in CHOICES and key not in RANGES:
         sys.exit(f"mbwl-bar: unknown setting: {key}")
     return val
 
