@@ -11,6 +11,7 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper icon [FILE]   make the bar button icon from FILE or the current wallpaper
        mbwl-wallpaper click left|right|up|down   what the bar button does (bar_left, bar_right, bar_up, bar_down in wallpaper.conf:
                                   random, favorite, picker, menu or none)
+       Frame of the bar button: bar_border in wallpaper.conf, a color name or #rrggbb (default black), then `mbwl-wallpaper icon`.
        mbwl-wallpaper --csv       print the picker as menu csv
        mbwl-wallpaper --menu-csv  print the full menu as csv
 Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line), else ~/Pictures/wallpapers and /usr/share/backgrounds.
@@ -269,12 +270,12 @@ RUN = {"random": ["random"], "favorite": ["fav", "random"], "picker": [], "menu"
 
 
 def make_icon(wall: str = "") -> None:
-    """Thumbnail of a wallpaper (default: the current one) in its own aspect ratio with a white border, for the bar button."""
+    """Thumbnail of a wallpaper (default: the current one) in its own aspect ratio with a colored border, for the bar button."""
     wall = wall or current()
     if os.path.isfile(wall):
         os.makedirs(os.path.dirname(ICON), exist_ok=True)
         tmp = f"{ICON}.{os.getpid()}.png"
-        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "192x64", "-bordercolor", "white",
+        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "192x64", "-bordercolor", conf("bar_border", "black"),
                             "-border", "6", tmp], capture_output=True)
         if r.returncode == 0:
             os.replace(tmp, ICON)
