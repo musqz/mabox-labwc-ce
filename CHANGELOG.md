@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
+- Add `mbwl-capture`: Screenshot and Screen recording menus in the root menu with timer, format, frame rate, audio, interval shots, GIF size, folders, recent files with thumbnails and the newest shot as header.
+- Save screenshots as png, jpg or webp.
+- Open new screenshots in satty with the Annotate toggle in the screenshot menu.
 - Add Settings → Cava and `W-A-v`: layer, size, bars or waves, bar width, framerate, noise reduction, reverse, edit and reset config.
 - Add `mbwl-cavacfg` to change the cava settings from a script.
 - Color cava from the desktop colors (mono, duo or full, reversible), a theme from `~/.config/cava/themes` or an own gradient of 2 to 8 colors picked in a dialog or from the screen.
