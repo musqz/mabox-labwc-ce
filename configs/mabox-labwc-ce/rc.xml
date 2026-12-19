@@ -814,6 +814,12 @@
     <keybind key="W-s">
       <action name="Execute" command="mbwl-settings" />
     </keybind>
+    <keybind key="C-W-Left">
+      <action name="Execute" command="mbwl-settings --side left" />
+    </keybind>
+    <keybind key="C-W-Right">
+      <action name="Execute" command="mbwl-menu --side right --width 260 --csv $HOME/.config/mabox-labwc-ce/jgmenu/right.csv" />
+    </keybind>
     <keybind key="W-A-i">
       <action name="Execute" command="mbwl-sysinfo" />
     </keybind>

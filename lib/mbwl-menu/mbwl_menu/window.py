@@ -118,6 +118,12 @@ class MenuWindow(Gtk.Window):
                 h, mx = "right", max(0, width - x - w)
             else:
                 h, mx = "left", x
+        side = self.cfg.get("menu_side")
+        if side:
+            # full height along the screen edge, below the bar; flyouts open towards the middle
+            h, v, mx = side, "top", 0
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 0)
         if h == "center":
             # the window grows with each flyout; a fixed left edge keeps the first column in place
             mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
@@ -125,7 +131,7 @@ class MenuWindow(Gtk.Window):
         self.halign, self.valign = h, v
         for edge, on, margin in (
             (GtkLayerShell.Edge.LEFT, h == "left", mx), (GtkLayerShell.Edge.RIGHT, h == "right", mx),
-            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom", my),
+            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom" or bool(side), 0 if side else my),
         ):
             GtkLayerShell.set_anchor(self, edge, on)
             GtkLayerShell.set_margin(self, edge, margin)
@@ -227,6 +233,11 @@ class MenuWindow(Gtk.Window):
         w = num(self.cfg, "menu_width")
         n = len(self.cols)
         hs = [c.box.get_preferred_height()[1] for c in self.cols]
+        if self.cfg.get("menu_side"):
+            display = Gdk.Display.get_default()
+            mon = display.get_primary_monitor() or display.get_monitor(0)
+            hs[0] = mon.get_geometry().height - num(self.cfg, "menu_margin_y")
+            self.cols[0].box.set_size_request(w, hs[0])
         maxh = self._max_height()
         ys = [0] * n
         if self.valign == "bottom":

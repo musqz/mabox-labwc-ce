@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Settings panel: a menu built from lists/settings.csv.
 
-usage: mbwl-settings [--tag TAG]       open the panel
+usage: mbwl-settings [--tag TAG] [--side left|right]   open the panel, centered or as a side panel
        mbwl-settings --do CMD [--tag TAG]   run CMD, then reopen the panel
        mbwl-settings --csv             print the csv (used by the menu)
        mbwl-settings --palettes        print the color profiles as csv
@@ -52,12 +52,14 @@ def palettes() -> str:
     return "".join(f"{n},mbwl-colors pal {n},preferences-desktop-theme\n" for n in names)
 
 
-def open_panel(tag: str) -> None:
-    os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--csv-cmd", "mbwl-settings --csv", "--tag", tag])
+def open_panel(tag: str, side: str = "") -> None:
+    where = ["--side", side, "--width", "300"] if side else ["--center"]
+    os.execvp("mbwl-menu", ["mbwl-menu", *where, "--csv-cmd", "mbwl-settings --csv", "--tag", tag])
 
 
 def main(argv: list[str]) -> None:
     tag = argv[argv.index("--tag") + 1] if "--tag" in argv else "root"
+    side = argv[argv.index("--side") + 1] if "--side" in argv else os.environ.get("MBWL_SIDE", "")
     if "--csv" in argv:
         sys.stdout.write(render())
     elif "--palettes" in argv:
@@ -69,9 +71,9 @@ def main(argv: list[str]) -> None:
             if not os.path.exists(lock):
                 break
             time.sleep(0.05)
-        open_panel(tag)
+        open_panel(tag, side)
     else:
-        open_panel(tag)
+        open_panel(tag, side)
 
 
 if __name__ == "__main__":
