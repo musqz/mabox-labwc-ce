@@ -34,7 +34,8 @@ swayidle -w \
     before-sleep 'mbwl-lock' >/dev/null 2>&1 &
 
 # Conky widgets
-[ -f "$HOME/.config/conky/conky-sessionfile" ] && sh "$HOME/.config/conky/conky-sessionfile" >/dev/null 2>&1 &
+# Wait for Xwayland and the outputs before starting conky
+[ -f "$HOME/.config/conky/conky-sessionfile" ] && { sleep 3; sh "$HOME/.config/conky/conky-sessionfile"; } >/dev/null 2>&1 &
 
 # User additions
 [ -f "$HOME/.config/mabox-labwc-ce/autostart.local" ] && . "$HOME/.config/mabox-labwc-ce/autostart.local"
