@@ -34,6 +34,7 @@ cd mabox-labwc-ce
 - System tray: `mbwl-bar tray on|off`, `mbwl-bar set tray_icon_size=28` (the icon size is separate from the app icons); also in Settings → Bar. `nm-applet` starts with the session when installed. With `cliphist` installed the session stores the clipboard history, passwords included; uninstall `cliphist` to stop it.
 - Menu look: `mbwl-menucfg set font_size=14 icon_size=0 menu_border=0 frame_color=accent`, `mbwl-menucfg profile nord` (own colors; `profile follow` returns to the desktop colors); also in Settings → Menu and side panels (fonts, title font, icon theme, search field, applications submenu, side panel size, favorites, resets). Stored under `[menu]` in `mbwl.conf`, `mbwl-menucfg reset` clears it.
 - Volume keys: `mbwl-volume up|down|mute` set the default output with `wpctl` and show the level in a `wob` bar in the desktop colors. `wob` starts with the session when installed; without it the level shows as a notification.
+- Volume bar position: Settings → System → Volume bar position, or `mbwl-volume position top|center|bottom`.
 - Volume button in the bar: scroll changes the volume, middle click mutes, click opens `pavucontrol`. Switch it with `mbwl-bar volume on|off`.
 - Hotkeys: Mabox labwc binds plus window snapping, workspaces, capture and jump keys. List: `lists/keys.csv`.
 - Tools in `lib/scripts/`, `mbwl-tile`, `screenrec-toggle`, `mbwl-shots-interval`, `mbwl-gifmaker`, `mbwl-convert`, `mbwl-session`, `mbwl-sysreport` and more.

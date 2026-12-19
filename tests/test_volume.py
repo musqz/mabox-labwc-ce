@@ -69,6 +69,30 @@ class VolumeTest(unittest.TestCase):
         self.assertIn("background_color = 112233", text)
         self.assertIn("bar_color = ff0000", text)
 
+    def ini(self):
+        with mock.patch.object(vol, "CFG", self.tmp), mock.patch.object(vol, "INI", os.path.join(self.tmp, "wob.ini")):
+            vol.write_ini()
+        with open(os.path.join(self.tmp, "wob.ini")) as fh:
+            return fh.read()
+
+    def test_position_goes_into_the_wob_config(self):
+        for pos in ("top", "bottom"):
+            with mock.patch.object(vol.mbwl_conf, "get", return_value=pos):
+                self.assertIn(f"anchor = {pos}", self.ini())
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="center"):
+            self.assertNotIn("anchor", self.ini())
+
+    def test_unknown_position_falls_back_to_bottom(self):
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="sideways"):
+            self.assertEqual(vol.position(), "bottom")
+
+    def test_position_command_saves_and_restarts(self):
+        with mock.patch.object(vol.mbwl_conf, "save") as save, mock.patch.object(vol, "wob_running", return_value=False):
+            vol.main(["position", "top"])
+            save.assert_called_once_with("volume", {"position": "top"})
+            with self.assertRaises(SystemExit):
+                vol.main(["position", "left"])
+
     def test_no_answer_from_wpctl_shows_nothing(self):
         self.out = ""
         self.assertEqual(self.run_cmd("up"), "")
