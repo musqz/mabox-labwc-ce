@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Equalizer window: a level slider and ten band sliders that apply live through mbwl-eq; Save keeps them for the next login."""
+import json
+import os
+import re
+import subprocess
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gio, GLib, Gtk  # noqa: E402
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "pipewire/pipewire.conf.d/eq.conf")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "mabox-labwc-ce/eq-gui.json")
+PRESETS = ["/usr/share/mabox-labwc-ce/eq-presets", os.path.join(HERE, "..", "..", "configs", "eq-presets")]
+BANDS = ["Level", "31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+RANGE = 12
+
+
+def initial_gains() -> list[float]:
+    """The sliders of the last session; else level 0 and the bands of the startup config (the preamp is derived from them)."""
+    try:
+        with open(STATE, encoding="utf-8") as f:
+            g = [float(x) for x in json.load(f)]
+        if len(g) == 11:
+            return g
+    except (OSError, ValueError, TypeError):
+        pass
+    try:
+        with open(CONF, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return [0.0] * 11
+    return [0.0] + [float(m.group(1)) if (m := re.search(rf"name = eq{i} .*\"Gain\" = (-?[\d.]+)", text)) else 0.0 for i in range(1, 11)]
+
+
+def presets() -> dict[str, list[float]]:
+    found = {"Flat": [0.0] * 11}
+    for d in filter(os.path.isdir, PRESETS):
+        for f in sorted(os.listdir(d)):
+            try:
+                with open(os.path.join(d, f), encoding="utf-8") as fh:
+                    data = json.load(fh)
+                gains = [float(g) for g in data["gains"]]
+                if len(gains) == 11:
+                    found[data["name"]] = gains
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+    return found
+
+
+class Window(Gtk.ApplicationWindow):
+    def __init__(self, app: Gtk.Application) -> None:
+        super().__init__(application=app, title="Equalizer")
+        self.set_border_width(12)
+        self.set_default_size(560, 340)
+        self.presets = presets()
+        self.loading = True
+        self.pending = 0
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.add(box)
+
+        top = Gtk.Box(spacing=8)
+        self.on = Gtk.Switch(active="default" in subprocess.run(["mbwl-eq", "status"], capture_output=True, text=True).stdout.split())
+        self.on.connect("notify::active", self.toggle)
+        top.pack_start(Gtk.Label(label="On"), False, False, 0)
+        top.pack_start(self.on, False, False, 0)
+        self.combo = Gtk.ComboBoxText()
+        self.combo.append_text("Preset")
+        for name in self.presets:
+            self.combo.append_text(name)
+        self.combo.set_active(0)
+        self.combo.connect("changed", self.pick)
+        top.pack_end(self.combo, False, False, 0)
+        box.pack_start(top, False, False, 0)
+
+        bands = Gtk.Box(spacing=6, homogeneous=True)
+        self.scales = []
+        for i, (band, gain) in enumerate(zip(BANDS, initial_gains())):
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            # Level only lowers: the preamp is already set to the loudest boost, a positive level would clip
+            scale = Gtk.Scale.new_with_range(Gtk.Orientation.VERTICAL, -RANGE, 0 if i == 0 else RANGE, 0.5)
+            scale.set_inverted(True)
+            scale.set_value(min(gain, 0) if i == 0 else gain)
+            scale.set_value_pos(Gtk.PositionType.TOP)
+            scale.add_mark(0, Gtk.PositionType.RIGHT, None)
+            scale.connect("value-changed", self.moved)
+            self.scales.append(scale)
+            col.pack_start(scale, True, True, 0)
+            col.pack_start(Gtk.Label(label=band), False, False, 0)
+            bands.pack_start(col, True, True, 0)
+        box.pack_start(bands, True, True, 0)
+
+        row = Gtk.Box(spacing=8)
+        for label, cb in (("Reset", lambda _b: self.set_all([0.0] * 11)), ("Save", self.save)):
+            b = Gtk.Button(label=label)
+            b.connect("clicked", cb)
+            row.pack_end(b, False, False, 0)
+        self.note = Gtk.Label(xalign=0)
+        row.pack_start(self.note, True, True, 0)
+        box.pack_start(row, False, False, 0)
+        self.loading = False
+        self.apply()
+
+    def gains(self) -> list[str]:
+        return [f"{s.get_value():g}" for s in self.scales]
+
+    def moved(self, _scale: Gtk.Scale) -> None:
+        if self.loading:
+            return
+        self.loading = True
+        self.combo.set_active(0)
+        self.loading = False
+        # a drag fires on every step; apply once it pauses
+        if self.pending:
+            GLib.source_remove(self.pending)
+        self.pending = GLib.timeout_add(60, self.apply)
+
+    def apply(self) -> bool:
+        self.pending = 0
+        r = subprocess.run(["mbwl-eq", "gains", *self.gains()], capture_output=True, text=True)
+        self.note.set_text(r.stderr.strip())
+        try:
+            os.makedirs(os.path.dirname(STATE), exist_ok=True)
+            with open(STATE, "w", encoding="utf-8") as f:
+                json.dump([float(g) for g in self.gains()], f)
+        except OSError:
+            pass
+        return False
+
+    def set_all(self, gains: list[float]) -> None:
+        self.loading = True
+        for s, g in zip(self.scales, gains):
+            s.set_value(g)
+        self.loading = False
+        self.apply()
+
+    def pick(self, combo: Gtk.ComboBoxText) -> None:
+        if not self.loading and combo.get_active() > 0:
+            self.set_all(self.presets[combo.get_active_text()])
+
+    def toggle(self, switch: Gtk.Switch, _p: object) -> None:
+        r = subprocess.run(["mbwl-eq", "on" if switch.get_active() else "off"], capture_output=True, text=True)
+        if r.returncode:
+            self.note.set_text(r.stderr.strip())
+            switch.handler_block_by_func(self.toggle)
+            switch.set_active(not switch.get_active())
+            switch.handler_unblock_by_func(self.toggle)
+
+    def save(self, _b: Gtk.Button) -> None:
+        r = subprocess.run(["mbwl-eq", "save", *self.gains()], capture_output=True, text=True)
+        self.note.set_text(r.stderr.strip() or "Saved")
+
+
+class App(Gtk.Application):
+    def __init__(self) -> None:
+        super().__init__(application_id="org.mabox.labwc.EqGui", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.win = None
+
+    def do_activate(self) -> None:
+        if not self.win:
+            self.win = Window(self)
+        self.win.show_all()
+        self.win.present()
+
+
+if __name__ == "__main__":
+    App().run()
