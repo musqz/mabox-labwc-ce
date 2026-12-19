@@ -47,6 +47,12 @@
 - Offer the bar width in steps of 5 from 100 to 70 percent in Settings → Bar → Choose width.
 - Add the bar setting `floating` (`mbwl-bar floating on|off`): off puts the bar against the screen edge; a saved `margin=0` loads as not floating.
 - Move the bar size, look, clock format and border choices to submenus; mark the current choice.
+- Size the wallpaper button thumbnail from the bar height (`wallpaper_size=auto`), and add a back line to every settings submenu.
+- Add menu settings `title_font`, `title_size`, `search`, `icon_theme`, `frame_color`, `panel_width`, `panel_height`, `apps_in_submenu` and `grow`, and a color profile (`mbwl-menucfg profile NAME|follow`), in Settings → Menu and side panels.
+- Pick the menu font from a list of installed fonts.
+- Move the favorites to `jgmenu/favorites.csv`; reset the main menu, the right side panel and the exit menu with `mbwl-reset-wl prepend|append|favorites|right|exit`.
+- Widen a menu column when a title or item does not fit (`grow`, up to 640 px).
+- List the installed Mabox icon sets under Icon theme and offer to install a missing one with `pacman` in a terminal.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
