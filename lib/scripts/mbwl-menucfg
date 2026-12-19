@@ -5,11 +5,12 @@ usage: mbwl-menucfg status
        mbwl-menucfg set KEY=VALUE...
        mbwl-menucfg toggle search
        mbwl-menucfg profile NAME|follow   own color profile (a palette name), or follow the desktop colors
-       mbwl-menucfg --fonts | --icon-themes   print the choices as csv for the settings panel
+       mbwl-menucfg --fonts | --title-fonts | --icon-themes   print the choices as csv for the settings panel
        mbwl-menucfg reset
 Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no frame), menu_radius 0-30, item_radius 0-20,
       menu_width 120-600, item_height 14-60, font (family name), title_font (family name, empty = same as font),
-      title_size 0-24 (0 = same as font_size), search true|false, icon_theme (theme name, empty = desktop theme).
+      title_size 8-24 (0 = same as font_size), search true|false, icon_theme (theme name, empty = desktop theme).
+      profile and pc_* are written by the profile command only.
 Settings: [menu] in ~/.config/mabox-labwc-ce/mbwl.conf. The next menu start uses them; mbwl-menurc holds the rest.
 """
 import glob
@@ -28,13 +29,13 @@ DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radi
             "icon_theme": "", "profile": ""}
 PROFILE_KEYS = ("bg", "border", "fg", "accent", "accent_fg")  # stored as pc_<key>
 RANGES = {"font_size": (8, 24), "icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
-          "menu_width": (120, 600), "item_height": (14, 60), "title_size": (0, 24)}
+          "menu_width": (120, 600), "item_height": (14, 60), "title_size": (8, 24)}
 
 
 def check(key: str, val: str) -> str:
     if key in RANGES:
         lo, hi = RANGES[key]
-        if not (val.isdigit() and lo <= int(val) <= hi):
+        if not (val.isdigit() and (lo <= int(val) <= hi or (key == "title_size" and val == "0"))):
             sys.exit(f"mbwl-menucfg: {key} must be a whole number from {lo} to {hi}")
     elif key in ("font", "title_font"):
         if not re.fullmatch(r"[A-Za-z0-9 _.+-]{0,40}", val):
@@ -70,29 +71,37 @@ def load() -> dict[str, str]:
 
 
 def families() -> list[str]:
-    out = subprocess.run(["fc-list", "--format", "%{family[0]}\\n"], capture_output=True, text=True).stdout
+    try:
+        out = subprocess.run(["fc-list", "--format", "%{family[0]}\\n"], capture_output=True, text=True).stdout
+    except OSError:
+        return []
     return sorted({f for f in out.splitlines() if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", f)}, key=str.lower)
 
 
 def icon_themes() -> list[str]:
     dirs = ("/usr/share/icons", os.path.expanduser("~/.local/share/icons"), os.path.expanduser("~/.icons"))
-    names = {os.path.basename(os.path.dirname(p)) for d in dirs for p in glob.glob(os.path.join(d, "*", "index.theme"))}
+    names = {os.path.basename(os.path.dirname(p)) for d in dirs for p in glob.glob(os.path.join(d, "*", "index.theme"))
+             if re.search(r"^Directories=", open(p, encoding="utf-8", errors="replace").read(), re.M)}  # cursor themes have none
     return sorted((n for n in names if re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", n) and n not in ("hicolor", "default")), key=str.lower)
 
 
-def choices(key: str, names: list[str], icon: str) -> str:
+def choices(key: str, names: list[str], icon: str, tag: str) -> str:
     """csv lines for the settings panel; the marker comes from {menu:key=value} in settings.csv, so these lines carry none."""
-    return "".join(f'{n},mbwl-settings --do "mbwl-menucfg set {key}=\'{n}\'" --tag menus,{icon}\n' for n in names)
+    return "".join(f'{n},mbwl-settings --do "mbwl-menucfg set {key}=\'{n}\'" --tag {tag},{icon}\n' for n in names)
 
 
 def profile(name: str) -> None:
+    check("profile", name)
     cfg = {k: v for k, v in stored().items() if k != "profile" and not k.startswith("pc_")}
     if name != "follow":
         path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "mbwl-colors")
         spec = importlib.util.spec_from_loader("mbwl_colors", importlib.machinery.SourceFileLoader("mbwl_colors", path))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        colors = mod.derive(mod.pal_colors(mod.find_pal(name)), False)
+        pal = mod.pal_colors(mod.find_pal(name))
+        if not pal:
+            sys.exit(f"mbwl-menucfg: palette {name} has no colors")
+        colors = mod.derive(pal, False)
         cfg["profile"] = check("profile", name)
         cfg.update({f"pc_{k}": colors[k] for k in PROFILE_KEYS})
     mbwl_conf.save("menu", cfg)
@@ -103,11 +112,11 @@ def main(argv: list[str]) -> None:
     if cmd == "status":
         print("".join(f"{k}={v}\n" for k, v in load().items()), end="")
     elif cmd == "--fonts":
-        print(choices("font", families(), "preferences-desktop-font"), end="")
+        print(choices("font", families(), "preferences-desktop-font", "menufont"), end="")
     elif cmd == "--title-fonts":
-        print(choices("title_font", families(), "preferences-desktop-font"), end="")
+        print(choices("title_font", families(), "preferences-desktop-font", "menutitle"), end="")
     elif cmd == "--icon-themes":
-        print(choices("icon_theme", icon_themes(), "preferences-desktop-icons"), end="")
+        print(choices("icon_theme", icon_themes(), "preferences-desktop-icons", "menus"), end="")
     elif argv == ["toggle", "search"]:
         cfg = stored()
         cfg["search"] = "false" if load()["search"] == "true" else "true"
@@ -120,6 +129,8 @@ def main(argv: list[str]) -> None:
         cfg = stored()
         for a in argv[1:]:
             k, v = a.split("=", 1)
+            if k == "profile" or k.startswith("pc_"):
+                sys.exit("mbwl-menucfg: use the profile command for color profiles")
             cfg[k] = check(k, v)
         mbwl_conf.save("menu", cfg)
     else:

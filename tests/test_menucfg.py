@@ -71,7 +71,7 @@ class MenuCfgTest(unittest.TestCase):
         cfg = config.load(None)
         config.apply_conf(cfg, CONF)
         self.assertEqual((cfg["title_font"], cfg["title_size"], cfg["search"], cfg["icon_theme"]), ("Noto Sans", "14", "false", "Papirus"))
-        for arg in ("title_size=30", "search=maybe", "icon_theme=a/b", "pc_bg=red"):
+        for arg in ("title_size=30", "title_size=5", "search=maybe", "icon_theme=a/b", "pc_bg=red"):
             with self.assertRaises(SystemExit):
                 mc.main(["set", arg])
 
