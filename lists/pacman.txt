@@ -26,8 +26,6 @@ gmrun
 pipewire
 wireplumber
 wl-clipboard
-mabox-snapshot
-mabox-persistence-usb
 fittsmon
 fittsmon-wl-gui
 skippy-wl
