@@ -10,6 +10,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar and workspace buttons),
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
+      clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       tray_icon_size 12-48 (pixels),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
@@ -36,7 +37,7 @@ BAR = os.path.join(WAYBAR, "config.jsonc")
 DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_icon_size": "20", "edge": "top", "width": "80", "margin": "4",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
-            "clock_format": "%H:%M"}
+            "clock_format": "%H:%M", "clock_command": "mbwl-cal"}
 CHOICES = {"edge": ("top", "bottom"), "task_text": ("true", "false"),
            "layer": ("top", "bottom", "background", "overlay")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
@@ -149,6 +150,9 @@ def check(key: str, val: str) -> str:
     elif key == "clock_format":
         if not re.fullmatch(r"[^\"\\\n{}]{1,30}", val):
             sys.exit("mbwl-bar: clock_format must be 1-30 characters without quotes, braces or backslashes, e.g. %a %H:%M")
+    elif key == "clock_command":
+        if not re.fullmatch(r"[^\n\r]{1,100}", val):
+            sys.exit("mbwl-bar: clock_command must be 1-100 characters on one line, e.g. mbwl-cal")
     elif key not in CHOICES and key not in RANGES:
         sys.exit(f"mbwl-bar: unknown setting: {key}")
     return val
@@ -181,7 +185,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     right: dict[str, dict] = dict(hw)
     if cfg["tray"] == "true":
         right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
-    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%x}\n<tt>{calendar}</tt>", "on-click": "mbwl-cal",
+    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%x}\n<tt>{calendar}</tt>", "on-click": cfg["clock_command"],
                       "calendar": {"mode": "month", "weeks-pos": "left", "format": {"months": "<b>{}</b>", "weeks": "<span alpha='50%'>{}</span>",
                                                                                    "weekdays": "<b>{}</b>", "today": "<b><u>{}</u></b>"}},
                       "actions": {"on-click-right": "mode", "on-scroll-up": "shift_up", "on-scroll-down": "shift_down"}}
