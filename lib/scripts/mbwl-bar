@@ -2,7 +2,7 @@
 """Quick settings of the bar.
 
 usage: mbwl-bar status
-       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|task_text|floating on|off|toggle
+       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|task_text|task_group|floating on|off|toggle
        mbwl-bar set KEY=VALUE...
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar restart    rebuild the bar and start waybar anew (workspace buttons, icons)
@@ -10,7 +10,7 @@ usage: mbwl-bar status
 Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40 (the gap to the screen edge), floating true|false (false: no gap),
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
-      task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
+      task_text true|false (titles in the taskbar), task_group true|false (one button for all windows of an app), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       pager_label name|icon|dot (workspace buttons; names and icons: mbwl-workspaces),
       tray_icon_size 12-48 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar, ignores scale),
@@ -40,7 +40,7 @@ WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
 DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "tray_icon_size": "20", "wallpaper_size": "auto", "edge": "top", "width": "80", "margin": "4", "floating": "true",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
-            "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
+            "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_group": "false", "task_width": "120",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "pager_label": "icon"}
 CHOICES = {"edge": ("top", "bottom"), "task_text": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot"),
            "layer": ("top", "bottom", "background", "overlay")}
@@ -49,7 +49,7 @@ RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale":
           "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400),
           "tray_icon_size": (12, 48), "wallpaper_size": (16, 96)}
 INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "tray_icon_size", "wallpaper_size")
-TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "task_text")
+TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "task_text", "task_group")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
@@ -226,6 +226,8 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     if cfg["taskbar"] == "true":
         left["wlr/taskbar"] = {"format": "{icon} {title}" if cfg["task_text"] == "true" else "{icon}", "icon-size": icon,
                                "tooltip-format": "{title}", "on-click": "activate", "on-click-middle": "close"}
+        if cfg["task_group"] == "true":
+            left["wlr/taskbar"]["squash-list"] = ["*"]
         if cfg["task_text"] == "true":
             left["wlr/taskbar"].update({"truncate": True, "expand": True})  # a long title ends in "…" at the task_width button width
     hw = hwmon_modules()

@@ -139,6 +139,10 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(b["layer"], "bottom")
         self.assertEqual(b["clock"]["format"], "{:%a}")
 
+    def test_task_group(self):
+        self.assertNotIn("squash-list", self.bars()[0]["wlr/taskbar"])
+        self.assertEqual(self.bars(task_group="true")[0]["wlr/taskbar"]["squash-list"], ["*"])
+
     def test_toggles(self):
         b = self.bars(tray="false", taskbar="false", pager="false")[0]
         self.assertFalse({"tray", "wlr/taskbar", "ext/workspaces"} & set(b["modules-left"] + b["modules-right"]))
