@@ -25,8 +25,9 @@ SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-music.sock"
 MPRIS = "/usr/lib/mpv-mpris/mpris.so"
 
 
-def read_groups(path):
-    """CSV of `title,url` rows; a row ending in `,-` starts a group. Returns [(group, [(title, url)])]."""
+def read_groups(path, strict=False):
+    """CSV of `title,url` rows; a row ending in `,-` starts a group. Returns [(group, [(title, url)])].
+    strict: take the first two fields (pyradio rows may carry more); otherwise the last comma splits, so titles may hold commas."""
     groups = []
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
@@ -34,7 +35,7 @@ def read_groups(path):
                 line = line.strip()
                 if not line or "," not in line:
                     continue
-                title, url = (p.strip() for p in line.rsplit(",", 1))
+                title, url = (p.strip() for p in (line.split(",")[:2] if strict else line.rsplit(",", 1)))
                 if url == "-":
                     if title != "END":
                         groups.append((title, []))
@@ -84,6 +85,10 @@ def stop_player():
             time.sleep(0.05)
     # an mpv that has not opened its socket yet
     subprocess.run(["pkill", "-f", "--", "--title=mbwl-music"], check=False)
+    for _ in range(20):
+        if subprocess.run(["pgrep", "-f", "--", "--title=mbwl-music"], capture_output=True, check=False).returncode:
+            break
+        time.sleep(0.05)
     if os.path.exists(SOCK) and not running():
         os.unlink(SOCK)
 
@@ -126,7 +131,7 @@ def menu():
         out.append("Stop,mbwl-music stop,media-playback-stop")
         out.append("^sep()")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
-    tracks, stations = read_groups(TRACKS), read_groups(STATIONS)
+    tracks, stations = read_groups(TRACKS), read_groups(STATIONS, True)
     if tracks:
         out.append("Categories,^checkout(cats),folder")
     if stations:
@@ -170,11 +175,17 @@ def control(mpv_cmd, player_cmd):
 
 
 def notify(text):
-    subprocess.run(["notify-send", "-a", "mbwl-music", "Music", text], check=False)
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "mbwl-music", "Music", text], check=False)
+    else:
+        print(text, file=sys.stderr)
 
 
 def play_url():
     """Play the URL on the clipboard; anything else is refused."""
+    if not shutil.which("wl-paste"):
+        notify("wl-paste is missing (install wl-clipboard)")
+        sys.exit(1)
     clip = subprocess.run(["wl-paste", "-n"], capture_output=True, text=True, check=False).stdout.strip()
     if not re.fullmatch(r"https?://\S+", clip):
         notify("The clipboard does not hold a http(s) URL")
@@ -187,7 +198,12 @@ def add_favourite():
     if not running():
         notify("Nothing is playing")
         sys.exit(1)
-    url, title = mpv("get_property", "path")[1], mpv("get_property", "media-title")[1]
+    url = mpv("get_property", "path")[1]
+    if not url:
+        notify("No track to add")
+        sys.exit(1)
+    pos = mpv("get_property", "playlist-pos")[1]
+    title = (mpv("get_property", "playlist/%d/title" % pos)[1] if isinstance(pos, int) else None) or mpv("get_property", "media-title")[1]
     plist = os.path.join(os.path.dirname(TRACKS), "playlists", "Favourites.m3u")
     os.makedirs(os.path.dirname(plist), exist_ok=True)
     try:
@@ -223,7 +239,7 @@ def main(argv):
         add_favourite()
     elif cmd in ("track", "shuffle", "station"):
         if cmd == "station":
-            items = read_groups(STATIONS)[int(args[0])][1]
+            items = read_groups(STATIONS, True)[int(args[0])][1]
             start([items[int(args[1])]])
             return
         groups = read_groups(TRACKS)
@@ -238,4 +254,8 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    main(sys.argv)
+    try:
+        main(sys.argv)
+    except (IndexError, ValueError):
+        notify("That entry is gone; reopen the menu")
+        sys.exit(1)
