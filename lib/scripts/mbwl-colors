@@ -123,7 +123,7 @@ def bar_tokens() -> dict[str, str]:
     return {"thickness": f"{int(float(v['thickness']))}px", "font": f"{round(12 * fs)}px", "radius": f"{int(float(v['radius']))}px",
             "icon": f"{round(20 * sc)}px", "starticon": f"{round(24 * sc)}px", "wpicon": f"{round(28 * sc)}px", "wpwidth": f"{round(56 * sc)}px",
             "taskwidth": f"{round(int(float(v['task_width'])) * sc)}px" if v["task_text"] == "true" else "0px",
-            "borderwidth": f"{int(float(v['border_width']))}px", "spacing": f"{int(float(v['widget_spacing']))}px", "opacity": v["opacity"]}
+            "borderwidth": f"{int(float(v['border_width']))}px", "spacing": f"{int(float(v['widget_spacing']))}px", "opacity": f"{min(float(v['opacity']), 0.99):g}"}  # at 1.0 GTK marks the whole window opaque and the rounded corners turn black
 
 
 def write_bar_css(c: dict[str, str]) -> None:
