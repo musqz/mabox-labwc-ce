@@ -181,7 +181,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     right: dict[str, dict] = dict(hw)
     if cfg["tray"] == "true":
         right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
-    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%x}\n<tt>{calendar}</tt>", "on-click": "pkill -x gsimplecal || gsimplecal",
+    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%x}\n<tt>{calendar}</tt>", "on-click": "mbwl-cal",
                       "calendar": {"mode": "month", "weeks-pos": "left", "format": {"months": "<b>{}</b>", "weeks": "<span alpha='50%'>{}</span>",
                                                                                    "weekdays": "<b>{}</b>", "today": "<b><u>{}</u></b>"}},
                       "actions": {"on-click-right": "mode", "on-scroll-up": "shift_up", "on-scroll-down": "shift_down"}}

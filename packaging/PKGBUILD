@@ -8,7 +8,7 @@ url='https://github.com/musqz/mabox-labwc-ce'
 license=('GPL-3.0-or-later')
 depends=('python' 'python-gobject' 'python-pywayland' 'python-cairo' 'glib2' 'gdk-pixbuf2' 'pango' 'gtk3' 'gtk-layer-shell' 'labwc' 'waybar' 'conky' 'mako'
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'foot' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
-         'wtype' 'wlrctl' 'wl-clipboard' 'yad' 'gsimplecal' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
+         'wtype' 'wlrctl' 'wl-clipboard' 'yad' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
 optdepends=('firefox: browser entries'
             'pix: open screenshots from the notification and C-Insert'
             'pcmanfm-qt: file manager entries'

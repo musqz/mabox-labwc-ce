@@ -98,7 +98,7 @@ class WriteTest(unittest.TestCase):
         self.assertEqual((b["layer"], b["position"], b["height"], b["margin"]), ("top", "top", 34, "4 0 0 0"))
         self.assertEqual(b["clock"]["format"], "{:%H:%M}")
         self.assertIn("{calendar}", b["clock"]["tooltip-format"])
-        self.assertIn("gsimplecal", b["clock"]["on-click"])
+        self.assertEqual(b["clock"]["on-click"], "mbwl-cal")
         self.assertEqual(b["clock"]["calendar"]["mode"], "month")
         self.assertIn("on-scroll-up", b["clock"]["actions"])
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")

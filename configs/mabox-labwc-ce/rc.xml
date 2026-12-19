@@ -1175,11 +1175,6 @@
       <action name="ResizeTo" width="1265" height="690"/>
       <action name="MoveTo" x="10" y="60"/>
     </windowRule>
-    <windowRule identifier="gsimplecal">
-      <action name="SetDecorations" decorations="none"/>
-      <action name="MoveToEdge" direction="right" snapWindows="no"/>
-      <action name="MoveToEdge" direction="up" snapWindows="no"/>
-    </windowRule>
     <windowRule title="gmrun">
       <action name="SetDecorations" decorations="none"/>
     </windowRule>

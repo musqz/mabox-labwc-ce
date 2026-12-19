@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Calendar popup for the bar clock; run again to close it.
+
+usage: mbwl-cal
+It opens next to the pointer on the screen that was clicked, below a top bar and above a bottom bar.
+Colors follow the session (colors.conf); radius and border follow [bar] of mbwl.conf.
+Settings: [cal] in ~/.config/mabox-labwc-ce/mbwl.conf
+  font_size 8-40 (pixels, default 13), week_numbers true|false (default true).
+Esc or a click outside closes it.
+"""
+import os
+import signal
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+for d in (os.path.join(HERE, "..", "mbwl-menu"), os.path.join(HERE, "mbwl-menu")):
+    if os.path.isdir(os.path.join(d, "mbwl_menu")):
+        sys.path.insert(0, d)
+sys.path.insert(0, HERE)
+import mbwl_conf  # noqa: E402
+from mbwl_menu.window import locate_pointer  # noqa: E402
+
+CFG = mbwl_conf.cfg_dir()
+PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-cal.pid")
+COLORS = {"bg": "#1a1b26", "bg_alt": "#24253a", "fg": "#c0caf5", "accent": "#7aa2f7", "accent_fg": "#1a1b26", "border": "#3b3d57"}
+
+
+def toggle() -> None:
+    """A second run closes the first."""
+    try:
+        pid = int(open(PIDFILE).read())
+        os.kill(pid, 0)
+        if "mbwl-cal" in open(f"/proc/{pid}/cmdline").read():
+            os.kill(pid, signal.SIGTERM)
+            sys.exit(0)
+    except (OSError, ValueError):
+        pass
+    with open(PIDFILE, "w") as fh:
+        fh.write(str(os.getpid()))
+
+
+def colors() -> dict[str, str]:
+    c = dict(COLORS)
+    try:
+        for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
+            k, _, v = line.strip().partition("=")
+            if k in c and v:
+                c[k] = v
+    except OSError:
+        pass
+    return c
+
+
+def number(sec: dict[str, str], key: str, default: int, lo: int, hi: int) -> int:
+    try:
+        return min(hi, max(lo, int(sec.get(key, default))))
+    except ValueError:
+        return default
+
+
+def css(c: dict[str, str], size: int, radius: int, border: int) -> str:
+    return f"""
+window {{ background: transparent; }}
+calendar {{
+  font-size: {size}px; color: {c['fg']}; background: {c['bg']};
+  border: {border}px solid {c['border']}; border-radius: {radius}px; padding: 6px;
+}}
+calendar.header {{ background: transparent; border: none; }}
+calendar.button {{ background: transparent; border: none; box-shadow: none; color: {c['fg']}; }}
+calendar.button:hover {{ background: {c['bg_alt']}; }}
+calendar.highlight {{ color: {c['accent']}; font-weight: bold; }}
+calendar:indeterminate {{ color: alpha({c['fg']}, 0.4); }}
+calendar:selected {{ background: {c['accent']}; color: {c['accent_fg']}; border-radius: {max(radius // 2, 2)}px; }}
+"""
+
+
+def main() -> None:
+    toggle()
+    at = locate_pointer()
+    sec = mbwl_conf.section("cal")
+    bar = mbwl_conf.section("bar")
+    c = colors()
+
+    prov = Gtk.CssProvider()
+    prov.load_from_data(css(c, number(sec, "font_size", 13, 8, 40), number(bar, "radius", 0, 0, 40),
+                            number(bar, "border_width", 1, 0, 10)).encode())
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+
+    win = Gtk.Window()
+    GtkLayerShell.init_for_window(win)
+    GtkLayerShell.set_layer(win, GtkLayerShell.Layer.OVERLAY)
+    GtkLayerShell.set_namespace(win, "mbwl-cal")
+    GtkLayerShell.set_keyboard_mode(win, GtkLayerShell.KeyboardMode.ON_DEMAND)
+    win.set_app_paintable(True)
+    win.set_visual(win.get_screen().get_rgba_visual())
+    cal = Gtk.Calendar()
+    cal.set_property("show-week-numbers", sec.get("week_numbers", "true") != "false")
+    win.add(cal)
+    width = cal.get_preferred_width()[1]
+
+    # zone 0 keeps the popup out of the bar's exclusive zone; margins then count from the usable area
+    GtkLayerShell.set_exclusive_zone(win, 0)
+    for edge, on in ((GtkLayerShell.Edge.LEFT, True), (GtkLayerShell.Edge.TOP, True)):
+        GtkLayerShell.set_anchor(win, edge, on)
+    if at:
+        x, y, mon = at
+        geo = mon.get_geometry()
+        GtkLayerShell.set_monitor(win, mon)
+        GtkLayerShell.set_margin(win, GtkLayerShell.Edge.LEFT, max(0, min(x - width // 2, geo.width - width)))
+        if y > geo.height // 2:
+            GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.TOP, False)
+            GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.BOTTOM, True)
+            GtkLayerShell.set_margin(win, GtkLayerShell.Edge.BOTTOM, 4)
+        else:
+            GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, 4)
+
+    win.connect("destroy", Gtk.main_quit)
+    win.connect("focus-out-event", lambda *_: win.destroy())
+    win.connect("key-press-event", lambda _w, ev: win.destroy() if ev.keyval == Gdk.KEY_Escape else None)
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: win.destroy() or False)
+    win.show_all()
+    Gtk.main()
+    try:
+        os.unlink(PIDFILE)
+    except OSError:
+        pass
+
+
+if __name__ == "__main__":
+    main()
