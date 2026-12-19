@@ -59,6 +59,8 @@
 - Add `mbwl-volume up|down|mute`: change the volume with `wpctl` and show the level in a `wob` bar in the desktop colors; `wob` starts with the session when installed.
 - Use `mbwl-volume` for the volume keys.
 - Add a volume button to the bar: scroll changes the volume, middle click mutes (`mbwl-bar volume on|off`).
+- Choose where the volume bar shows: top, center, bottom or a corner (`mbwl-volume position`, Settings → System).
+- Mute with a right click on the volume button in the bar.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
