@@ -8,7 +8,7 @@ usage: mbwl-bar status
        mbwl-bar reset
 Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40,
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
-      layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar and workspace buttons),
+      layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       tray_icon_size 12-48 (pixels),
