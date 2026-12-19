@@ -40,7 +40,7 @@ button#power image {
 }
 
 button#wallpaper image {
-  min-height: @mb_icon;
+  min-height: @mb_wpicon;
   -ScaleImage-symbolic: false;
 }
 
