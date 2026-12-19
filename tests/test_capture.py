@@ -79,7 +79,7 @@ class CaptureTest(unittest.TestCase):
     def test_choice_marks_current(self):
         self.cap("set", "shot_format", "jpg")
         marks = {i.desc for i in self.menu("format")}
-        self.assertEqual(marks, {"○ png", "● jpg", "○ webp"})
+        self.assertEqual(marks, {"○ png", "◉ jpg", "○ webp"})
 
     def test_status_idle(self):
         self.assertIn('"class":"idle"', self.cap("status").stdout)
