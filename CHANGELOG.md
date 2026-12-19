@@ -25,3 +25,4 @@
 - Middle click on the desktop lists the open windows (untested).
 - Make bar items fill the full bar height.
 - Start the conkies 3 s after login so the first one no longer stays a small box in the middle of the screen; existing configs need `mbwl-reset-wl autostart`.
+- Start the bar and conkies after kanshi has placed the outputs; `mbwl-bar set output=NAME` picks the bar monitor.
