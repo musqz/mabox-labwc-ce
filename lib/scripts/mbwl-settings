@@ -49,7 +49,19 @@ def render() -> str:
     text = re.sub(r"\{(bar|hwmon|menu|eq|dnd):(\w+)(?:=([^}]*))?\}", mark, open(path, encoding="utf-8").read())
     if "{workspace_icons}\n" in text:
         text = text.replace("{workspace_icons}\n", workspace_icons())
-    return text.replace("{header}\n", header())
+    return add_back(text.replace("{header}\n", header()))
+
+
+def add_back(text: str) -> str:
+    """The panel reopens on a submenu after a choice, so every submenu gets a line that goes up to its parent."""
+    parent, cur = {}, "root"
+    for line in text.splitlines():
+        m = re.match(r"\^tag\((\w+)\)", line)
+        cur = m.group(1) if m else cur
+        for sub in re.findall(r"\^checkout\((\w+)\)", line):
+            parent.setdefault(sub, cur)
+    return re.sub(r"^\^tag\((\w+)\)\n", lambda m: m.group(0) + (f'<<< back,mbwl-settings --do true --tag {parent[m.group(1)]},go-previous\n' if m.group(1) in parent else ""),
+                  text, flags=re.M)
 
 
 ICON_CHOICES = (("⊕", "Web"), ("❯", "Terminal"), ("▤", "Files"), ("✉\ufe0e", "Mail"), ("♫", "Music"), ("♞", "Games"), ("★", "Favorite"))

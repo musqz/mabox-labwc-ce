@@ -30,7 +30,7 @@ Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag bar,go-bottom
 ^sep(Appearance)
 Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
-{bar:floating} Floating (gap to the screen edge),mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
+{bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 Look,^checkout(barlook),object-select
 ^sep()
 More bar settings,^checkout(barmore),preferences-other
