@@ -49,7 +49,7 @@ def toggle(lock: str) -> None:
 ap = argparse.ArgumentParser(prog="mbwl-menu")
 ap.add_argument("--csv", action="append", help="menu csv; repeat to concatenate")
 ap.add_argument("--csv-cmd", help="command whose output is the menu csv")
-ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width (a side panel uses panel_width when it is set)")
+ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width; columns still grow for long titles unless grow is false (a side panel uses panel_width when it is set)")
 ap.add_argument("--max-height", type=int, help="tallest column in pixels; longer lists scroll")
 ap.add_argument("--center", action="store_true", help="open in the middle of the screen")
 ap.add_argument("--side", choices=("left", "right"), help="panel along a screen edge, full height unless panel_height is set")

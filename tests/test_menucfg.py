@@ -108,6 +108,16 @@ class MenuCfgTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             mc.main(["set", "frame_color=red"])
 
+    def test_grow_defaults_on_and_toggles(self):
+        self.assertEqual(mc.load()["grow"], "true")
+        mc.main(["toggle", "grow"])
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertEqual(cfg["grow"], "false")
+
+    def test_icon_theme_list_is_the_mabox_selection(self):
+        self.assertTrue(set(mc.icon_themes()) <= set(mc.ICON_THEMES))
+
     def test_toggle_search(self):
         mc.main(["toggle", "search"])
         self.assertEqual(mc.load()["search"], "false")

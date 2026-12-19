@@ -18,6 +18,7 @@ from .csvparse import ROOT, Item, run_pipe  # noqa: E402
 
 
 GAP = 2
+MAX_GROW = 640
 
 
 PIXBUFS: dict = {}
@@ -28,6 +29,7 @@ class Column:
 
     def __init__(self, tag: str, width: int):
         self.tag = tag
+        self.width = width
         self.rows: list[Item] = []
         self.open: int | None = None  # row index whose flyout is shown
         self.hover: int | None = None  # row index last handled by the pointer
@@ -86,6 +88,7 @@ class MenuWindow(Gtk.Window):
         self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "bottom")
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
         self.cols: list[Column] = []
+        self.tag0 = tag
         self.active = 0
         self.close_timer = 0
         self.close_ci = 0
@@ -127,7 +130,7 @@ class MenuWindow(Gtk.Window):
             GtkLayerShell.set_monitor(self, mon)
             GtkLayerShell.set_exclusive_zone(self, -1)  # margins count from the output edge, like the probe's coordinates
             width = mon.get_geometry().width
-            w = num(self.cfg, "menu_width")
+            w = self.col_width(self.tag0)
             height = mon.get_geometry().height
             # the menu height is not known before mapping: in the lower half grow upwards from the pointer
             v, my = ("bottom", height - y) if y > height // 2 else ("top", y)
@@ -144,7 +147,7 @@ class MenuWindow(Gtk.Window):
         if h == "center":
             # the window grows with each flyout; a fixed left edge keeps the first column in place
             mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
-            h, mx = "left", (mon.get_geometry().width - num(self.cfg, "menu_width")) // 2
+            h, mx = "left", (mon.get_geometry().width - self.col_width(self.tag0)) // 2
         self.halign, self.valign = h, v
         for edge, on, margin in (
             (GtkLayerShell.Edge.LEFT, h == "left", mx), (GtkLayerShell.Edge.RIGHT, h == "right", mx),
@@ -180,9 +183,43 @@ class MenuWindow(Gtk.Window):
         if tag.startswith("pipe:") and tag not in self.menus:
             self.menus[tag] = run_pipe(tag[5:])
 
+    def text_width(self, text: str, family: str, size: str, bold: bool) -> int:
+        fd = Pango.FontDescription()
+        fd.set_family(family)
+        fd.set_absolute_size(int(size) * Pango.SCALE)
+        if bold:
+            fd.set_weight(Pango.Weight.BOLD)
+        layout = self.create_pango_layout(text)
+        layout.set_font_description(fd)
+        return layout.get_pixel_size()[0]
+
+    def col_width(self, tag: str) -> int:
+        """menu_width, or wider when a title or item of this list does not fit; at most MAX_GROW."""
+        base = num(self.cfg, "menu_width")
+        if tag.startswith("pipe:"):
+            self.load(tag)
+        if self.cfg.get("grow") == "false" or (self.cfg.get("menu_side") and tag == self.tag0):
+            return base
+        parts = self.cfg["font"].replace("px", "").rsplit(" ", 1)
+        family, size = (parts[0], parts[1]) if len(parts) == 2 and parts[1].isdigit() else ("Sans", "12")
+        tfam, tsize = self.cfg.get("title_font") or family, self.cfg.get("title_size") or size
+        icon = num(self.cfg, "icon_size")
+        chrome = 2 * (num(self.cfg, "menu_padding_left") + num(self.cfg, "item_padding_x") + num(self.cfg, "menu_border")) + 12
+        need = 0
+        title = bool(self.cfg.get("title_font") or self.cfg.get("title_size"))  # theme.css styles titles only then
+        for it in self.items(tag):
+            if it.kind == "back":
+                continue
+            if it.kind == "sep":
+                need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome)
+            elif it.desc and not self.is_static(it):
+                extra = (icon + 8 if icon else 0) + (20 if it.submenu else 0)
+                need = max(need, self.text_width(it.desc, family, size, False) + extra + chrome)
+        return min(max(base, need), max(base, MAX_GROW))
+
     def add_column(self, tag: str) -> Column:
         self.load(tag)
-        col = Column(tag, num(self.cfg, "menu_width"))
+        col = Column(tag, self.col_width(tag))
         ci = len(self.cols)
         col.list.connect("row-activated", lambda _l, row: self.on_activate(ci, row.get_index(), True))
         col.events.connect("motion-notify-event", lambda _w, ev, ci=ci: self.on_motion(ci, ev))
@@ -260,8 +297,8 @@ class MenuWindow(Gtk.Window):
         return pos[1] if pos else 0
 
     def layout(self) -> None:
-        w = num(self.cfg, "menu_width")
         n = len(self.cols)
+        ws = [c.width for c in self.cols]
         hs = [c.box.get_preferred_height()[1] for c in self.cols]
         if self.full_side:
             hs[0] = max(hs[0], self.cols[0].box.get_size_request()[1])  # set by fill_side to the surface height
@@ -282,14 +319,14 @@ class MenuWindow(Gtk.Window):
             for i in range(1, n):
                 ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), maxh - hs[i]))
             total = max(y + h for y, h in zip(ys, hs))
-        width = n * w + (n - 1) * GAP
+        width = sum(ws) + (n - 1) * GAP
         if self.valign == "center":
             self.fixed.set_size_request(width, total)
         region = cairo.Region()
         for i, col in enumerate(self.cols):
-            x = width - (i + 1) * w - i * GAP if self.halign == "right" else i * (w + GAP)
+            x = width - sum(ws[:i + 1]) - i * GAP if self.halign == "right" else sum(ws[:i]) + i * GAP
             self.fixed.move(col.box, x, ys[i])
-            region.union(cairo.RectangleInt(x, ys[i], w, hs[i]))
+            region.union(cairo.RectangleInt(x, ys[i], ws[i], hs[i]))
         self.resize(1, 1)
         win = self.get_window()
         if win:
