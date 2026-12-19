@@ -29,7 +29,19 @@ button#power {
   border: none;
   border-radius: 0;
   padding: 0 8px;
+  background-color: transparent;
   -GtkWidget-vexpand: true;
+}
+
+/* the window does not clip its children: the end buttons carry the rounded corners */
+button#startmenu {
+  border-top-left-radius: @mb_radius;
+  border-bottom-left-radius: @mb_radius;
+}
+
+button#power {
+  border-top-right-radius: @mb_radius;
+  border-bottom-right-radius: @mb_radius;
 }
 
 button#launcher image,
