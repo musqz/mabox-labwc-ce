@@ -17,6 +17,12 @@
 - Fall back to the default for `nan`, `inf` and negative bar numbers in `mbwl.conf`.
 - Add a wallpaper source: click a folder under Folders to make `random` and the bar button use only that folder (`mbwl-wallpaper dir use [DIR]`, `source` under `[wallpaper]`).
 - Close a menu flyout when the pointer moves over plain rows below it.
+- Write the bar `icon_theme` so sfwbar applies it.
+- Remove the round capsule behind the system tray icons.
+- Add menu settings `font_size`, `font`, `icon_size`, `menu_border`, `menu_radius`, `item_radius`, `menu_width` and `item_height` (`mbwl-menucfg set KEY=VALUE`, Settings → Menu and side panels).
+- Add system tray settings `tray`, `tray_rows` and `tray_icon_size` (`mbwl-bar`, Settings → Bar).
+- Start `nm-applet` with the session when installed.
+- Store the clipboard history with `cliphist` from the session start when installed.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
