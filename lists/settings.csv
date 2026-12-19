@@ -146,7 +146,6 @@ Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" 
 {cava:layer=top} Always on top,mbwl-settings --do "mbwl-cavacfg set layer=top" --tag cava,go-top
 {cava:layer=below} Always below,mbwl-settings --do "mbwl-cavacfg set layer=below" --tag cava,go-bottom
 Size,^checkout(cavasize),view-fullscreen
-Position and output,^checkout(cavapos),video-display
 ^sep(Style)
 Bars or waves,^checkout(cavastyle),audio-x-generic
 Shader window,^pipe(mbwl-cavacfg --shaders),video-display
@@ -161,17 +160,6 @@ Framerate and noise,^checkout(cavagen),preferences-system
 ^sep(Config)
 Edit config,geany $HOME/.config/cava/config,text-x-generic
 Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag cava,edit-undo
-
-^tag(cavapos)
-^sep(Edge)
-{cava:position=bottom} Bottom,mbwl-settings --do "mbwl-cavacfg set position=bottom" --tag cavapos,go-down
-{cava:position=top} Top,mbwl-settings --do "mbwl-cavacfg set position=top" --tag cavapos,go-down
-^sep(Alignment)
-{cava:align=left} Left,mbwl-settings --do "mbwl-cavacfg set align=left" --tag cavapos,format-justify-center
-{cava:align=center} Center,mbwl-settings --do "mbwl-cavacfg set align=center" --tag cavapos,format-justify-center
-{cava:align=right} Right,mbwl-settings --do "mbwl-cavacfg set align=right" --tag cavapos,format-justify-center
-^sep(Output)
-Output,^pipe(mbwl-cavacfg --outputs),video-display
 
 ^tag(cavastyle)
 ^sep(Style)

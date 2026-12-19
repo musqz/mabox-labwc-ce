@@ -90,23 +90,23 @@ def workspace_icons() -> str:
 
 
 def cava_colors() -> str:
-    """Submenus for the own cava gradient: one entry per color, each with pick, screen pick and remove."""
-    cols = output("mbwl-cavacfg", "colors").split()
+    """Submenus for the own cava gradient: one entry per color with the color as icon, each with pick, screen pick and remove."""
+    cols = [line.split() for line in output("mbwl-cavacfg", "colors").splitlines() if line.strip()]
     back = 'mbwl-settings --do "{}" --tag cavacolors'
     out = "^tag(cavacolors)\n^sep(Own colors)\n"
     if cols:
-        out += f",,,,swatch={','.join(cols)}\n"
+        out += f",,,,swatch={','.join(c for c, _ in cols)}\n"
     out += "{cava:gradient=1} Use the gradient," + back.format("mbwl-cavacfg gradient") + ",preferences-desktop-color\n"
-    out += "".join(f"Color {i}  {c},^checkout(cavacolor{i}),preferences-desktop-color\n" for i, c in enumerate(cols, 1))
+    out += "".join(f"Color {i},^checkout(cavacolor{i}),{img}\n" for i, (_, img) in enumerate(cols, 1))
     if len(cols) < 8:
         out += "Add a color," + back.format("mbwl-cavacfg color add") + ",list-add\n"
     out += "Reverse order," + back.format("mbwl-cavacfg color reverse") + ",object-flip-vertical\n"
     out += "^sep(One color)\n{cava:gradient=0} Solid color,^checkout(cavasolid),preferences-desktop-color\n"
     out += "^tag(cavasolid)\n^sep(Solid color)\n"
-    out += "Pick a color..." + "," + back.format("mbwl-cavacfg solid pick") + ",preferences-desktop-color\n"
+    out += "Pick a color...," + back.format("mbwl-cavacfg solid pick") + ",preferences-desktop-color\n"
     out += "Pick from the screen," + back.format("mbwl-cavacfg solid screen") + ",color-picker\n"
-    for i, c in enumerate(cols, 1):
-        out += f"^tag(cavacolor{i})\n^sep(Color {i}  {c})\n"
+    for i, (_, img) in enumerate(cols, 1):
+        out += f"^tag(cavacolor{i})\n^sep(Color {i})\n"
         out += "Pick a color...," + back.format(f"mbwl-cavacfg color {i} pick") + ",preferences-desktop-color\n"
         out += "Pick from the screen," + back.format(f"mbwl-cavacfg color {i} screen") + ",color-picker\n"
         if len(cols) > 2:

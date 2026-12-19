@@ -8,21 +8,18 @@ usage: mbwl-cavacfg status
        mbwl-cavacfg theme NAME         use a theme from ~/.config/cava/themes
        mbwl-cavacfg --themes           print the themes as csv for the settings panel
        mbwl-cavacfg stops              the bar colors, bottom to top
-       mbwl-cavacfg colors             the own gradient, one color per line
+       mbwl-cavacfg colors             the own gradient, one line per color: #rrggbb and the path of a swatch image
        mbwl-cavacfg color N HEX|pick|screen|remove   change color N of the own gradient (pick = dialog, screen = click a pixel)
        mbwl-cavacfg color add|reverse
        mbwl-cavacfg gradient           use the own gradient
        mbwl-cavacfg solid HEX|pick|screen   one color for all bars
        mbwl-cavacfg shader NAME        show a shader in its own cava window (--shaders lists them)
-       mbwl-cavacfg window             place the window as set, print its width and height (used by mbwl-cava)
-       mbwl-cavacfg --outputs          print the outputs as csv for the settings panel
+       mbwl-cavacfg window             print the width and height of the window in pixels (used by mbwl-cava)
        mbwl-cavacfg refresh | reset
 Keys: bar_width 1-20, bar_spacing 0-10, framerate 30-240, noise_reduction 0-100, reverse 0|1 (cava config);
-      layer normal|top|below, height 50-1000 (px), width 20-100 (% of the output), position bottom|top,
-      align left|center|right, output (name such as DP-1, empty = first), follow_style mono|duo|full, follow_flip 0|1;
+      layer normal|top|below, height 50-1000 (px), width 20-100 (% of the output), follow_style mono|duo|full, follow_flip 0|1;
       style bars|waves|waveform, orientation bottom|top|horizontal (cava config).
-Settings: ~/.config/cava/config and [cava] in ~/.config/mabox-labwc-ce/mbwl.conf. The window settings apply when the window opens;
-mbwl-cava writes the window rules between mbwl-cava markers in rc.xml and reloads labwc when they changed.
+Settings: ~/.config/cava/config and [cava] in ~/.config/mabox-labwc-ce/mbwl.conf. Layer, height and width apply when the window opens.
 """
 import os
 import sys
@@ -57,7 +54,7 @@ def main(argv: list[str]) -> None:
         elif cmd == "stops":
             print("\n".join(mbwl_cava.stops()))
         elif cmd == "colors":
-            print("\n".join(mbwl_cava.manual()))
+            print("\n".join(f"{c} {mbwl_cava.swatch(c)}" for c in mbwl_cava.manual()))
         elif cmd == "color" and len(rest) in (1, 2):
             mbwl_cava.edit_color(rest[0], rest[1] if len(rest) == 2 else "")
         elif cmd == "gradient":
@@ -69,14 +66,6 @@ def main(argv: list[str]) -> None:
         elif cmd == "--shaders":
             for name in mbwl_cava.shaders():
                 print(f'{name[:-5].replace("_", " ")},mbwl-cavacfg shader {name},video-display')
-        elif cmd == "--outputs":
-            now = mbwl_cava.status()["output"]
-            outs = mbwl_cava.outputs()
-            print(f'{"●" if not now else "○"} First output,mbwl-settings --do "mbwl-cavacfg set output=" --tag cavapos,video-display')
-            for o in outs:
-                on = o["name"] == now
-                print(f'{"●" if on else "○"} {o["name"]} {o.get("model", "")}'.replace(",", " ")
-                      + f',mbwl-settings --do "mbwl-cavacfg set output={o["name"]}" --tag cavapos,video-display')
         elif cmd == "window":
             size = mbwl_cava.window()
             if not size:

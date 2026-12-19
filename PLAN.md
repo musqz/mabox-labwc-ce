@@ -184,7 +184,7 @@ Flow nu: `mbwl-colors wall IMG` schrijft `colors.conf`, `sfwbar/mabox.css`, `the
 Doel: cava beheren zonder de config met de hand te bewerken. Opties gelijk aan het cava-instellingenpaneel in `~/Github/mabox-noctalia-ce` (bij de start van de fase uitlezen).
 
 **Taken**
-- [x] Cava-paneel in Instellingen (`W-A-v`): aan/uit, laag, hoogte, breedte %, positie (boven/onder, links/midden/rechts) en output; `mbwl-cavacfg window` zet de venster-regels tussen markers in `rc.xml`.
+- [x] Cava-paneel in Instellingen (`W-A-v`): aan/uit, laag, hoogte, breedte %. Positie en grootte versleept en schaalt de gebruiker zelf.
 - [x] Kleuren: thema uit `~/.config/cava/themes`, of "volg desktopkleuren" (theme `mbwl` uit `colors.conf`, mono/duo/full, omkeren); `mbwl-colors` ververst het thema; de header-visualizer gebruikt dezelfde kleuren.
 - [x] Stijl: bar breedte en tussenruimte, framerate, noise reduction, reverse. Bars/waves/waveform, richting, shader-venster (`cava -p`, eigen SDL-venster, niet transparant). Eigen gradient (2-8 kleuren) met kleurdialoog en kleur van het scherm (`mb-colorpick`).
 - [x] Laag in de statefile `cava-layer`, hoogte/breedte/follow in `[cava]` van `mbwl.conf`; item in `settings.csv`.

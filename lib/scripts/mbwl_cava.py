@@ -5,8 +5,9 @@ import os
 import pathlib
 import re
 import shutil
+import struct
 import subprocess
-import time
+import zlib
 
 import mbwl_conf
 
@@ -22,10 +23,9 @@ SECTION = {"bar_width": "general", "bar_spacing": "general", "framerate": "gener
 MAX_COLORS = 8
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 SHADERS = os.path.join(os.path.dirname(CAVA_CFG), "shaders")
-RC_BEGIN, RC_END = "<!-- mbwl-cava begin -->", "<!-- mbwl-cava end -->"
 RANGES = {"bar_width": (1, 20), "bar_spacing": (0, 10), "framerate": (30, 240), "noise_reduction": (0, 100),
           "reverse": (0, 1), "height": (50, 1000), "width": (20, 100), "follow_flip": (0, 1)}
-DEFAULTS = {"height": "200", "width": "60", "follow_style": "duo", "follow_flip": "0", "position": "bottom", "align": "center", "output": ""}
+DEFAULTS = {"height": "200", "width": "60", "follow_style": "duo", "follow_flip": "0"}
 STYLES = ("mono", "duo", "full")
 LAYERS = ("normal", "top", "below")
 STYLE_KEYS = {"bars": (0, 0, 0), "waves": (0, 1, 1), "waveform": (1, 0, 0)}  # waveform, monstercat, waves
@@ -205,13 +205,7 @@ def check(key: str, val: str) -> str:
         raise ValueError("style must be bars, waves or waveform")
     elif key == "orientation" and val not in ORIENTATIONS:
         raise ValueError("orientation must be bottom, top or horizontal")
-    elif key == "position" and val not in ("bottom", "top"):
-        raise ValueError("position must be bottom or top")
-    elif key == "align" and val not in ("left", "center", "right"):
-        raise ValueError("align must be left, center or right")
-    elif key == "output" and not re.fullmatch(r"[A-Za-z0-9 _.:+-]{0,60}", val):
-        raise ValueError("output must be an output name such as DP-1, or empty for the first one")
-    elif key not in ("layer", "follow_style", "style", "orientation", "position", "align", "output"):
+    elif key not in ("layer", "follow_style", "style", "orientation"):
         raise ValueError("unknown setting: %s" % key)
     return val
 
@@ -376,77 +370,38 @@ def pick_output(all_outputs: list[dict], match: str) -> dict | None:
     return all_outputs[0] if all_outputs else None
 
 
-def geometry(all_outputs: list[dict] | None = None) -> dict | None:
-    """Window size and top-left corner in layout pixels, from the settings and the chosen output."""
-    outs = outputs() if all_outputs is None else all_outputs
-    mine = {**DEFAULTS, **mbwl_conf.section("cava")}
-    o = pick_output(outs, os.environ.get("MB_CAVA_OUTPUT") or mine["output"])
-    if not o:
-        return None
-    mode = next((m for m in o.get("modes", []) if m.get("current")), None)
+def window() -> tuple[int, int] | None:
+    """Width and height of the cava window in pixels: a share of the output's width (MB_CAVA_OUTPUT picks the output)."""
+    o = pick_output(outputs(), os.environ.get("MB_CAVA_OUTPUT", ""))
+    mode = next((m for m in (o or {}).get("modes", []) if m.get("current")), None)
     if not mode:
         return None
-    w, h = (mode["height"], mode["width"]) if re.search("90|270", str(o.get("transform", ""))) else (mode["width"], mode["height"])
-    scale = o.get("scale") or 1
-    ow, oh = int(w / scale), int(h / scale)
+    w = mode["height"] if re.search("90|270", str(o.get("transform", ""))) else mode["width"]
+    mine = {**DEFAULTS, **mbwl_conf.section("cava")}
     pct = int(mine["width"]) if mine["width"].isdigit() else 60
     height = int(os.environ.get("MB_CAVA_HEIGHT") or (mine["height"] if mine["height"].isdigit() else 200))
-    width = ow * pct // 100
-    ox, oy = o.get("position", {}).get("x", 0), o.get("position", {}).get("y", 0)
-    x = ox + {"left": 0, "right": ow - width}.get(mine["align"], (ow - width) // 2)
-    return {"width": width, "height": height, "x": x, "y": oy, "edge": "up" if mine["position"] == "top" else "down"}
+    return int(w / (o.get("scale") or 1)) * pct // 100, height
 
 
-def rc_rules(g: dict) -> str:
-    return f"""{RC_BEGIN}
-    <windowRule identifier="cava-transparent">
-      <action name="SetDecorations" decorations="none"/>
-      <action name="MoveTo" x="{g['x']}" y="{g['y']}"/>
-      <action name="MoveToEdge" direction="{g['edge']}" snapWindows="no"/>
-    </windowRule>
-    <windowRule title="cavatransparent-top">
-      <action name="ToggleAlwaysOnTop"/>
-    </windowRule>
-    <windowRule title="cavatransparent-below">
-      <action name="ToggleAlwaysOnBottom"/>
-    </windowRule>
-    {RC_END}"""
+SWATCHES = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "mabox-labwc-ce", "cava-swatch")
 
 
-def apply_rules(g: dict, rc: str = "") -> bool:
-    """Put the window rules for the chosen position into rc.xml; true when the file changed."""
-    rc = rc or os.path.join(mbwl_conf.cfg_dir(), "rc.xml")
-    try:
-        text = pathlib.Path(rc).read_text(encoding="utf-8")
-    except OSError:
-        return False
-    block = rc_rules(g)
-    if RC_BEGIN in text and RC_END in text:
-        a, b = text.index(RC_BEGIN), text.index(RC_END) + len(RC_END)
-        new = text[:a] + block + text[b:]
-    else:
-        for pat in (r'[ \t]*<windowRule identifier="cava-transparent">.*?</windowRule>\n', r'[ \t]*<windowRule title="cavatransparent-(?:top|below)">.*?</windowRule>\n'):
-            text = re.sub(pat, "", text, flags=re.S)
-        masked = re.sub(r"<!--.*?-->", lambda m: " " * len(m.group(0)), text, flags=re.S)
-        end = masked.rfind("</windowRules>")
-        if end < 0:
-            return False
-        new = text[:end] + "  " + block + "\n  " + text[end:]
-    if new == text:
-        return False
-    tmp = rc + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(new)
-    os.replace(tmp, rc)
-    return True
+def swatch(color: str) -> str:
+    """A small square PNG of the color, for a menu icon."""
+    path = os.path.join(SWATCHES, color.lstrip("#").lower() + ".png")
+    if not os.path.isfile(path):
+        size = 24
+        rgb = bytes(int(color[i:i + 2], 16) for i in (1, 3, 5))
+        raw = b"".join(b"\0" + rgb * size for _ in range(size))
 
+        def chunk(kind: bytes, data: bytes) -> bytes:
+            body = kind + data
+            return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
-def window() -> tuple[int, int] | None:
-    """Make rc.xml place the window as set (labwc reloads when that changed); return its width and height."""
-    g = geometry()
-    if not g:
-        return None
-    if apply_rules(g) and os.environ.get("WAYLAND_DISPLAY"):
-        subprocess.run(["labwc", "-r"], check=False)
-        time.sleep(0.5)
-    return g["width"], g["height"]
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) \
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+        os.makedirs(SWATCHES, exist_ok=True)
+        with open(path + ".tmp", "wb") as fh:
+            fh.write(png)
+        os.replace(path + ".tmp", path)
+    return path

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # cava in a frameless transparent terminal window: width (default 60%) of one output, bottom centre.
 # Key: q-term-toggle cava-transparent mbwl-cava (starts, hides or shows the window)
-# Output, position, size and layer (normal, top or below) come from mbwl-cavacfg (the Cava settings).
+# Size and layer (normal, top or below) come from mbwl-cavacfg (the Cava settings).
 # MB_CAVA_OUTPUT (output name or part of its make/model) and MB_CAVA_HEIGHT (pixels) override them. The window title
 # (cavatransparent, -top, -below) selects the window rule in rc.xml that sets the layer.
 set -euo pipefail
@@ -16,7 +16,6 @@ case $layer in
     below) title=cavatransparent-below ;;
     *) title=cavatransparent ;;
 esac
-# Writes the window rules for position and output into rc.xml first, then prints the size.
 read -r width height < <(mbwl-cavacfg window) || die "no enabled output found"
 [[ $width =~ ^[0-9]+$ && $height =~ ^[0-9]+$ ]] || die "no enabled output found"
 
