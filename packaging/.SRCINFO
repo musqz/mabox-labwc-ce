@@ -1,5 +1,5 @@
 pkgbase = mabox-labwc-ce
-	pkgdesc = Mabox-style labwc session for Wayland: menu, sfwbar bar, wallpaper colors, hotkeys and tools
+	pkgdesc = Mabox-style labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools
 	pkgver = 0.2.0beta1
 	pkgrel = 1
 	url = https://github.com/musqz/mabox-labwc-ce
@@ -16,7 +16,7 @@ pkgbase = mabox-labwc-ce
 	depends = gtk3
 	depends = gtk-layer-shell
 	depends = labwc
-	depends = sfwbar
+	depends = waybar
 	depends = conky
 	depends = mako
 	depends = swaybg

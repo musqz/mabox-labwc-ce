@@ -6,9 +6,8 @@ mbwl-colors restore >/dev/null 2>&1
 # Screen layout: Settings > System > Save screen layout writes the kanshi profile.
 [ -f "$HOME/.config/kanshi/config" ] && kanshi >/dev/null 2>&1 &
 
-# Launch a panel such as sfwbar or waybar.
+# Bar: mbwl-bar writes the waybar config and css.
 mbwl-bar restore
-mbwl-hwmon restore --no-reload
 # Bar and conky start once one kanshi profile is fully applied, in Wayland and in Xwayland (10 s at most).
 {
     kc="$HOME/.config/kanshi/config"
@@ -33,15 +32,14 @@ EOP
             sleep 0.25
         done
     fi
-    sfwbar -f "$HOME/.config/mabox-labwc-ce/sfwbar/mabox.config" >/dev/null 2>&1 &
+    waybar -c "$HOME/.config/mabox-labwc-ce/waybar/config.jsonc" -s "$HOME/.config/mabox-labwc-ce/waybar/style.css" >/dev/null 2>&1 &
     sleep 1
-    # the tray icon needs the bar's StatusNotifier watcher
+    # the tray icon needs the StatusNotifier watcher of the bar
     if command -v nm-applet >/dev/null && mbwl-bar status | grep -qx 'tray=true'; then
         nm-applet --indicator >/dev/null 2>&1 &
     fi
     [ -f "$HOME/.config/conky/conky-sessionfile" ] && sh "$HOME/.config/conky/conky-sessionfile" >/dev/null 2>&1
 } &
-#waybar >/dev/null 2>&1 &
 
 # Enable notifications. Typically GNOME/KDE application notifications go
 # through the org.freedesktop.Notifications D-Bus API and require a client such

@@ -30,33 +30,17 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("● No icons", items)
 
     def test_value_markers(self):
-        items = self.items(self.render({"task_text": "true", "layer": "bottom", "clock_format": "%a %H:%M", "autohide": "0"}))
+        items = self.items(self.render({"task_text": "true", "layer": "bottom", "clock_format": "%a %H:%M", "border_width": "1"}))
         self.assertTrue(items["● Titles in the taskbar"])
         self.assertIn("● Weekday and time", items)
         self.assertIn("○ Time", items)
         self.assertIn("● Below windows", items)
         self.assertIn("○ Above windows", items)
-        self.assertIn("● Off", items)
+        self.assertIn("● Thin border", items)
 
     def test_clock_command_keeps_format_and_quotes(self):
         items = self.items(self.render({}))
         self.assertIn("'clock_format=%a %d %b %H:%M'", items["○ Date and time"].cmd)
-
-    def test_icon_themes(self):
-        import tempfile
-        base = tempfile.mkdtemp()
-        icons = os.path.join(base, "icons")
-        for name, body in (("Good", "Directories=48x48/apps\n"), ("Oxygen", "[Icon Theme]\nDirectories=base/48x48/apps\n"),
-                           ("Cursors", "[Icon Theme]\nInherits=x\n"), ("bad name", "Directories=1\n"), ("hicolor", "Directories=1\n")):
-            os.makedirs(os.path.join(icons, name))
-            open(os.path.join(icons, name, "index.theme"), "w").write(body)
-        old = {k: os.environ.get(k) for k in ("XDG_DATA_HOME", "XDG_DATA_DIRS", "HOME")}
-        self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.update({k: v}) for k, v in old.items()])
-        os.environ.update(XDG_DATA_HOME=base, XDG_DATA_DIRS="/nonexistent", HOME=base)  # HOME: ~/.icons is searched too
-        st.status = lambda tool: {"icon_theme": "Oxygen"}
-        lines = st.icon_themes().splitlines()
-        self.assertEqual([line.split(",")[0] for line in lines], ["○ Good", "● Oxygen"])
-        self.assertIn("icon_theme=Good", lines[0])
 
 
 if __name__ == "__main__":

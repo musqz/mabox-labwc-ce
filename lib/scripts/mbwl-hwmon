@@ -7,14 +7,15 @@ usage: mbwl-hwmon status
        mbwl-hwmon add|remove|toggle-graph cpu|mem|swap|net|io
 Settings: ~/.config/mabox-labwc-ce/hwmon.conf (same phwmon_* keys as Mabox).
 """
+import json
 import os
+import re
 import subprocess
 import sys
+import time
 
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 CONF = os.path.join(CFG, "hwmon.conf")
-OUT = os.path.join(CFG, "sfwbar", "hwmon.widget")
-BAR = os.path.join(CFG, "sfwbar", "mabox.config")
 KINDS = ["cpu", "mem", "swap", "net", "io"]
 DEFAULTS = {
     "phwmon_monitor": "true", "phwmon_cpu": "true", "phwmon_mem": "true", "phwmon_swap": "false",
@@ -23,36 +24,67 @@ DEFAULTS = {
     "phwmon_netcolor": "#368aeb", "phwmon_iocolor": "#ff5e56", "phwmon_netmax": "10240",
 }
 
-SOURCES = {
-    "cpu": 'include("cpu.source")\n',
-    "mem": 'include("memory.source")\n',
-    "swap": 'include("swap.source")\n',
-    "net": """scanner {
-  file("/proc/net/dev") {
-    HwNetRx = RegEx("^[\\t ]*(?!lo:)[a-z0-9]+:[\\t ]*([0-9]+)", Sum)
-    HwNetTx = RegEx("^[\\t ]*(?!lo:)[a-z0-9]+:(?:[\\t ]*[0-9]+){8}[\\t ]([0-9]+)", Sum)
-  }
-}
-""",
-    "io": """scanner {
-  file("/proc/diskstats") {
-    HwIoRd = RegEx("^[\\t ]+[0-9]+[\\t ]+[0-9]+[\\t ]+(?:sd[a-z]|nvme[0-9]+n[0-9]+|vd[a-z])[\\t ]+[0-9]+[\\t ]+[0-9]+[\\t ]+([0-9]+)", Sum)
-    HwIoWr = RegEx("^[\\t ]+[0-9]+[\\t ]+[0-9]+[\\t ]+(?:sd[a-z]|nvme[0-9]+n[0-9]+|vd[a-z])(?:[\\t ]+[0-9]+){5}[\\t ]+([0-9]+)", Sum)
-  }
-}
-""",
-}
+RAMP = "▁▂▃▄▅▆▇█"
+TOP = "mbwl-term -e btop"
+DISK = re.compile(r"(sd[a-z]|nvme[0-9]+n[0-9]+|vd[a-z])")
 
-# value is 0..1; the tooltip shows the real number
-CHARTS = {
-    "cpu": ("XCpuUtilization", '"CPU: " + Str(XCpuUtilization*100, 0) + "%"', "XCpuPresent"),
-    "mem": ("XMemUtilization", '"RAM: " + Str(XMemUtilization*100, 0) + "%"', "XMemPresent"),
-    "swap": ("If(SwapTotal>0, SwapUsed/SwapTotal, 0)", '"Swap: " + Str(If(SwapTotal>0, SwapUsed/SwapTotal, 0)*100, 0) + "%"', "1"),
-    "net": ("Min(((HwNetRx-HwNetRx.pval)+(HwNetTx-HwNetTx.pval))/0.001024/HwNetRx.time/{netmax}, 1)",
-            '"Net: " + Str(((HwNetRx-HwNetRx.pval)+(HwNetTx-HwNetTx.pval))/0.001024/HwNetRx.time, 0) + " K/s"', "1"),
-    "io": ("Min(((HwIoRd-HwIoRd.pval)+(HwIoWr-HwIoWr.pval))*0.5/HwIoRd.time/{netmax}, 1)",
-           '"Disk: " + Str(((HwIoRd-HwIoRd.pval)+(HwIoWr-HwIoWr.pval))*0.5/HwIoRd.time, 0) + " K/s"', "1"),
-}
+
+def span(color: str, text: str) -> str:
+    return f"<span color='{color}'>{text}</span>"
+
+
+def glyph(frac: float) -> str:
+    return RAMP[round(max(0.0, min(frac, 1.0)) * (len(RAMP) - 1))]
+
+
+def total(kind: str) -> float:
+    """Cumulative KiB moved over the network or the disks."""
+    if kind == "net":
+        rows = [l.split(":", 1) for l in open("/proc/net/dev", encoding="utf-8").read().splitlines()[2:] if ":" in l]
+        return sum((int(f[0]) + int(f[8])) / 1024 for n, r in rows if n.strip() != "lo" for f in [r.split()])
+    rows = [l.split() for l in open("/proc/diskstats", encoding="utf-8")]
+    return sum((int(f[5]) + int(f[9])) / 2 for f in rows if DISK.fullmatch(f[2]))
+
+
+def rate(kind: str) -> float:
+    """KiB/s since the previous call, kept in a state file between the polls of the bar."""
+    state = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), f"mbwl-hwmon-{kind}")
+    now, cur = time.monotonic(), total(kind)
+    try:
+        t0, v0 = map(float, open(state, encoding="utf-8").read().split())
+    except (OSError, ValueError):
+        t0, v0 = now, cur
+    with open(state, "w", encoding="utf-8") as fh:
+        fh.write(f"{now} {cur}")
+    return max(0.0, cur - v0) / (now - t0) if now > t0 else 0.0
+
+
+def sample(cfg: dict[str, str], kind: str) -> dict[str, str]:
+    color = cfg[f"phwmon_{kind}color"]
+    if kind == "swap":
+        mem = dict((l.split(":")[0], int(l.split()[1])) for l in open("/proc/meminfo", encoding="utf-8"))
+        frac = (mem["SwapTotal"] - mem["SwapFree"]) / mem["SwapTotal"] if mem["SwapTotal"] else 0.0
+        tip = f"Swap: {frac * 100:.0f}%"
+    else:
+        r = rate(kind)
+        frac = r / float(cfg["phwmon_netmax"])
+        tip = f"{'Net' if kind == 'net' else 'Disk'}: {r:.0f} K/s"
+    return {"text": span(color, glyph(frac)), "tooltip": tip}
+
+
+def modules(cfg: dict[str, str]) -> dict[str, dict]:
+    """Waybar module definitions of the graphs that are switched on, in display order."""
+    out = {}
+    for k in enabled(cfg):
+        color = cfg[f"phwmon_{k}color"]
+        if k in ("cpu", "mem"):
+            tip = "CPU: {usage}%" if k == "cpu" else "RAM: {percentage}%"
+            out["cpu" if k == "cpu" else "memory"] = {"interval": 1, "format": span(color, "{icon}"), "format-icons": list(RAMP),
+                                                      "tooltip-format": tip, "on-click": TOP}
+        else:
+            out[f"custom/hw-{k}"] = {"exec": f"{os.path.realpath(__file__)} sample {k}", "return-type": "json", "interval": 2,
+                                     "format": "{}", "on-click": TOP}
+    return out
 
 
 def load() -> dict[str, str]:
@@ -71,42 +103,12 @@ def enabled(cfg: dict[str, str]) -> list[str]:
     return [k for k in KINDS if cfg[f"phwmon_{k}"] == "true"]
 
 
-def render(cfg: dict[str, str]) -> str:
-    kinds = enabled(cfg)
-    out = ["#Api2", "# Generated by mbwl-hwmon; edit hwmon.conf or run mbwl-hwmon."]
-    for k in kinds:
-        out.append(SOURCES[k])
-    if kinds:
-        out.append("layout {")
-        out.append('  css = "* { -GtkWidget-direction: right; -GtkWidget-vexpand: true; }"')
-        for k in kinds:
-            val, tip, present = CHARTS[k]
-            val = val.replace("{netmax}", cfg["phwmon_netmax"])
-            color = cfg[f"phwmon_{k}color"]
-            out.append(f"""  chart {{
-    interval = 1000
-    style = "hwmon"
-    value = {val}
-    tooltip = {tip}
-    css = "* {{ color: {color}; min-width: 34px; min-height: 10px; margin: 0 2px; -GtkWidget-vexpand: true; background: alpha(#000000, 0.3); border: 1px solid alpha({color}, 0.5); }}"
-    action = ExecTerm("btop")
-  }}""")
-        out.append("}")
-    else:
-        out.append('layout {\n  label { value = "" }\n}')
-    return "\n".join(out) + "\n"
-
-
 def save(cfg: dict[str, str]) -> None:
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    os.makedirs(CFG, exist_ok=True)
     with open(CONF, "w", encoding="utf-8") as fh:
         fh.write("".join(f"{k}={v}\n" for k, v in cfg.items()))
-    with open(OUT, "w", encoding="utf-8") as fh:
-        fh.write(render(cfg))
-    if os.environ.get("WAYLAND_DISPLAY") and "--no-reload" not in sys.argv:
-        if subprocess.run(["pkill", "-x", "sfwbar"], check=False).returncode == 0:
-            subprocess.Popen(["sfwbar", "-f", BAR], start_new_session=True,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if "--no-reload" not in sys.argv:
+        subprocess.run(["mbwl-bar", "reload"], check=False)
 
 
 def main(argv: list[str]) -> None:
@@ -116,6 +118,12 @@ def main(argv: list[str]) -> None:
     bad = [k for k in rest if k not in KINDS]
     if bad:
         sys.exit(f"mbwl-hwmon: unknown graph: {bad[0]} (cpu mem swap net io)")
+    if cmd == "modules":
+        print(json.dumps(modules(cfg)))
+        return
+    if cmd == "sample" and len(rest) == 1:
+        print(json.dumps(sample(cfg, rest[0])))
+        return
     if cmd == "status":
         print(f"monitor={cfg['phwmon_monitor']}")
         for k in KINDS:

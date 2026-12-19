@@ -1,5 +1,6 @@
 import importlib.machinery
 import importlib.util
+import json
 import os
 import shutil
 import tempfile
@@ -18,7 +19,6 @@ def setUpModule():
     spec = importlib.util.spec_from_loader("mbwl_bar", importlib.machinery.SourceFileLoader("mbwl_bar", path))
     bar = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bar)
-    bar.TEMPLATES = [os.path.join(os.path.dirname(__file__), "..", "configs", "mabox-labwc-ce", "sfwbar", "mabox.config.in")]  # not the installed one
 
 
 def tearDownModule():
@@ -30,26 +30,25 @@ def tearDownModule():
 class CheckTest(unittest.TestCase):
     def test_accepts(self):
         for key, val in (("layer", "overlay"), ("task_text", "false"), ("task_width", "200"), ("border_width", "0"),
-                         ("widget_spacing", "8"), ("autohide", "800"), ("icon_theme", "Papirus-Dark"), ("icon_theme", ""),
-                         ("clock_format", "%a %d %H:%M")):
+                         ("widget_spacing", "8"), ("clock_format", "%a %d %H:%M")):
             self.assertEqual(bar.check(key, val), val)
 
     def test_rejects(self):
-        for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_width", "5"), ("autohide", "-1"),
-                         ("widget_spacing", "1.5"), ("icon_theme", "a b"), ("clock_format", 'a"b'), ("clock_format", ""),
-                         ("nonsense", "1")):
+        for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_width", "5"),
+                         ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", ""),
+                         ("autohide", "800"), ("nonsense", "1")):
             with self.assertRaises(SystemExit, msg=f"{key}={val}"):
                 bar.check(key, val)
 
     def test_new_keys_have_defaults(self):
-        for key in ("layer", "task_text", "task_width", "border_width", "widget_spacing", "clock_format", "icon_theme", "autohide"):
+        for key in ("layer", "task_text", "task_width", "border_width", "widget_spacing", "clock_format"):
             self.assertIn(key, bar.DEFAULTS)
 
     def test_hand_edited_garbage_is_ignored(self):
         os.makedirs(bar.CFG, exist_ok=True)
-        open(os.path.join(bar.CFG, "mbwl.conf"), "w").write('[bar]\nautohide = 1s\nclock_format = a"b\nedge = bottom\n')
+        open(os.path.join(bar.CFG, "mbwl.conf"), "w").write('[bar]\nwidth = 1s\nclock_format = a"b\nedge = bottom\n')
         cfg = bar.load()
-        self.assertEqual((cfg["autohide"], cfg["clock_format"], cfg["edge"]), ("0", "%H:%M", "bottom"))
+        self.assertEqual((cfg["width"], cfg["clock_format"], cfg["edge"]), ("80", "%H:%M", "bottom"))
         os.remove(os.path.join(bar.CFG, "mbwl.conf"))
 
 
@@ -78,46 +77,50 @@ class OpacityTest(unittest.TestCase):
         self.assertEqual(self.tokens("10", "inf"), "0.85")
         self.assertEqual(self.tokens("10", "-1"), "0")
 
-    def test_tray_tokens(self):
-        t = self.all_tokens(tray_icon_size="28", thickness="34", tray_rows="2")
-        self.assertEqual((t["trayicon"], t["trayheight"]), ("28px", "17px"))
-        t = self.all_tokens(tray_icon_size="nan", tray_rows="x")
-        self.assertEqual((t["trayicon"], t["trayheight"]), ("20px", "34px"))
+    def test_task_width_follows_titles(self):
+        self.assertEqual(self.all_tokens(task_text="true", task_width="200", scale="1.0")["taskwidth"], "200px")
+        self.assertEqual(self.all_tokens(task_text="false")["taskwidth"], "0px")
 
     def test_square_bar_can_be_opaque(self):
         self.assertEqual(self.tokens("0", "1.0"), "1")
 
 
 class WriteTest(unittest.TestCase):
-    def test_autohide_and_task_text(self):
-        cfg = dict(bar.DEFAULTS, autohide="800", layer="bottom", task_text="false", icon_theme="Adwaita",
-                   clock_format="{{autohide}}", wallpaper="false")
-        bar.write(cfg, False)
+    def bars(self, **more):
+        bar.write(dict(bar.DEFAULTS, wallpaper="false", **more), False)
         text = open(bar.BAR).read()
-        for want in ('layer = "top"', "margin = 0", 'exclusive_zone = "0"', "sensor = 800", 'IconTheme = "Adwaita"',
-                     'time_format = "{{autohide}}"'):
-            self.assertIn(want, text)
-        self.assertIn("labels = false", open(os.path.join(bar.CFG, "sfwbar", "taskbar.widget")).read())
+        return json.loads("".join(l for l in text.splitlines() if not l.startswith("//")))
 
-    def test_tray_keys(self):
-        self.assertEqual(bar.check("tray_rows", "2"), "2")
-        self.assertEqual(bar.check("tray_icon_size", "32"), "32")
-        for key, val in (("tray_rows", "0"), ("tray_rows", "4"), ("tray_icon_size", "8"), ("tray_icon_size", "x")):
-            with self.assertRaises(SystemExit):
-                bar.check(key, val)
-        bar.write(dict(bar.DEFAULTS, wallpaper="false", tray_rows="2"), False)
-        text = open(bar.BAR).read()
-        self.assertRegex(text, r"tray \{\s+rows = 2")
-        bar.write(dict(bar.DEFAULTS, wallpaper="false", tray="false"), False)
-        self.assertNotRegex(open(bar.BAR).read(), r"tray \{")
+    def test_defaults(self):
+        b = self.bars()[0]
+        for want in ("wlr/taskbar", "ext/workspaces", "tray", "clock"):
+            self.assertIn(want, b["modules-left"] + b["modules-right"])
+        self.assertEqual((b["layer"], b["position"], b["height"], b["margin"]), ("top", "top", 34, "4 0 0 0"))
+        self.assertEqual(b["clock"]["format"], "{:%H:%M}")
+        self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")
 
-    def test_defaults_keep_the_old_behaviour(self):
-        bar.write(dict(bar.DEFAULTS, wallpaper="false"), False)
-        text = open(bar.BAR).read()
-        for want in ('layer = "top"', 'exclusive_zone = "auto"', "margin = 4", 'time_format = "%H:%M"'):
-            self.assertIn(want, text)
-        self.assertNotIn("sensor", text)
-        self.assertNotIn("IconTheme", text)
+    def test_task_text_and_layer(self):
+        b = self.bars(task_text="false", layer="background", clock_format="%a")[0]
+        self.assertEqual(b["wlr/taskbar"]["format"], "{icon}")
+        self.assertEqual(b["layer"], "bottom")
+        self.assertEqual(b["clock"]["format"], "{:%a}")
+
+    def test_toggles(self):
+        b = self.bars(tray="false", taskbar="false", pager="false")[0]
+        self.assertFalse({"tray", "wlr/taskbar", "ext/workspaces"} & set(b["modules-left"] + b["modules-right"]))
+
+    def test_tray_icon_size(self):
+        self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
+
+    def test_width_per_screen(self):
+        old = bar.screens
+        bar.screens = lambda: [("A-1", 1920), ("B-2", 2560)]
+        self.addCleanup(setattr, bar, "screens", old)
+        self.assertEqual([(b["output"], b["width"]) for b in self.bars(width="50")], [("A-1", 960), ("B-2", 1280)])
+        full = self.bars(width="100", margin="6", edge="bottom")
+        self.assertNotIn("width", full[0])
+        self.assertEqual(full[0]["margin"], "0 6 6 6")
+        self.assertEqual([b["output"] for b in self.bars(output="B-2")], ["B-2"])
 
 
 if __name__ == "__main__":

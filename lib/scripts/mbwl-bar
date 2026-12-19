@@ -6,19 +6,19 @@ usage: mbwl-bar status
        mbwl-bar set KEY=VALUE...
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar reset
-Keys: edge top|bottom, width 20-100 (percent of the screen), halign start|center|end, margin 0-40,
+Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40,
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar and workspace buttons),
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
-      tray_rows 1-3 (rows of the system tray), tray_icon_size 12-48 (pixels),
-      icon_theme (name of an icon theme for the bar, empty for the system one),
-      autohide 0-10000 (milliseconds until the bar hides when the pointer leaves it, 0 keeps it visible),
+      tray_icon_size 12-48 (pixels),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
 Launcher buttons: one "icon,command,tooltip" per line in ~/.config/mabox-labwc-ce/launchers.csv.
 Settings: [bar] in ~/.config/mabox-labwc-ce/mbwl.conf. The monitor graphs have their own tool: mbwl-hwmon.
+The bar is waybar: config.jsonc and style.css in ~/.config/mabox-labwc-ce/waybar are rewritten by this tool and mbwl-colors.
 """
 import glob
+import json
 import os
 import re
 import shutil
@@ -30,87 +30,85 @@ import mbwl_conf  # noqa: E402
 
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
-BAR = os.path.join(CFG, "sfwbar", "mabox.config")
-# The packaged template first: a copy seeded into the config dir by an older session lacks new widgets.
-TEMPLATES = ["/usr/share/mabox-labwc-ce/config/sfwbar/mabox.config.in",
-             os.path.join(HERE, "..", "..", "configs", "mabox-labwc-ce", "sfwbar", "mabox.config.in"),
-             os.path.join(CFG, "sfwbar", "mabox.config.in")]
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_rows": "1", "tray_icon_size": "20", "edge": "top", "width": "80", "halign": "center", "margin": "4",
+WAYBAR = os.path.join(CFG, "waybar")
+BAR = os.path.join(WAYBAR, "config.jsonc")
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_icon_size": "20", "edge": "top", "width": "80", "margin": "4",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
-            "clock_format": "%H:%M", "icon_theme": "", "autohide": "0"}
-CHOICES = {"edge": ("top", "bottom"), "halign": ("start", "center", "end"), "task_text": ("true", "false"),
+            "clock_format": "%H:%M"}
+CHOICES = {"edge": ("top", "bottom"), "task_text": ("true", "false"),
            "layer": ("top", "bottom", "background", "overlay")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
           "font_scale": (0.5, 2.0), "radius": (0, 40), "opacity": (0.0, 1.0),
-          "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400), "autohide": (0, 10000),
-          "tray_rows": (1, 3), "tray_icon_size": (12, 48)}
-INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "autohide", "tray_rows", "tray_icon_size")
-PARTS = {
-    "taskbar": """taskbar {
-    style = "taskbar"
-    rows = 1
-    tooltips = true
-    icons = true
-    labels = {{labels}}
-    sort = false
-    action[RightClick] = Menu("winops")
-    action[Drag] = Focus()
-  }""",
-    "pager": """pager {
-    style = "pager"
-    rows = 1
-    pins = "1","2","3","4"
-    preview = false
-    primary_axis = rows
-    action[Drag] = WorkspaceActivate()
-  }""",
-}
-
-
+          "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400),
+          "tray_icon_size": (12, 48)}
+INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "tray_icon_size")
 TOGGLES = ("taskbar", "pager", "launchers", "wallpaper", "power", "tray", "task_text")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
 
 
-def button(style: str, icon: str, command: str, tooltip: str) -> str:
-    def q(t: str) -> str:
-        return t.replace("\\", "\\\\").replace('"', '\\"')
-    return (f'  button {{\n    style = "{style}"\n    value = "{q(icon)}"\n    tooltip = "{q(tooltip)}"\n'
-            f'    action = Exec("{q(command)}")\n  }}')
+def icon_file(name: str, size: int) -> str:
+    """Path of a themed icon; the image module of waybar takes files only."""
+    if os.path.isabs(name):
+        return name if os.path.isfile(name) else ""
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+        theme = Gtk.IconTheme.get_default()
+        info = theme.lookup_icon(name, size, 0) if theme else None
+        return info.get_filename() or "" if info else ""
+    except (ImportError, ValueError):
+        return ""
 
 
-def launcher_parts() -> str:
+def launcher_modules(size: int) -> dict[str, dict]:
     try:
         lines = open(LAUNCHERS, encoding="utf-8").read().splitlines()
     except (OSError, ValueError):
         lines = DEFAULT_LAUNCHERS
-    out = []
+    out = {}
     for line in lines:
         f = [x.strip() for x in line.split(",", 2)]
         if len(f) == 3 and f[0] and f[1] and not line.lstrip().startswith("#") and shutil.which(os.path.expandvars(os.path.expanduser(f[1].split()[0]))):
-            out.append(button("launcher", f[0], f[1], f[2]))
-    return "\n".join(out)
+            path = icon_file(f[0], size)
+            if path:
+                out[f"image#launcher{len(out)}"] = {"path": path, "size": size, "on-click": f[1], "tooltip": False, "class": "launcher"}
+    return out
 
 
 ICON = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "wpicon.png")
 
 
-def wallpaper_button() -> str:
-    icon = ICON
+def wallpaper_module(size: int) -> dict:
     wp = os.path.join(HERE, "mbwl-wallpaper")
     if not os.path.isfile(wp):
         wp = "mbwl-wallpaper"
-    acts = "".join(f'    action[{ev}] = Exec("{wp} click {b}")\n' for ev, b in
-                   (("LeftClick", "left"), ("RightClick", "right"), ("ScrollUp", "up"), ("ScrollDown", "down")))
-    return f'  button {{\n    style = "wallpaper"\n    value = "{icon}"\n    tooltip = "Wallpaper"\n{acts}  }}'
+    return {"path": ICON, "size": size, "tooltip": False, "on-click": f"{wp} click left", "on-click-right": f"{wp} click right",
+            "on-scroll-up": f"{wp} click up", "on-scroll-down": f"{wp} click down"}
 
 
 def logo_icon() -> str:
     """The Mabox logo icon comes from mabox-tools; fall back to the theme's start icon."""
     has = glob.glob("/usr/share/icons/*/*/apps/distributor-logo-mabox.*") or glob.glob("/usr/share/pixmaps/distributor-logo-mabox.*")
     return "distributor-logo-mabox" if has else "start-here"
+
+
+def screens() -> list[tuple[str, int]]:
+    """Name and logical width of every enabled screen; empty when wlr-randr cannot tell."""
+    try:
+        data = json.loads(subprocess.run(["wlr-randr", "--json"], capture_output=True, text=True, check=True, timeout=5).stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    out = []
+    for o in data:
+        mode = next((m for m in o.get("modes", []) if m.get("current")), None)
+        if o.get("enabled", True) and mode:
+            w = mode["height"] if "90" in str(o.get("transform", "")) or "270" in str(o.get("transform", "")) else mode["width"]
+            out.append((o["name"], int(w / (o.get("scale") or 1))))
+    return out
 
 
 def load() -> dict[str, str]:
@@ -146,57 +144,77 @@ def check(key: str, val: str) -> str:
     if key == "output":
         if val != "*" and not re.fullmatch(r"[A-Za-z0-9_.-]+", val):
             sys.exit("mbwl-bar: output must be * or a name from `wlr-randr`, e.g. HDMI-A-2")
-    elif key == "icon_theme":
-        if not re.fullmatch(r"[A-Za-z0-9_.+-]*", val):
-            sys.exit("mbwl-bar: icon_theme must be the name of an installed icon theme, e.g. Papirus")
     elif key == "clock_format":
-        if not re.fullmatch(r"[^\"\\\n]{1,30}", val):
-            sys.exit("mbwl-bar: clock_format must be 1-30 characters without quotes or backslashes, e.g. %a %H:%M")
+        if not re.fullmatch(r"[^\"\\\n{}]{1,30}", val):
+            sys.exit("mbwl-bar: clock_format must be 1-30 characters without quotes, braces or backslashes, e.g. %a %H:%M")
     elif key not in CHOICES and key not in RANGES:
         sys.exit(f"mbwl-bar: unknown setting: {key}")
     return val
 
 
-def write(cfg: dict[str, str], reload: bool) -> None:
-    sf = os.path.join(CFG, "sfwbar")
-    os.makedirs(sf, exist_ok=True)
-    mbwl_conf.save("bar", cfg)
-    tpl = next((t for t in TEMPLATES if os.path.isfile(t)), None)
-    if tpl:
-        text = open(tpl, encoding="utf-8").read()
-        hide = int(cfg["autohide"])
-        out = cfg["output"]
-        # the pointer stops at the screen edge, so a margin would put the hide sensor out of reach; a bar that hides must also
-        # stay on the top layer and not reserve space (with "auto" every maximized window moves each time the bar shows or hides)
-        values = {"edge": cfg["edge"], "width": cfg["width"] + "%", "halign": cfg["halign"], "thickness": cfg["thickness"],
-                  "margin": "0" if hide else cfg["margin"],
-                  "layer": "top" if hide and cfg["layer"] in ("bottom", "background") else cfg["layer"],
-                  "zone": "0" if hide else "auto",
-                  "autohide": f"sensor = {hide}\n  sensor_delay = 300" if hide else "",
-                  "icontheme": f'IconTheme = "{cfg["icon_theme"]}"' if cfg["icon_theme"] else "",
-                  "output": 'mirror = "*"' if out == "*" else f'monitor = "static:{out}"',
-                  "tray": f"tray {{\n    rows = {cfg['tray_rows']}\n  }}" if cfg["tray"] == "true" else "",
-                  "logo": logo_icon(), "clock_format": cfg["clock_format"]}
-        # one pass, so a value that looks like a token stays as typed
-        text = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), m.group(0)), text)
-        with open(BAR, "w", encoding="utf-8") as fh:
-            fh.write(text)
-    wall = None
+def hwmon_modules() -> dict[str, dict]:
+    try:
+        return json.loads(subprocess.run([os.path.join(HERE, "mbwl-hwmon"), "modules"], capture_output=True, text=True, check=True).stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+
+
+def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]:
+    """One waybar bar per screen: the width is a percentage of that screen."""
+    sc = float(cfg["scale"])
+    icon, start, wp = round(20 * sc), round(24 * sc), round(28 * sc)
+    left: dict[str, dict] = {"image#startmenu": {"path": icon_file(logo_icon(), start), "size": start, "on-click": "mbwl-menu", "tooltip": False}}
+    if cfg["launchers"] == "true":
+        left.update(launcher_modules(icon))
     if cfg["wallpaper"] == "true":
         if not os.path.isfile(ICON):
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
-        wall = wallpaper_button()
-    taskbar = PARTS["taskbar"].replace("{{labels}}", cfg["task_text"])
-    parts = dict(PARTS, taskbar=taskbar, launchers=launcher_parts() or None, wallpaper=wall, power=button("power", "system-shutdown", "mbwl-exit", "Exit"))
-    for k, body in parts.items():
-        # sfwbar rejects a widget file without a layout, so "off" is an empty label
-        text = "#Api2\n# Generated by mbwl-bar.\n"
-        text += f"layout {{\n  {body}\n}}\n" if cfg[k] == "true" and body else 'layout {\n  label { value = "" }\n}\n'
-        with open(os.path.join(sf, f"{k}.widget"), "w", encoding="utf-8") as fh:
-            fh.write(text)
+        left["image#wallpaper"] = wallpaper_module(wp)
+    if cfg["pager"] == "true":
+        left["ext/workspaces"] = {"format": "{name}", "on-click": "activate", "disable-scroll": True}
+    if cfg["taskbar"] == "true":
+        left["wlr/taskbar"] = {"format": "{icon} {title}" if cfg["task_text"] == "true" else "{icon}", "icon-size": icon,
+                               "tooltip-format": "{title}", "on-click": "activate", "on-click-middle": "close"}
+    hw = hwmon_modules()
+    right: dict[str, dict] = dict(hw)
+    if cfg["tray"] == "true":
+        right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
+    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%H:%M\n%x}"}
+    if cfg["power"] == "true":
+        right["image#power"] = {"path": icon_file("system-shutdown", icon), "size": icon, "on-click": "mbwl-exit", "tooltip": False}
+    right = {k: v for k, v in right.items() if v.get("path", "x")}
+    left = {k: v for k, v in left.items() if v.get("path", "x")}
+
+    margin = int(cfg["margin"])
+    edge = cfg["edge"]
+    base = {"layer": "bottom" if cfg["layer"] == "background" else cfg["layer"], "position": edge, "height": int(cfg["thickness"]),
+            "spacing": 0, "modules-left": list(left), "modules-right": list(right), **left, **right}
+    if cfg["output"] != "*":
+        screen_list = [s for s in screen_list if s[0] == cfg["output"]] or [(cfg["output"], 0)]
+    full = int(cfg["width"]) == 100
+    side = margin if full else 0
+    base["margin"] = f"{margin} {side} 0 {side}" if edge == "top" else f"0 {side} {margin} {side}"
+    if not screen_list:
+        return [base]
+    bars = []
+    for name, width in screen_list:
+        bar = dict(base, output=name)
+        if not full and width:
+            bar["width"] = round(width * int(cfg["width"]) / 100)
+        bars.append(bar)
+    return bars
+
+
+def write(cfg: dict[str, str], reload: bool) -> None:
+    os.makedirs(WAYBAR, exist_ok=True)
+    mbwl_conf.save("bar", cfg)
+    with open(BAR, "w", encoding="utf-8") as fh:
+        fh.write("// Generated by mbwl-bar.\n")
+        json.dump(build(cfg, screens()), fh, indent=2)
+        fh.write("\n")
     subprocess.run([os.path.join(HERE, "mbwl-colors"), "refresh"], check=False)
-    if reload and os.environ.get("WAYLAND_DISPLAY") and subprocess.run(["pkill", "-x", "sfwbar"], check=False).returncode == 0:
-        subprocess.Popen(["sfwbar", "-f", BAR], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if reload and os.environ.get("WAYLAND_DISPLAY"):
+        subprocess.run(["pkill", "-USR2", "-x", "waybar"], check=False)
 
 
 def main(argv: list[str]) -> None:

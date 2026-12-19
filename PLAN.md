@@ -262,7 +262,19 @@ Doel: de tray in de bar instelbaar en getest. De balk heeft `tray { rows = 1 }` 
 
 **Klaar als:** een tray-app een icoon in de bar toont en de sleutels werken.
 
-## Volgorde fases 8–14
+## Fase 15 — Bar naar waybar
+Doel: één balk op waybar met dezelfde `mbwl-bar`- en `mbwl-colors`-instellingen. `mbwl-bar` schrijft `waybar/config.jsonc` (één bar per scherm, breedte in pixels uit `wlr-randr`), `mbwl-colors` schrijft `waybar/style.css` uit `bar.css`, herladen met `SIGUSR2`.
+
+**Taken**
+- [x] `mbwl-bar`: modules menu, launchers, wallpaper-knop, werkruimtes (`ext/workspaces`), taakbalk (`wlr/taskbar`), tray, klok, power.
+- [x] `mbwl-hwmon`: cpu en geheugen als tekstgrafiek (`▁▂▃▄▅▆▇█`) via de native modules; swap, net en disk via `mbwl-hwmon sample KIND`.
+- [x] Getest op de live sessie: iconen gecentreerd, Vorta Quit en het PIA-menu werken.
+- [x] Vervallen: `autohide`, `icon_theme`, `tray_rows`, `halign` (waybar kent ze niet); het rechtsklikmenu van de taakbalk (`winops`) is een middenklik-sluiten.
+- [ ] Livetest van de hele sessie na uitloggen en inloggen (autostart start `waybar`).
+
+**Klaar als:** de balk na inloggen alle modules toont en de tray-menu's werken.
+
+## Volgorde fases 8–15
 8 → 9 → 10 → 11 → 12 → 13 → 14. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
 
 ---
@@ -271,7 +283,7 @@ Doel: de tray in de bar instelbaar en getest. De balk heeft `tray { rows = 1 }` 
 | Onderwerp | Opties | Keuze |
 |---|---|---|
 | Licentie | GPL-2.0 / GPL-3.0 | GPL-3.0-or-later |
-| Bar (tint2-vervanger) | sfwbar (nu) / waybar | |
+| Bar (tint2-vervanger) | sfwbar / waybar | waybar (sfwbar 1.0_beta17 stuurt verouderde menu-ids naar tray-apps: Vorta Quit werkt niet, iconen staan bovenaan) |
 | Mabox-pakketten behouden | `mabox-labwc-files`, `mabox-scripts-labwc`, `mabox-ce-common` | Nee, alles zelf leveren |
 | Notificaties | mako (nu) / swaync | |
 | Lockscreen | swaylock (nu) / gtklock | |

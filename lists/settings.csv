@@ -1,5 +1,5 @@
 # Settings panel. jgmenu csv. A bar:, hwmon:, menu:, eq: or dnd: key in curly braces becomes a filled or empty dot.
-# {bar:key} is filled when the key is true, {bar:key=value} when it has that value. Auto-hide moves a bottom or background bar to the top layer.
+# {bar:key} is filled when the key is true, {bar:key=value} when it has that value.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {header}
 ^sep(Quick)
@@ -67,11 +67,6 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 {bar:widget_spacing=1} Tight,mbwl-settings --do "mbwl-bar set widget_spacing=1" --tag barmore,zoom-out
 {bar:widget_spacing=4} Normal,mbwl-settings --do "mbwl-bar set widget_spacing=4" --tag barmore,zoom-original
 {bar:widget_spacing=8} Wide,mbwl-settings --do "mbwl-bar set widget_spacing=8" --tag barmore,zoom-in
-^sep(Auto-hide)
-{bar:autohide=0} Off,mbwl-settings --do "mbwl-bar set autohide=0" --tag barmore,view-fullscreen
-{bar:autohide=500} Hide after 0.5 s,mbwl-settings --do "mbwl-bar set autohide=500" --tag barmore,go-up
-{bar:autohide=1000} Hide after 1 s,mbwl-settings --do "mbwl-bar set autohide=1000" --tag barmore,go-up
-{bar:autohide=3000} Hide after 3 s,mbwl-settings --do "mbwl-bar set autohide=3000" --tag barmore,go-up
 ^sep(Layer)
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barmore,go-top
 {bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barmore,go-bottom
@@ -80,12 +75,6 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 {bar:tray_icon_size=16} Small,mbwl-settings --do "mbwl-bar set tray_icon_size=16" --tag barmore,zoom-original
 {bar:tray_icon_size=20} Normal,mbwl-settings --do "mbwl-bar set tray_icon_size=20" --tag barmore,zoom-original
 {bar:tray_icon_size=28} Large,mbwl-settings --do "mbwl-bar set tray_icon_size=28" --tag barmore,zoom-original
-^sep(System tray rows)
-{bar:tray_rows=1} One row,mbwl-settings --do "mbwl-bar set tray_rows=1" --tag barmore,view-grid
-{bar:tray_rows=2} Two rows,mbwl-settings --do "mbwl-bar set tray_rows=2" --tag barmore,view-grid
-^sep(Icons)
-Icon theme,^pipe(mbwl-settings --icon-themes),preferences-desktop-icons
-{bar:icon_theme=} System icon theme,mbwl-settings --do "mbwl-bar set icon_theme=" --tag barmore,edit-undo
 
 ^tag(hwmon)
 ^sep(Monitor graphs)
