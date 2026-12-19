@@ -998,9 +998,7 @@
         <action name="Execute" command="mbwl-menu --at-pointer"/>
       </mousebind>
       <mousebind button="Middle" action="Press">
-        <action name="ShowMenu" menu="root-menu"/>
-        <!-- openbox default, swap with above line to activate -->
-        <!-- <action name="ShowMenu" menu="client-list-combined-menu" /> -->
+        <action name="ShowMenu" menu="client-list-combined-menu"/>
       </mousebind>
       <mousebind direction="Up" action="Scroll">
         <action name="GoToDesktop" to="left" wrap="yes"/>
