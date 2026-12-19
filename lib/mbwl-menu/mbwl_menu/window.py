@@ -121,6 +121,13 @@ class MenuWindow(Gtk.Window):
         self.add_column(tag)
         self.cols[0].box.pack_start(self.entry, False, False, 2)
         self.cols[0].box.reorder_child(self.entry, 0)
+        head = next((i for i in self.menus.get(tag, []) if self.is_header(i)), None)
+        if head:  # a header row sits above the search field, outside the list
+            row = self._static_row(head)
+            widget = row.get_child()
+            row.remove(widget)
+            self.cols[0].box.pack_start(widget, False, False, 0)
+            self.cols[0].box.reorder_child(widget, 0)
         self.entry.set_no_show_all(cfg.get("search") == "false")
         self.show_all()
         self.layout()
@@ -215,7 +222,7 @@ class MenuWindow(Gtk.Window):
         plain = False  # a row that is not a title, a banner or a thumbnail
         title = bool(self.cfg.get("title_font") or self.cfg.get("title_size"))  # theme.css styles titles only then
         for it in self.items(tag):
-            if it.kind == "back":
+            if it.kind == "back" or self.is_header(it):
                 continue
             if it.kind == "sep":
                 need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome)
@@ -264,7 +271,7 @@ class MenuWindow(Gtk.Window):
                         rows.append(it)
             rows += self.search_rows(query)
         else:
-            rows = [i for i in self.items(col.tag) if i.kind != "back"]
+            rows = [i for i in self.items(col.tag) if i.kind != "back" and not self.is_header(i)]
         col.rows = rows
         col.hover = None
         for it in rows:
@@ -432,6 +439,10 @@ class MenuWindow(Gtk.Window):
                 GLib.source_remove(self.close_timer)
             self.close_ci = ci
             self.close_timer = GLib.timeout_add(250, self._close_flyout, ci)
+
+    @staticmethod
+    def is_header(it: Item) -> bool:
+        return bool(re.search(r"\bheader=1\b", it.meta))
 
     @staticmethod
     def is_static(it: Item) -> bool:

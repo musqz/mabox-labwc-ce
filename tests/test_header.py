@@ -24,8 +24,8 @@ class HeaderTest(unittest.TestCase):
         with open(os.path.join(self.tmp.name, "mabox-labwc-ce", "mbwl.conf"), "w", encoding="utf-8") as f:
             f.write("[menu]\n" + text)
 
-    def test_default_is_both(self):
-        self.assertEqual(mbwl_header.mode("music"), "both")
+    def test_default_is_the_picture(self):
+        self.assertEqual(mbwl_header.mode("music"), "thumb")
 
     def test_menu_overrides_global(self):
         self.conf("header = off\nheader_music = logo\n")
@@ -39,7 +39,7 @@ class HeaderTest(unittest.TestCase):
     def test_row_writes_the_image(self):
         self.conf("header = thumb\n")
         line = mbwl_header.row("music", bars=True)
-        self.assertTrue(line.startswith(",,") and line.endswith(",,banner=1"))
+        self.assertTrue(line.startswith(",,") and line.endswith(",,banner=1 header=1"))
         self.assertTrue(os.path.isfile(line.split(",,")[1]))
 
 

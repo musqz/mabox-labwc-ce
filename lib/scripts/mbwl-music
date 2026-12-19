@@ -195,44 +195,11 @@ def esc(text, width=70):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(",", "‚").replace("\n", " ")
 
 
-def art():
-    """Cover of the playing track: the YouTube thumbnail or an embedded cover; empty when there is none."""
-    url = mpv("get_property", "path")[1] or ""
-    vid = re.search(r"(?:v=|youtu\.be/)([\w-]{11})", str(url))
-    if vid:
-        os.makedirs(mbwl_header.CACHE, exist_ok=True)
-        path = os.path.join(mbwl_header.CACHE, "art-%s.jpg" % vid.group(1))
-        failed = path + ".fail"  # offline: do not make every menu open wait for the network again
-        if not os.path.exists(path):
-            if os.path.exists(failed) and time.time() - os.path.getmtime(failed) < 600:
-                return ""
-            try:
-                with urllib.request.urlopen("https://i.ytimg.com/vi/%s/mqdefault.jpg" % vid.group(1), timeout=2) as r:
-                    data = r.read()
-                with open(path + ".tmp", "wb") as f:
-                    f.write(data)
-                os.replace(path + ".tmp", path)
-            except OSError:
-                open(failed, "w").close()
-                return ""
-        try:
-            for old in sorted(glob.glob(os.path.join(mbwl_header.CACHE, "art-*.jpg")), key=os.path.getmtime)[:-20]:
-                os.unlink(old)
-        except OSError:
-            pass
-        return path
-    if shutil.which("playerctl"):
-        out = subprocess.run(["playerctl", "-p", "mpv", "metadata", "mpris:artUrl"], capture_output=True, text=True, check=False).stdout.strip()
-        if out.startswith("file://"):
-            return urllib.parse.unquote(out[7:])
-    return ""
-
-
 def menu():
     out = []
     ok = running()
     paused = mpv("get_property", "pause")[1] if ok else None
-    banner = mbwl_header.row("music", bars=True, image=art() if ok else "", wallpaper=False, calm=paused is not False)
+    banner = mbwl_header.row("music", bars=True, wallpaper=False, calm=paused is not False)
     if banner:
         out.append(banner)
     title = mpv("get_property", "media-title")[1] if ok else None
