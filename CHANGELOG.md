@@ -23,6 +23,7 @@
 - Add system tray settings `tray`, `tray_rows` and `tray_icon_size` (`mbwl-bar`, Settings → Bar).
 - Start `nm-applet` with the session when installed.
 - Store the clipboard history with `cliphist` from the session start when installed.
+- Add `mbwl-clip` (`W-S-v`): list the `cliphist` history, copy an entry again, show image thumbnails, open an image in the default viewer and clear the history.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
