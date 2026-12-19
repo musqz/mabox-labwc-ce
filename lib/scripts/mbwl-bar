@@ -9,9 +9,9 @@ usage: mbwl-bar status
 Keys: edge top|bottom, width 20-100 (percent of the screen), halign start|center|end, margin 0-40,
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
-Wallpaper button: thumbnail of the current wallpaper; clicks are set in wallpaper.conf (see `mbwl-wallpaper`).
+Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
 Launcher buttons: one "icon,command,tooltip" per line in ~/.config/mabox-labwc-ce/launchers.csv.
-Settings: ~/.config/mabox-labwc-ce/bar.conf. The monitor graphs have their own tool: mbwl-hwmon.
+Settings: [bar] in ~/.config/mabox-labwc-ce/mbwl.conf. The monitor graphs have their own tool: mbwl-hwmon.
 """
 import glob
 import os
@@ -20,9 +20,11 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
+
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
-CONF = os.path.join(CFG, "bar.conf")
 BAR = os.path.join(CFG, "sfwbar", "mabox.config")
 # The packaged template first: a copy seeded into the config dir by an older session lacks new widgets.
 TEMPLATES = ["/usr/share/mabox-labwc-ce/config/sfwbar/mabox.config.in",
@@ -103,12 +105,7 @@ def logo_icon() -> str:
 
 def load() -> dict[str, str]:
     cfg = dict(DEFAULTS)
-    if os.path.exists(CONF):
-        for line in open(CONF, encoding="utf-8"):
-            if "=" in line:
-                k, v = line.strip().split("=", 1)
-                if k in cfg:
-                    cfg[k] = v
+    cfg.update({k: v for k, v in mbwl_conf.section("bar").items() if k in cfg})
     return cfg
 
 
@@ -134,8 +131,7 @@ def check(key: str, val: str) -> str:
 def write(cfg: dict[str, str], reload: bool) -> None:
     sf = os.path.join(CFG, "sfwbar")
     os.makedirs(sf, exist_ok=True)
-    with open(CONF, "w", encoding="utf-8") as fh:
-        fh.write("".join(f"{k}={v}\n" for k, v in cfg.items()))
+    mbwl_conf.save("bar", cfg)
     tpl = next((t for t in TEMPLATES if os.path.isfile(t)), None)
     if tpl:
         text = open(tpl, encoding="utf-8").read()

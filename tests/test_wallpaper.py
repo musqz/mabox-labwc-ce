@@ -57,10 +57,10 @@ class WallpaperTest(unittest.TestCase):
     def test_conf_and_bar_actions(self):
         self.assertEqual(wp.conf("bar_left", "random"), "random")
         os.makedirs(wp.CFG, exist_ok=True)
-        open(os.path.join(wp.CFG, "wallpaper.conf"), "w").write("bar_left = favorite\npage_size=5\n")
+        open(os.path.join(wp.CFG, "mbwl.conf"), "w").write("[wallpaper]\nbar_left = favorite\npage_size = 5\n")
         self.assertEqual(wp.conf("bar_left", "random"), "favorite")
         self.assertEqual(wp.page_size(), 5)
-        os.remove(os.path.join(wp.CFG, "wallpaper.conf"))
+        os.remove(os.path.join(wp.CFG, "mbwl.conf"))
 
     @unittest.skipUnless(shutil.which("magick"), "needs ImageMagick")
     def test_icon(self):
@@ -72,10 +72,10 @@ class WallpaperTest(unittest.TestCase):
         self.assertTrue(os.path.isfile(wp.ICON))
 
     def test_border_color(self):
-        conf = os.path.join(wp.CFG, "wallpaper.conf")
+        conf = os.path.join(wp.CFG, "mbwl.conf")
         os.makedirs(wp.CFG, exist_ok=True)
         for value, want in (("#222", "#222"), ("red", "red"), ("", "white"), ("-write /tmp/x", "white")):
-            open(conf, "w").write(f"bar_border={value}\n")
+            open(conf, "w").write(f"[wallpaper]\nbar_border = {value}\n")
             self.assertEqual(wp.border_color(), want)
         os.remove(conf)
 
