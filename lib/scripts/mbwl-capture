@@ -82,8 +82,8 @@ arg=${3-}
 # Menu output. Fields split on commas, so names with a comma or "~" are skipped.
 item() { printf '%s,%s,%s,%s,%s\n' "$1" "$2" "${3-}" "${4-}" "${5-}"; }
 sub() { item "$1" "^pipe(mbwl-capture menu $2)" "${3:-folder}"; }
-# folder label KEY: a submenu that shows the current path
-subfolder() { sub "$1: $(tilde "$(mbwl-capture-dir "$(kind_of "$2")")")" "folder $2" folder-open; }
+# subfolder LABEL KEY: a submenu; the current path is its first line
+subfolder() { sub "$1" "folder $2" folder-open; }
 # choice KEY CURRENT value:label...
 choice() {
     local key=$1 current=$2 c v m
