@@ -71,6 +71,10 @@ class MenuWindow(Gtk.Window):
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND)
         mx, my = num(self.cfg, "menu_margin_x"), num(self.cfg, "menu_margin_y")
         h, v = self.cfg["menu_halign"], self.cfg["menu_valign"]
+        if h == "center":
+            # the window grows with each flyout; a fixed left edge keeps the first column in place
+            mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
+            h, mx = "left", (mon.get_geometry().width - num(self.cfg, "menu_width")) // 2
         for edge, on, margin in (
             (GtkLayerShell.Edge.LEFT, h == "left", mx), (GtkLayerShell.Edge.RIGHT, h == "right", mx),
             (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom", my),
@@ -123,8 +127,8 @@ class MenuWindow(Gtk.Window):
         ci = self.cols.index(col)
         for i, it in enumerate(rows):
             row = self._row(it)
-            row.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK)
-            row.connect("enter-notify-event", lambda _w, _e, ci=ci, i=i: self.on_hover(ci, i))
+            row.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
+            row.connect("motion-notify-event", lambda _w, _e, ci=ci, i=i: self.on_hover(ci, i))
             col.list.add(row)
         col.list.show_all()
         col.scroll.set_min_content_height(min(col.list.get_preferred_height()[1], self._max_height()))
@@ -151,7 +155,8 @@ class MenuWindow(Gtk.Window):
             sub = self.cols[ci + 1]
         else:
             self.close_after(ci)
-            if not self.menus.get(it.submenu):
+            if not any(x.kind != "back" for x in self.menus.get(it.submenu, [])):
+                self.layout()
                 return
             col.open = i
             sub = self.add_column(it.submenu)
@@ -264,6 +269,10 @@ class MenuWindow(Gtk.Window):
             self.close_after(self.active - 1)
             self.layout()
             return True
+        if len(self.cols) > 1:
+            self.close_after(0)
+            self.layout()
+            return True
         return False
 
     def run(self, it: Item) -> None:
@@ -302,6 +311,8 @@ class MenuWindow(Gtk.Window):
             self.on_activate(self.active, sel.get_index())
         elif key == "Right" and sel and col.rows[sel.get_index()].submenu:
             self.on_activate(self.active, sel.get_index())
+        elif key == "Left" and len(self.cols) == 1:
+            return False  # moves the cursor in the search entry
         elif key == "Left" or (key == "BackSpace" and not self.entry.get_text()):
             self.close_level()
         else:

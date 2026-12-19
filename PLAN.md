@@ -72,7 +72,7 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 ## Fase 2 — Eigen menu (Python + GTK3 + gtk-layer-shell)
 **Taken**
 - [x] `lib/mbwl-menu/`: jgmenu-CSV-parser (`^sep()`, `^tag()`, `^checkout()`, `^back()`, `^pipe()`, `^term()`, triple-quote-velden); `.`-includes lezen, `@`-regels negeren met waarschuwing.
-- [x] GTK3-venster via layer-shell, vaste positie via marges, toetsenbord, zoeken, sluiten bij focusverlies, toggle bij tweede aanroep. Submenu's openen als flyout-kolommen naast het ouder-menu (zie fase 7); flyout-submenu's en hover-open volgen.
+- [x] GTK3-venster via layer-shell, vaste positie via marges, toetsenbord, zoeken, sluiten bij focusverlies, toggle bij tweede aanroep. Submenu's openen als flyout-kolommen naast het ouder-menu (zie fase 7).
 - [x] Config `mbwl-menurc` met jgmenurc-sleutels (breedte, itemhoogte, icoonmaat, font, kleuren, marges, radius), omgezet naar GTK-CSS.
 - [x] XDG-appcategorieën uit `.desktop`-bestanden (`xdgapps.py`, gevuld in tag `lx-apps`).
 - [ ] Unit tests met echte Mabox-CSV (`tests/`).
