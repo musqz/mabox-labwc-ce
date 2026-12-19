@@ -22,3 +22,6 @@
 - Add a wallpaper thumbnail, the profile name and a color strip at the top of the settings panel.
 - Add launcher buttons (`launchers.csv`) and a power button to the bar; `mbwl-bar launchers|power on|off` and `mbwl-bar reload`.
 - Add `mbwl-exit` for the exit dialog.
+- Middle click on the desktop lists the open windows (untested).
+- Make bar items fill the full bar height.
+- Start the conkies 3 s after login so the first one no longer stays a small box in the middle of the screen; existing configs need `mbwl-reset-wl autostart`.
