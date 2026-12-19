@@ -2,17 +2,19 @@
 # Template for the bar. mbwl-bar fills the {{tokens}} and writes mabox.config; mbwl-colors writes mabox.css.
 
 Set ThicknessHint = "{{thickness}}px"
+{{icontheme}}
 
 include("winops.widget")
 
 bar {
   edge = "{{edge}}"
-  layer = "top"
+  layer = "{{layer}}"
   size = "{{width}}"
   halign = "{{halign}}"
   margin = {{margin}}
   {{output}}
-  exclusive_zone = "auto"
+  exclusive_zone = "{{zone}}"
+  {{autohide}}
 
   button {
     style = "startmenu"
@@ -40,7 +42,7 @@ bar {
   }
 
   widget "clock.widget" {
-    time_format = "%H:%M"
+    time_format = "{{clock_format}}"
     tooltip_format = "%H:%M\n%x"
   }
 

@@ -2,7 +2,7 @@
 
 window#sfwbar {
   background-color: alpha(@mb_bg, @mb_opacity);
-  border: 1px solid @mb_border;
+  border: @mb_borderwidth solid @mb_border;
   border-radius: @mb_radius;
 }
 
@@ -66,7 +66,7 @@ button#taskbar_item {
   border-bottom: 3px solid @mb_border;
   border-radius: 0;
   padding: 0 6px;
-  margin: 0 1px;
+  margin: 0 @mb_spacing;
   min-width: @mb_taskwidth;
   min-height: @mb_thickness;
   -GtkWidget-vexpand: true;
@@ -103,7 +103,7 @@ grid#pager {
 button#pager_item {
   border: none;
   border-radius: 0;
-  margin: 0 1px;
+  margin: 0 @mb_spacing;
   -GtkWidget-vexpand: true;
   padding: 0 8px;
   min-height: @mb_thickness;
