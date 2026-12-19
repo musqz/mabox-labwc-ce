@@ -205,8 +205,33 @@ Basis: `mb-music-simple` (shuffle, mpv-IPC-socket, mpris, `yt_music_list.csv`, r
 
 **Klaar als:** zoeken, afspelen, shuffle en playlists werken met alleen mbwl-tools.
 
-## Volgorde fases 8–11
-8 → 9 → 10 → 11. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
+## Fase 12 — Eén configbestand (`mbwl.conf`)
+Doel: de instellingen die de gebruiker zelf bewerkt in één bestand met secties, met een gedeelde leesfunctie.
+
+**Ontwerp**
+- `~/.config/mabox-labwc-ce/mbwl.conf` in INI-stijl, secties `[bar]`, `[wallpaper]`, `[hwmon]`. Python leest het met `configparser`; shell met een kleine helper.
+- Eén module met `get(section, key, default)`; elke tool houdt zijn eigen controle van de waarden (bijvoorbeeld `bar_border`).
+- Standaardwaarden staan in de code. Het bestand bevat alleen wat de gebruiker wijzigde.
+- Door tools geschreven state blijft apart onder `~/.local/share/mabox-labwc-ce/`: `colors.conf`, `autotheme`, `wallpaper-dirs`, favorieten.
+- Blijven zoals ze zijn: `mbwl-menurc` (jgmenurc-formaat), `launchers.csv`, `wp_fav.csv`.
+- Migratie: eerst `mbwl.conf` lezen, dan terugvallen op `bar.conf`, `wallpaper.conf` en `hwmon.conf`; `mbwl-reset-wl` zet de oude bestanden over.
+
+**Nieuwe `[bar]`-sleutels** (getest op sfwbar 1.0_beta17 in een geneste labwc)
+- [ ] `icon_theme` (`IconTheme` bovenaan `mabox.config`), `layer` (top, bottom, background, overlay), `task_text` (`labels`), `task_width` (`title_width`), `clock_format` (`time_format`), `border_width` (CSS), `widget_spacing` (CSS).
+- [ ] `autohide` in ms: `sensor` en `sensor_delay`. Met autohide aan de balk op `exclusive_zone = "0"` zetten: met `"auto"` schuiven maximale vensters mee bij elke show of hide, met `"0"` blijven ze staan en overlapt de balk.
+- Niet haalbaar op labwc: `taskbar_mode = workspace` (`filter = "workspace"` doet niets; vensters van alle werkbladen blijven zichtbaar), `hide_inactive` (geen filter), `shadow` (CSS valt buiten het venster).
+
+**Taken**
+- [ ] Leesmodule en tests; migratie en terugval.
+- [ ] `mbwl-bar`, `mbwl-wallpaper` en `mbwl-hwmon` op de module zetten.
+- [ ] Instellingenpaneel (`settings.csv`) schrijft naar `mbwl.conf`.
+- [ ] Nieuwe `[bar]`-sleutels, een voor een met een screenshot in een geneste labwc.
+- [ ] Release-notes: noem `mbwl-reset-wl`.
+
+**Klaar als:** alle gebruikersinstellingen in `mbwl.conf` staan, oude configs blijven werken en de bar-sleutels uit de lijst werken.
+
+## Volgorde fases 8–12
+8 → 9 → 10 → 11 → 12. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
 
 ---
 
