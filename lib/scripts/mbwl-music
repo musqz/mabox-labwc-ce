@@ -27,6 +27,7 @@ STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local
 SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-music.sock")
 PLAYLISTS = os.path.join(os.path.dirname(TRACKS), "playlists")
 SEARCHES = os.path.join(STATE, "searches")
+SLEEP = os.path.join(STATE, "sleep")
 RECENT = os.path.join(STATE, "recent.m3u")
 RECENT_MAX = 15
 MPRIS = "/usr/lib/mpv-mpris/mpris.so"
@@ -191,9 +192,29 @@ def esc(text, width=70):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(",", "‚").replace("\n", " ")
 
 
+def header(playing):
+    """Write a decorative bar graph in the accent color (random while playing, flat otherwise); returns its path."""
+    accent = "#f5c400"
+    try:
+        with open(os.path.join(HOME, ".config/mabox-labwc-ce/colors.conf"), encoding="utf-8") as f:
+            accent = next((line.split("=", 1)[1].strip() for line in f if line.startswith("accent=")), accent)
+    except OSError:
+        pass
+    bars = []
+    for i in range(32):
+        h = random.randint(6, 44) if playing else 4
+        bars.append('<rect x="%d" y="%d" width="5" height="%d" rx="1.5" fill="%s" fill-opacity="0.85"/>' % (i * 7.5, 48 - h, h, accent))
+    path = os.path.join(STATE, "header.svg")
+    os.makedirs(STATE, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" width="240" height="48">%s</svg>' % "".join(bars))
+    return path
+
+
 def menu():
     out = []
     ok = running()
+    out.append(",,%s,,banner=1" % header(ok and mpv("get_property", "pause")[1] is False))
     title = mpv("get_property", "media-title")[1] if ok else None
     if title:
         out.append("^sep(♪ %s)" % esc(str(title)))
@@ -226,6 +247,7 @@ def menu():
     if stations:
         out.append("Radio,^checkout(radio),folder")
     out.append("Tools,^checkout(tools),folder")
+    left = sleep_left()
 
     if tracks:
         out.append("^tag(cats)")
@@ -261,6 +283,13 @@ def menu():
                 out.append("%s,mbwl-music station %d %d" % (esc(t), n, i))
 
     out.append("^tag(tools)")
+    out.append("%s,^checkout(sleep),folder" % ("Sleep timer: %d min left" % -(-left // 60) if left else "Sleep timer"))
+    out.append("^tag(sleep)")
+    for m in (15, 30, 60, 90):
+        out.append("%d minutes,mbwl-music sleep %d" % (m, m))
+    if left:
+        out.append("Cancel,mbwl-music sleep off")
+    out.append("^tag(tools)")
     out.append("Equalizer,mbwl-eq-gui,multimedia-volume-control")
     out.append("Volume mixer,pavucontrol,multimedia-volume-control")
     out.append("Cava,q-term-toggle cava-transparent mbwl-cava")
@@ -269,6 +298,62 @@ def menu():
     out.append("Edit playlists,xdg-open " + shlex.quote(PLAYLISTS))
     out.append("Edit stations,xdg-open " + shlex.quote(STATIONS))
     print("\n".join(out))
+
+
+def status():
+    """One line for the bar: the playing title, empty when nothing plays."""
+    if not running():
+        return
+    title = mpv("get_property", "media-title")[1]
+    if title:
+        paused = mpv("get_property", "pause")[1]
+        print("%s %s" % ("⏸" if paused else "♪", str(title).replace("\n", " ")[:40]))
+
+
+def sleep_state():
+    """(end time, pid) of the running sleep timer, None when none runs; the pid must still be our waiter."""
+    try:
+        with open(SLEEP, encoding="utf-8") as f:
+            end, pid = (int(x) for x in f.read().split())
+        with open("/proc/%d/cmdline" % pid, "rb") as f:
+            if b"sleep-wait" in f.read():
+                return end, pid
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def sleep_left():
+    """Seconds left on the sleep timer, 0 when none runs."""
+    state = sleep_state()
+    return max(0, state[0] - int(time.time())) if state else 0
+
+
+def sleep_cancel():
+    state = sleep_state()
+    if state:
+        os.kill(state[1], 15)
+    if os.path.exists(SLEEP):
+        os.unlink(SLEEP)
+
+
+def sleep_start(minutes):
+    """Stop the music after `minutes`; a new timer replaces the old one."""
+    sleep_cancel()
+    os.makedirs(STATE, exist_ok=True)
+    proc = subprocess.Popen([os.path.realpath(__file__), "sleep-wait", str(minutes * 60)], stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    with open(SLEEP, "w", encoding="utf-8") as f:
+        f.write("%d %d" % (time.time() + minutes * 60, proc.pid))
+    notify("Music stops in %d minutes" % minutes)
+
+
+def sleep_wait(seconds):
+    time.sleep(seconds)
+    stop_player()
+    state = sleep_state()
+    if state and state[1] == os.getpid():
+        os.unlink(SLEEP)
 
 
 def control(mpv_cmd, player_cmd):
@@ -406,6 +491,12 @@ def main(argv):
         start([result_track(args[0])])
     elif cmd == "pick":
         pick_menu(args[0])
+    elif cmd == "status":
+        status()
+    elif cmd == "sleep":
+        sleep_cancel() if args[0] == "off" else sleep_start(int(args[0]))
+    elif cmd == "sleep-wait":
+        sleep_wait(int(args[0]))
     elif cmd == "watch":
         watch()
     elif cmd == "recent":
@@ -430,7 +521,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|play-url|add|append WHAT TARGET|search yt|radio TEXT|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|search yt|radio TEXT|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":
