@@ -4,7 +4,7 @@
 usage: mbwl-cavacfg status
        mbwl-cavacfg get KEY
        mbwl-cavacfg set KEY=VALUE...
-       mbwl-cavacfg follow on|off      colors from the desktop colors (theme mbwl) or the manual colors
+       mbwl-cavacfg follow on|off|toggle   colors from the desktop colors (theme mbwl) or the manual colors
        mbwl-cavacfg theme NAME         use a theme from ~/.config/cava/themes
        mbwl-cavacfg --themes           print the themes as csv for the settings panel
        mbwl-cavacfg stops              the bar colors, bottom to top
@@ -43,8 +43,8 @@ def main(argv: list[str]) -> None:
                 if not sep:
                     sys.exit("mbwl-cavacfg: use KEY=VALUE")
                 mbwl_cava.set_value(key, val)
-        elif cmd == "follow" and rest in (["on"], ["off"]):
-            mbwl_cava.set_follow(rest[0] == "on")
+        elif cmd == "follow" and rest in (["on"], ["off"], ["toggle"]):
+            mbwl_cava.set_follow(not mbwl_cava.following() if rest[0] == "toggle" else rest[0] == "on")
         elif cmd == "theme" and len(rest) == 1:
             mbwl_cava.set_theme(rest[0])
         elif cmd == "--themes":
