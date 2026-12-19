@@ -15,6 +15,11 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((it.desc, it.cmd, it.icon, it.workdir, it.meta),
                          ("Term", "foot", "utilities-terminal", "/tmp", "meta"))
 
+    def test_banner_and_swatch_meta(self):
+        m = parse("Name,,/tmp/a.png,,banner=1\n,,,,swatch=#000000,#ffffff,#ff6b00", warn=quiet)[ROOT]
+        self.assertEqual((m[0].icon, m[0].meta), ("/tmp/a.png", "banner=1"))
+        self.assertEqual(m[1].meta, "swatch=#000000,#ffffff,#ff6b00")
+
     def test_sep_tag_checkout(self):
         m = parse("^sep(Help)\nSettings,^checkout(set),x\n^tag(set)\nA,a\n^back()", warn=quiet)
         self.assertEqual(m[ROOT][0].kind, "sep")

@@ -13,6 +13,8 @@ CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.
 def read_csv(paths: list[str]) -> dict:
     text = ""
     for p in paths:
+        if not os.path.exists(p) and p.startswith(CFG_DIR):  # a config copied before this file existed
+            p = "/usr/share/mabox-labwc-ce/config" + p[len(CFG_DIR):]
         if os.path.exists(p):
             with open(p, encoding="utf-8") as fh:
                 # each file starts in the root menu, whatever tag the previous one ended in
@@ -49,6 +51,7 @@ ap.add_argument("--csv", action="append", help="menu csv; repeat to concatenate"
 ap.add_argument("--csv-cmd", help="command whose output is the menu csv")
 ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width")
 ap.add_argument("--center", action="store_true", help="open in the middle of the screen")
+ap.add_argument("--side", choices=("left", "right"), help="full-height panel along a screen edge")
 ap.add_argument("--at-pointer", action="store_true", help="open at the mouse pointer")
 ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
 ap.add_argument("--tag", default=ROOT)
@@ -70,6 +73,9 @@ if args.dump:
     print(dump(menus))
     sys.exit(0)
 
+if not any(menus.values()):
+    sys.exit("mbwl-menu: no menu entries found")
+
 lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
 toggle(lock)
 try:
@@ -77,10 +83,12 @@ try:
     cfg = config.load(args.config)
     if args.width:
         cfg["menu_width"] = str(args.width)
+    if args.side:
+        cfg["menu_side"] = args.side
     if args.center:
         cfg.update(menu_halign="center", menu_valign="center")
     config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))
-    run(menus, cfg, args.tag, args.at_pointer and not args.center)
+    run(menus, cfg, args.tag, args.at_pointer and not args.center and not args.side)
 finally:
     try:
         os.remove(lock)

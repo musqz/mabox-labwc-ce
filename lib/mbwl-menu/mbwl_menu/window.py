@@ -93,6 +93,8 @@ class MenuWindow(Gtk.Window):
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
         self.connect("destroy", Gtk.main_quit)
+        if cfg.get("menu_side"):
+            self.connect_after("size-allocate", self.fill_side)
         self.add_column(tag)
         self.cols[0].box.pack_start(self.entry, False, False, 2)
         self.cols[0].box.reorder_child(self.entry, 0)
@@ -118,6 +120,12 @@ class MenuWindow(Gtk.Window):
                 h, mx = "right", max(0, width - x - w)
             else:
                 h, mx = "left", x
+        side = self.cfg.get("menu_side")
+        if side:
+            # full height along the screen edge, below the bar; flyouts open towards the middle
+            h, v, mx = side, "top", 0
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 0)
         if h == "center":
             # the window grows with each flyout; a fixed left edge keeps the first column in place
             mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
@@ -125,7 +133,7 @@ class MenuWindow(Gtk.Window):
         self.halign, self.valign = h, v
         for edge, on, margin in (
             (GtkLayerShell.Edge.LEFT, h == "left", mx), (GtkLayerShell.Edge.RIGHT, h == "right", mx),
-            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom", my),
+            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom" or bool(side), 0 if side else my),
         ):
             GtkLayerShell.set_anchor(self, edge, on)
             GtkLayerShell.set_margin(self, edge, margin)
@@ -188,7 +196,7 @@ class MenuWindow(Gtk.Window):
     @staticmethod
     def select_first(col: Column) -> None:
         for i, it in enumerate(col.rows):
-            if it.kind != "sep":
+            if not MenuWindow.is_static(it):
                 col.list.select_row(col.list.get_row_at_index(i))
                 return
 
@@ -227,6 +235,8 @@ class MenuWindow(Gtk.Window):
         w = num(self.cfg, "menu_width")
         n = len(self.cols)
         hs = [c.box.get_preferred_height()[1] for c in self.cols]
+        if self.cfg.get("menu_side"):
+            hs[0] = max(hs[0], self.cols[0].box.get_size_request()[1])  # set by fill_side to the surface height
         maxh = self._max_height()
         ys = [0] * n
         if self.valign == "bottom":
@@ -249,6 +259,13 @@ class MenuWindow(Gtk.Window):
         if win:
             win.input_shape_combine_region(region, 0, 0)
 
+    def fill_side(self, _w, alloc) -> None:
+        """The panel column takes the height the compositor gave the surface."""
+        box = self.cols[0].box
+        if box.get_size_request()[1] != alloc.height:
+            box.set_size_request(num(self.cfg, "menu_width"), alloc.height)
+            self.layout()
+
     def on_search(self, *_) -> None:
         self.close_after(0)
         self.active = 0
@@ -268,7 +285,42 @@ class MenuWindow(Gtk.Window):
             self.close_after(ci)
             self.layout()
 
+    @staticmethod
+    def is_static(it: Item) -> bool:
+        return it.kind == "sep" or bool(re.search(r"\b(banner|swatch)=", it.meta))
+
+    def _static_row(self, it: Item) -> Gtk.ListBoxRow:
+        """Image banner (banner=1: icon is an image path) or color strip (swatch=#rrggbb,...), not selectable."""
+        row = Gtk.ListBoxRow(selectable=False, activatable=False)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        width = num(self.cfg, "menu_width") - 2 * (num(self.cfg, "menu_padding_left") + num(self.cfg, "item_padding_x")) - 8
+        m = re.search(r"\bswatch=([^\s]+)", it.meta)
+        if m:
+            strip = Gtk.Box(homogeneous=True)
+            for color in m.group(1).split(","):
+                rgba = Gdk.RGBA()
+                rgba.parse(color)
+                area = Gtk.DrawingArea()
+                area.set_size_request(-1, 14)
+                area.connect("draw", lambda w, cr, rgba=rgba: (cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, 1), cr.paint(), False)[2])
+                strip.pack_start(area, True, True, 0)
+            box.pack_start(strip, False, False, 0)
+        else:
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, width, -1, True)
+                box.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 0)
+            except Exception:
+                pass
+            if it.desc:
+                label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+                label.set_markup(f"<b>{GLib.markup_escape_text(it.desc)}</b>")
+                box.pack_start(label, False, False, 0)
+        row.add(box)
+        return row
+
     def _row(self, it: Item) -> Gtk.ListBoxRow:
+        if it.kind != "sep" and self.is_static(it):
+            return self._static_row(it)
         row = Gtk.ListBoxRow()
         if it.kind == "sep":
             row.get_style_context().add_class("sep")
@@ -330,7 +382,10 @@ class MenuWindow(Gtk.Window):
         cmd = it.cmd
         if it.term:
             cmd = f"{self.cfg['terminal_exec']} {self.cfg['terminal_args']} {cmd}"
-        subprocess.Popen(["sh", "-c", cmd], cwd=os.path.expanduser(it.workdir) or None,
+        env = dict(os.environ)
+        if self.cfg.get("menu_side") and cmd.lstrip().startswith("mbwl-settings"):
+            env["MBWL_SIDE"] = self.cfg["menu_side"]  # the settings panel reopens as a panel
+        subprocess.Popen(["sh", "-c", cmd], cwd=os.path.expanduser(it.workdir) or None, env=env,
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def move(self, step: int) -> None:

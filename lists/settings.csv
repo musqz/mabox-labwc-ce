@@ -1,5 +1,6 @@
 # Settings panel. jgmenu csv. A bar:, hwmon:, eq: or dnd: key in curly braces becomes a filled or empty dot.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
+{header}
 ^sep(Quick)
 {bar:taskbar} Running apps,mbwl-settings --do "mbwl-bar taskbar toggle",view-list-details
 {bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle",view-grid
