@@ -43,6 +43,21 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("● Dots", items)
         self.assertIn("○ Icons", items)
 
+    def test_workspace_icon_menu(self):
+        outputs = {("mbwl-workspaces", "list"): "1\nWeb\n", ("mbwl-workspaces", "icons"): '{"1": "❶", "Web": "⊕"}'}
+        st.LISTS = [os.path.join(root, "lists", "settings.csv")]
+        st.output = lambda *cmd: outputs.get(cmd, "")
+        st.status = lambda tool: {}
+        st.header = lambda: ""
+        menus = parse(st.render())
+        self.assertIn("wsicons", menus)
+        picks = {i.desc: i for i in menus["wsicon2"] if i.kind == "item"}
+        self.assertIn("● ⊕  Web", picks)
+        self.assertIn("○ ✉\ufe0e  Mail", picks)
+        self.assertIn("mbwl-workspaces icon 2 ✉\ufe0e", picks["○ ✉\ufe0e  Mail"].cmd)
+        self.assertEqual(len([k for k in picks if k.startswith(("●", "○"))]), 7)
+        self.assertIn("Default", picks)
+
     def test_clock_command_keeps_format_and_quotes(self):
         items = self.items(self.render({}))
         self.assertIn("'clock_format=%a %d %b %H:%M'", items["○ Date and time"].cmd)

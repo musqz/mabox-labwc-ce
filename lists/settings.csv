@@ -58,6 +58,7 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 {bar:pager_label=icon} Icons,mbwl-settings --do "mbwl-bar set pager_label=icon" --tag barmore,view-grid
 {bar:pager_label=name} Names,mbwl-settings --do "mbwl-bar set pager_label=name" --tag barmore,view-grid
 {bar:pager_label=dot} Dots,mbwl-settings --do "mbwl-bar set pager_label=dot" --tag barmore,view-grid
+Workspace icons,^checkout(wsicons),face-smile
 Add a workspace,mbwl-settings --do "mbwl-workspaces add" --tag barmore,list-add
 Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barmore,list-remove
 ^sep(Clock)
@@ -165,3 +166,4 @@ Save screen layout,mbwl-displays save,document-save
 ^sep()
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder
+{workspace_icons}

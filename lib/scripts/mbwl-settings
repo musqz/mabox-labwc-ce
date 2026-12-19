@@ -7,6 +7,7 @@ usage: mbwl-settings [--tag TAG] [--side left|right]   open the panel, centered 
        mbwl-settings --palettes        print the color profiles as csv
 A copy of settings.csv in ~/.config/mabox-labwc-ce/ replaces the shipped list.
 """
+import json
 import os
 import re
 import subprocess
@@ -46,7 +47,30 @@ def render() -> str:
         return ON if state.get(m.group(1), {}).get(m.group(2)) == (m.group(3) if m.group(3) is not None else "true") else OFF
 
     text = re.sub(r"\{(bar|hwmon|menu|eq|dnd):(\w+)(?:=([^}]*))?\}", mark, open(path, encoding="utf-8").read())
+    if "{workspace_icons}\n" in text:
+        text = text.replace("{workspace_icons}\n", workspace_icons())
     return text.replace("{header}\n", header())
+
+
+ICON_CHOICES = (("⊕", "Web"), ("❯", "Terminal"), ("▤", "Files"), ("✉\ufe0e", "Mail"), ("♫", "Music"), ("♞", "Games"), ("★", "Favorite"))
+
+
+def workspace_icons() -> str:
+    """Submenus: pick a workspace, then one of ICON_CHOICES; the current icon is marked."""
+    names = output("mbwl-workspaces", "list").split("\n")
+    names = [n for n in names if n]
+    try:
+        current = list(json.loads(output("mbwl-workspaces", "icons")).values())
+    except ValueError:
+        current = []
+    out = "^tag(wsicons)\n^sep(Workspace icons)\n"
+    out += "".join(f"Workspace {i}: {n},^checkout(wsicon{i}),view-grid\n" for i, n in enumerate(names, 1))
+    for i in range(1, len(names) + 1):
+        have = current[i - 1] if i <= len(current) else ""
+        out += f"^tag(wsicon{i})\n^sep(Icon for workspace {i})\n"
+        out += "".join(f'{ON if have == g else OFF} {g}  {label},mbwl-settings --do "mbwl-workspaces icon {i} {g}" --tag wsicons,\n' for g, label in ICON_CHOICES)
+        out += f'Default,mbwl-settings --do "mbwl-workspaces icon {i}" --tag wsicons,edit-undo\n'
+    return out
 
 
 def header() -> str:
