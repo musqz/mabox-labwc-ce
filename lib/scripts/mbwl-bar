@@ -11,6 +11,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
+      pager_label name|icon|dot (workspace buttons; names and icons: mbwl-workspaces),
       tray_icon_size 12-48 (pixels),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
@@ -37,8 +38,8 @@ BAR = os.path.join(WAYBAR, "config.jsonc")
 DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_icon_size": "20", "edge": "top", "width": "80", "margin": "4",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
-            "clock_format": "%H:%M", "clock_command": "mbwl-cal"}
-CHOICES = {"edge": ("top", "bottom"), "task_text": ("true", "false"),
+            "clock_format": "%H:%M", "clock_command": "mbwl-cal", "pager_label": "icon"}
+CHOICES = {"edge": ("top", "bottom"), "task_text": ("true", "false"), "pager_label": ("name", "icon", "dot"),
            "layer": ("top", "bottom", "background", "overlay")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
           "font_scale": (0.5, 2.0), "radius": (0, 40), "opacity": (0.0, 1.0),
@@ -158,6 +159,19 @@ def check(key: str, val: str) -> str:
     return val
 
 
+def workspace_buttons(label: str) -> dict:
+    mod = {"format": "{name}", "on-click": "activate", "disable-scroll": True}
+    if label == "dot":
+        mod.update({"format": "{icon}", "format-icons": {"active": "●", "default": "○"}})
+    elif label == "icon":
+        try:
+            saved = json.loads(subprocess.run([os.path.join(HERE, "mbwl-workspaces"), "icons"], capture_output=True, text=True, check=True).stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            saved = {}
+        mod.update({"format": "{icon}", "format-icons": {**saved, "default": "○"}})
+    return mod
+
+
 def hwmon_modules() -> dict[str, dict]:
     try:
         return json.loads(subprocess.run([os.path.join(HERE, "mbwl-hwmon"), "modules"], capture_output=True, text=True, check=True).stdout)
@@ -177,7 +191,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
         left["image#wallpaper"] = wallpaper_module(wp)
     if cfg["pager"] == "true":
-        left["ext/workspaces"] = {"format": "{name}", "on-click": "activate", "disable-scroll": True}
+        left["ext/workspaces"] = workspace_buttons(cfg["pager_label"])
     if cfg["taskbar"] == "true":
         left["wlr/taskbar"] = {"format": "{icon} {title}" if cfg["task_text"] == "true" else "{icon}", "icon-size": icon,
                                "tooltip-format": "{title}", "on-click": "activate", "on-click-middle": "close"}

@@ -104,6 +104,14 @@ class WriteTest(unittest.TestCase):
         self.assertIn("on-scroll-up", b["clock"]["actions"])
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")
 
+    def test_pager_label(self):
+        self.assertEqual(self.bars(pager_label="name")[0]["ext/workspaces"]["format"], "{name}")
+        dots = self.bars(pager_label="dot")[0]["ext/workspaces"]
+        self.assertEqual((dots["format"], dots["format-icons"]["active"]), ("{icon}", "●"))
+        self.assertEqual(self.bars()[0]["ext/workspaces"]["format"], "{icon}")
+        with self.assertRaises(SystemExit):
+            bar.check("pager_label", "number")
+
     def test_task_text_and_layer(self):
         b = self.bars(task_text="false", layer="background", clock_format="%a")[0]
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon}")

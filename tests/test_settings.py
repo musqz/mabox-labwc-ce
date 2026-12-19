@@ -38,6 +38,11 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("○ Above windows", items)
         self.assertIn("● Thin border", items)
 
+    def test_pager_label_markers(self):
+        items = self.items(self.render({"pager_label": "dot"}))
+        self.assertIn("● Dots", items)
+        self.assertIn("○ Icons", items)
+
     def test_clock_command_keeps_format_and_quotes(self):
         items = self.items(self.render({}))
         self.assertIn("'clock_format=%a %d %b %H:%M'", items["○ Date and time"].cmd)

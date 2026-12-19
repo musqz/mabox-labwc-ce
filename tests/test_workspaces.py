@@ -72,6 +72,19 @@ class WorkspacesTest(unittest.TestCase):
         ws.main(["add"])
         self.assertIn("<name>Workspace 3</name>", self.text())
 
+    def test_rename_and_icons(self):
+        ws.main(["rename", "2", "Web"])
+        self.assertIn("<name>Web</name>", self.text())
+        ws.main(["icon", "2", "W"])
+        self.assertEqual(ws.icons(["1", "Web"]), {"1": "❶", "Web": "W"})
+        ws.main(["icon", "2"])
+        self.assertEqual(ws.icons(["1", "Web"])["Web"], "❷")
+
+    def test_rejects_markup_and_bad_index(self):
+        for args in (["rename", "1", "<b>"], ["rename", "3", "x"], ["icon", "0", "x"], ["icon", "1", "a&b"]):
+            with self.assertRaises(SystemExit, msg=str(args)):
+                ws.main(args)
+
 
 if __name__ == "__main__":
     unittest.main()
