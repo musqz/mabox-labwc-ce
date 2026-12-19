@@ -5,6 +5,11 @@
 - Split wallpaper folders into pages of 40 images; set `page_size` in `wallpaper.conf` to change it.
 - Keep the wallpaper and the colors when `~/.config/mabox-labwc-ce/autotheme` says `off`.
 - Add `mbwl-menu --max-height`, open `^pipe()` submenus on demand and stop centered menus from jumping.
+- Add a wallpaper thumbnail button to the bar (`mbwl-bar wallpaper`): left click, right click and scroll run an action set in `wallpaper.conf`.
+- Show the wallpaper button by default, keep the image ratio and draw a frame; set its color with `bar_border` in `wallpaper.conf`.
+- Open the wallpaper menu from the bar button at the pointer.
+- Add "Remove all" to the wallpaper favorites, ask for confirmation and show thumbnails in the remove list.
+- Give the workspace and running-app buttons the bar height.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
