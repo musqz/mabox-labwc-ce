@@ -1,0 +1,92 @@
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "scripts"))
+import mbwl_cava  # noqa: E402
+
+CONFIG = """[general]
+bar_width = 6
+bar_width = 6
+
+[output]
+reverse = 1
+
+[color]
+foreground = '#e4a667'
+gradient = 1
+gradient_count = 2
+gradient_color_1 = '#e01e5a'
+gradient_color_2 = '#fb8d24'
+; theme = 'none'
+"""
+
+
+class CavaTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = self.tmp.name
+        os.makedirs(os.path.join(t, "cava", "themes"))
+        os.makedirs(os.path.join(t, "mabox-labwc-ce"))
+        self.old = os.environ.get("XDG_CONFIG_HOME")
+        os.environ["XDG_CONFIG_HOME"] = t
+        mbwl_cava.CAVA_CFG = os.path.join(t, "cava", "config")
+        mbwl_cava.THEMES = os.path.join(t, "cava", "themes")
+        mbwl_cava.reload = lambda: None
+        mbwl_cava.restart_window = lambda: None
+        with open(mbwl_cava.CAVA_CFG, "w", encoding="utf-8") as f:
+            f.write(CONFIG)
+        with open(os.path.join(t, "mabox-labwc-ce", "colors.conf"), "w", encoding="utf-8") as f:
+            f.write("accent=#eb1417\nfg=#cdcbcb\nborder=#591d31\n")
+
+    def tearDown(self):
+        os.environ.pop("XDG_CONFIG_HOME", None) if self.old is None else os.environ.__setitem__("XDG_CONFIG_HOME", self.old)
+        self.tmp.cleanup()
+
+    def text(self):
+        return open(mbwl_cava.CAVA_CFG, encoding="utf-8").read()
+
+    def test_set_replaces_duplicates(self):
+        mbwl_cava.set_value("bar_width", "4")
+        self.assertEqual(self.text().count("bar_width"), 1)
+        self.assertEqual(mbwl_cava.read()["bar_width"], "4")
+
+    def test_set_adds_a_missing_key_in_its_section(self):
+        mbwl_cava.set_value("framerate", "120")
+        self.assertIn("[general]\nframerate = 120", self.text())
+
+    def test_rejects_bad_values(self):
+        for key, val in (("bar_width", "0"), ("reverse", "2"), ("layer", "sideways"), ("follow_style", "x"), ("nope", "1")):
+            with self.assertRaises(ValueError):
+                mbwl_cava.set_value(key, val)
+
+    def test_manual_gradient_stops(self):
+        self.assertEqual(mbwl_cava.stops(), ["#e01e5a", "#fb8d24"])
+
+    def test_follow_uses_the_desktop_colors(self):
+        mbwl_cava.set_follow(True)
+        self.assertTrue(mbwl_cava.following())
+        self.assertEqual(mbwl_cava.stops(), ["#eb1417", "#cdcbcb"])
+        mbwl_cava.set_value("follow_style", "full")
+        mbwl_cava.set_value("follow_flip", "1")
+        self.assertEqual(mbwl_cava.stops(), ["#cdcbcb", "#eb1417", "#591d31"])
+        mbwl_cava.set_follow(False)
+        self.assertFalse(mbwl_cava.following())
+        self.assertEqual(mbwl_cava.stops(), ["#e01e5a", "#fb8d24"])
+
+    def test_theme_without_gradient_count(self):
+        with open(os.path.join(mbwl_cava.THEMES, "pink"), "w", encoding="utf-8") as f:
+            f.write("[color]\nhorizontal_gradient = 1\nhorizontal_gradient_color_1 = '#c45161'\nhorizontal_gradient_color_2 = '#434279'\n")
+        mbwl_cava.set_theme("pink")
+        self.assertEqual(mbwl_cava.stops(), ["#c45161", "#434279"])
+        with self.assertRaises(ValueError):
+            mbwl_cava.set_theme("missing")
+
+    def test_status_defaults(self):
+        st = mbwl_cava.status()
+        self.assertEqual((st["height"], st["width"], st["follow"]), ("200", "60", "false"))
+
+
+if __name__ == "__main__":
+    unittest.main()

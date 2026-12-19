@@ -53,6 +53,7 @@ W-x,Panels,1,"Session menu (logout, reboot, shutdown)"
 F1,Apps,0,Firefox: focus or start
 F2,Apps,0,Double Commander: focus or start
 C-A-v,Apps,0,Cava: show or hide
+W-A-v,Apps,0,Cava settings
 W-p,Panels,1,Places menu
 C-S-1,Media,0,Play the URL on the clipboard
 C-S-2,Media,0,Add the playing track to Favourites

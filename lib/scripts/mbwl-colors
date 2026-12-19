@@ -198,6 +198,7 @@ def write_all(c: dict[str, str], source: str, wall: str) -> None:
     write_terminal(c)
     write_notify(c)
     write_lock(c)
+    subprocess.run([os.path.join(HERE, "mbwl-cavacfg"), "refresh"], check=False)
     theme = {
         "window.active.border.color": c["accent"], "window.inactive.border.color": c["border"],
         "window.active.title.bg.color": c["bg_alt"], "window.inactive.title.bg.color": c["bg"],

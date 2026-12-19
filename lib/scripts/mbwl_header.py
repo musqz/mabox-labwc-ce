@@ -12,6 +12,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_cava  # noqa: E402
 import mbwl_conf  # noqa: E402
 
 W = 480
@@ -154,10 +155,12 @@ def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, 
             top = pad
         n = 32 if left == pad else 24
         step = (W - pad - left) / n
-        duo = cairo.LinearGradient(0, base, 0, top)  # two theme colors: the accent at the bottom, the text color at the top
-        duo.add_color_stop_rgb(0, *hex_rgb(col["accent"]))
-        duo.add_color_stop_rgb(1, *hex_rgb(col["fg"]))
-        cr.set_source(duo)
+        stops = mbwl_cava.stops() or [col["accent"], col["fg"]]  # the cava bar colors, bottom to top
+        stops = stops * 2 if len(stops) == 1 else stops
+        fade = cairo.LinearGradient(0, base, 0, top)
+        for i, c in enumerate(stops):
+            fade.add_color_stop_rgb(i / (len(stops) - 1), *hex_rgb(c))
+        cr.set_source(fade)
         for i in range(n):
             bh = 5 if calm else random.randint(8, max(9, base - top))
             cr.rectangle(left + i * step, base - bh, step * 0.6, bh)
