@@ -17,3 +17,8 @@
 - Fix the selected menu row text being hard to read under some GTK themes; the accent text color is picked by contrast.
 - Remove `mabox-snapshot` and `mabox-persistence-usb` from the package list.
 - Mark the release as beta (`0.2.0beta1`).
+- Open the menu at the mouse pointer with `mbwl-menu --at-pointer`; the right click on the desktop uses it.
+- Add side panels: `mbwl-menu --side left|right`, `C-W-Left` (settings) and `C-W-Right` (places and tools).
+- Add a wallpaper thumbnail, the profile name and a color strip at the top of the settings panel.
+- Add launcher buttons (`launchers.csv`) and a power button to the bar; `mbwl-bar launchers|power on|off` and `mbwl-bar reload`.
+- Add `mbwl-exit` for the exit dialog.
