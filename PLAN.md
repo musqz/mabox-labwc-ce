@@ -139,6 +139,7 @@ Inspiratie: `/usr/bin/mcc` (yad-script uit `mabox-tools`) en het config-paneel v
 Doel: `mbwl-menu` gedraagt zich als jgmenu in Mabox.
 
 **Taken**
+- [x] Bar: launcher-knoppen (`launchers.csv`) en aan/uit-knop (`mbwl-exit`), beide aan/uit te zetten met `mbwl-bar launchers|power`.
 - [x] Flyout-submenu's: elke kolom is een eigen lijst in hetzelfde layer-shell-venster; hover of `Right` opent, `Left` of `Escape` sluit; input-regio beperkt tot de kolommen.
 - [ ] Hover met de muis in een echte sessie testen (nested test kan de muis niet bewegen).
 - [x] Menu bij de muis (`--at-pointer`; rechtsklik op het bureaublad): een transparant oppervlak leest de muispositie; onder de helft van het scherm groeit het menu omhoog, rechts openen flyouts naar links.
