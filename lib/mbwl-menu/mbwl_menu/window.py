@@ -281,6 +281,8 @@ class MenuWindow(Gtk.Window):
             self.menus[tag] = items
             for col in self.cols:
                 if col.tag == tag:
+                    col.width = self.col_width(tag)  # sized for the titles, not for "Searching…"
+                    col.box.set_size_request(col.width, -1)
                     self.fill(col)
             self.layout()
         return False
