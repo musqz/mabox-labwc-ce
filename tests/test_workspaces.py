@@ -99,7 +99,7 @@ class WorkspacesTest(unittest.TestCase):
         self.assertIn("<name>3</name>", open(real).read())
 
     def test_rejects_markup_and_bad_index(self):
-        for args in (["rename", "1", "<b>"], ["rename", "3", "x"], ["icon", "0", "x"], ["icon", "1", "a&b"]):
+        for args in (["rename", "1", "<b>"], ["rename", "1", "a,b"], ["rename", "3", "x"], ["icon", "0", "x"], ["icon", "1", "a&b"]):
             with self.assertRaises(SystemExit, msg=str(args)):
                 ws.main(args)
 

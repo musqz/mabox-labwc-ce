@@ -47,7 +47,9 @@ def render() -> str:
         return ON if state.get(m.group(1), {}).get(m.group(2)) == (m.group(3) if m.group(3) is not None else "true") else OFF
 
     text = re.sub(r"\{(bar|hwmon|menu|eq|dnd):(\w+)(?:=([^}]*))?\}", mark, open(path, encoding="utf-8").read())
-    return text.replace("{header}\n", header()).replace("{workspace_icons}\n", workspace_icons())
+    if "{workspace_icons}\n" in text:
+        text = text.replace("{workspace_icons}\n", workspace_icons())
+    return text.replace("{header}\n", header())
 
 
 ICON_CHOICES = (("⊕", "Web"), ("❯", "Terminal"), ("▤", "Files"), ("✉\ufe0e", "Mail"), ("♫", "Music"), ("♞", "Games"), ("★", "Favorite"))

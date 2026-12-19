@@ -110,6 +110,20 @@ class WriteTest(unittest.TestCase):
         self.assertLess(b["modules-left"].index("ext/workspaces"), b["modules-left"].index("custom/wsedit"))
         self.assertNotIn("custom/wsedit", self.bars(pager="false")[0]["modules-left"])
 
+    def test_pager_label_restarts_waybar(self):
+        calls = []
+        old = (bar.restart, os.environ.get("WAYLAND_DISPLAY"))
+        bar.restart = lambda: calls.append("restart")
+        os.environ["WAYLAND_DISPLAY"] = "wayland-test"
+        try:
+            bar.main(["set", "pager_label=dot"])
+            bar.main(["set", "opacity=0.9", "--no-reload"])
+            bar.main(["restart"])
+        finally:
+            bar.restart = old[0]
+            os.environ.pop("WAYLAND_DISPLAY", None) if old[1] is None else os.environ.update({"WAYLAND_DISPLAY": old[1]})
+        self.assertEqual(calls, ["restart", "restart"])
+
     def test_pager_label(self):
         self.assertEqual(self.bars(pager_label="name")[0]["ext/workspaces"]["format"], "{name}")
         dots = self.bars(pager_label="dot")[0]["ext/workspaces"]
