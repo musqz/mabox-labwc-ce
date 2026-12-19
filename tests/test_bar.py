@@ -161,6 +161,16 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(m["exec"], "mbwl-music status")
         self.assertIn("mbwl-music menu", m["on-click-right"])
 
+    def test_capture_button(self):
+        b = self.bars()[0]
+        self.assertIn("custom/capture", b["modules-right"])
+        c = b["custom/capture"]
+        self.assertEqual(c["exec"], "mbwl-capture status")
+        self.assertIn("mbwl-capture menu shot", c["on-click"])
+        self.assertIn("mbwl-capture menu rec", c["on-click-right"])
+        self.assertEqual(c["on-click-middle"], "mbwl-shot save area")
+        self.assertNotIn("custom/capture", self.bars(capture="false")[0])
+
     def test_tray_icon_size(self):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
 
