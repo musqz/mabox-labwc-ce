@@ -251,11 +251,19 @@ class MenuWindow(Gtk.Window):
             ys[0] = total - hs[0]
             for i in range(1, n):
                 ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), total - hs[i]))
+        elif self.valign == "center":
+            # a surface of constant height keeps the compositor from re-centering (and the menu from jumping) when a taller flyout opens
+            total = maxh
+            ys[0] = (maxh - hs[0]) // 2
+            for i in range(1, n):
+                ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), maxh - hs[i]))
         else:
             for i in range(1, n):
                 ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), maxh - hs[i]))
             total = max(y + h for y, h in zip(ys, hs))
         width = n * w + (n - 1) * GAP
+        if self.valign == "center":
+            self.fixed.set_size_request(width, total)
         region = cairo.Region()
         for i, col in enumerate(self.cols):
             x = width - (i + 1) * w - i * GAP if self.halign == "right" else i * (w + GAP)
