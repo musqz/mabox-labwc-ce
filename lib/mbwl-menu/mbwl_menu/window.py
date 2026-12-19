@@ -73,6 +73,7 @@ class MenuWindow(Gtk.Window):
     def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None):
         super().__init__()
         self.menus, self.cfg, self.at = menus, cfg, at
+        self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
         self.pipes: dict[str, list[Item]] = {}
         self.cols: list[Column] = []
         self.active = 0
@@ -107,21 +108,21 @@ class MenuWindow(Gtk.Window):
         if self.at:
             x, y, mon = self.at
             GtkLayerShell.set_monitor(self, mon)
+            GtkLayerShell.set_exclusive_zone(self, -1)  # margins count from the output edge, like the probe's coordinates
             width = mon.get_geometry().width
             w = num(self.cfg, "menu_width")
             height = mon.get_geometry().height
             # the menu height is not known before mapping: in the lower half grow upwards from the pointer
             v, my = ("bottom", height - y) if y > height // 2 else ("top", y)
-            self.cfg["menu_valign"] = v
-            if x + 2 * w > width:  # no room for a flyout on the right: open leftwards from the pointer
+            if x + 3 * w > width and x >= 2 * w:  # no room for two flyouts on the right: open leftwards
                 h, mx = "right", max(0, width - x - w)
-                self.cfg["menu_halign"] = "right"
             else:
                 h, mx = "left", x
         if h == "center":
             # the window grows with each flyout; a fixed left edge keeps the first column in place
             mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
             h, mx = "left", (mon.get_geometry().width - num(self.cfg, "menu_width")) // 2
+        self.halign, self.valign = h, v
         for edge, on, margin in (
             (GtkLayerShell.Edge.LEFT, h == "left", mx), (GtkLayerShell.Edge.RIGHT, h == "right", mx),
             (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom", my),
@@ -130,6 +131,9 @@ class MenuWindow(Gtk.Window):
             GtkLayerShell.set_margin(self, edge, margin)
 
     def _max_height(self) -> int:
+        if self.at:  # only the room on the side the menu grows to
+            _x, y, mon = self.at
+            return (y if self.valign == "bottom" else mon.get_geometry().height - y) - 4
         display = Gdk.Display.get_default()
         mon = display.get_primary_monitor() or display.get_monitor(0)
         return mon.get_geometry().height - 2 * num(self.cfg, "menu_margin_y") - 60
@@ -225,7 +229,7 @@ class MenuWindow(Gtk.Window):
         hs = [c.box.get_preferred_height()[1] for c in self.cols]
         maxh = self._max_height()
         ys = [0] * n
-        if self.cfg["menu_valign"] == "bottom":
+        if self.valign == "bottom":
             total = max(hs)
             ys[0] = total - hs[0]
             for i in range(1, n):
@@ -237,7 +241,7 @@ class MenuWindow(Gtk.Window):
         width = n * w + (n - 1) * GAP
         region = cairo.Region()
         for i, col in enumerate(self.cols):
-            x = width - (i + 1) * w - i * GAP if self.cfg["menu_halign"] == "right" else i * (w + GAP)
+            x = width - (i + 1) * w - i * GAP if self.halign == "right" else i * (w + GAP)
             self.fixed.move(col.box, x, ys[i])
             region.union(cairo.RectangleInt(x, ys[i], w, hs[i]))
         self.resize(1, 1)
