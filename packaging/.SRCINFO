@@ -39,6 +39,7 @@ pkgbase = mabox-labwc-ce
 	depends = geany
 	depends = gmrun
 	optdepends = firefox: browser entries
+	optdepends = pix: open screenshots from the notification and C-Insert
 	optdepends = pcmanfm-qt: file manager entries
 	optdepends = wl-screenrec: screen recording keybind
 	optdepends = ddcutil: mbwl-screen-off dims monitors over DDC/CI
