@@ -217,7 +217,7 @@ Doel: de instellingen die de gebruiker zelf bewerkt in één bestand met secties
 - Migratie: eerst `mbwl.conf` lezen, dan terugvallen op `bar.conf`, `wallpaper.conf` en `hwmon.conf`; `mbwl-reset-wl` zet de oude bestanden over.
 
 **Nieuwe `[bar]`-sleutels** (getest op sfwbar 1.0_beta17 in een geneste labwc)
-- [ ] `icon_theme` (`IconTheme` bovenaan `mabox.config`), `layer` (top, bottom, background, overlay), `task_text` (`labels`), `task_width` (`title_width`), `clock_format` (`time_format`), `border_width` (CSS), `widget_spacing` (CSS).
+- [x] `icon_theme` (`IconTheme = "naam"` bovenaan `mabox.config`; zonder `=` negeert sfwbar de regel), `layer` (top, bottom, background, overlay), `task_text` (`labels`), `task_width` (`title_width`), `clock_format` (`time_format`), `border_width` (CSS), `widget_spacing` (CSS).
 - [ ] `autohide` in ms: `sensor` en `sensor_delay`. Met autohide aan de balk op `exclusive_zone = "0"` zetten: met `"auto"` schuiven maximale vensters mee bij elke show of hide, met `"0"` blijven ze staan en overlapt de balk.
 - Niet haalbaar op labwc: `taskbar_mode = workspace` (`filter = "workspace"` doet niets; vensters van alle werkbladen blijven zichtbaar), `hide_inactive` (geen filter), `shadow` (CSS valt buiten het venster).
 
