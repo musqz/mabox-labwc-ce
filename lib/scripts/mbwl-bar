@@ -7,7 +7,8 @@ usage: mbwl-bar status
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar reset
 Keys: edge top|bottom, width 20-100 (percent of the screen), halign start|center|end, margin 0-40,
-      thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1.
+      thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
+      output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2.
 Launcher buttons: one "icon,command,tooltip" per line in ~/.config/mabox-labwc-ce/launchers.csv.
 Settings: ~/.config/mabox-labwc-ce/bar.conf. The monitor graphs have their own tool: mbwl-hwmon.
 """
@@ -26,7 +27,7 @@ TEMPLATES = ["/usr/share/mabox-labwc-ce/config/sfwbar/mabox.config.in",
              os.path.join(HERE, "..", "..", "configs", "mabox-labwc-ce", "sfwbar", "mabox.config.in"),
              os.path.join(CFG, "sfwbar", "mabox.config.in")]
 DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "power": "true", "edge": "top", "width": "80", "halign": "center", "margin": "4",
-            "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85"}
+            "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*"}
 CHOICES = {"edge": ("top", "bottom"), "halign": ("start", "center", "end")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
           "font_scale": (0.5, 2.0), "radius": (0, 40), "opacity": (0.0, 1.0)}
@@ -107,7 +108,7 @@ def check(key: str, val: str) -> str:
             ok = False
         if not ok:
             sys.exit(f"mbwl-bar: {key} must be {'a whole ' if key in INTEGERS else 'a '}number from {lo} to {hi}")
-    if key not in CHOICES and key not in RANGES:
+    if key not in CHOICES and key not in RANGES and key != "output":
         sys.exit(f"mbwl-bar: unknown setting: {key}")
     return val
 
@@ -122,6 +123,8 @@ def write(cfg: dict[str, str], reload: bool) -> None:
         text = open(tpl, encoding="utf-8").read()
         for k in ("edge", "width", "halign", "margin", "thickness"):
             text = text.replace("{{%s}}" % k, cfg[k] + ("%" if k == "width" else ""))
+        out = cfg["output"]
+        text = text.replace("{{output}}", 'mirror = "*"' if out == "*" else f'monitor = "static:{out}"')
         text = text.replace("{{logo}}", logo_icon())
         with open(BAR, "w", encoding="utf-8") as fh:
             fh.write(text)
