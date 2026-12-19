@@ -67,6 +67,7 @@ button#startmenu:hover,
 button#launcher:hover,
 button#wallpaper:hover,
 button#power:hover,
+button#tray_item:hover,
 button#taskbar_item:hover {
   background-color: alpha(@mb_accent, 0.35);
 }
@@ -141,7 +142,9 @@ button#tray_item {
   -GtkWidget-valign: center;
   margin: 0;
   border: none;
+  border-radius: 0;
   padding: 0;
+  background-color: transparent;
 }
 
 button#tray_item.passive {
