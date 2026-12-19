@@ -57,6 +57,10 @@ reset() {
     fi
     install -Dm"$(stat -c %a "$src")" "$src" "$dst"
     echo "$1: reset ($dst)"
+    # the new prepend.csv includes favorites.csv
+    if [[ $1 == prepend && ! -f $live/jgmenu/favorites.csv ]]; then
+        install -Dm644 "$skel/jgmenu/favorites.csv" "$live/jgmenu/favorites.csv"
+    fi
 }
 
 case ${1:-} in

@@ -1,5 +1,5 @@
 ^sep(Favorites)
-. $HOME/.config/mabox-labwc-ce/jgmenu/favorites.csv
+. favorites.csv
 ^sep()
 Applications,^checkout(lx-apps),applications-other
 ^sep()
