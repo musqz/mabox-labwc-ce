@@ -318,7 +318,7 @@
 
     <!-- mabox-labwc-ce binds -->
     <keybind key="W-space">
-      <action name="Execute" command="mbwl-menu" />
+      <action name="Execute" command="mbwl-menu --at-pointer" />
     </keybind>
     <keybind key="XF86AudioRaiseVolume">
       <action name="Execute" command="mbwl-volume up" />
