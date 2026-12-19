@@ -8,6 +8,7 @@ usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors fr
        mbwl-colors refresh                    rewrite the files only
 """
 import colorsys
+import math
 import os
 import re
 import subprocess
@@ -115,15 +116,17 @@ def bar_tokens() -> dict[str, str]:
     v = {**BAR_DEFAULTS, **mbwl_conf.section("bar")}
     for k, d in BAR_DEFAULTS.items():
         try:
-            float(v[k])
+            ok = math.isfinite(float(v[k]))
         except ValueError:
-            if d != "true":
-                v[k] = d  # a hand-edited bad number must not stop the color refresh
+            ok = False
+        if not ok and d != "true":
+            v[k] = d  # a hand-edited bad number must not stop the color refresh
+    # at 1.0 GTK marks the whole window opaque, which turns rounded corners black
     sc, fs = float(v["scale"]), float(v["font_scale"])
     return {"thickness": f"{int(float(v['thickness']))}px", "font": f"{round(12 * fs)}px", "radius": f"{int(float(v['radius']))}px",
             "icon": f"{round(20 * sc)}px", "starticon": f"{round(24 * sc)}px", "wpicon": f"{round(28 * sc)}px", "wpwidth": f"{round(56 * sc)}px",
             "taskwidth": f"{round(int(float(v['task_width'])) * sc)}px" if v["task_text"] == "true" else "0px",
-            "borderwidth": f"{int(float(v['border_width']))}px", "spacing": f"{int(float(v['widget_spacing']))}px", "opacity": v["opacity"]}
+            "borderwidth": f"{int(float(v['border_width']))}px", "spacing": f"{int(float(v['widget_spacing']))}px", "opacity": f"{max(0.0, min(float(v['opacity']), 0.99 if int(float(v['radius'])) > 0 else 1.0)):g}"}
 
 
 def write_bar_css(c: dict[str, str]) -> None:

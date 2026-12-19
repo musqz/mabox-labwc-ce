@@ -53,6 +53,32 @@ class CheckTest(unittest.TestCase):
         os.remove(os.path.join(bar.CFG, "mbwl.conf"))
 
 
+class OpacityTest(unittest.TestCase):
+    def tokens(self, radius, opacity):
+        path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl-colors")
+        spec = importlib.util.spec_from_loader("mbwl_colors", importlib.machinery.SourceFileLoader("mbwl_colors", path))
+        colors = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(colors)
+        real = colors.mbwl_conf.section
+        colors.mbwl_conf.section = lambda name: {"radius": radius, "opacity": opacity}
+        try:
+            return colors.bar_tokens()["opacity"]
+        finally:
+            colors.mbwl_conf.section = real
+
+    def test_rounded_bar_never_fully_opaque(self):
+        self.assertEqual(self.tokens("10", "1.0"), "0.99")
+        self.assertEqual(self.tokens("10", "0.5"), "0.5")
+
+    def test_bad_values_fall_back(self):
+        self.assertEqual(self.tokens("10", "nan"), "0.85")
+        self.assertEqual(self.tokens("10", "inf"), "0.85")
+        self.assertEqual(self.tokens("10", "-1"), "0")
+
+    def test_square_bar_can_be_opaque(self):
+        self.assertEqual(self.tokens("0", "1.0"), "1")
+
+
 class WriteTest(unittest.TestCase):
     def test_autohide_and_task_text(self):
         cfg = dict(bar.DEFAULTS, autohide="800", layer="bottom", task_text="false", icon_theme="Adwaita",
