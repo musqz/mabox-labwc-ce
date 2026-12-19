@@ -18,7 +18,7 @@ System,^checkout(system),computer
 
 ^tag(bar)
 ^sep(Bar)
-{bar:taskbar} Running apps,mbwl-settings --do "mbwl-bar taskbar toggle" --tag bar,view-list-details
+{bar:taskbar} Running apps,^checkout(tasks),view-list-details
 {bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle" --tag bar,view-grid
 {bar:launchers} Launcher buttons,mbwl-settings --do "mbwl-bar launchers toggle" --tag bar,applications-other
 {bar:wallpaper} Wallpaper button,mbwl-settings --do "mbwl-bar wallpaper toggle" --tag bar,preferences-desktop-wallpaper
@@ -48,13 +48,23 @@ More bar settings,^checkout(barmore),preferences-other
 Monitor graphs,^checkout(hwmon),utilities-system-monitor
 Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 
+^tag(tasks)
+^sep(Running apps)
+{bar:taskbar} Show running apps,mbwl-settings --do "mbwl-bar taskbar toggle" --tag tasks,view-list-details
+^sep(View)
+{bar:task_text=false} Icons only,mbwl-settings --do "mbwl-bar set task_text=false" --tag tasks,view-list-icons
+{bar:task_text=true} Icons and titles,mbwl-settings --do "mbwl-bar set task_text=true" --tag tasks,view-list-details
+^sep(Button width: with titles only)
+{bar:task_width=80} Narrow,mbwl-settings --do "mbwl-bar set task_width=80" --tag tasks,zoom-out
+{bar:task_width=120} Normal,mbwl-settings --do "mbwl-bar set task_width=120" --tag tasks,zoom-original
+{bar:task_width=200} Wide,mbwl-settings --do "mbwl-bar set task_width=200" --tag tasks,zoom-in
+^sep(Gap between buttons)
+{bar:widget_spacing=1} Tight,mbwl-settings --do "mbwl-bar set widget_spacing=1" --tag tasks,zoom-out
+{bar:widget_spacing=4} Normal,mbwl-settings --do "mbwl-bar set widget_spacing=4" --tag tasks,zoom-original
+{bar:widget_spacing=8} Wide,mbwl-settings --do "mbwl-bar set widget_spacing=8" --tag tasks,zoom-in
+
 ^tag(barmore)
-^sep(Window titles)
-{bar:task_text} Titles in the taskbar,mbwl-settings --do "mbwl-bar task_text toggle" --tag barmore,view-list-details
-{bar:task_width=80} Narrow buttons,mbwl-settings --do "mbwl-bar set task_width=80" --tag barmore,zoom-out
-{bar:task_width=120} Normal buttons,mbwl-settings --do "mbwl-bar set task_width=120" --tag barmore,zoom-original
-{bar:task_width=200} Wide buttons,mbwl-settings --do "mbwl-bar set task_width=200" --tag barmore,zoom-in
-^sep(Workspaces)
+^sep(Workspace buttons)
 {bar:pager_label=icon} Icons,mbwl-settings --do "mbwl-bar set pager_label=icon" --tag barmore,view-grid
 {bar:pager_label=name} Names,mbwl-settings --do "mbwl-bar set pager_label=name" --tag barmore,view-grid
 {bar:pager_label=dot} Dots,mbwl-settings --do "mbwl-bar set pager_label=dot" --tag barmore,view-grid
@@ -70,10 +80,6 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barm
 {bar:border_width=0} No border,mbwl-settings --do "mbwl-bar set border_width=0" --tag barmore,object-flip-horizontal
 {bar:border_width=1} Thin border,mbwl-settings --do "mbwl-bar set border_width=1" --tag barmore,object-flip-horizontal
 {bar:border_width=3} Thick border,mbwl-settings --do "mbwl-bar set border_width=3" --tag barmore,object-flip-horizontal
-^sep(Spacing between buttons)
-{bar:widget_spacing=1} Tight,mbwl-settings --do "mbwl-bar set widget_spacing=1" --tag barmore,zoom-out
-{bar:widget_spacing=4} Normal,mbwl-settings --do "mbwl-bar set widget_spacing=4" --tag barmore,zoom-original
-{bar:widget_spacing=8} Wide,mbwl-settings --do "mbwl-bar set widget_spacing=8" --tag barmore,zoom-in
 ^sep(Layer)
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barmore,go-top
 {bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barmore,go-bottom
