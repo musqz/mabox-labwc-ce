@@ -49,7 +49,7 @@ def toggle(lock: str) -> None:
 ap = argparse.ArgumentParser(prog="mbwl-menu")
 ap.add_argument("--csv", action="append", help="menu csv; repeat to concatenate")
 ap.add_argument("--csv-cmd", help="command whose output is the menu csv")
-ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width")
+ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width (a side panel uses panel_width when it is set)")
 ap.add_argument("--max-height", type=int, help="tallest column in pixels; longer lists scroll")
 ap.add_argument("--center", action="store_true", help="open in the middle of the screen")
 ap.add_argument("--side", choices=("left", "right"), help="full-height panel along a screen edge")
@@ -82,12 +82,12 @@ toggle(lock)
 try:
     from .window import run
     cfg = config.load(args.config)
-    config.apply_conf(cfg, os.path.join(CFG_DIR, "mbwl.conf"))  # before the command line, so --width wins
+    config.apply_conf(cfg, os.path.join(CFG_DIR, "mbwl.conf"))  # before the command line, so --width wins, except for a chosen panel_width
     if cfg.get("apps_in_submenu") == "false":
         xdgapps.inline(menus)
     if args.width:
         cfg["menu_width"] = str(args.width)
-    if args.side and cfg.get("panel_width"):
+    if args.side and cfg.get("panel_width"):  # the width chosen in the settings panel beats --width
         cfg["menu_width"] = cfg["panel_width"]
     if args.max_height:
         cfg["menu_max_height"] = str(args.max_height)
