@@ -1,6 +1,6 @@
 # Maintainer: musqz
 pkgname=mabox-labwc-ce
-pkgver=0.2.0beta1
+pkgver=0.2.0beta2
 pkgrel=1
 pkgdesc='Mabox-style labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools'
 arch=('any')
@@ -32,7 +32,7 @@ optdepends=('firefox: browser entries'
             'wdisplays: displays entry in the settings panel')
 install=mabox-labwc-ce.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('2986dc7f670d26125db0ae39b4378da1e98fa0c396b533202b287474e47e7f20')
+sha256sums=('SKIP')
 
 package() {
   local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/mabox-labwc-ce"
