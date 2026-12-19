@@ -144,6 +144,8 @@ Title font and size,^checkout(menutitle),preferences-desktop-font
 ^sep(Look)
 Icons, frame, corners and size,^checkout(menulook),applications-other
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
+{menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
+Side panel width,^checkout(menupanel),view-restore
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
 ^sep(Edit)
 Main menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/prepend.csv,text-x-generic
@@ -154,6 +156,14 @@ Menu look file,geany $HOME/.config/mabox-labwc-ce/mbwl-menurc,text-x-generic
 Desktop right-click menu,geany $HOME/.config/mabox-labwc-ce/menu.xml,text-x-generic
 ^sep()
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
+
+^tag(menupanel)
+^sep(Side panel width)
+{menu:panel_width=} As opened,mbwl-settings --do "mbwl-menucfg set panel_width=" --tag menupanel,edit-undo
+{menu:panel_width=220} Narrow,mbwl-settings --do "mbwl-menucfg set panel_width=220" --tag menupanel,zoom-out
+{menu:panel_width=280} Normal,mbwl-settings --do "mbwl-menucfg set panel_width=280" --tag menupanel,zoom-original
+{menu:panel_width=340} Wide,mbwl-settings --do "mbwl-menucfg set panel_width=340" --tag menupanel,zoom-in
+{menu:panel_width=420} Extra wide,mbwl-settings --do "mbwl-menucfg set panel_width=420" --tag menupanel,zoom-in
 
 ^tag(menufont)
 ^sep(Item font)

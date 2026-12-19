@@ -54,8 +54,11 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["title_font"] = m["title_font"]
     if m.get("title_size", "").isdigit() and 8 <= int(m["title_size"]) <= 24:
         cfg["title_size"] = m["title_size"]
-    if m.get("search") == "false":
-        cfg["search"] = "false"
+    for k in ("search", "apps_in_submenu"):
+        if m.get(k) == "false":
+            cfg[k] = "false"
+    if m.get("panel_width", "").isdigit() and 160 <= int(m["panel_width"]) <= 600:
+        cfg["panel_width"] = m["panel_width"]
     if re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", m.get("icon_theme", "")):
         cfg["icon_theme"] = m["icon_theme"]
     if m.get("profile") and all(re.fullmatch(r"#[0-9a-fA-F]{6}", m.get(f"pc_{k}", "")) for k in PROFILE_KEYS):

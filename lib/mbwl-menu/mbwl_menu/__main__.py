@@ -83,8 +83,12 @@ try:
     from .window import run
     cfg = config.load(args.config)
     config.apply_conf(cfg, os.path.join(CFG_DIR, "mbwl.conf"))  # before the command line, so --width wins
+    if cfg.get("apps_in_submenu") == "false":
+        xdgapps.inline(menus)
     if args.width:
         cfg["menu_width"] = str(args.width)
+    if args.side and cfg.get("panel_width"):
+        cfg["menu_width"] = cfg["panel_width"]
     if args.max_height:
         cfg["menu_max_height"] = str(args.max_height)
     if args.side:
