@@ -24,6 +24,9 @@
 - Start `nm-applet` with the session when installed.
 - Store the clipboard history with `cliphist` from the session start when installed.
 - Add `mbwl-clip` (`W-S-v`): list the `cliphist` history, copy an entry again, show image thumbnails, open an image in the default viewer and clear the history.
+- Replace sfwbar with waybar as the bar; replace `sfwbar` with `waybar` in the autostart of an existing config.
+- Remove the bar settings `autohide`, `icon_theme`, `tray_rows` and `halign`.
+- Show the monitor graphs as text graphs.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
