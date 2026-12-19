@@ -70,6 +70,11 @@ class OpacityTest(unittest.TestCase):
         self.assertEqual(self.tokens("10", "1.0"), "0.99")
         self.assertEqual(self.tokens("10", "0.5"), "0.5")
 
+    def test_bad_values_fall_back(self):
+        self.assertEqual(self.tokens("10", "nan"), "0.85")
+        self.assertEqual(self.tokens("10", "inf"), "0.85")
+        self.assertEqual(self.tokens("10", "-1"), "0")
+
     def test_square_bar_can_be_opaque(self):
         self.assertEqual(self.tokens("0", "1.0"), "1")
 
