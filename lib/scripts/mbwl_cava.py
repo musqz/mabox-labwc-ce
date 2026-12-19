@@ -101,8 +101,11 @@ def follow_stops() -> list[str]:
     cfg = mbwl_conf.section("cava")
     style = cfg.get("follow_style", DEFAULTS["follow_style"])
     accent, fg = c.get("accent", "#f5c400"), c.get("fg", "#cdcbcb")
-    stops = {"mono": [accent, accent], "full": [c.get("border", accent), accent, fg]}.get(style, [accent, fg])
-    return stops[::-1] if cfg.get("follow_flip") == "1" else stops
+    flip = cfg.get("follow_flip") == "1"
+    if style == "mono":
+        return [fg, fg] if flip else [accent, accent]
+    stops = [c.get("border", accent), accent, fg] if style == "full" else [accent, fg]
+    return stops[::-1] if flip else stops
 
 
 def write_theme() -> None:
@@ -232,7 +235,7 @@ def set_value(key: str, val: str) -> None:
         cfg[key] = val
         mbwl_conf.save("cava", cfg)
         if key.startswith("follow_"):
-            refresh()
+            set_follow(True)  # the style only shows when cava follows the desktop colors
         else:
             restart_window()
 

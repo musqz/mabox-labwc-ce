@@ -106,6 +106,13 @@ class CavaTest(unittest.TestCase):
         self.assertFalse(mbwl_cava.following())
         self.assertEqual(mbwl_cava.stops()[0], "#010203")
 
+    def test_choosing_a_follow_style_turns_follow_on(self):
+        mbwl_cava.set_value("follow_style", "mono")
+        self.assertTrue(mbwl_cava.following())
+        self.assertEqual(mbwl_cava.stops(), ["#eb1417", "#eb1417"])
+        mbwl_cava.set_value("follow_flip", "1")
+        self.assertEqual(mbwl_cava.stops(), ["#cdcbcb", "#cdcbcb"])
+
     def test_solid_color(self):
         mbwl_cava.set_solid("#AABBCC")
         self.assertEqual(mbwl_cava.stops(), ["#aabbcc"])
