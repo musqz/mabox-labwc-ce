@@ -80,6 +80,24 @@ class WorkspacesTest(unittest.TestCase):
         ws.main(["icon", "2"])
         self.assertEqual(ws.icons(["1", "Web"])["Web"], "❷")
 
+    def test_duplicate_names_and_icon_cleanup(self):
+        with self.assertRaises(SystemExit):
+            ws.main(["rename", "2", "1"])
+        ws.main(["add"])
+        ws.main(["icon", "3", "X"])
+        ws.main(["remove"])
+        ws.main(["add"])
+        self.assertEqual(ws.icons(["1", "2", "3"])["3"], "❸")
+
+    def test_symlinked_rc_keeps_the_link(self):
+        real = os.path.join(tmp, "real-rc.xml")
+        open(real, "w").write(RC)
+        os.remove(ws.RC)
+        os.symlink(real, ws.RC)
+        ws.main(["add"])
+        self.assertTrue(os.path.islink(ws.RC))
+        self.assertIn("<name>3</name>", open(real).read())
+
     def test_rejects_markup_and_bad_index(self):
         for args in (["rename", "1", "<b>"], ["rename", "3", "x"], ["icon", "0", "x"], ["icon", "1", "a&b"]):
             with self.assertRaises(SystemExit, msg=str(args)):

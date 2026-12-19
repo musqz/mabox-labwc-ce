@@ -43,10 +43,10 @@ SKIP = ("q-term-",)
 
 def workspace_count():
     try:
-        with open(os.path.join(os.path.dirname(DIR), "rc.xml")) as f:
-            m = re.search(r'<desktops\s+number="(\d+)"', f.read())
-        return min(int(m.group(1)), 6) if m else 4
-    except OSError:
+        out = subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "mbwl-workspaces"), "count"],
+                             capture_output=True, text=True, check=True, timeout=5).stdout
+        return int(out)
+    except (OSError, ValueError, subprocess.SubprocessError):
         return 4
 
 

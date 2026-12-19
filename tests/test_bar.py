@@ -104,11 +104,22 @@ class WriteTest(unittest.TestCase):
         self.assertIn("on-scroll-up", b["clock"]["actions"])
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")
 
+    def test_workspace_edit_button(self):
+        b = self.bars()[0]
+        self.assertEqual((b["custom/wsedit"]["on-click"], b["custom/wsedit"]["on-click-right"]), ("mbwl-workspaces add", "mbwl-workspaces remove"))
+        self.assertLess(b["modules-left"].index("ext/workspaces"), b["modules-left"].index("custom/wsedit"))
+        self.assertNotIn("custom/wsedit", self.bars(pager="false")[0]["modules-left"])
+
     def test_pager_label(self):
         self.assertEqual(self.bars(pager_label="name")[0]["ext/workspaces"]["format"], "{name}")
         dots = self.bars(pager_label="dot")[0]["ext/workspaces"]
         self.assertEqual((dots["format"], dots["format-icons"]["active"]), ("{icon}", "●"))
-        self.assertEqual(self.bars()[0]["ext/workspaces"]["format"], "{icon}")
+        self.assertTrue(dots["sort-by-id"])
+        self.assertEqual(self.bars()[0]["ext/workspaces"]["format"], "{name}")  # no rc.xml: fall back to the names
+        os.makedirs(bar.CFG, exist_ok=True)
+        open(os.path.join(bar.CFG, "rc.xml"), "w").write("<desktops>\n<names>\n<name>1</name>\n<name>Web</name>\n</names>\n</desktops>\n")
+        icons = self.bars()[0]["ext/workspaces"]
+        self.assertEqual((icons["format"], icons["format-icons"]["Web"], icons["format-icons"]["default"]), ("{icon}", "❷", "○"))
         with self.assertRaises(SystemExit):
             bar.check("pager_label", "number")
 
