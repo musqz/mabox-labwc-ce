@@ -85,8 +85,9 @@ def apply_colors(cfg: dict, path: str) -> None:
     c.update(cfg.get("profile") or {})
     if "bg" not in c:
         return
+    border = c[cfg["frame_color"]] if cfg.get("frame_color") in ("accent", "fg") else c["border"]
     cfg.update({
-        "color_menu_bg": f"{c['bg']} 95", "color_menu_border": f"{c.get(cfg.get('frame_color'), c['border'])} 100",
+        "color_menu_bg": f"{c['bg']} 95", "color_menu_border": f"{border} 100",
         "color_norm_fg": f"{c['fg']} 100", "color_sel_bg": f"{c['accent']} 100",
         "color_sel_fg": f"{c['accent_fg']} 100", "color_sep_fg": f"{c['fg']} 50",
     })
