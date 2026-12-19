@@ -18,7 +18,7 @@ System,^checkout(system),computer
 
 ^tag(bar)
 ^sep(Bar)
-Running apps,^checkout(tasks),view-list-details
+{bar:taskbar} Running apps,^checkout(tasks),view-list-details
 {bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle" --tag bar,view-grid
 {bar:launchers} Launcher buttons,mbwl-settings --do "mbwl-bar launchers toggle" --tag bar,applications-other
 {bar:wallpaper} Wallpaper button,mbwl-settings --do "mbwl-bar wallpaper toggle" --tag bar,preferences-desktop-wallpaper

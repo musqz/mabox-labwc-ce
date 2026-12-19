@@ -64,12 +64,13 @@ def workspace_icons() -> str:
     except ValueError:
         current = []
     out = "^tag(wsicons)\n^sep(Workspace icons)\n"
-    out += "".join(f"Workspace {i}: {n},^checkout(wsicon{i}),view-grid\n" for i, n in enumerate(names, 1))
+    out += "".join(f"Workspace {i}: {n.replace(',', ' ')},^checkout(wsicon{i}),view-grid\n" for i, n in enumerate(names, 1))
     for i in range(1, len(names) + 1):
         have = current[i - 1] if i <= len(current) else ""
         out += f"^tag(wsicon{i})\n^sep(Icon for workspace {i})\n"
         out += "".join(f'{ON if have == g else OFF} {g}  {label},mbwl-settings --do "mbwl-workspaces icon {i} {g}" --tag wsicons,\n' for g, label in ICON_CHOICES)
-        out += f'Default,mbwl-settings --do "mbwl-workspaces icon {i}" --tag wsicons,edit-undo\n'
+        known = any(have == g for g, _ in ICON_CHOICES)
+        out += f'{OFF if known else ON} Default,mbwl-settings --do "mbwl-workspaces icon {i}" --tag wsicons,edit-undo\n'
     return out
 
 

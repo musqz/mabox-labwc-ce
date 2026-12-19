@@ -255,6 +255,10 @@ def _environ(pid: str) -> bytes:
 
 def restart() -> None:
     """A running waybar keeps stale workspace buttons after USR2; a new process reads the names and icons fresh."""
+    try:
+        os.setsid()  # a click on a bar button runs this as a child of the waybar that is about to be killed
+    except OSError:
+        pass
     ours = "WAYLAND_DISPLAY=" + os.environ["WAYLAND_DISPLAY"]
     pids = [p for p in subprocess.run(["pgrep", "-x", "waybar"], capture_output=True, text=True).stdout.split()
             if ours.encode() in _environ(p).split(b"\0")]
@@ -265,6 +269,7 @@ def restart() -> None:
         if not any(os.path.exists(f"/proc/{p}") for p in pids):
             break
         time.sleep(0.1)
+    subprocess.run(["kill", "-KILL", *[p for p in pids if os.path.exists(f"/proc/{p}")]], check=False)
     subprocess.Popen(["waybar", "-c", BAR, "-s", os.path.join(WAYBAR, "style.css")], start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

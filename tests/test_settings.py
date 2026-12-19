@@ -59,8 +59,8 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("● ⊕  Web", picks)
         self.assertIn("○ ✉\ufe0e  Mail", picks)
         self.assertIn("mbwl-workspaces icon 2 ✉\ufe0e", picks["○ ✉\ufe0e  Mail"].cmd)
-        self.assertEqual(len([k for k in picks if k.startswith(("●", "○"))]), 7)
-        self.assertIn("Default", picks)
+        self.assertEqual(len([k for k in picks if k.startswith(("●", "○")) and "Default" not in k]), 7)
+        self.assertIn("○ Default", picks)
 
     def test_clock_command_keeps_format_and_quotes(self):
         items = self.items(self.render({}))
