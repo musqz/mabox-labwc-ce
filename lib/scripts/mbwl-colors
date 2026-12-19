@@ -11,6 +11,7 @@ import colorsys
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -145,6 +146,8 @@ def write_bar_css(c: dict[str, str]) -> None:
 
 def restart_bar() -> None:
     subprocess.run(["pkill", "-USR2", "-x", "waybar"], check=False)
+    if shutil.which("mbwl-volume"):
+        subprocess.run(["mbwl-volume", "restart"], check=False)  # wob takes its colors at start
 
 
 def ansi(c: dict[str, str]) -> list[str]:

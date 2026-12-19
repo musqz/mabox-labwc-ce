@@ -321,13 +321,13 @@
       <action name="Execute" command="mbwl-menu" />
     </keybind>
     <keybind key="XF86AudioRaiseVolume">
-      <action name="Execute" command="amixer sset Master 5%+" />
+      <action name="Execute" command="mbwl-volume up" />
     </keybind>
     <keybind key="XF86AudioLowerVolume">
-      <action name="Execute" command="amixer sset Master 5%-" />
+      <action name="Execute" command="mbwl-volume down" />
     </keybind>
     <keybind key="XF86AudioMute">
-      <action name="Execute" command="amixer sset Master toggle" />
+      <action name="Execute" command="mbwl-volume mute" />
     </keybind>
     <keybind key="XF86AudioPlay">
       <action name="Execute" command="playerctl play-pause" />

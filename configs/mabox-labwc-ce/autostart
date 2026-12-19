@@ -49,6 +49,11 @@ mako -c "$HOME/.config/mabox-labwc-ce/mako.conf" >/dev/null 2>&1 &
 # Polkit agent
 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 
+# Volume bar (wob shows the level mbwl-volume sets)
+if command -v wob >/dev/null; then
+    mbwl-volume start
+fi
+
 # Clipboard history (cliphist stores copied text and images)
 if command -v cliphist >/dev/null; then
     wl-paste --type text --watch cliphist store >/dev/null 2>&1 &
