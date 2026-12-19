@@ -97,10 +97,6 @@ def fav_remove(img: str) -> None:
 
 def write_dirs(dirs: list[str]) -> None:
     os.makedirs(CFG, exist_ok=True)
-    if not dirs:
-        if os.path.exists(os.path.join(CFG, "wallpaper-dirs")):
-            os.remove(os.path.join(CFG, "wallpaper-dirs"))  # no file means the default folders
-        return
     with open(os.path.join(CFG, "wallpaper-dirs"), "w", encoding="utf-8") as fh:
         fh.writelines(d + "\n" for d in dirs)
 
@@ -193,7 +189,7 @@ def cmd(c: str) -> str:
 
 
 def entry(name: str, img: str, th: str) -> str:
-    return f"{label(name)},{cmd('mbwl-wallpaper set ' + shlex.quote(img))},{th},,size={THUMB}"
+    return f"{label(name)},{cmd(me() + ' set ' + shlex.quote(img))},{th},,size={THUMB}"
 
 
 def thumbs(imgs: list[str]) -> list[str]:
@@ -214,7 +210,10 @@ def pick_csv() -> str:
 
 def list_csv(i: int, page: int | None) -> str:
     size = page_size()
-    imgs = images_in(folders()[i])
+    try:
+        imgs = images_in(folders()[i])
+    except IndexError:  # the folder list changed after this menu was built
+        return ""
     if page is None and len(imgs) > size:
         return "".join(f"{n * size + 1}-{min((n + 1) * size, len(imgs))},^pipe({me()} --list {i} {n}),view-list-details\n"
                        for n in range(-(-len(imgs) // size)))
@@ -223,7 +222,7 @@ def list_csv(i: int, page: int | None) -> str:
 
 
 def csv() -> str:
-    return "^sep(Wallpaper)\nRandom,mbwl-wallpaper random,view-refresh\n" + pick_csv()
+    return f"^sep(Wallpaper)\nRandom,{me()} random,view-refresh\n" + pick_csv()
 
 
 def menu_csv() -> str:
@@ -232,26 +231,26 @@ def menu_csv() -> str:
     on = autotheme_on()
     lines = [
         "^sep(Wallpaper)",
-        "Random,mbwl-wallpaper random,view-refresh",
+        f"Random,{me()} random,view-refresh",
         f"Pick,^pipe({me()} --pick),preferences-desktop-wallpaper",
         "Favorites,^checkout(fav),emblem-favorite",
         "Folders,^checkout(dirs),folder",
-        f"Autotheming: {'on' if on else 'off'},mbwl-wallpaper autotheme toggle,preferences-desktop-theme",
-        "^tag(fav)", "Random favorite,mbwl-wallpaper fav random,view-refresh"]
+        f"Autotheming: {'on' if on else 'off'},{me()} autotheme toggle,preferences-desktop-theme",
+        "^tag(fav)", f"Random favorite,{me()} fav random,view-refresh"]
     if os.path.isfile(cur):
-        lines.append(f"Add current,{cmd('mbwl-wallpaper fav add ' + shlex.quote(cur))},list-add")
+        lines.append(f"Add current,{cmd(me() + ' fav add ' + shlex.quote(cur))},list-add")
     if favs:
         lines.append("Remove,^checkout(favrm),list-remove")
     lines += [entry(n, p, t) for (n, p), t in zip(favs, thumbs([p for _n, p in favs]))]
     lines.append("^tag(favrm)")
-    lines += [f"{label(n)},{cmd('mbwl-wallpaper fav remove ' + shlex.quote(p))},list-remove" for n, p in favs]
-    lines += ["^tag(dirs)", "Add folder...,mbwl-wallpaper dir add,list-add"]
+    lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},list-remove" for n, p in favs]
+    lines += ["^tag(dirs)", f"Add folder...,{me()} dir add,list-add"]
     ds = folders()
     if ds:
         lines.append("Remove,^checkout(dirrm),list-remove")
     lines += [f"{label(d)},{cmd('xdg-open ' + shlex.quote(d))},folder" for d in ds]
     lines.append("^tag(dirrm)")
-    lines += [f"{label(d)},{cmd('mbwl-wallpaper dir remove ' + shlex.quote(d))},list-remove" for d in ds]
+    lines += [f"{label(d)},{cmd(me() + ' dir remove ' + shlex.quote(d))},list-remove" for d in ds]
     return "\n".join(lines) + "\n"
 
 

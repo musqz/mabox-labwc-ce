@@ -192,6 +192,9 @@ class MenuWindow(Gtk.Window):
             col.list.remove(child)
         query = self.entry.get_text().strip().lower() if col is self.cols[0] else ""
         if query:
+            for it in self.menus.get(col.tag, []):
+                if it.pipe:  # searchable like a listed menu: run the pipes of the first column, not nested ones
+                    self.load("pipe:" + it.pipe)
             seen, rows = set(), []
             for tag in list(self.menus):
                 for it in self.menus[tag]:
@@ -396,6 +399,8 @@ class MenuWindow(Gtk.Window):
         if os.path.isabs(name):
             try:
                 key = (name, size)
+                if len(PIXBUFS) > 400:
+                    PIXBUFS.clear()
                 if key not in PIXBUFS:  # a flyout is rebuilt on every hover; decoding 60 thumbnails each time made it lag
                     PIXBUFS[key] = GdkPixbuf.Pixbuf.new_from_file_at_size(name, size, size)
                 return Gtk.Image.new_from_pixbuf(PIXBUFS[key])
