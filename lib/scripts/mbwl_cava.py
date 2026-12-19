@@ -131,8 +131,8 @@ def refresh() -> None:
 
 
 def themes() -> list[str]:
-    try:
-        return sorted(n for n in os.listdir(THEMES) if n != FOLLOW and os.path.isfile(os.path.join(THEMES, n)))
+    try:  # names go into menu lines and shell commands, so only plain ones
+        return sorted(n for n in os.listdir(THEMES) if n != FOLLOW and re.fullmatch(r"[\w.-]+", n) and os.path.isfile(os.path.join(THEMES, n)))
     except OSError:
         return []
 
@@ -187,11 +187,14 @@ def restart_window() -> None:
     """The layer and size are read when the window opens, so a running window is reopened."""
     if not running():
         return
+    hidden = subprocess.run(["wlrctl", "toplevel", "find", "app_id:cava-transparent", "state:minimized"], capture_output=True).returncode == 0
     subprocess.run(["wlrctl", "toplevel", "close", "app_id:cava-transparent"], check=False)
     for _ in range(30):
         if not running():
             break
         subprocess.run(["sleep", "0.1"])
+    if hidden:  # a hidden window stays hidden; it opens with the new settings next time
+        return
     subprocess.Popen(["setsid", "-f", "mbwl-cava"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -244,7 +247,7 @@ def status() -> dict[str, str]:
     cfg, mine = read(), mbwl_conf.section("cava")
     out = {k: cfg.get(k, "") for k in ("bar_width", "bar_spacing", "framerate", "noise_reduction", "reverse", "theme")}
     out["follow"] = "true" if cfg.get("theme") == FOLLOW else "false"
-    out["gradient"] = cfg.get("gradient", "0")
+    out["gradient"] = "0" if cfg.get("theme") not in (None, "", "none") else cfg.get("gradient", "0")  # a theme brings its own colors
     out["style"] = "waveform" if cfg.get("waveform") == "1" else "waves" if cfg.get("waves") == "1" else "bars"
     out["orientation"] = cfg.get("orientation", "bottom")
     out["layer"] = layer()
@@ -300,11 +303,18 @@ def use_gradient() -> None:
 
 def choose(kind: str, start: str = "#59cc33") -> str:
     """A color from the dialog (pick) or a click on the screen; empty when cancelled."""
-    cmd = ["mb-colorpick"] if kind == "screen" else ["yad", "--color", "--init-color=" + start]
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True).stdout
+        if kind == "screen":
+            spot = subprocess.run(["slurp", "-p", "-b", "00000000", "-f", "%x %y"], capture_output=True, text=True).stdout.split()
+            if len(spot) != 2:
+                return ""
+            px = subprocess.run(["grim", "-g", "%s,%s 1x1" % tuple(spot), "-t", "ppm", "-"], capture_output=True).stdout[-3:]
+            return "#%02x%02x%02x" % tuple(px) if len(px) == 3 else ""
+        if kind != "pick":
+            raise ValueError("use a color like #rrggbb, pick or screen")
+        out = subprocess.run(["yad", "--color", "--init-color=" + start], capture_output=True, text=True).stdout
     except OSError as exc:
-        raise ValueError("%s is not installed" % cmd[0]) from exc
+        raise ValueError("%s is not installed" % exc.filename) from exc
     m = HEX.search(out)
     return m.group(0).lower() if m else ""
 
@@ -341,7 +351,7 @@ def pick_solid(value: str) -> None:
 
 def shaders() -> list[str]:
     try:
-        return sorted(n for n in os.listdir(SHADERS) if n.endswith(".frag"))
+        return sorted(n for n in os.listdir(SHADERS) if n.endswith(".frag") and re.fullmatch(r"[\w.-]+", n))
     except OSError:
         return []
 
@@ -350,7 +360,9 @@ def start_shader(name: str) -> None:
     """Shaders need cava's own OpenGL window, not the terminal: run cava with a copy of the config that selects the shader."""
     if name not in shaders():
         raise ValueError("no shader named %s" % name)
-    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-cava-shader.conf")
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or os.path.dirname(SWATCHES), "mbwl-cava-shader.conf")
+    subprocess.run(["pkill", "-f", "cava -p .*mbwl-cava-shader.conf"], check=False)  # one shader window at a time
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     shutil.copy2(CAVA_CFG, path)
     set_key("method", "sdl_glsl", path=path)
     set_key("fragment_shader", name, path=path)

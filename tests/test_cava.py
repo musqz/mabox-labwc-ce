@@ -113,6 +113,21 @@ class CavaTest(unittest.TestCase):
         mbwl_cava.set_value("follow_flip", "1")
         self.assertEqual(mbwl_cava.stops(), ["#cdcbcb", "#cdcbcb"])
 
+    def test_odd_theme_names_are_left_out(self):
+        for name in ("my, theme", "ok-theme"):
+            with open(os.path.join(mbwl_cava.THEMES, name), "w", encoding="utf-8") as f:
+                f.write("[color]\n")
+        self.assertEqual(mbwl_cava.themes(), ["ok-theme"])
+
+    def test_gradient_is_off_while_a_theme_is_used(self):
+        self.assertEqual(mbwl_cava.status()["gradient"], "1")
+        mbwl_cava.set_follow(True)
+        self.assertEqual(mbwl_cava.status()["gradient"], "0")
+
+    def test_unknown_color_source_is_an_error(self):
+        with self.assertRaises(ValueError):
+            mbwl_cava.edit_color("1", "typo")
+
     def test_solid_color(self):
         mbwl_cava.set_solid("#AABBCC")
         self.assertEqual(mbwl_cava.stops(), ["#aabbcc"])
