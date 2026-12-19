@@ -5,6 +5,7 @@ usage: mbwl-settings [--tag TAG] [--side left|right]   open the panel, centered 
        mbwl-settings --do CMD [--tag TAG]   run CMD, then reopen the panel
        mbwl-settings --csv             print the csv (used by the menu)
        mbwl-settings --palettes        print the color profiles as csv
+       mbwl-settings --menu-palettes   the same, for the menu color profile
 A copy of settings.csv in ~/.config/mabox-labwc-ce/ replaces the shipped list.
 """
 import json
@@ -113,6 +114,11 @@ def palettes() -> str:
     return "".join(f"{n},mbwl-colors pal {n},preferences-desktop-theme\n" for n in names)
 
 
+def menu_palettes() -> str:
+    names = output("mbwl-colors", "list").split()
+    return "".join(f'{n},mbwl-settings --do "mbwl-menucfg profile {n}" --tag menus,preferences-desktop-theme\n' for n in names)
+
+
 def open_panel(tag: str, side: str = "") -> None:
     where = ["--side", side, "--width", "300"] if side else ["--center"]
     os.execvp("mbwl-menu", ["mbwl-menu", *where, "--csv-cmd", "mbwl-settings --csv", "--tag", tag])
@@ -129,6 +135,8 @@ def main(argv: list[str]) -> None:
         side = ""
     if "--csv" in argv:
         sys.stdout.write(render())
+    elif "--menu-palettes" in argv:
+        sys.stdout.write(menu_palettes())
     elif "--palettes" in argv:
         sys.stdout.write(palettes())
     elif "--do" in argv:
