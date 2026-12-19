@@ -234,8 +234,10 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
     if cfg["volume"] == "true":
         # scroll and middle click go through mbwl-volume, so the wob bar shows the change
-        right["wireplumber"] = {"format": "♪ {volume}%", "format-muted": "♪ ×", "tooltip-format": "{node_name}", "on-click": "pavucontrol",
+        right["wireplumber"] = {"format": "♪ {volume}%", "format-muted": "♪ ×", "tooltip-format": "{node_name}",
                                 "on-click-middle": "mbwl-volume mute", "on-scroll-up": "mbwl-volume up", "on-scroll-down": "mbwl-volume down"}
+        if shutil.which("pavucontrol"):
+            right["wireplumber"]["on-click"] = "pavucontrol"
     right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%x}\n<tt>{calendar}</tt>", "on-click": cfg["clock_command"],
                       "calendar": {"mode": "month", "weeks-pos": "left", "format": {"months": "<b>{}</b>", "weeks": "<span alpha='50%'>{}</span>",
                                                                                    "weekdays": "<b>{}</b>", "today": "<b><u>{}</u></b>"}},

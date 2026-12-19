@@ -29,6 +29,7 @@ tooltip {
 
 #image:hover,
 #custom-wsedit:hover,
+#wireplumber:hover,
 #taskbar button:hover,
 #tray > *:hover {
   background-color: alpha(@mb_accent, 0.35);
