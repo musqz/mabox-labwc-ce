@@ -108,7 +108,7 @@ def write_block(path: str, body: str) -> None:
 
 
 BAR_DEFAULTS = {"thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85",
-                "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120", "tray_icon_size": "20"}
+                "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120", "tray_icon_size": "20", "tray_rows": "1"}
 
 
 def bar_tokens() -> dict[str, str]:
@@ -126,7 +126,8 @@ def bar_tokens() -> dict[str, str]:
     return {"thickness": f"{int(float(v['thickness']))}px", "font": f"{round(12 * fs)}px", "radius": f"{int(float(v['radius']))}px",
             "icon": f"{round(20 * sc)}px", "starticon": f"{round(24 * sc)}px", "wpicon": f"{round(28 * sc)}px", "wpwidth": f"{round(56 * sc)}px",
             "taskwidth": f"{round(int(float(v['task_width'])) * sc)}px" if v["task_text"] == "true" else "0px",
-            "borderwidth": f"{int(float(v['border_width']))}px", "spacing": f"{int(float(v['widget_spacing']))}px", "trayicon": f"{int(float(v['tray_icon_size']))}px", "opacity": f"{max(0.0, min(float(v['opacity']), 0.99 if int(float(v['radius'])) > 0 else 1.0)):g}"}
+            "borderwidth": f"{int(float(v['border_width']))}px", "spacing": f"{int(float(v['widget_spacing']))}px", "trayicon": f"{int(float(v['tray_icon_size']))}px",
+            "trayheight": f"{int(float(v['thickness'])) // max(1, min(3, int(float(v['tray_rows']))))}px", "opacity": f"{max(0.0, min(float(v['opacity']), 0.99 if int(float(v['radius'])) > 0 else 1.0)):g}"}
 
 
 def write_bar_css(c: dict[str, str]) -> None:

@@ -80,7 +80,6 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 {bar:tray_icon_size=16} Small,mbwl-settings --do "mbwl-bar set tray_icon_size=16" --tag barmore,zoom-original
 {bar:tray_icon_size=20} Normal,mbwl-settings --do "mbwl-bar set tray_icon_size=20" --tag barmore,zoom-original
 {bar:tray_icon_size=28} Large,mbwl-settings --do "mbwl-bar set tray_icon_size=28" --tag barmore,zoom-original
-{bar:tray_icon_size=36} Extra large,mbwl-settings --do "mbwl-bar set tray_icon_size=36" --tag barmore,zoom-original
 ^sep(System tray rows)
 {bar:tray_rows=1} One row,mbwl-settings --do "mbwl-bar set tray_rows=1" --tag barmore,view-grid
 {bar:tray_rows=2} Two rows,mbwl-settings --do "mbwl-bar set tray_rows=2" --tag barmore,view-grid

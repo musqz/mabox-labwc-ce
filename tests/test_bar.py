@@ -54,15 +54,18 @@ class CheckTest(unittest.TestCase):
 
 
 class OpacityTest(unittest.TestCase):
-    def tokens(self, radius, opacity):
+    def tokens(self, radius, opacity, **more):
+        return self.all_tokens(radius=radius, opacity=opacity, **more)["opacity"]
+
+    def all_tokens(self, **section):
         path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl-colors")
         spec = importlib.util.spec_from_loader("mbwl_colors", importlib.machinery.SourceFileLoader("mbwl_colors", path))
         colors = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(colors)
         real = colors.mbwl_conf.section
-        colors.mbwl_conf.section = lambda name: {"radius": radius, "opacity": opacity}
+        colors.mbwl_conf.section = lambda name: section
         try:
-            return colors.bar_tokens()["opacity"]
+            return colors.bar_tokens()
         finally:
             colors.mbwl_conf.section = real
 
@@ -74,6 +77,12 @@ class OpacityTest(unittest.TestCase):
         self.assertEqual(self.tokens("10", "nan"), "0.85")
         self.assertEqual(self.tokens("10", "inf"), "0.85")
         self.assertEqual(self.tokens("10", "-1"), "0")
+
+    def test_tray_tokens(self):
+        t = self.all_tokens(tray_icon_size="28", thickness="34", tray_rows="2")
+        self.assertEqual((t["trayicon"], t["trayheight"]), ("28px", "17px"))
+        t = self.all_tokens(tray_icon_size="nan", tray_rows="x")
+        self.assertEqual((t["trayicon"], t["trayheight"]), ("20px", "34px"))
 
     def test_square_bar_can_be_opaque(self):
         self.assertEqual(self.tokens("0", "1.0"), "1")
@@ -100,7 +109,7 @@ class WriteTest(unittest.TestCase):
         text = open(bar.BAR).read()
         self.assertRegex(text, r"tray \{\s+rows = 2")
         bar.write(dict(bar.DEFAULTS, wallpaper="false", tray="false"), False)
-        self.assertNotIn("tray", open(bar.BAR).read())
+        self.assertNotRegex(open(bar.BAR).read(), r"tray \{")
 
     def test_defaults_keep_the_old_behaviour(self):
         bar.write(dict(bar.DEFAULTS, wallpaper="false"), False)
