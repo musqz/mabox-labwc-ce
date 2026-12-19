@@ -5,6 +5,7 @@ usage: mbwl-settings [--tag TAG] [--side left|right]   open the panel, centered 
        mbwl-settings --do CMD [--tag TAG]   run CMD, then reopen the panel
        mbwl-settings --csv             print the csv (used by the menu)
        mbwl-settings --palettes        print the color profiles as csv
+       mbwl-settings --icon-themes     print the installed icon themes as csv (bar icon theme)
 A copy of settings.csv in ~/.config/mabox-labwc-ce/ replaces the shipped list.
 """
 import os
@@ -42,9 +43,10 @@ def render() -> str:
              "dnd": {"on": "true" if "do-not-disturb" in mode else "false"}}
 
     def mark(m: re.Match) -> str:
-        return ON if state.get(m.group(1), {}).get(m.group(2)) == "true" else OFF
+        # {bar:key} is on when the key is true; {bar:key=value} is on when the key has that value
+        return ON if state.get(m.group(1), {}).get(m.group(2)) == (m.group(3) if m.group(3) is not None else "true") else OFF
 
-    text = re.sub(r"\{(bar|hwmon|eq|dnd):(\w+)\}", mark, open(path, encoding="utf-8").read())
+    text = re.sub(r"\{(bar|hwmon|eq|dnd):(\w+)(?:=([^}]*))?\}", mark, open(path, encoding="utf-8").read())
     return text.replace("{header}\n", header())
 
 
@@ -75,6 +77,25 @@ def palettes() -> str:
     return "".join(f"{n},mbwl-colors pal {n},preferences-desktop-theme\n" for n in names)
 
 
+def icon_themes() -> str:
+    data = [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")]
+    data += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    names = set()
+    for base in [os.path.join(d, "icons") for d in data if d] + [os.path.expanduser("~/.icons")]:
+        try:
+            for d in os.listdir(base):
+                index = os.path.join(base, d, "index.theme")
+                # cursor-only themes have no Directories= line
+                if re.fullmatch(r"[A-Za-z0-9_.+-]+", d) and d not in ("hicolor", "default", "locolor") and os.path.isfile(index) \
+                        and any(line.startswith("Directories=") for line in open(index, encoding="utf-8", errors="replace")):
+                    names.add(d)
+        except OSError:
+            pass
+    current = status("mbwl-bar").get("icon_theme", "")
+    return "".join(f'{ON if n == current else OFF} {n},mbwl-settings --do "mbwl-bar set icon_theme={n}" --tag barmore,preferences-desktop-icons\n'
+                   for n in sorted(names, key=str.lower))
+
+
 def open_panel(tag: str, side: str = "") -> None:
     where = ["--side", side, "--width", "300"] if side else ["--center"]
     os.execvp("mbwl-menu", ["mbwl-menu", *where, "--csv-cmd", "mbwl-settings --csv", "--tag", tag])
@@ -91,6 +112,8 @@ def main(argv: list[str]) -> None:
         side = ""
     if "--csv" in argv:
         sys.stdout.write(render())
+    elif "--icon-themes" in argv:
+        sys.stdout.write(icon_themes())
     elif "--palettes" in argv:
         sys.stdout.write(palettes())
     elif "--do" in argv:
