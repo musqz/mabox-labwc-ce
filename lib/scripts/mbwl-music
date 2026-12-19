@@ -231,14 +231,14 @@ def art():
 def menu():
     out = []
     ok = running()
-    banner = mbwl_header.row("music", bars=True, image=art() if ok else "", wallpaper=False, calm=not (ok and mpv("get_property", "pause")[1] is False))
+    paused = mpv("get_property", "pause")[1] if ok else None
+    banner = mbwl_header.row("music", bars=True, image=art() if ok else "", wallpaper=False, calm=paused is not False)
     if banner:
         out.append(banner)
     title = mpv("get_property", "media-title")[1] if ok else None
     if title:
         out.append("^sep(♪ %s)" % esc(str(title)))
     if ok:
-        paused = mpv("get_property", "pause")[1]
         count = mpv("get_property", "playlist-count")[1] or 0
         out.append("%s,mbwl-music toggle,%s" % ("Play" if paused else "Pause", "media-playback-start" if paused else "media-playback-pause"))
         if count > 1:
