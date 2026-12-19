@@ -10,7 +10,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("Pango", "1.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, GdkPixbuf, Gtk, GtkLayerShell, Pango  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
 
 from . import theme  # noqa: E402
 from .config import num  # noqa: E402
@@ -36,10 +36,43 @@ class Column:
         self.box.pack_start(self.scroll, True, True, 0)
 
 
+def locate_pointer(timeout_ms: int = 400):
+    """Wayland has no pointer query. Map a transparent surface over the output under the pointer
+    and read where the compositor reports the pointer entering it. Returns (x, y, monitor) or None."""
+    probe = Gtk.Window()
+    GtkLayerShell.init_for_window(probe)
+    GtkLayerShell.set_layer(probe, GtkLayerShell.Layer.OVERLAY)
+    GtkLayerShell.set_exclusive_zone(probe, -1)
+    GtkLayerShell.set_keyboard_mode(probe, GtkLayerShell.KeyboardMode.NONE)
+    for edge in (GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT, GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM):
+        GtkLayerShell.set_anchor(probe, edge, True)
+    probe.set_app_paintable(True)
+    probe.set_visual(probe.get_screen().get_rgba_visual())
+    probe.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK)
+    found: list = []
+
+    def seen(_w, ev):
+        if not found:
+            mon = probe.get_display().get_monitor_at_window(probe.get_window())
+            found.append((int(ev.x), int(ev.y), mon))
+            Gtk.main_quit()
+        return False
+
+    probe.connect("enter-notify-event", seen)
+    probe.connect("motion-notify-event", seen)
+    probe.show_all()
+    timer = GLib.timeout_add(timeout_ms, lambda: Gtk.main_quit())
+    Gtk.main()
+    if found:
+        GLib.source_remove(timer)
+    probe.destroy()
+    return found[0] if found else None
+
+
 class MenuWindow(Gtk.Window):
-    def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT):
+    def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None):
         super().__init__()
-        self.menus, self.cfg = menus, cfg
+        self.menus, self.cfg, self.at = menus, cfg, at
         self.pipes: dict[str, list[Item]] = {}
         self.cols: list[Column] = []
         self.active = 0
@@ -71,6 +104,20 @@ class MenuWindow(Gtk.Window):
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND)
         mx, my = num(self.cfg, "menu_margin_x"), num(self.cfg, "menu_margin_y")
         h, v = self.cfg["menu_halign"], self.cfg["menu_valign"]
+        if self.at:
+            x, y, mon = self.at
+            GtkLayerShell.set_monitor(self, mon)
+            width = mon.get_geometry().width
+            w = num(self.cfg, "menu_width")
+            height = mon.get_geometry().height
+            # the menu height is not known before mapping: in the lower half grow upwards from the pointer
+            v, my = ("bottom", height - y) if y > height // 2 else ("top", y)
+            self.cfg["menu_valign"] = v
+            if x + 2 * w > width:  # no room for a flyout on the right: open leftwards from the pointer
+                h, mx = "right", max(0, width - x - w)
+                self.cfg["menu_halign"] = "right"
+            else:
+                h, mx = "left", x
         if h == "center":
             # the window grows with each flyout; a fixed left edge keeps the first column in place
             mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
@@ -323,6 +370,6 @@ class MenuWindow(Gtk.Window):
         self.destroy()
 
 
-def run(menus, cfg, tag=ROOT) -> None:
-    MenuWindow(menus, cfg, tag)
+def run(menus, cfg, tag=ROOT, at_pointer=False) -> None:
+    MenuWindow(menus, cfg, tag, locate_pointer() if at_pointer else None)
     Gtk.main()
