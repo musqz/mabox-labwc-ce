@@ -27,6 +27,9 @@
 - Replace sfwbar with waybar as the bar; replace `sfwbar` with `waybar` in the autostart of an existing config.
 - Remove the bar settings `autohide`, `icon_theme`, `tray_rows` and `halign`.
 - Show the monitor graphs as text graphs.
+- Show a month calendar when hovering the bar clock.
+- Add `mbwl-cal`, a calendar popup that opens at the clicked clock on that screen and follows the session colors; set `font_size` and `week_numbers` under `[cal]` in `mbwl.conf`.
+- Add the bar setting `clock_command` to run another app when the clock is clicked (`mbwl-bar set clock_command=rencal`).
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
