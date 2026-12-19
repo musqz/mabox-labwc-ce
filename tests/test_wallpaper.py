@@ -61,7 +61,7 @@ class WallpaperTest(unittest.TestCase):
         open(img, "w").close()
         wp.fav_add(img)
         menus = parse(wp.menu_csv())
-        for tag in ("pick", "fav", "favrm", "dirs", "dirrm"):
+        for tag in ("fav", "favrm", "dirs", "dirrm"):
             self.assertIn(tag, menus)
         self.assertIn("fav remove", menus["favrm"][0].cmd)
         self.assertIn(img, menus["favrm"][0].cmd)

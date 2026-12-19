@@ -28,6 +28,7 @@ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache
 FAV = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox", "wp_fav.csv")
 EXT = (".jpg", ".jpeg", ".png", ".webp")
 THUMB = 128
+PAGE = 40
 
 
 def folders() -> list[str]:
@@ -37,12 +38,15 @@ def folders() -> list[str]:
     return [os.path.join(HOME, "Pictures", "wallpapers"), "/usr/share/backgrounds"]
 
 
-def images() -> list[str]:
+def images_in(d: str) -> list[str]:
     found = []
-    for d in folders():
-        for root, _dirs, files in os.walk(d):
-            found += [p for p in (os.path.join(root, f) for f in files if f.lower().endswith(EXT)) if os.path.isfile(p)]
+    for root, _dirs, files in os.walk(d):
+        found += [p for p in (os.path.join(root, f) for f in files if f.lower().endswith(EXT)) if os.path.isfile(p)]
     return sorted(found, key=lambda p: os.path.basename(p).lower())
+
+
+def images() -> list[str]:
+    return sorted({p for d in folders() for p in images_in(d)}, key=lambda p: os.path.basename(p).lower())
 
 
 def current() -> str:
@@ -130,11 +134,14 @@ def thumb_path(img: str) -> str:
 def make_thumb(img: str) -> str:
     out = thumb_path(img)
     if not os.path.exists(out):
-        tmp = out + ".tmp.png"
+        tmp = f"{out}.{os.getpid()}.tmp.png"  # per process: two menus may thumbnail the same file
         r = subprocess.run(["magick", f"{img}[0]", "-thumbnail", f"{THUMB * 2}x{THUMB}", tmp], capture_output=True)
-        if r.returncode != 0:
+        try:
+            if r.returncode != 0:
+                return ""
+            os.replace(tmp, out)
+        except OSError:
             return ""
-        os.replace(tmp, out)
     return out
 
 
@@ -184,11 +191,27 @@ def thumbs(imgs: list[str]) -> list[str]:
         return list(pool.map(make_thumb, imgs))
 
 
+def me() -> str:
+    return shlex.quote(os.path.realpath(__file__))  # not PATH: an installed older copy lacks the newer options
+
+
+def pick_csv() -> str:
+    """One entry per folder; each opens its thumbnails on demand (a folder can hold thousands)."""
+    return "".join(f"{label(os.path.basename(d.rstrip('/')) or d)},^pipe({me()} --list {i}),folder\n"
+                   for i, d in enumerate(folders()) if os.path.isdir(d))
+
+
+def list_csv(i: int, page: int | None) -> str:
+    imgs = images_in(folders()[i])
+    if page is None and len(imgs) > PAGE:
+        return "".join(f"{n * PAGE + 1}-{min((n + 1) * PAGE, len(imgs))},^pipe({me()} --list {i} {n}),view-list-details\n"
+                       for n in range(-(-len(imgs) // PAGE)))
+    imgs = imgs[(page or 0) * PAGE:][:PAGE]
+    return "".join(entry(os.path.splitext(os.path.basename(p))[0], p, t) + "\n" for p, t in zip(imgs, thumbs(imgs)))
+
+
 def csv() -> str:
-    imgs = images()
-    lines = ["^sep(Wallpaper)", "Random,mbwl-wallpaper random,view-refresh"]
-    lines += [entry(os.path.splitext(os.path.basename(i))[0], i, t) for i, t in zip(imgs, thumbs(imgs))]
-    return "\n".join(lines) + "\n"
+    return "^sep(Wallpaper)\nRandom,mbwl-wallpaper random,view-refresh\n" + pick_csv()
 
 
 def menu_csv() -> str:
@@ -198,15 +221,11 @@ def menu_csv() -> str:
     lines = [
         "^sep(Wallpaper)",
         "Random,mbwl-wallpaper random,view-refresh",
-        "Pick,^checkout(pick),preferences-desktop-wallpaper",
+        f"Pick,^pipe({me()} --pick),preferences-desktop-wallpaper",
         "Favorites,^checkout(fav),emblem-favorite",
         "Folders,^checkout(dirs),folder",
         f"Autotheming: {'on' if on else 'off'},mbwl-wallpaper autotheme toggle,preferences-desktop-theme",
-        "^tag(pick)",
-    ]
-    imgs = images()
-    lines += [entry(os.path.splitext(os.path.basename(i))[0], i, t) for i, t in zip(imgs, thumbs(imgs))]
-    lines += ["^tag(fav)", "Random favorite,mbwl-wallpaper fav random,view-refresh"]
+        "^tag(fav)", "Random favorite,mbwl-wallpaper fav random,view-refresh"]
     if os.path.isfile(cur):
         lines.append(f"Add current,{cmd('mbwl-wallpaper fav add ' + shlex.quote(cur))},list-add")
     if favs:
@@ -236,6 +255,10 @@ def main(argv: list[str]) -> None:
         sys.stdout.write(csv())
     elif cmd == "--menu-csv":
         sys.stdout.write(menu_csv())
+    elif cmd == "--pick":
+        sys.stdout.write(pick_csv())
+    elif cmd == "--list" and args:
+        sys.stdout.write(list_csv(int(args[0]), int(args[1]) if len(args) > 1 else None))
     elif cmd == "--header":
         print(header())
     elif cmd == "random":
