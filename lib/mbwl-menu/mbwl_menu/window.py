@@ -1,6 +1,8 @@
 import os
 import re
+import shlex
 import subprocess
+import threading
 
 import cairo
 import gi
@@ -18,6 +20,7 @@ from .csvparse import ROOT, Item, run_pipe  # noqa: E402
 
 
 GAP = 2
+SEARCH_TIMEOUT = 30.0
 MAX_GROW = 640
 THUMB_WIDTHS: dict[tuple[str, int], int] = {}
 
@@ -93,6 +96,7 @@ class MenuWindow(Gtk.Window):
         self.active = 0
         self.close_timer = 0
         self.close_ci = 0
+        self.searches: set[str] = set()
 
         if cfg.get("icon_theme"):
             Gtk.Settings.get_default().set_property("gtk-icon-theme-name", cfg["icon_theme"])
@@ -252,10 +256,13 @@ class MenuWindow(Gtk.Window):
                     self.load("pipe:" + it.pipe)
             seen, rows = set(), []
             for tag in list(self.menus):
+                if tag in self.searches:
+                    continue
                 for it in self.menus[tag]:
                     if it.kind == "item" and it.cmd and query in it.desc.lower() and (it.desc, it.cmd) not in seen:
                         seen.add((it.desc, it.cmd))
                         rows.append(it)
+            rows += self.search_rows(query)
         else:
             rows = [i for i in self.items(col.tag) if i.kind != "back"]
         col.rows = rows
@@ -265,6 +272,28 @@ class MenuWindow(Gtk.Window):
         col.list.show_all()
         col.scroll.set_min_content_height(min(col.list.get_preferred_height()[1], self._max_height()))
         self.select_first(col)
+
+    def _search_job(self, tag: str) -> None:
+        GLib.idle_add(self._search_done, tag, run_pipe(tag[5:], SEARCH_TIMEOUT) or [Item(desc="No results")])
+
+    def _search_done(self, tag: str, items: list[Item]) -> bool:
+        if tag in self.searches:  # not dropped by a newer query
+            self.menus[tag] = items
+            for col in self.cols:
+                if col.tag == tag:
+                    self.fill(col)
+            self.layout()
+        return False
+
+    def search_rows(self, query: str) -> list[Item]:
+        """One row per ^search() item: it opens the output of its command run with the typed text as $1."""
+        rows, seen = [], set()
+        for tag, items in self.menus.items():
+            for it in items:
+                if tag not in self.searches and it.search and it.search not in seen:
+                    seen.add(it.search)
+                    rows.append(Item(desc=f"{it.desc}: {query}", icon=it.icon, search=it.search))
+        return rows
 
     @staticmethod
     def select_first(col: Column) -> None:
@@ -353,6 +382,9 @@ class MenuWindow(Gtk.Window):
             self.layout()
 
     def on_search(self, *_) -> None:
+        for tag in self.searches:
+            self.menus.pop(tag, None)
+        self.searches.clear()
         self.close_after(0)
         self.active = 0
         self.fill(self.cols[0])
@@ -496,6 +528,17 @@ class MenuWindow(Gtk.Window):
 
     def on_activate(self, ci: int, i: int, click: bool = False) -> None:
         it = self.cols[ci].rows[i]
+        if it.search:  # runs on activation only: a hover must not start an online search
+            text = self.entry.get_text().strip()
+            if not text:
+                self.entry.grab_focus()
+                return
+            tag = "pipe:set -- " + shlex.quote(text) + "; " + it.search
+            if tag not in self.menus:  # results stay until the text changes
+                self.searches.add(tag)
+                self.menus[tag] = [Item(desc="Searching…")]
+                threading.Thread(target=self._search_job, args=(tag,), daemon=True).start()
+            it.submenu = tag
         if it.submenu:
             col = self.cols[ci]
             if click and col.open == i and len(self.cols) > ci + 1:
