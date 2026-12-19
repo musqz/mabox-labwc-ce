@@ -8,11 +8,15 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper fav add|random|remove FILE
        mbwl-wallpaper dir add|remove [DIR]
        mbwl-wallpaper autotheme on|off|toggle
+       mbwl-wallpaper icon [FILE]   make the bar button icon from FILE or the current wallpaper
+       mbwl-wallpaper click left|right|up|down   what the bar button does (bar_left, bar_right, bar_up, bar_down in wallpaper.conf:
+                                  random, favorite, picker, menu or none)
        mbwl-wallpaper --csv       print the picker as menu csv
        mbwl-wallpaper --menu-csv  print the full menu as csv
 Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line), else ~/Pictures/wallpapers and /usr/share/backgrounds.
 Favorites: ~/.config/mabox/wp_fav.csv (LABEL,PATH), the file jgwallpaperchanger uses.
 """
+import fcntl
 import glob
 import hashlib
 import os
@@ -30,16 +34,21 @@ EXT = (".jpg", ".jpeg", ".png", ".webp")
 THUMB = 128
 
 
-def page_size() -> int:
-    """Images per list; a folder with more is split into pages. `page_size=N` in wallpaper.conf."""
+def conf(key: str, default: str) -> str:
     try:
         for line in open(os.path.join(CFG, "wallpaper.conf"), encoding="utf-8"):
-            key, _, val = line.partition("=")
-            if key.strip() == "page_size" and val.strip().isdigit() and int(val) > 0:
-                return int(val)
+            k, _, v = line.partition("=")
+            if k.strip() == key:
+                return v.strip()  # an empty value is kept: `bar_left=` turns the click off
     except OSError:
         pass
-    return 40
+    return default
+
+
+def page_size() -> int:
+    """Images per list; a folder with more is split into pages."""
+    v = conf("page_size", "40")
+    return int(v) if v.isdigit() and int(v) > 0 else 40
 
 
 def folders() -> list[str]:
@@ -254,8 +263,40 @@ def menu_csv() -> str:
     return "\n".join(lines) + "\n"
 
 
+ICON = os.path.join(os.path.dirname(CACHE), "wpicon.png")
+BAR_ACTIONS = {"left": "random", "right": "menu", "up": "none", "down": "none"}
+RUN = {"random": ["random"], "favorite": ["fav", "random"], "picker": [], "menu": ["menu"]}
+
+
+def make_icon(wall: str = "") -> None:
+    """Square thumbnail of a wallpaper (default: the current one) for the bar button."""
+    wall = wall or current()
+    if os.path.isfile(wall):
+        os.makedirs(os.path.dirname(ICON), exist_ok=True)
+        tmp = f"{ICON}.{os.getpid()}.png"
+        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "64x64^", "-gravity", "center",
+                            "-extent", "64x64", tmp], capture_output=True)
+        if r.returncode == 0:
+            os.replace(tmp, ICON)
+        else:
+            print(f"mbwl-wallpaper: no icon for {wall}: {r.stderr.decode(errors='replace').strip() or 'magick failed'}", file=sys.stderr)
+
+
 def apply(img: str) -> None:
-    os.execvp("mbwl-colors", ["mbwl-colors", "wall", img])
+    os.execvp("mbwl-colors", ["mbwl-colors", "wall", img])  # it also refreshes the bar button
+
+
+def click(button: str) -> None:
+    action = conf("bar_" + button, BAR_ACTIONS[button])
+    lock = os.open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-wallpaper-click.lock"), os.O_CREAT | os.O_WRONLY, 0o600)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return  # the previous click is still running: a fast wheel spin would start a change per notch
+    os.set_inheritable(lock, True)  # the lock lives as long as the exec'd command
+    me_ = os.path.realpath(__file__)
+    if action in RUN:
+        os.execvp(me_, [me_, *RUN[action]])
 
 
 def main(argv: list[str]) -> None:
@@ -266,6 +307,10 @@ def main(argv: list[str]) -> None:
         sys.stdout.write(csv())
     elif cmd == "--menu-csv":
         sys.stdout.write(menu_csv())
+    elif cmd == "icon":
+        make_icon(os.path.abspath(args[0]) if args else "")
+    elif cmd == "click" and arg in BAR_ACTIONS:
+        click(arg)
     elif cmd == "--pick":
         sys.stdout.write(pick_csv())
     elif cmd == "--list" and args:

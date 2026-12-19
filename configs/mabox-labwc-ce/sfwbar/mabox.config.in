@@ -23,6 +23,8 @@ bar {
 
   widget "launchers.widget"
 
+  widget "wallpaper.widget"
+
   widget "pager.widget"
 
   widget "taskbar.widget"

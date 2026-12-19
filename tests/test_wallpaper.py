@@ -1,6 +1,7 @@
 import importlib.machinery
 import importlib.util
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -52,6 +53,23 @@ class WallpaperTest(unittest.TestCase):
         self.assertFalse(wp.autotheme_on())
         wp.set_autotheme(True)
         self.assertTrue(wp.autotheme_on())
+
+    def test_conf_and_bar_actions(self):
+        self.assertEqual(wp.conf("bar_left", "random"), "random")
+        os.makedirs(wp.CFG, exist_ok=True)
+        open(os.path.join(wp.CFG, "wallpaper.conf"), "w").write("bar_left = favorite\npage_size=5\n")
+        self.assertEqual(wp.conf("bar_left", "random"), "favorite")
+        self.assertEqual(wp.page_size(), 5)
+        os.remove(os.path.join(wp.CFG, "wallpaper.conf"))
+
+    @unittest.skipUnless(shutil.which("magick"), "needs ImageMagick")
+    def test_icon(self):
+        os.makedirs(wp.CFG, exist_ok=True)
+        img = os.path.join(tmp, "w.png")
+        os.system(f"magick -size 300x100 xc:red {img}")
+        open(os.path.join(wp.CFG, "colors.conf"), "w").write(f"wallpaper={img}\n")
+        wp.make_icon()
+        self.assertTrue(os.path.isfile(wp.ICON))
 
     def test_menu_csv_parses(self):
         d = os.path.join(tmp, "empty, walls")

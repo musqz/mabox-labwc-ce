@@ -159,7 +159,7 @@ Doel: de Mabox-wallpaperkeuze zonder `jgwallpaperchanger` en tint2. Menu via `mb
 - [x] Favorieten: toevoegen, verwijderen, random uit favorieten.
 - [x] Mappen beheren (`wallpaper-dirs` bewerken vanuit het menu).
 - [ ] Slideshow: interval en map, start/stop (service of `sleep`-lus in autostart; kiezen bij de bouw).
-- [ ] Bar-knop (tint2-thumbnail): sfwbar-knop met thumbnail van de huidige wallpaper. Links = instelbare actie (random/favoriet/kiezer/menu/slideshow), rechts = menu, scroll = instelbaar. Aan/uit met `mbwl-bar wallpaper`. `mbwl-wallpaper` maakt het icoon (`wpicon*.png`) bij elke wissel opnieuw.
+- [x] Bar-knop (tint2-thumbnail): sfwbar-knop met thumbnail van de huidige wallpaper. Links = instelbare actie (random/favoriet/kiezer/menu/slideshow), rechts = menu, scroll = instelbaar. Aan/uit met `mbwl-bar wallpaper`. `mbwl-wallpaper` maakt het icoon (`wpicon*.png`) bij elke wissel opnieuw.
 - [ ] pcmanfm-qt: actie "Set as wallpaper" en "Add to favorites" in de context-menu (`~/.local/share/file-manager/actions`), roept `mbwl-wallpaper set FILE` aan. `mbwl-wallpaper dirs` opent pcmanfm-qt in de wallpaper-mappen (zoals `pcmanwp`).
 - [ ] Generator (ImageMagick) zoals in jgwallpaperchanger.
 - [ ] Instellingenpaneel: items verwijzen naar dit menu.
