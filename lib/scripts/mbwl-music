@@ -4,8 +4,9 @@
   mbwl-menu --center --csv-cmd "mbwl-music menu"
   mbwl-music toggle|next|prev|stop        control the player (playerctl when mpv is not running)
   mbwl-music play-url | add        play the clipboard URL | add the playing track to Favourites
-  mbwl-music track CAT I | shuffle [CAT] | station GROUP I
+  mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I
 """
+import glob
 import json
 import os
 import random
@@ -22,6 +23,9 @@ TRACKS = os.path.join(HOME, ".config/mabox/mb-music/yt_music_list.csv")
 STATIONS = os.path.join(HOME, ".config/pyradio/stations.csv")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local/state")), "mabox-labwc-ce/music")
 SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-music.sock")
+PLAYLISTS = os.path.join(os.path.dirname(TRACKS), "playlists")
+RECENT = os.path.join(STATE, "recent.m3u")
+RECENT_MAX = 15
 MPRIS = "/usr/lib/mpv-mpris/mpris.so"
 
 
@@ -46,6 +50,35 @@ def read_groups(path, strict=False):
     except OSError:
         pass
     return groups
+
+
+def read_m3u(path):
+    """Returns [(title, url)] from an #EXTM3U file."""
+    items, title = [], None
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("#EXTINF:"):
+                    title = line.partition(",")[2].strip() or None
+                elif line and not line.startswith("#"):
+                    items.append((title or line, line))
+                    title = None
+    except OSError:
+        pass
+    return items
+
+
+def write_m3u(path, entries):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("#EXTM3U\n")
+        for title, url in entries:
+            f.write("#EXTINF:-1,%s\n%s\n" % (title.replace("\n", " "), url))
+
+
+def playlist_files():
+    return sorted(glob.glob(os.path.join(PLAYLISTS, "*.m3u")), key=str.lower)
 
 
 def mpv(*cmd):
@@ -96,17 +129,50 @@ def stop_player():
 def start(entries, begin=0):
     """Replace the current playback with entries [(title, url)]."""
     stop_player()
-    os.makedirs(STATE, exist_ok=True)
     plist = os.path.join(STATE, "current.m3u")
-    with open(plist, "w", encoding="utf-8") as f:
-        f.write("#EXTM3U\n")
-        for title, url in entries:
-            f.write("#EXTINF:-1,%s\n%s\n" % (title.replace("\n", " "), url))
+    write_m3u(plist, entries)
     cmd = ["mpv", "--no-video", "--no-config", "--title=mbwl-music", "--input-ipc-server=" + SOCK,
            "--playlist=" + plist, "--playlist-start=%d" % begin]
     if os.path.exists(MPRIS):
         cmd.append("--script=" + MPRIS)
-    subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "start_new_session": True}
+    subprocess.Popen(cmd, **quiet)
+    subprocess.Popen([os.path.realpath(__file__), "watch"], **quiet)
+
+
+def watch():
+    """Add a track to the recent list once it has played for 3 seconds; exits with mpv."""
+    s = socket.socket(socket.AF_UNIX)
+    for _ in range(50):
+        try:
+            s.connect(SOCK)
+            break
+        except OSError:
+            time.sleep(0.1)
+    else:
+        return
+    s.sendall(b'{"command":["observe_property",1,"path"]}\n')
+    buf = b""
+    while True:
+        chunk = s.recv(65536)
+        if not chunk:
+            return
+        buf += chunk
+        *lines, buf = buf.split(b"\n")
+        for line in lines:
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            if ev.get("event") == "property-change" and ev.get("data"):
+                time.sleep(3)
+                if mpv("get_property", "path")[1] == ev["data"]:
+                    pos = mpv("get_property", "playlist-pos")[1]
+                    title = mpv("get_property", "playlist/%d/title" % pos)[1] if isinstance(pos, int) else None
+                    if not title or title == ev["data"]:
+                        title = mpv("get_property", "media-title")[1] or ev["data"]
+                    recent = [e for e in read_m3u(RECENT) if e[1] != ev["data"]]
+                    write_m3u(RECENT, [(str(title), ev["data"])] + recent[:RECENT_MAX - 1])
 
 
 def esc(text, width=60):
@@ -132,6 +198,14 @@ def menu():
         out.append("^sep()")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
     tracks, stations = read_groups(TRACKS), read_groups(STATIONS, True)
+    lists = playlist_files()
+    fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
+    if fav is not None:
+        out.append("Favourites,^checkout(pl-%d),folder" % fav)
+    if os.path.exists(RECENT):
+        out.append("Recent,^checkout(recent),folder")
+    if lists:
+        out.append("Playlists,^checkout(pls),folder")
     if tracks:
         out.append("Categories,^checkout(cats),folder")
     if stations:
@@ -148,6 +222,20 @@ def menu():
             out.append("^sep()")
             for i, (t, _) in enumerate(items):
                 out.append("%s,mbwl-music track %d %d" % (esc(t, 80), n, i))
+    if os.path.exists(RECENT):
+        out.append("^tag(recent)")
+        for i, (t, _) in enumerate(read_m3u(RECENT)):
+            out.append("%s,mbwl-music recent %d" % (esc(t, 80), i))
+    if lists:
+        out.append("^tag(pls)")
+        for n, f in enumerate(lists):
+            out.append("%s,^checkout(pl-%d),folder" % (esc(os.path.basename(f)[:-4]), n))
+        for n, f in enumerate(lists):
+            out.append("^tag(pl-%d)" % n)
+            out.append("Shuffle playlist,mbwl-music list %d shuffle,media-playlist-shuffle" % n)
+            out.append("^sep()")
+            for i, (t, _) in enumerate(read_m3u(f)):
+                out.append("%s,mbwl-music list %d %d" % (esc(t, 80), n, i))
     if stations:
         out.append("^tag(radio)")
         for n, (name, _) in enumerate(stations):
@@ -163,6 +251,7 @@ def menu():
     out.append("Cava,q-term-toggle cava-transparent mbwl-cava")
     out.append("PyRadio,q-term-toggle radio")
     out.append("Edit tracks,xdg-open " + shlex.quote(TRACKS))
+    out.append("Edit playlists,xdg-open " + shlex.quote(PLAYLISTS))
     out.append("Edit stations,xdg-open " + shlex.quote(STATIONS))
     print("\n".join(out))
 
@@ -237,6 +326,17 @@ def main(argv):
         play_url()
     elif cmd == "add":
         add_favourite()
+    elif cmd == "watch":
+        watch()
+    elif cmd == "recent":
+        start(read_m3u(RECENT), int(args[0]))
+    elif cmd == "list":
+        items = read_m3u(playlist_files()[int(args[0])])
+        if args[1:] == ["shuffle"]:
+            random.shuffle(items)
+            start(items)
+        else:
+            start(items, int(args[1]) if args[1:] else 0)
     elif cmd in ("track", "shuffle", "station"):
         if cmd == "station":
             items = read_groups(STATIONS, True)[int(args[0])][1]
@@ -250,7 +350,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|play-url|add|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|play-url|add|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":
