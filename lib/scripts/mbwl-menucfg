@@ -12,6 +12,8 @@ Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no fr
       title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
       panel_width 160-600 (side panels; empty = as opened), panel_height full|top|bottom (full height, or as tall as the list),
       frame_color accent|fg (empty = the theme border color), icon_theme (theme name, empty = desktop theme).
+      header both|logo|thumb|off (the image above a menu: logo, wallpaper thumbnail, both or none), header_NAME the same for one menu (header_music; empty = follow header),
+      header_logo path of an own logo image (empty = the Mabox logo; its shape takes the accent color).
       profile and pc_* are written by the profile command only.
 Settings: [menu] in ~/.config/mabox-labwc-ce/mbwl.conf. The next menu start uses them; mbwl-menurc holds the rest.
 """
@@ -28,7 +30,7 @@ import mbwl_conf  # noqa: E402
 
 DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radius": "0", "item_radius": "0",
             "menu_width": "220", "item_height": "20", "font": "", "title_font": "", "title_size": "0", "search": "true",
-            "icon_theme": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true"}
+            "icon_theme": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true", "header": "both", "header_logo": ""}
 PROFILE_KEYS = ("bg", "border", "fg", "accent", "accent_fg")  # stored as pc_<key>
 RANGES = {"font_size": (8, 24), "icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
           "menu_width": (120, 600), "item_height": (14, 60), "title_size": (8, 24), "panel_width": (160, 600)}
@@ -50,6 +52,12 @@ def check(key: str, val: str) -> str:
     elif key == "panel_height":
         if val not in ("full", "top", "bottom"):
             sys.exit("mbwl-menucfg: panel_height must be full, top or bottom")
+    elif key == "header" or re.fullmatch(r"header_[a-z]+", key) and key != "header_logo":
+        if val not in ("both", "logo", "thumb", "off") and not (key != "header" and val == ""):
+            sys.exit(f"mbwl-menucfg: {key} must be both, logo, thumb or off")
+    elif key == "header_logo":
+        if val and not os.path.isfile(os.path.expanduser(val)):
+            sys.exit("mbwl-menucfg: header_logo must be an existing image file, or empty for the Mabox logo")
     elif key in ("search", "apps_in_submenu", "grow"):
         if val not in ("true", "false"):
             sys.exit(f"mbwl-menucfg: {key} must be true or false")
@@ -69,7 +77,7 @@ def stored() -> dict[str, str]:
     out = {}
     for k, v in mbwl_conf.section("menu").items():
         try:
-            if k in DEFAULTS or k.startswith("pc_"):
+            if k in DEFAULTS or k.startswith(("pc_", "header_")):
                 out[k] = check(k, v)
         except SystemExit:
             pass  # a hand-edited bad value is ignored, as mbwl-menu does

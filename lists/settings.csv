@@ -150,6 +150,7 @@ Shape and size,^checkout(menulook),applications-other
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
 Side panel size,^checkout(menupanel),view-restore
+Menu header (music menu),^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
 ^sep(Edit)
 Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/jgmenu/favorites.csv,text-x-generic
@@ -164,6 +165,13 @@ Reset main menu and favorites,mbwl-settings --do "mbwl-reset-wl prepend append f
 Reset right side panel,mbwl-settings --do "mbwl-reset-wl right" --tag menus,edit-undo
 Reset exit menu,mbwl-settings --do "mbwl-reset-wl exit" --tag menus,edit-undo
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
+
+^tag(menuheader)
+^sep(Image above a menu)
+{menu:header=both} Logo and thumbnail,mbwl-settings --do "mbwl-menucfg set header=both" --tag menuheader,image-x-generic
+{menu:header=logo} Logo only,mbwl-settings --do "mbwl-menucfg set header=logo" --tag menuheader,distributor-logo-mabox
+{menu:header=thumb} Thumbnail only,mbwl-settings --do "mbwl-menucfg set header=thumb" --tag menuheader,preferences-desktop-wallpaper
+{menu:header=off} No header,mbwl-settings --do "mbwl-menucfg set header=off" --tag menuheader,window-close
 
 ^tag(menupanel)
 ^sep(Side panel width)
