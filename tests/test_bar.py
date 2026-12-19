@@ -146,6 +146,14 @@ class WriteTest(unittest.TestCase):
     def test_tray_icon_size(self):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
 
+    def test_floating_set_and_old_flat_config(self):
+        self.assertEqual(bar.check("floating", "false"), "false")
+        os.makedirs(bar.CFG, exist_ok=True)
+        open(os.path.join(bar.CFG, "mbwl.conf"), "w").write("[bar]\nwidth = 100\nmargin = 0\n")
+        self.assertEqual(bar.load()["floating"], "false")
+        open(os.path.join(bar.CFG, "mbwl.conf"), "w").write("[bar]\nmargin = 6\n")
+        self.assertEqual(bar.load()["floating"], "true")
+
     def test_floating_toggle_restores_a_gap(self):
         cfg = dict(bar.DEFAULTS, margin="0", floating="false")
         with mock.patch.object(bar, "load", return_value=cfg), mock.patch.object(bar, "write") as write:
