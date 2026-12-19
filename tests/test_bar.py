@@ -88,7 +88,7 @@ class OpacityTest(unittest.TestCase):
 
 class WriteTest(unittest.TestCase):
     def bars(self, **more):
-        bar.write(dict(bar.DEFAULTS, wallpaper="false", **more), False)
+        bar.write(dict(bar.DEFAULTS, **{"wallpaper": "false", **more}), False)
         text = open(bar.BAR).read()
         return json.loads("".join(l for l in text.splitlines() if not l.startswith("//")))
 
@@ -145,6 +145,14 @@ class WriteTest(unittest.TestCase):
 
     def test_tray_icon_size(self):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
+
+    def test_wallpaper_size(self):
+        self.assertEqual(self.bars(wallpaper="true", wallpaper_size="64")[0]["image#wallpaper"]["size"], 64)
+
+    def test_wallpaper_size_auto_follows_thickness(self):
+        self.assertEqual(self.bars(wallpaper="true", thickness="34")[0]["image#wallpaper"]["size"], 46)
+        self.assertEqual(self.bars(wallpaper="true", thickness="50")[0]["image#wallpaper"]["size"], 75)
+        self.assertEqual(bar.check("wallpaper_size", "auto"), "auto")
 
     def test_floating_set_and_old_flat_config(self):
         self.assertEqual(bar.check("floating", "false"), "false")
