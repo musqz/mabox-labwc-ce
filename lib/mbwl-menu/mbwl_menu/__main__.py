@@ -67,7 +67,7 @@ ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
 ap.add_argument("--tag", default=ROOT)
 ap.add_argument("--dump", action="store_true", help="print the menu tree and exit")
 args = ap.parse_args()
-start_menu = not (args.csv or args.csv_cmd or args.side)  # only the main menu gets a header
+start_menu = not (args.csv or args.csv_cmd or args.side)  # only the root menu gets a header
 
 if args.csv_cmd:
     try:
