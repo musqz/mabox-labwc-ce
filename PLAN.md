@@ -72,7 +72,7 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 ## Fase 2 — Eigen menu (Python + GTK3 + gtk-layer-shell)
 **Taken**
 - [x] `lib/mbwl-menu/`: jgmenu-CSV-parser (`^sep()`, `^tag()`, `^checkout()`, `^back()`, `^pipe()`, `^term()`, triple-quote-velden); `.`-includes lezen, `@`-regels negeren met waarschuwing.
-- [x] GTK3-venster via layer-shell, vaste positie via marges, toetsenbord, zoeken, sluiten bij focusverlies, toggle bij tweede aanroep. Submenu's openen in hetzelfde venster (drill-down, Back-item); flyout-submenu's en hover-open volgen.
+- [x] GTK3-venster via layer-shell, vaste positie via marges, toetsenbord, zoeken, sluiten bij focusverlies, toggle bij tweede aanroep. Submenu's openen als flyout-kolommen naast het ouder-menu (zie fase 7); flyout-submenu's en hover-open volgen.
 - [x] Config `mbwl-menurc` met jgmenurc-sleutels (breedte, itemhoogte, icoonmaat, font, kleuren, marges, radius), omgezet naar GTK-CSS.
 - [x] XDG-appcategorieën uit `.desktop`-bestanden (`xdgapps.py`, gevuld in tag `lx-apps`).
 - [ ] Unit tests met echte Mabox-CSV (`tests/`).
@@ -134,6 +134,18 @@ Inspiratie: `/usr/bin/mcc` (yad-script uit `mabox-tools`) en het config-paneel v
 - [x] Items starten tools of openen een configbestand in geany.
 
 **Klaar als:** alle categorieën openen, toggles tonen hun status, `mcc`-functies voor de sessie zijn gedekt.
+
+## Fase 7 — Menu's als Mabox
+Doel: `mbwl-menu` gedraagt zich als jgmenu in Mabox.
+
+**Taken**
+- [x] Flyout-submenu's: elke kolom is een eigen lijst in hetzelfde layer-shell-venster; hover of `Right` opent, `Left` of `Escape` sluit; input-regio beperkt tot de kolommen.
+- [ ] Hover met de muis in een echte sessie testen (nested test kan de muis niet bewegen).
+- [ ] Menu bij de muis of aan een schermrand (`--at-pointer`), zijpanelen links/rechts.
+- [ ] Rootmenu van labwc (`menu.xml`, middelste klik) vervangen door `mbwl-menu`.
+- [ ] Kleuren, afronding en schaduw naast een Mabox-screenshot leggen.
+
+**Klaar als:** een screenshot van het hoofdmenu met een open submenu lijkt op Mabox Openbox.
 
 ---
 

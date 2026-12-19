@@ -2,6 +2,7 @@ import os
 import re
 import subprocess
 
+import cairo
 import gi
 
 gi.require_version("Gdk", "3.0")
@@ -16,13 +17,32 @@ from .config import num  # noqa: E402
 from .csvparse import ROOT, Item, run_pipe  # noqa: E402
 
 
+GAP = 2
+
+
+class Column:
+    """One list of a menu level. The first column also holds the search entry."""
+
+    def __init__(self, tag: str, width: int):
+        self.tag = tag
+        self.rows: list[Item] = []
+        self.open: int | None = None  # row index whose flyout is shown
+        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.box.get_style_context().add_class("menu")
+        self.box.set_size_request(width, -1)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+        self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.scroll.add(self.list)
+        self.box.pack_start(self.scroll, True, True, 0)
+
+
 class MenuWindow(Gtk.Window):
     def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT):
         super().__init__()
         self.menus, self.cfg = menus, cfg
-        self.trail = [ROOT, tag] if tag != ROOT else [ROOT]
         self.pipes: dict[str, list[Item]] = {}
-        self.rows: list[Item] = []
+        self.cols: list[Column] = []
+        self.active = 0
 
         prov = Gtk.CssProvider()
         prov.load_from_data(theme.css(cfg).encode())
@@ -32,24 +52,18 @@ class MenuWindow(Gtk.Window):
         self.set_app_paintable(True)
         self.set_visual(self.get_screen().get_rgba_visual())
 
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.set_name("menu")
+        self.fixed = Gtk.Fixed()
+        self.add(self.fixed)
         self.entry = Gtk.Entry(placeholder_text="Type to search")
-        self.entry.connect("changed", lambda *_: self.show_tag())
-        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
-        self.list.connect("row-activated", self.on_activate)
-        self.scroll = scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
-        scroll.add(self.list)
-        box.pack_start(self.entry, False, False, 2)
-        box.pack_start(scroll, True, True, 0)
-        self.add(box)
-        self.set_size_request(num(cfg, "menu_width"), -1)
-
+        self.entry.connect("changed", self.on_search)
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
         self.connect("destroy", Gtk.main_quit)
-        self.show_tag()
+        self.add_column(tag)
+        self.cols[0].box.pack_start(self.entry, False, False, 2)
+        self.cols[0].box.reorder_child(self.entry, 0)
         self.show_all()
+        self.layout()
 
     def _layer_shell(self) -> None:
         GtkLayerShell.init_for_window(self)
@@ -82,10 +96,20 @@ class MenuWindow(Gtk.Window):
             res.append(it)
         return res
 
-    def show_tag(self) -> None:
-        for child in self.list.get_children():
-            self.list.remove(child)
-        query = self.entry.get_text().strip().lower()
+    def add_column(self, tag: str) -> Column:
+        col = Column(tag, num(self.cfg, "menu_width"))
+        ci = len(self.cols)
+        col.list.connect("row-activated", lambda _l, row: self.on_activate(ci, row.get_index()))
+        self.cols.append(col)
+        self.fixed.put(col.box, 0, 0)
+        self.fill(col)
+        col.box.show_all()
+        return col
+
+    def fill(self, col: Column) -> None:
+        for child in col.list.get_children():
+            col.list.remove(child)
+        query = self.entry.get_text().strip().lower() if col is self.cols[0] else ""
         if query:
             seen, rows = set(), []
             for tag in list(self.menus):
@@ -94,18 +118,99 @@ class MenuWindow(Gtk.Window):
                         seen.add((it.desc, it.cmd))
                         rows.append(it)
         else:
-            rows = self.items(self.trail[-1])
-            if len(self.trail) > 1 and not any(i.kind == "back" for i in rows):
-                rows = [Item(kind="back", desc="Back")] + rows
-        self.rows = rows
-        for it in rows:
-            self.list.add(self._row(it))
-        self.list.show_all()
-        self.scroll.set_min_content_height(min(self.list.get_preferred_height()[1], self._max_height()))
+            rows = [i for i in self.items(col.tag) if i.kind != "back"]
+        col.rows = rows
+        ci = self.cols.index(col)
         for i, it in enumerate(rows):
-            if it.kind not in ("sep",):
-                self.list.select_row(self.list.get_row_at_index(i))
-                break
+            row = self._row(it)
+            row.add_events(Gdk.EventMask.ENTER_NOTIFY_MASK)
+            row.connect("enter-notify-event", lambda _w, _e, ci=ci, i=i: self.on_hover(ci, i))
+            col.list.add(row)
+        col.list.show_all()
+        col.scroll.set_min_content_height(min(col.list.get_preferred_height()[1], self._max_height()))
+        self.select_first(col)
+
+    @staticmethod
+    def select_first(col: Column) -> None:
+        for i, it in enumerate(col.rows):
+            if it.kind != "sep":
+                col.list.select_row(col.list.get_row_at_index(i))
+                return
+
+    def close_after(self, ci: int) -> None:
+        for col in self.cols[ci + 1:]:
+            col.box.destroy()
+        del self.cols[ci + 1:]
+        self.cols[ci].open = None
+        self.active = min(self.active, ci)
+
+    def open_sub(self, ci: int, i: int, focus: bool) -> None:
+        col = self.cols[ci]
+        it = col.rows[i]
+        if col.open == i and len(self.cols) > ci + 1:
+            sub = self.cols[ci + 1]
+        else:
+            self.close_after(ci)
+            if not self.menus.get(it.submenu):
+                return
+            col.open = i
+            sub = self.add_column(it.submenu)
+            if focus:
+                self.active = ci + 1
+        if focus:
+            self.active = ci + 1
+            self.select_first(sub)
+        self.layout()
+
+    def row_y(self, col: Column) -> int:
+        row = col.list.get_row_at_index(col.open) if col.open is not None else None
+        pos = row.translate_coordinates(col.box, 0, 0) if row else None
+        return pos[1] if pos else 0
+
+    def layout(self) -> None:
+        w = num(self.cfg, "menu_width")
+        n = len(self.cols)
+        hs = [c.box.get_preferred_height()[1] for c in self.cols]
+        maxh = self._max_height()
+        ys = [0] * n
+        if self.cfg["menu_valign"] == "bottom":
+            total = max(hs)
+            ys[0] = total - hs[0]
+            for i in range(1, n):
+                ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), total - hs[i]))
+        else:
+            for i in range(1, n):
+                ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), maxh - hs[i]))
+            total = max(y + h for y, h in zip(ys, hs))
+        width = n * w + (n - 1) * GAP
+        region = cairo.Region()
+        for i, col in enumerate(self.cols):
+            x = width - (i + 1) * w - i * GAP if self.cfg["menu_halign"] == "right" else i * (w + GAP)
+            self.fixed.move(col.box, x, ys[i])
+            region.union(cairo.RectangleInt(x, ys[i], w, hs[i]))
+        self.resize(1, 1)
+        win = self.get_window()
+        if win:
+            win.input_shape_combine_region(region, 0, 0)
+
+    def on_search(self, *_) -> None:
+        self.close_after(0)
+        self.active = 0
+        self.fill(self.cols[0])
+        self.layout()
+
+    def on_hover(self, ci: int, i: int) -> None:
+        if ci >= len(self.cols):
+            return
+        col = self.cols[ci]
+        self.active = ci
+        if col.list.get_selected_row() is not col.list.get_row_at_index(i):
+            col.list.select_row(col.list.get_row_at_index(i))
+        if col.rows[i].submenu:
+            self.open_sub(ci, i, focus=False)
+        elif col.open is not None:
+            self.close_after(ci)
+            self.layout()
 
     def _row(self, it: Item) -> Gtk.ListBoxRow:
         row = Gtk.ListBoxRow()
@@ -142,25 +247,22 @@ class MenuWindow(Gtk.Window):
         img.set_pixel_size(size)
         return img
 
-    def on_activate(self, _list, row) -> None:
-        it = self.rows[row.get_index()]
-        if it.kind == "back":
-            self.go_back()
-        elif it.submenu:
-            self.trail.append(it.submenu)
-            self.entry.set_text("")
-            self.show_tag()
+    def on_activate(self, ci: int, i: int) -> None:
+        it = self.cols[ci].rows[i]
+        if it.submenu:
+            self.open_sub(ci, i, focus=True)
         elif it.cmd:
             self.run(it)
             self.close_menu()
 
-    def go_back(self) -> bool:
+    def close_level(self) -> bool:
+        """Close the active flyout, or clear the search; False when nothing is left to close."""
         if self.entry.get_text():
             self.entry.set_text("")
             return True
-        if len(self.trail) > 1:
-            self.trail.pop()
-            self.show_tag()
+        if self.active > 0:
+            self.close_after(self.active - 1)
+            self.layout()
             return True
         return False
 
@@ -172,30 +274,36 @@ class MenuWindow(Gtk.Window):
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def move(self, step: int) -> None:
-        sel = self.list.get_selected_row()
+        col = self.cols[self.active]
+        sel = col.list.get_selected_row()
         i = sel.get_index() if sel else -1
         while True:
             i += step
-            row = self.list.get_row_at_index(i)
+            row = col.list.get_row_at_index(i)
             if row is None:
                 return
             if row.get_selectable():
-                self.list.select_row(row)
+                col.list.select_row(row)
+                if col.open is not None:
+                    self.close_after(self.active)
+                    self.layout()
                 return
 
     def on_key(self, _w, ev) -> bool:
         key = Gdk.keyval_name(ev.keyval)
+        col = self.cols[self.active]
+        sel = col.list.get_selected_row()
         if key in ("Down", "Up"):
             self.move(1 if key == "Down" else -1)
         elif key == "Escape":
-            if not self.go_back():
+            if not self.close_level():
                 self.close_menu()
-        elif key in ("Return", "KP_Enter", "Right") and self.list.get_selected_row():
-            row = self.list.get_selected_row()
-            if key != "Right" or self.rows[row.get_index()].submenu:
-                self.on_activate(self.list, row)
+        elif key in ("Return", "KP_Enter") and sel:
+            self.on_activate(self.active, sel.get_index())
+        elif key == "Right" and sel and col.rows[sel.get_index()].submenu:
+            self.on_activate(self.active, sel.get_index())
         elif key == "Left" or (key == "BackSpace" and not self.entry.get_text()):
-            self.go_back()
+            self.close_level()
         else:
             return False
         return True

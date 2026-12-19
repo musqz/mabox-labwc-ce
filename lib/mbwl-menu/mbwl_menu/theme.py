@@ -6,26 +6,26 @@ def css(cfg: dict[str, str]) -> str:
     font = f'font-family: "{fam[0]}"; font-size: {fam[1]}px;' if len(fam) == 2 and fam[1].isdigit() else ""
     return f"""
 window {{ background: transparent; }}
-#menu {{
+.menu {{
   background: {rgba(cfg['color_menu_bg'])};
   border: {num(cfg, 'menu_border')}px solid {rgba(cfg['color_menu_border'])};
   border-radius: {num(cfg, 'menu_radius')}px;
   padding: {num(cfg, 'menu_padding_top')}px {num(cfg, 'menu_padding_right')}px {num(cfg, 'menu_padding_bottom')}px {num(cfg, 'menu_padding_left')}px;
   {font}
 }}
-#menu entry {{ background: transparent; color: {rgba(cfg['color_norm_fg'])}; border: none; box-shadow: none; }}
-#menu list, #menu list row {{ background: transparent; }}
-#menu list row {{
+.menu entry {{ background: transparent; color: {rgba(cfg['color_norm_fg'])}; border: none; box-shadow: none; }}
+.menu list, .menu list row {{ background: transparent; }}
+.menu list row {{
   color: {rgba(cfg['color_norm_fg'])};
   min-height: {num(cfg, 'item_height')}px;
   padding: {num(cfg, 'item_margin_y')}px {num(cfg, 'item_padding_x')}px;
   border-radius: {num(cfg, 'item_radius')}px;
 }}
-#menu list row label {{ color: {rgba(cfg['color_norm_fg'])}; }}
-#menu list row:selected, #menu list row:hover {{
+.menu list row label {{ color: {rgba(cfg['color_norm_fg'])}; }}
+.menu list row:selected, .menu list row:hover {{
   background: {rgba(cfg['color_sel_bg'])};
   color: {rgba(cfg['color_sel_fg'])};
 }}
-#menu list row:selected label, #menu list row:hover label {{ color: {rgba(cfg['color_sel_fg'])}; }}
-#menu list row.sep, #menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; }}
+.menu list row:selected label, .menu list row:hover label {{ color: {rgba(cfg['color_sel_fg'])}; }}
+.menu list row.sep, .menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; }}
 """
