@@ -91,7 +91,7 @@ choice() {
     shift 2
     for c in "$@"; do
         v=${c%%:*}
-        [[ $v == "$current" ]] && m='● ' || m='○ '
+        [[ $v == "$current" ]] && m='◉ ' || m='○ '
         item "$m${c#*:}" "mbwl-capture set $key $v"
     done
 }
@@ -181,7 +181,7 @@ case $view in
         echo '^sep()'
         sub "Timer" "timer" appointment-soon
         if [[ $(setting annotate off) == on ]]; then
-            item "● Annotate screenshots" "mbwl-capture set annotate off" draw-freehand
+            item "◉ Annotate screenshots" "mbwl-capture set annotate off" draw-freehand
         else
             item "○ Annotate screenshots" "mbwl-capture set annotate on" draw-freehand
         fi

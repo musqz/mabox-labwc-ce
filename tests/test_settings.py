@@ -41,28 +41,28 @@ class SettingsTest(unittest.TestCase):
 
     def test_menu_look_markers(self):
         items = {i.desc: i for i in parse(self.render({}))["menulook"] if i.kind == "item"}
-        self.assertIn("● No icons", items)
+        self.assertIn("◉ No icons", items)
 
     def test_value_markers(self):
         items = self.items(self.render({"task_text": "true", "layer": "bottom", "clock_format": "%a %H:%M", "border_width": "1"}))
         tasks = {i.desc: i for i in parse(self.render({"task_text": "true", "task_width": "200", "widget_spacing": "4"}))["tasks"] if i.kind == "item"}
-        self.assertIn("● Icons and titles", tasks)
+        self.assertIn("◉ Icons and titles", tasks)
         self.assertIn("○ Icons only", tasks)
-        self.assertIn("● Wide", tasks)
-        self.assertIn("● Normal", tasks)
+        self.assertIn("◉ Wide", tasks)
+        self.assertIn("◉ Normal", tasks)
         text = self.render({"clock_format": "%a %H:%M", "border_width": "1", "width": "90", "thickness": "44"})
         clock = self.items(text, "barclock")
-        self.assertIn("● Weekday and time", clock)
+        self.assertIn("◉ Weekday and time", clock)
         self.assertIn("○ Time", clock)
-        self.assertIn("● Thin border", self.items(text, "barborder"))
-        self.assertIn("● 90%", self.items(text, "barwidth"))
-        self.assertIn("● Large", self.items(text, "barsize"))
-        self.assertIn("● Below windows", items)
+        self.assertIn("◉ Thin border", self.items(text, "barborder"))
+        self.assertIn("◉ 90%", self.items(text, "barwidth"))
+        self.assertIn("◉ Large", self.items(text, "barsize"))
+        self.assertIn("◉ Below windows", items)
         self.assertIn("○ Above windows", items)
 
     def test_pager_label_markers(self):
         items = self.items(self.render({"pager_label": "dot"}))
-        self.assertIn("● Dots", items)
+        self.assertIn("◉ Dots", items)
         self.assertIn("○ Icons", items)
 
     def test_workspace_icon_menu(self):
@@ -74,10 +74,10 @@ class SettingsTest(unittest.TestCase):
         menus = parse(st.render())
         self.assertIn("wsicons", menus)
         picks = {i.desc: i for i in menus["wsicon2"] if i.kind == "item"}
-        self.assertIn("● ⊕  Web", picks)
+        self.assertIn("◉ ⊕  Web", picks)
         self.assertIn("○ ✉\ufe0e  Mail", picks)
         self.assertIn("mbwl-workspaces icon 2 ✉\ufe0e", picks["○ ✉\ufe0e  Mail"].cmd)
-        self.assertEqual(len([k for k in picks if k.startswith(("●", "○")) and "Default" not in k]), 7)
+        self.assertEqual(len([k for k in picks if k.startswith(("◉", "○")) and "Default" not in k]), 7)
         self.assertIn("○ Default", picks)
 
     def test_clock_command_keeps_format_and_quotes(self):

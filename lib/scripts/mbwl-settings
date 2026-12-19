@@ -19,7 +19,7 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/mabox-labwc-ce/settings.csv",
          os.path.join(HERE, "..", "..", "lists", "settings.csv")]
-ON, OFF = "●", "○"
+ON, OFF = "◉", "○"
 
 
 def output(*cmd: str) -> str:
