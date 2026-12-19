@@ -13,6 +13,8 @@ CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.
 def read_csv(paths: list[str]) -> dict:
     text = ""
     for p in paths:
+        if not os.path.exists(p) and p.startswith(CFG_DIR):  # a config copied before this file existed
+            p = "/usr/share/mabox-labwc-ce/config" + p[len(CFG_DIR):]
         if os.path.exists(p):
             with open(p, encoding="utf-8") as fh:
                 # each file starts in the root menu, whatever tag the previous one ended in
@@ -71,6 +73,9 @@ if args.dump:
     print(dump(menus))
     sys.exit(0)
 
+if not any(menus.values()):
+    sys.exit("mbwl-menu: no menu entries found")
+
 lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
 toggle(lock)
 try:
@@ -80,7 +85,6 @@ try:
         cfg["menu_width"] = str(args.width)
     if args.side:
         cfg["menu_side"] = args.side
-        os.environ["MBWL_SIDE"] = args.side  # commands run from the panel reopen it as a panel
     if args.center:
         cfg.update(menu_halign="center", menu_valign="center")
     config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))

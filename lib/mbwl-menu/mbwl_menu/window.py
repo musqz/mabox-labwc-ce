@@ -93,6 +93,8 @@ class MenuWindow(Gtk.Window):
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
         self.connect("destroy", Gtk.main_quit)
+        if cfg.get("menu_side"):
+            self.connect_after("size-allocate", self.fill_side)
         self.add_column(tag)
         self.cols[0].box.pack_start(self.entry, False, False, 2)
         self.cols[0].box.reorder_child(self.entry, 0)
@@ -234,10 +236,7 @@ class MenuWindow(Gtk.Window):
         n = len(self.cols)
         hs = [c.box.get_preferred_height()[1] for c in self.cols]
         if self.cfg.get("menu_side"):
-            display = Gdk.Display.get_default()
-            mon = display.get_primary_monitor() or display.get_monitor(0)
-            hs[0] = mon.get_geometry().height - num(self.cfg, "menu_margin_y")
-            self.cols[0].box.set_size_request(w, hs[0])
+            hs[0] = max(hs[0], self.cols[0].box.get_size_request()[1])  # set by fill_side to the surface height
         maxh = self._max_height()
         ys = [0] * n
         if self.valign == "bottom":
@@ -259,6 +258,13 @@ class MenuWindow(Gtk.Window):
         win = self.get_window()
         if win:
             win.input_shape_combine_region(region, 0, 0)
+
+    def fill_side(self, _w, alloc) -> None:
+        """The panel column takes the height the compositor gave the surface."""
+        box = self.cols[0].box
+        if box.get_size_request()[1] != alloc.height:
+            box.set_size_request(num(self.cfg, "menu_width"), alloc.height)
+            self.layout()
 
     def on_search(self, *_) -> None:
         self.close_after(0)
@@ -376,7 +382,10 @@ class MenuWindow(Gtk.Window):
         cmd = it.cmd
         if it.term:
             cmd = f"{self.cfg['terminal_exec']} {self.cfg['terminal_args']} {cmd}"
-        subprocess.Popen(["sh", "-c", cmd], cwd=os.path.expanduser(it.workdir) or None,
+        env = dict(os.environ)
+        if self.cfg.get("menu_side") and cmd.lstrip().startswith("mbwl-settings"):
+            env["MBWL_SIDE"] = self.cfg["menu_side"]  # the settings panel reopens as a panel
+        subprocess.Popen(["sh", "-c", cmd], cwd=os.path.expanduser(it.workdir) or None, env=env,
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def move(self, step: int) -> None:

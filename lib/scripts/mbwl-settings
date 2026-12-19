@@ -81,14 +81,21 @@ def open_panel(tag: str, side: str = "") -> None:
 
 
 def main(argv: list[str]) -> None:
-    tag = argv[argv.index("--tag") + 1] if "--tag" in argv else "root"
-    side = argv[argv.index("--side") + 1] if "--side" in argv else os.environ.get("MBWL_SIDE", "")
+    def opt(name: str, default: str) -> str:
+        i = argv.index(name) + 1 if name in argv else 0
+        return argv[i] if 0 < i < len(argv) else default
+
+    tag = opt("--tag", "root")
+    side = opt("--side", os.environ.get("MBWL_SIDE", ""))
+    if side not in ("left", "right"):
+        side = ""
     if "--csv" in argv:
         sys.stdout.write(render())
     elif "--palettes" in argv:
         sys.stdout.write(palettes())
     elif "--do" in argv:
-        subprocess.run(["sh", "-c", argv[argv.index("--do") + 1]], check=False)
+        subprocess.run(["sh", "-c", opt("--do", "true")], check=False,
+                       env={k: v for k, v in os.environ.items() if k != "MBWL_SIDE"})
         lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
         for _ in range(40):  # the menu that ran this command removes its lock on the way out
             if not os.path.exists(lock):

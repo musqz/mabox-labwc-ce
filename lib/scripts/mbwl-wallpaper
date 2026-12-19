@@ -6,6 +6,7 @@ usage: mbwl-wallpaper            open the picker
        mbwl-wallpaper --csv      print the picker as menu csv
 Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line), else ~/Pictures/wallpapers and /usr/share/backgrounds.
 """
+import glob
 import hashlib
 import os
 import random
@@ -65,8 +66,10 @@ def header() -> str:
         return ""
     os.makedirs(CACHE, exist_ok=True)
     key = hashlib.sha1(f"header:{wall}:{os.path.getmtime(wall)}".encode()).hexdigest()
-    out = os.path.join(CACHE, key + ".png")
+    out = os.path.join(CACHE, "header-" + key + ".png")
     if not os.path.exists(out):
+        for old in glob.glob(os.path.join(CACHE, "header-*.png")):
+            os.remove(old)
         tmp = out + ".tmp.png"
         if subprocess.run(["magick", f"{wall}[0]", "-thumbnail", "540x304^", "-gravity", "center", "-extent", "540x304", tmp],
                           capture_output=True).returncode != 0:
