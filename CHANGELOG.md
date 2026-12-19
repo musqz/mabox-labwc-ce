@@ -1,8 +1,14 @@
 # Changelog
 
 ## Unreleased
-- Add `mbwl-header`: an image above a menu with the logo in the accent color, a wallpaper thumbnail or album art, and a visualizer; the music menu uses it.
-- Choose the menu header in Settings → Menus, or `mbwl-menucfg set header=both|logo|thumb|off`; `header_music` sets one menu and `header_logo` an own logo.
+- Add Settings → Cava and `W-A-v`: layer, size, bars or waves, bar width, framerate, noise reduction, reverse, edit and reset config.
+- Add `mbwl-cavacfg` to change the cava settings from a script.
+- Color cava from the desktop colors (mono, duo or full, reversible), a theme from `~/.config/cava/themes` or an own gradient of 2 to 8 colors picked in a dialog or from the screen.
+- Show a cava shader in its own window from Settings → Cava.
+- Give the visualizer in the menu headers the cava colors.
+- Add `mbwl-header`: a wallpaper picture with the menu name above a menu, and a visualizer in the music menu.
+- Choose the menu header in Settings → Menu settings, or `mbwl-menucfg set header=thumb|off`; `header_music` sets one menu.
+- Rename Settings → Menu and side panels to Menu settings.
 - Add a sleep timer to the music menu (Tools): stops the music after 15, 30, 60 or 90 minutes.
 - Add a now-playing button to the bar (`mbwl-bar music on`): click pauses, right click opens the music menu, scroll skips.
 - Add a bar-graph header in the accent color to the music menu.
