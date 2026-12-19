@@ -54,6 +54,12 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 {bar:task_width=80} Narrow buttons,mbwl-settings --do "mbwl-bar set task_width=80" --tag barmore,zoom-out
 {bar:task_width=120} Normal buttons,mbwl-settings --do "mbwl-bar set task_width=120" --tag barmore,zoom-original
 {bar:task_width=200} Wide buttons,mbwl-settings --do "mbwl-bar set task_width=200" --tag barmore,zoom-in
+^sep(Workspaces)
+{bar:pager_label=icon} Icons,mbwl-settings --do "mbwl-bar set pager_label=icon" --tag barmore,view-grid
+{bar:pager_label=name} Names,mbwl-settings --do "mbwl-bar set pager_label=name" --tag barmore,view-grid
+{bar:pager_label=dot} Dots,mbwl-settings --do "mbwl-bar set pager_label=dot" --tag barmore,view-grid
+Add a workspace,mbwl-settings --do "mbwl-workspaces add" --tag barmore,list-add
+Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barmore,list-remove
 ^sep(Clock)
 {bar:clock_format=%H:%M} Time,mbwl-settings --do "mbwl-bar set 'clock_format=%H:%M'" --tag barmore,appointment-soon
 {bar:clock_format=%a %H:%M} Weekday and time,mbwl-settings --do "mbwl-bar set 'clock_format=%a %H:%M'" --tag barmore,appointment-soon
