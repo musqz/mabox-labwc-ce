@@ -220,6 +220,9 @@ class MenuWindow(Gtk.Window):
                 return
 
     def close_after(self, ci: int) -> None:
+        if self.close_timer:
+            GLib.source_remove(self.close_timer)
+            self.close_timer = 0
         for col in self.cols[ci + 1:]:
             col.box.destroy()
         del self.cols[ci + 1:]
