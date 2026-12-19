@@ -103,6 +103,16 @@ def wallpaper_width(cfg: dict[str, str]) -> int:
     return fit if cfg["wallpaper_size"] == "auto" else min(int(cfg["wallpaper_size"]), fit)
 
 
+def icon_is_current() -> bool:
+    """An icon cached by an older version has another size; wallpaper_width() needs 204x120."""
+    try:
+        with open(ICON, "rb") as f:
+            head = f.read(24)
+        return int.from_bytes(head[16:20], "big") == 204 and int.from_bytes(head[20:24], "big") == 120
+    except OSError:
+        return False
+
+
 def logo_icon() -> str:
     """The Mabox logo icon comes from mabox-tools; fall back to the theme's start icon."""
     has = glob.glob("/usr/share/icons/*/*/apps/distributor-logo-mabox.*") or glob.glob("/usr/share/pixmaps/distributor-logo-mabox.*")
@@ -207,7 +217,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     if cfg["launchers"] == "true":
         left.update(launcher_modules(icon))
     if cfg["wallpaper"] == "true":
-        if not os.path.isfile(ICON):
+        if not icon_is_current():
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
         left["image#wallpaper"] = wallpaper_module(wallpaper_width(cfg))
     if cfg["pager"] == "true":
