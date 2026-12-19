@@ -25,6 +25,12 @@ class SettingsTest(unittest.TestCase):
     def items(self, text, tag="barmore"):
         return {i.desc: i for i in parse(text)[tag] if i.kind == "item"}
 
+    def test_submenus_have_a_back_line(self):
+        menus = parse(self.render({}))
+        self.assertEqual(self.items(self.render({}), "barclock")["<<< back"].cmd, "mbwl-settings --do true --tag barmore")
+        self.assertEqual(self.items(self.render({}), "bar")["<<< back"].cmd, "mbwl-settings --do true --tag root")
+        self.assertNotIn("<<< back", {i.desc for i in menus["root"]})
+
     def test_menu_look_markers(self):
         items = {i.desc: i for i in parse(self.render({}))["menulook"] if i.kind == "item"}
         self.assertIn("● No icons", items)

@@ -299,8 +299,8 @@ def make_icon(wall: str = "") -> None:
     if os.path.isfile(wall):
         os.makedirs(os.path.dirname(ICON), exist_ok=True)
         tmp = f"{ICON}.{os.getpid()}.png"
-        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "192x64", "-bordercolor", border_color(),
-                            "-border", "6", tmp], capture_output=True)
+        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "192x108", "-bordercolor", border_color(),
+                            "-border", "6", "-background", "none", "-gravity", "center", "-extent", "204x120", tmp], capture_output=True)
         if r.returncode == 0:
             os.replace(tmp, ICON)
         else:

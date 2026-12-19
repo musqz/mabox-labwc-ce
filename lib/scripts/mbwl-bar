@@ -13,7 +13,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       pager_label name|icon|dot (workspace buttons; names and icons: mbwl-workspaces),
-      tray_icon_size 12-48 (pixels),
+      tray_icon_size 12-48 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar, ignores scale),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Workspace button ±: left click adds a workspace, right click removes the last (mbwl-workspaces).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
@@ -38,7 +38,7 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_icon_size": "20", "edge": "top", "width": "80", "margin": "4", "floating": "true",
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_icon_size": "20", "wallpaper_size": "auto", "edge": "top", "width": "80", "margin": "4", "floating": "true",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "pager_label": "icon"}
@@ -47,8 +47,8 @@ CHOICES = {"edge": ("top", "bottom"), "task_text": ("true", "false"), "floating"
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
           "font_scale": (0.5, 2.0), "radius": (0, 40), "opacity": (0.0, 1.0),
           "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400),
-          "tray_icon_size": (12, 48)}
-INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "tray_icon_size")
+          "tray_icon_size": (12, 48), "wallpaper_size": (16, 96)}
+INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "tray_icon_size", "wallpaper_size")
 TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "task_text")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
@@ -95,6 +95,22 @@ def wallpaper_module(size: int) -> dict:
     wp = shlex.quote(wp)
     return {"path": ICON, "size": size, "tooltip": False, "on-click": f"{wp} click left", "on-click-right": f"{wp} click right",
             "on-scroll-up": f"{wp} click up", "on-scroll-down": f"{wp} click down"}
+
+
+def wallpaper_width(cfg: dict[str, str]) -> int:
+    """Width of the thumbnail. The icon is always 204x120, so the width that fills the bar is fixed; a set size never goes past it."""
+    fit = max(16, min(96, round((int(cfg["thickness"]) - 8) * 204 / 120)))
+    return fit if cfg["wallpaper_size"] == "auto" else min(int(cfg["wallpaper_size"]), fit)
+
+
+def icon_is_current() -> bool:
+    """An icon cached by an older version has another size; wallpaper_width() needs 204x120."""
+    try:
+        with open(ICON, "rb") as f:
+            head = f.read(24)
+        return int.from_bytes(head[16:20], "big") == 204 and int.from_bytes(head[20:24], "big") == 120
+    except OSError:
+        return False
 
 
 def logo_icon() -> str:
@@ -147,6 +163,8 @@ def valid(key: str, val: str) -> bool:
 
 
 def check(key: str, val: str) -> str:
+    if key == "wallpaper_size" and val == "auto":
+        return val
     if key in CHOICES and val not in CHOICES[key]:
         sys.exit(f"mbwl-bar: {key} must be {' or '.join(CHOICES[key])}")
     if key in RANGES:
@@ -194,14 +212,14 @@ def hwmon_modules() -> dict[str, dict]:
 def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]:
     """One waybar bar per screen: the width is a percentage of that screen."""
     sc = float(cfg["scale"])
-    icon, start, wp = round(20 * sc), round(24 * sc), round(28 * sc)
+    icon, start = round(20 * sc), round(24 * sc)
     left: dict[str, dict] = {"image#startmenu": {"path": icon_file(logo_icon(), start), "size": start, "on-click": "mbwl-menu", "tooltip": False}}
     if cfg["launchers"] == "true":
         left.update(launcher_modules(icon))
     if cfg["wallpaper"] == "true":
-        if not os.path.isfile(ICON):
+        if not icon_is_current():
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
-        left["image#wallpaper"] = wallpaper_module(wp)
+        left["image#wallpaper"] = wallpaper_module(wallpaper_width(cfg))
     if cfg["pager"] == "true":
         left["ext/workspaces"] = workspace_buttons(cfg["pager_label"])
         left["custom/wsedit"] = {"format": "±", "tooltip": False, "on-click": "mbwl-workspaces add", "on-click-right": "mbwl-workspaces remove"}

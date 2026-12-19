@@ -30,7 +30,7 @@ Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag bar,go-bottom
 ^sep(Appearance)
 Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
-{bar:floating} Floating (gap to the screen edge),mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
+{bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 Look,^checkout(barlook),object-select
 ^sep()
 More bar settings,^checkout(barmore),preferences-other
@@ -111,6 +111,10 @@ Border,^checkout(barborder),object-flip-horizontal
 {bar:tray_icon_size=16} Small,mbwl-settings --do "mbwl-bar set tray_icon_size=16" --tag barmore,zoom-original
 {bar:tray_icon_size=20} Normal,mbwl-settings --do "mbwl-bar set tray_icon_size=20" --tag barmore,zoom-original
 {bar:tray_icon_size=28} Large,mbwl-settings --do "mbwl-bar set tray_icon_size=28" --tag barmore,zoom-original
+^sep(Wallpaper thumbnail)
+{bar:wallpaper_size=auto} Follow bar height,mbwl-settings --do "mbwl-bar set wallpaper_size=auto" --tag barmore,zoom-fit-best
+{bar:wallpaper_size=24} Small,mbwl-settings --do "mbwl-bar set wallpaper_size=24" --tag barmore,zoom-original
+{bar:wallpaper_size=36} Medium,mbwl-settings --do "mbwl-bar set wallpaper_size=36" --tag barmore,zoom-original
 
 ^tag(hwmon)
 ^sep(Monitor graphs)
