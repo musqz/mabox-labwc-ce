@@ -105,7 +105,7 @@ class MenuWindow(Gtk.Window):
 
         self.fixed = Gtk.Fixed()
         self.add(self.fixed)
-        self.entry = Gtk.Entry(placeholder_text="Type to search")
+        self.entry = Gtk.Entry(placeholder_text="Type to search", width_chars=1)  # a narrow thumbnail column must not be held open by the entry
         self.entry.connect("changed", self.on_search)
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
@@ -205,17 +205,23 @@ class MenuWindow(Gtk.Window):
         tfam, tsize = self.cfg.get("title_font") or family, self.cfg.get("title_size") or size
         icon = num(self.cfg, "icon_size")
         chrome = 2 * (num(self.cfg, "menu_padding_left") + num(self.cfg, "item_padding_x") + num(self.cfg, "menu_border")) + 12
-        need = 0
+        need = thumb = 0
+        plain = False  # a row that is not a title, a banner or a thumbnail
         title = bool(self.cfg.get("title_font") or self.cfg.get("title_size"))  # theme.css styles titles only then
         for it in self.items(tag):
             if it.kind == "back":
                 continue
             if it.kind == "sep":
                 need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome)
-            elif it.desc and not self.is_static(it) and not self.is_thumb(it):
+            elif self.is_thumb(it):
+                thumb = max(thumb, self.thumb_width(it) + chrome - 12)  # no slack: the image fills the row
+            elif it.desc and not self.is_static(it):
+                plain = True
                 extra = (icon + 8 if icon else 0) + (20 if it.submenu else 0)
                 need = max(need, self.text_width(it.desc, family, size, False) + extra + chrome)
-        return min(max(base, need), max(base, MAX_GROW))
+        if thumb and not plain:  # a list of thumbnails is as wide as its widest image
+            return min(max(need, thumb), max(base, MAX_GROW))
+        return min(max(base, need, thumb), max(base, MAX_GROW))
 
     def add_column(self, tag: str) -> Column:
         self.load(tag)
@@ -448,6 +454,14 @@ class MenuWindow(Gtk.Window):
             box.pack_end(Gtk.Label(label="▸"), False, False, 0)
         row.add(box)
         return row
+
+    @staticmethod
+    def thumb_width(it: Item) -> int:
+        """Width of the thumbnail as _icon draws it: scaled to fit size x size."""
+        size = int(re.search(r"\bsize=(\d+)", it.meta).group(1))
+        info = GdkPixbuf.Pixbuf.get_file_info(it.icon)
+        w, h = (info[1], info[2]) if info[0] else (size, size)
+        return round(w * min(size / w, size / h))
 
     @staticmethod
     def is_thumb(it: Item) -> bool:
