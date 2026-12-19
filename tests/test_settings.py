@@ -31,7 +31,11 @@ class SettingsTest(unittest.TestCase):
 
     def test_value_markers(self):
         items = self.items(self.render({"task_text": "true", "layer": "bottom", "clock_format": "%a %H:%M", "border_width": "1"}))
-        self.assertTrue(items["● Titles in the taskbar"])
+        tasks = {i.desc: i for i in parse(self.render({"task_text": "true", "task_width": "200", "widget_spacing": "4"}))["tasks"] if i.kind == "item"}
+        self.assertIn("● Icons and titles", tasks)
+        self.assertIn("○ Icons only", tasks)
+        self.assertIn("● Wide", tasks)
+        self.assertIn("● Normal", tasks)
         self.assertIn("● Weekday and time", items)
         self.assertIn("○ Time", items)
         self.assertIn("● Below windows", items)
