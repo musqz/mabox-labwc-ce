@@ -82,3 +82,10 @@ def build(menus: dict[str, list[Item]], tag: str = "lx-apps") -> None:
             menus[sub] = items
             menus[tag].append(Item(desc=title, icon=icon, submenu=sub))
     menus[tag].sort(key=lambda i: i.desc.lower())
+
+
+def inline(menus: dict[str, list[Item]], tag: str = "lx-apps") -> None:
+    """Put the category items where the item that opens `tag` is, so the main menu lists them directly."""
+    for name, items in menus.items():
+        if name != tag and any(i.submenu == tag for i in items):
+            menus[name] = [x for i in items for x in (menus.get(tag, []) if i.submenu == tag else [i])]

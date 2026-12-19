@@ -71,9 +71,24 @@ class MenuCfgTest(unittest.TestCase):
         cfg = config.load(None)
         config.apply_conf(cfg, CONF)
         self.assertEqual((cfg["title_font"], cfg["title_size"], cfg["search"], cfg["icon_theme"]), ("Noto Sans", "14", "false", "Papirus"))
-        for arg in ("title_size=30", "title_size=5", "search=maybe", "icon_theme=a/b", "pc_bg=red"):
+        for arg in ("title_size=30", "title_size=5", "search=maybe", "icon_theme=a/b", "pc_bg=red", "profile=nord"):
             with self.assertRaises(SystemExit):
                 mc.main(["set", arg])
+
+    def test_apps_and_panel_width(self):
+        mc.main(["toggle", "apps_in_submenu"])
+        mc.main(["set", "panel_width=340"])
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertEqual((cfg["apps_in_submenu"], cfg["panel_width"]), ("false", "340"))
+        mc.main(["set", "panel_width="])
+        self.assertEqual(mc.load()["panel_width"], "")
+        with self.assertRaises(SystemExit):
+            mc.main(["set", "panel_width=50"])
+
+    def test_profile_name_is_checked(self):
+        with self.assertRaises(SystemExit):
+            mc.main(["profile", "../../tmp/x"])
 
     def test_toggle_search(self):
         mc.main(["toggle", "search"])

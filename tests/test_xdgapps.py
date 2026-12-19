@@ -32,6 +32,13 @@ class AppsTest(unittest.TestCase):
         self.assertTrue(menus["lx-apps-internet"][0].term)
         self.assertEqual(menus["lx-apps-accessories"][0].cmd, "alpha")
 
+    def test_inline_replaces_the_applications_item(self):
+        from mbwl_menu.csvparse import Item
+        menus = {"root": [Item(desc="Term"), Item(desc="Applications", submenu="lx-apps"), Item(desc="Exit")],
+                 "lx-apps": [Item(desc="Internet", submenu="lx-apps-internet")]}
+        xdgapps.inline(menus)
+        self.assertEqual([i.desc for i in menus["root"]], ["Term", "Internet", "Exit"])
+
 
 if __name__ == "__main__":
     unittest.main()
