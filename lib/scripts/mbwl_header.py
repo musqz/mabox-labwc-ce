@@ -125,17 +125,28 @@ def render(show_logo: bool, show_thumb: bool, bars: bool, path: str, image: str 
     os.replace(path + ".tmp", path)
 
 
+def fresh(path: str) -> bool:
+    """The image is newer than the settings and colors it was drawn from (the wallpaper changes colors.conf)."""
+    try:
+        made = os.path.getmtime(path)
+        return all(made > os.path.getmtime(os.path.join(mbwl_conf.cfg_dir(), f)) for f in ("mbwl.conf", "colors.conf") if os.path.exists(os.path.join(mbwl_conf.cfg_dir(), f)))
+    except OSError:
+        return False
+
+
 def row(name: str, bars: bool = False, image: str = "", wallpaper: bool = True, calm: bool = False) -> str:
     """image replaces the wallpaper in the thumbnail (album art); wallpaper=False leaves the thumbnail out without an image; calm draws flat bars."""
     m = mode(name)
     if m == "off":
         return ""
     path = os.path.join(CACHE, "header-%s.png" % name)
+    if "," in path:  # a comma would split the csv field
+        return ""
     try:
+        if not bars and not image and fresh(path):
+            return ",,%s,,banner=1" % path
         render(m in ("both", "logo"), m in ("both", "thumb"), bars, path, image, wallpaper, calm)
     except Exception as exc:
         print(f"mbwl-header: {exc}", file=sys.stderr)
-        return ""
-    if "," in path:  # a comma would split the csv field
         return ""
     return ",,%s,,banner=1" % path
