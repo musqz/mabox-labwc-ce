@@ -155,6 +155,12 @@ class WriteTest(unittest.TestCase):
         self.assertIn("mbwl-music menu", v["on-click"])
         self.assertNotIn("wireplumber", self.bars(volume="false")[0])
 
+    def test_music_button(self):
+        self.assertNotIn("custom/music", self.bars()[0])
+        m = self.bars(music="true")[0]["custom/music"]
+        self.assertEqual(m["exec"], "mbwl-music status")
+        self.assertIn("mbwl-music menu", m["on-click-right"])
+
     def test_tray_icon_size(self):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
 
