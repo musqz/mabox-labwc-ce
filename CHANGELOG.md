@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Add `mbwl-music`: a music menu with now playing, play/pause/next/previous/stop, shuffle, categories from `yt_music_list.csv` and radio from pyradio `stations.csv`.
+- Open the music menu with `W-m` or a click on the volume button; right click opens `pavucontrol`, the equalizer is under Tools.
+- Bind the media keys to `mbwl-music`; they fall back to `playerctl` when mpv is not running.
+- Play the clipboard URL with `C-S-1` and refuse anything that is not an http(s) URL; add the playing track to Favourites with `C-S-2`.
+- Remove `mpv-play-stream` (yad).
 - Add `mbwl-wallpaper menu`: random, pick by folder, favorites from `~/.config/mabox/wp_fav.csv`, folders and an autotheming switch.
 - Split wallpaper folders into pages of 40 images; set `page_size` in `wallpaper.conf` to change it.
 - Keep the wallpaper and the colors when `~/.config/mabox-labwc-ce/autotheme` says `off`.
