@@ -54,7 +54,7 @@ def page_size() -> int:
 def folders() -> list[str]:
     conf = os.path.join(CFG, "wallpaper-dirs")
     if os.path.isfile(conf):
-        return [os.path.abspath(os.path.expanduser(line.strip())) for line in open(conf, encoding="utf-8") if line.strip() and not line.startswith("#")]
+        return [os.path.abspath(os.path.join(HOME, os.path.expanduser(line.strip()))) for line in open(conf, encoding="utf-8") if line.strip() and not line.startswith("#")]
     return [os.path.join(HOME, "Pictures", "wallpapers"), "/usr/share/backgrounds"]
 
 
@@ -68,7 +68,7 @@ def images_in(d: str) -> list[str]:
 def source() -> str:
     """The folder random draws from ([wallpaper] source in mbwl.conf); empty means all folders."""
     d = conf("source", "")
-    return d if d in folders() and os.path.isdir(d) else ""
+    return d if d in folders() and images_in(d) else ""  # an empty folder counts as all, as random does
 
 
 def set_source(d: str) -> None:
@@ -77,9 +77,7 @@ def set_source(d: str) -> None:
 
 def images() -> list[str]:
     if source():
-        found = images_in(source())
-        if found:  # an emptied source must not stop random
-            return found
+        return images_in(source())
     return sorted({p for d in folders() for p in images_in(d)}, key=lambda p: os.path.basename(p).lower())
 
 
@@ -276,7 +274,7 @@ def menu_csv() -> str:
     if ds:
         lines.append("Remove,^checkout(dirrm),list-remove")
     src = source()
-    lines.append(f"{'* ' if not src else ''}All folders,{me()} dir use,folder")
+    lines.append(f"{'* ' if not src else ''}All folders,{cmd(me() + ' dir use')},folder")
     lines += [f"{'* ' if d == src else ''}{label(d)},{cmd(me() + ' dir use ' + shlex.quote(d))},folder" for d in ds]
     lines.append("^tag(dirrm)")
     lines += [f"{label(d)},{cmd(me() + ' dir remove ' + shlex.quote(d))},list-remove" for d in ds]
@@ -363,14 +361,14 @@ def main(argv: list[str]) -> None:
     elif cmd == "dir" and args[:1] == ["add"]:
         dir_add(args[1] if len(args) > 1 else "")
     elif cmd == "dir" and args[:1] == ["remove"] and len(args) > 1:
-        write_dirs([d for d in folders() if d != args[1]])
+        write_dirs([d for d in folders() if d != os.path.abspath(os.path.expanduser(args[1]))])
     elif cmd == "dir" and args[:1] == ["use"]:
         d = os.path.abspath(os.path.expanduser(args[1])) if len(args) > 1 else ""
-        if d and d not in folders():
+        if d and (d not in folders() or not os.path.isdir(d)):
             sys.exit(f"mbwl-wallpaper: {d} is not a wallpaper folder")
         set_source(d)
         if shutil.which("notify-send"):
-            subprocess.run(["notify-send", "-a", "mbwl-wallpaper", "Wallpaper source", source() or "all folders"], check=False)
+            subprocess.run(["notify-send", "-a", "mbwl-wallpaper", "Wallpaper source", d or "all folders"], check=False)
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
         set_autotheme(args[0] == "on" or (args[0] == "toggle" and not autotheme_on()))
     elif cmd == "menu":
