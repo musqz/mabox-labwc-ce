@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 # Screenshot with grim and slurp.
-# usage: mbwl-shot [--delay SECONDS] copy|save area|screen|output
+# usage: mbwl-shot [--delay SECONDS] copy|save area|screen|output [NAME]
 #   copy  put the image on the clipboard
 #   save  write it to the screenshot folder (mbwl-capture-dir shot) and copy it too
-#   area  drag a region; screen = all outputs; output = click an output
+#   area  drag a region; screen = all outputs; output = NAME, or click an output
+#   shot_format (png, jpg, webp) and annotate (on: open the saved file in satty) are set in ~/.config/mabox/mb-capture.conf
 set -euo pipefail
 
 delay=0
 if [[ ${1-} == --delay ]]; then delay=${2:?seconds}; shift 2; fi
 action=${1-} target=${2-}
 [[ $action == copy || $action == save ]] && [[ $target == area || $target == screen || $target == output ]] || {
-    sed -n '2,6p' "$0" | sed 's/^# \?//' >&2; exit 2; }
+    sed -n '2,8p' "$0" | sed 's/^# \?//' >&2; exit 2; }
 
 args=()
 case $target in
     area) geo=$(slurp) || exit 0; args=(-g "$geo") ;;
-    output) out=$(slurp -o -f '%o') || exit 0; args=(-o "$out") ;;
+    output) out=${3-}; [[ -n $out ]] || { out=$(slurp -o -f '%o') || exit 0; }; args=(-o "$out") ;;
 esac
 ((delay > 0)) && sleep "$delay"
 
@@ -27,9 +28,28 @@ fi
 
 dir=$(mbwl-capture-dir shot)
 mkdir -p "$dir"
-file=$dir/Shot-$(date +%Y%m%d-%H%M%S).png
-grim "${args[@]}" "$file"
-wl-copy --type image/png < "$file"
+format=$(sed -n 's/^shot_format=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf" 2>/dev/null | tail -n1) || format=
+[[ $format == jpg || $format == webp ]] && command -v magick >/dev/null || format=png
+file=$dir/Shot-$(date +%Y%m%d-%H%M%S).$format
+if [[ $format == png ]]; then
+    grim "${args[@]}" "$file"
+    wl-copy --type image/png < "$file"
+else
+    tmp=$(mktemp --suffix=.png)
+    trap 'rm -f "$tmp"' EXIT
+    grim "${args[@]}" "$tmp"
+    wl-copy --type image/png < "$tmp"
+    magick "$tmp" "$file"
+fi
+annotate=$(sed -n 's/^annotate=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf" 2>/dev/null | tail -n1) || annotate=
+if [[ $annotate == on ]]; then
+    if command -v satty >/dev/null; then
+        # satty saves over the file and copies the result
+        satty --filename "$file" --output-filename "$file" --copy-command wl-copy --early-exit || true
+    else
+        notify-send -a Screenshot "Annotate is on" "Install satty to annotate screenshots" || true
+    fi
+fi
 # Clicking the notification opens the file in pix; the wait runs detached so the key binding returns at once.
 (
     act=$(notify-send -a Screenshot -i "$file" -A default=Open "Screenshot saved" "$file" 2>/dev/null) || exit 0

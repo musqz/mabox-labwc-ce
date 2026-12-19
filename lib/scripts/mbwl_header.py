@@ -1,5 +1,6 @@
 """Banner image for the top of a menu, above the search field: a wallpaper picture with the menu name on it.
 
+image_row(name, file) does the same for a given picture.
 row(name) returns a menu csv row for mbwl-menu (`,,image,,banner=1 header=1`), or "" when headers are off.
 [menu] header = thumb | off, header_<name> overrides it for one menu.
   thumb  the wallpaper picture with the menu name (default); the music menu shows the visualizer alone
@@ -155,3 +156,10 @@ def row(name: str, bars: bool = False, wallpaper: bool = True, calm: bool = Fals
         print(f"mbwl-header: {exc}", file=sys.stderr)
         return ""
     return line
+
+
+def image_row(name: str, image: str) -> str:
+    """A header row showing a given picture (the newest screenshot); "" when headers are off for this menu."""
+    if mode(name) == "off" or "," in image or not os.path.isfile(image):
+        return ""
+    return ",,%s,,banner=1 header=1" % image

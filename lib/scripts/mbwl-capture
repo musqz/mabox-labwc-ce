@@ -1,0 +1,262 @@
+#!/usr/bin/env bash
+# Screenshot and recording menus (jgmenu CSV) and their settings.
+#   mbwl-capture menu shot|rec|timer TARGET|format|fps|audio|container|gif|gifsize|iv|recent KIND|folder KEY
+#   mbwl-capture set KEY VALUE          save a choice in mb-capture.conf
+#   mbwl-capture folder KEY [--default] choose an output folder (shot_dir rec_dir iv_dir gif_dir)
+#   mbwl-capture open KIND              open an output folder (shot rec iv gif)
+#   mbwl-capture timer TARGET           ask for the seconds, then take the screenshot
+#   mbwl-capture every                  ask for the seconds between interval shots
+#   mbwl-capture status                 one JSON line for the bar: recording or interval shots running
+# Open a menu with: mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot'
+set -euo pipefail
+
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf
+run=${XDG_RUNTIME_DIR:-/tmp}
+
+setting() {
+    local v
+    v=$(sed -n "s/^$1=//p" "$conf" 2>/dev/null | tail -n1) || v=
+    printf '%s' "${v:-$2}"
+}
+# save KEY [VALUE]: without a value the key is dropped
+save() {
+    mkdir -p "${conf%/*}"
+    { grep -v "^$1=" "$conf" 2>/dev/null || true; [[ -z ${2-} ]] || printf '%s=%s\n' "$1" "$2"; } > "$conf.new"
+    mv "$conf.new" "$conf"
+}
+kind_of() { case $1 in shot_dir) echo shot ;; rec_dir) echo rec ;; iv_dir) echo iv ;; gif_dir) echo gif ;; *) return 1 ;; esac; }
+
+recording() { [[ -d $run/mbwl-screenrec ]] && kill -0 "$(<"$run/mbwl-screenrec/pid")" 2>/dev/null; }
+shooting() { [[ -f $run/mbwl-shots-interval.pid ]] && grep -qa mbwl-shots-interval "/proc/$(<"$run/mbwl-shots-interval.pid")/cmdline" 2>/dev/null; }
+
+seconds() {
+    local n
+    n=$(yad --entry --center --title="Capture" --text="$1 (seconds)" --entry-text="$2") || return 1
+    [[ $n =~ ^[1-9][0-9]{0,3}$ ]] || { notify-send "Capture" "Enter whole seconds, 1 to 9999"; return 1; }
+    printf '%s' "$n"
+}
+
+case ${1-} in
+    set)
+        case ${2:?key} in
+            shot_format) [[ ${3-} =~ ^(png|jpg|webp)$ ]] ;;
+            rec_container) [[ ${3-} =~ ^(mp4|mkv)$ ]] ;;
+            rec_fps|interval) [[ ${3-} =~ ^[1-9][0-9]{0,3}$ ]] ;;
+            rec_audio) [[ ${3-} =~ ^(none|system|mic)$ ]] ;;
+            annotate) [[ ${3-} =~ ^(on|off)$ ]] ;;
+            gif_size) [[ ${3-} =~ ^[0-9]{1,4}$ ]] ;;
+            *) false ;;
+        esac || { echo "set: bad key or value" >&2; exit 2; }
+        save "$2" "$3"; exit 0 ;;
+    folder)
+        kind=$(kind_of "${2-}") || { echo "folder: shot_dir, rec_dir, iv_dir or gif_dir" >&2; exit 2; }
+        if [[ ${3-} == --default ]]; then save "$2"; exit 0; fi
+        d=$(yad --file --directory --center --width=700 --height=450 --title="Folder" --filename="$(mbwl-capture-dir "$kind")/") || exit 0
+        save "$2" "$d"
+        exit 0 ;;
+    open)
+        d=$(mbwl-capture-dir "${2:?kind}")
+        mkdir -p "$d"
+        exec xdg-open "$d" ;;
+    timer)
+        n=$(seconds "Screenshot after" 5) || exit 0
+        # shellcheck disable=SC2086  # TARGET is "save screen", "save area" ...
+        exec mbwl-shot --delay "$n" ${2:?target} ;;
+    every)
+        n=$(seconds "Time between interval shots" "$(setting interval 5)") || exit 0
+        save interval "$n"
+        exit 0 ;;
+    status)
+        if recording || pgrep -x wl-screenrec >/dev/null; then
+            echo '{"text":"●","class":"recording","tooltip":"Recording; L: screenshot  M: area  R: record"}'
+        elif shooting; then
+            echo '{"text":"●","class":"recording","tooltip":"Interval screenshots; L: screenshot  M: area  R: record"}'
+        else
+            echo '{"text":"","class":"idle","tooltip":"L: screenshot  M: area  R: record"}'
+        fi
+        exit 0 ;;
+    menu) view=${2:-shot} ;;
+    *) sed -n '2,11p' "$0" | sed 's/^# \?//' >&2; exit 2 ;;
+esac
+arg=${3-}
+
+# Menu output. Fields split on commas, so names with a comma or "~" are skipped.
+item() { printf '%s,%s,%s,%s,%s\n' "$1" "$2" "${3-}" "${4-}" "${5-}"; }
+sub() { item "$1" "^pipe(mbwl-capture menu $2)" "${3:-folder}"; }
+# subfolder LABEL KEY: a submenu; the current path is its first line
+subfolder() { sub "$1" "folder $2" folder-open; }
+# choice KEY CURRENT value:label...
+choice() {
+    local key=$1 current=$2 c v m
+    shift 2
+    for c in "$@"; do
+        v=${c%%:*}
+        [[ $v == "$current" ]] && m='● ' || m='○ '
+        item "$m${c#*:}" "mbwl-capture set $key $v"
+    done
+}
+quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
+
+outputs=()
+while IFS= read -r o; do
+    [[ $o =~ ^[A-Za-z0-9._-]+$ ]] && outputs+=("$o")
+done < <(wlr-randr 2>/dev/null | awk '/^[^ ]/{n=$1} /Enabled: yes/{print n}')
+
+# thumb FILE WIDTH: a cached png of an image, gif or the first frame of a video.
+# A thumbnail that takes over 0.6 s is finished in the background, so the menu stays inside the pipe timeout.
+thumb() {
+    local dir=${XDG_CACHE_HOME:-$HOME/.cache}/mabox-labwc-ce/capture out tmp
+    mkdir -p "$dir"
+    out=$dir/$(printf '%s %s %s' "$1" "$(stat -c %Y "$1")" "$2" | cksum | tr ' ' -).png
+    if [[ ! -s $out ]]; then
+        tmp=$out.tmp.png
+        make_thumb() {
+            case ${1##*.} in
+                mp4|mkv) ffmpeg -loglevel error -y -i "$1" -frames:v 1 -vf "scale=$2:-1" "$3" </dev/null ;;
+                *) magick "$1[0]" -thumbnail "${2}x$2" "png:$3" ;;
+            esac 2>/dev/null && mv "$3" "$out" || rm -f "$3"
+        }
+        export -f make_thumb
+        export out
+        timeout 0.6 bash -c 'make_thumb "$@"' _ "$1" "$2" "$tmp" || { rm -f "$tmp"; setsid -f bash -c 'make_thumb "$@"' _ "$1" "$2" "$tmp" >/dev/null 2>&1 </dev/null; }
+    fi
+    find "$dir" -type f -mtime +30 -delete 2>/dev/null
+    [[ -s $out ]] && printf '%s' "$out"
+    return 0
+}
+# newest KIND EXT...: path of the newest file in a folder
+newest() {
+    local dir f
+    dir=$(mbwl-capture-dir "$1")
+    shift
+    local match=()
+    for f in "$@"; do match+=(-o -iname "*.$f"); done
+    find "$dir" -maxdepth 1 -type f \( "${match[@]:1}" \) -printf '%T@ %p\n' 2>/dev/null | sort -rn | awk 'NR == 1' | cut -d' ' -f2-
+}
+# header KIND EXT...: a banner with the newest file
+header() {
+    local f t
+    f=$(newest "$@")
+    [[ -n $f ]] || return 0
+    t=$(thumb "$f" 480) || return 0
+    [[ -n $t ]] && mbwl-header capture --image "$t"
+    return 0
+}
+tilde() { local p=${1/#$HOME/\~}; printf '%s' "${p//,/ }"; }
+
+# recent KIND EXT...: the newest five files of a folder
+recent() {
+    local dir f name t
+    dir=$(mbwl-capture-dir "$1")
+    shift
+    local match=()
+    for f in "$@"; do match+=(-o -iname "*.$f"); done
+    while IFS= read -r f; do
+        [[ $f == *[,~]* ]] && continue
+        name=${f##*/}
+        (( ${#name} <= 30 )) || name=${name:0:18}…${name: -11}
+        t=$(thumb "$f" 256) || t=
+        if [[ -n $t ]]; then item "$name" "xdg-open $(quote "$f")" "$t" "" size=128; else item "$name" "xdg-open $(quote "$f")"; fi
+    done < <(find "$dir" -maxdepth 1 -type f \( "${match[@]:1}" \) -printf '%T@ %p\n' 2>/dev/null |
+        sort -rn | awk 'NR <= 5' | cut -d' ' -f2-)
+}
+folder_menu() {
+    local key=$1
+    echo "^sep($(tilde "$(mbwl-capture-dir "$(kind_of "$key")")"))"
+    item "Open" "mbwl-capture open $(kind_of "$key")"
+    item "Choose..." "mbwl-capture folder $key"
+    [[ -z $(setting "$key" '') ]] || item "Use the default" "mbwl-capture folder $key --default"
+}
+
+case $view in
+    shot)
+        header shot png jpg jpeg webp
+        if (( ${#outputs[@]} > 1 )); then
+            item "All screens" "mbwl-shot save screen" video-display
+            sub "One screen" "oneshot" video-display
+        else
+            item "Screen" "mbwl-shot save screen" video-display
+        fi
+        item "Select area" "mbwl-shot save area" transform-crop
+        echo '^sep()'
+        sub "Timer" "timer" appointment-soon
+        if [[ $(setting annotate off) == on ]]; then
+            item "● Annotate screenshots" "mbwl-capture set annotate off" draw-freehand
+        else
+            item "○ Annotate screenshots" "mbwl-capture set annotate on" draw-freehand
+        fi
+        sub "Format ($(setting shot_format png))" format
+        [[ -z $(find "$(mbwl-capture-dir shot)" -maxdepth 1 -type f -print -quit 2>/dev/null) ]] || sub "Recent" "recent shot"
+        subfolder "Folder" shot_dir
+        echo '^sep()'
+        item "Screen recording..." "^pipe(mbwl-capture menu rec)" media-record ;;
+    oneshot)
+        for o in "${outputs[@]}"; do item "$o" "mbwl-shot save output $o"; done
+        item "Click a screen" "mbwl-shot save output" ;;
+    timer)
+        for d in 3 5 10 30; do item "Select area in ${d}s" "mbwl-shot --delay $d save area"; done
+        echo '^sep()'
+        for d in 3 5 10 30; do item "Screen in ${d}s" "mbwl-shot --delay $d save screen"; done
+        echo '^sep()'
+        item "Other: area..." "mbwl-capture timer 'save area'"
+        item "Other: screen..." "mbwl-capture timer 'save screen'" ;;
+    format) choice shot_format "$(setting shot_format png)" png:png jpg:jpg webp:webp ;;
+    recent)
+        case $arg in
+            shot) recent shot png jpg jpeg webp ;;
+            rec) recent rec mp4 mkv ;;
+            gif) recent gif gif ;;
+        esac ;;
+    folder) folder_menu "$arg" ;;
+    container) choice rec_container "$(setting rec_container mp4)" mp4:mp4 mkv:mkv ;;
+    fps) choice rec_fps "$(setting rec_fps 30)" "15:15 fps" "30:30 fps" "60:60 fps" ;;
+    audio) choice rec_audio "$(setting rec_audio none)" none:None "system:System sound" mic:Microphone ;;
+    gifsize) choice gif_size "$(setting gif_size 1280)" 480:480 800:800 1280:1280 1920:1920 0:Original ;;
+    onerec)
+        for o in "${outputs[@]}"; do item "$o" "screenrec-toggle -o $o"; done ;;
+    clean)
+        item "Back up and clear" "mbwl-shots-interval -b" document-save
+        item "Delete all images" "mbwl-shots-interval -x" edit-delete ;;
+    iv)
+        interval=$(setting interval 5)
+        count=$(mbwl-shots-interval -n 2>/dev/null) || count=0
+        if ! shooting; then
+            item "Start: screen, every ${interval}s" "mbwl-shots-interval -o auto $interval" media-playback-start
+            item "Start: area, every ${interval}s" "mbwl-shots-interval -a $interval" transform-crop
+            item "Seconds between shots..." "mbwl-capture every" appointment-soon
+            echo '^sep()'
+        fi
+        item "Make a GIF ($count images)" "mbwl-gifmaker -s $(setting gif_size 1280)" image-x-generic
+        sub "GIF size ($(setting gif_size 1280))" gifsize zoom-fit-best
+        sub "Recent GIFs" "recent gif" image-x-generic
+        if (( count > 0 )) && ! shooting; then sub "Clean images ($count)" clean user-trash; fi
+        echo '^sep()'
+        subfolder "Image folder" iv_dir
+        subfolder "GIF folder" gif_dir ;;
+    rec)
+        header rec mp4 mkv
+        if recording; then
+            item "Stop recording" "screenrec-toggle --stop" media-playback-stop
+            item "Pause / resume" "screenrec-toggle --pause" media-playback-pause
+        elif pgrep -x wl-screenrec >/dev/null; then
+            item "Stop recording" "screenrec-toggle --stop" media-playback-stop
+        else
+            item "Record screen" "screenrec-toggle -o auto" media-record
+            (( ${#outputs[@]} > 1 )) && sub "Record one screen" onerec
+            item "Record area" "screenrec-toggle" transform-crop
+        fi
+        if shooting; then
+            count=$(mbwl-shots-interval -n 2>/dev/null) || count=0
+            item "Stop interval shots ($count)" "mbwl-shots-interval -s" media-playback-stop
+        fi
+        echo '^sep()'
+        sub "Video format ($(setting rec_container mp4))" container
+        sub "Frame rate ($(setting rec_fps 30))" fps
+        sub "Audio ($(setting rec_audio none))" audio
+        sub "Recent recordings" "recent rec"
+        subfolder "Recording folder" rec_dir
+        echo '^sep()'
+        sub "Interval and GIF" iv office-calendar
+        sub "Screenshot..." shot camera-photo ;;
+    *) echo "menu: unknown view $view" >&2; exit 2 ;;
+esac

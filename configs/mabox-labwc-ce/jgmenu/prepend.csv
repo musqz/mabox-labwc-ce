@@ -3,16 +3,11 @@
 ^sep()
 Applications,^checkout(lx-apps),applications-other
 ^sep()
-Screenshot,^checkout(shot),emblem-photos
+Screenshot,^pipe(mbwl-capture menu shot),camera-photo
+Screen recording,^pipe(mbwl-capture menu rec),media-record
 Lock screen,mbwl-lock,system-lock-screen
 ^sep()
 Settings,mbwl-settings,applications-utilities
 ^sep()
 Exit,mbwl-exit,system-shutdown
 
-^tag(shot)
-^sep(Screenshot)
-Area to clipboard,mbwl-shot copy area,edit-copy
-Area to file,mbwl-shot save area,document-save
-Screen to file,mbwl-shot save screen,video-display
-Screen in 5 seconds,mbwl-shot --delay 5 save screen,appointment-soon

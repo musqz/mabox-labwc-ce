@@ -4,7 +4,7 @@
 #   mbwl-shots-interval -s | -n | -b | -x     count the images / move them to backup/DATE / delete them
 # -o: one monitor (auto = SCREENSHOT_OUTPUT, the only monitor, or a click on one of several), -a: select an area once.
 # Without either option all monitors are captured into one image.
-# Config: ~/.config/mabox/mb-interval-shots.conf (interval=, screenshot_dir=).
+# Config: interval= and iv_dir= in ~/.config/mabox/mb-capture.conf; mb-interval-shots.conf (interval=, screenshot_dir=) is the fallback.
 set -euo pipefail
 
 conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-interval-shots.conf
@@ -21,7 +21,10 @@ load_conf() {
         [[ -n $v ]] && dir=${v/#\~/$HOME}
     fi
     # mb-capture.conf wins
-    v=$(sed -n 's/^iv_dir=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf" 2>/dev/null | tail -n1) || v=
+    local cap=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf
+    v=$(sed -n 's/^interval=//p' "$cap" 2>/dev/null | tail -n1) || v=
+    [[ $v =~ ^[0-9]+$ ]] && interval=$v
+    v=$(sed -n 's/^iv_dir=//p' "$cap" 2>/dev/null | tail -n1) || v=
     [[ -n $v ]] && dir=${v/#\~/$HOME}
     return 0
 }
