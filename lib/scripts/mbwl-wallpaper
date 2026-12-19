@@ -8,7 +8,7 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper fav add|random|remove FILE
        mbwl-wallpaper dir add|remove [DIR]
        mbwl-wallpaper autotheme on|off|toggle
-       mbwl-wallpaper icon        make the bar button icon from the current wallpaper
+       mbwl-wallpaper icon [FILE]   make the bar button icon from FILE or the current wallpaper
        mbwl-wallpaper click left|right|up|down   what the bar button does (bar_left, bar_right, bar_up, bar_down in wallpaper.conf:
                                   random, favorite, picker, menu or none)
        mbwl-wallpaper --csv       print the picker as menu csv
@@ -16,6 +16,7 @@ usage: mbwl-wallpaper             open the picker
 Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line), else ~/Pictures/wallpapers and /usr/share/backgrounds.
 Favorites: ~/.config/mabox/wp_fav.csv (LABEL,PATH), the file jgwallpaperchanger uses.
 """
+import fcntl
 import glob
 import hashlib
 import os
@@ -37,8 +38,8 @@ def conf(key: str, default: str) -> str:
     try:
         for line in open(os.path.join(CFG, "wallpaper.conf"), encoding="utf-8"):
             k, _, v = line.partition("=")
-            if k.strip() == key and v.strip():
-                return v.strip()
+            if k.strip() == key:
+                return v.strip()  # an empty value is kept: `bar_left=` turns the click off
     except OSError:
         pass
     return default
@@ -273,30 +274,26 @@ def make_icon(wall: str = "") -> None:
     if os.path.isfile(wall):
         os.makedirs(os.path.dirname(ICON), exist_ok=True)
         tmp = f"{ICON}.{os.getpid()}.png"
-        if subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "64x64^", "-gravity", "center",
-                           "-extent", "64x64", tmp], capture_output=True).returncode == 0:
+        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "64x64^", "-gravity", "center",
+                            "-extent", "64x64", tmp], capture_output=True)
+        if r.returncode == 0:
             os.replace(tmp, ICON)
-
-
-def bar_enabled() -> bool:
-    try:
-        return "wallpaper=true" in open(os.path.join(CFG, "bar.conf"), encoding="utf-8").read().split()
-    except OSError:
-        return False
+        else:
+            print(f"mbwl-wallpaper: no icon for {wall}: {r.stderr.decode(errors='replace').strip() or 'magick failed'}", file=sys.stderr)
 
 
 def apply(img: str) -> None:
-    button = bar_enabled()
-    if button:
-        make_icon(os.path.abspath(img))  # before the recolor: that restarts the bar, which reads the icon at start
-    code = subprocess.run(["mbwl-colors", "wall", img]).returncode
-    if code == 0 and button and not autotheme_on():
-        subprocess.run(["mbwl-bar", "reload"], check=False)  # the recolor did not restart the bar
-    sys.exit(code)
+    os.execvp("mbwl-colors", ["mbwl-colors", "wall", img])  # it also refreshes the bar button
 
 
 def click(button: str) -> None:
     action = conf("bar_" + button, BAR_ACTIONS[button])
+    lock = os.open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-wallpaper-click.lock"), os.O_CREAT | os.O_WRONLY, 0o600)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return  # the previous click is still running: a fast wheel spin would start a change per notch
+    os.set_inheritable(lock, True)  # the lock lives as long as the exec'd command
     me_ = os.path.realpath(__file__)
     if action in RUN:
         os.execvp(me_, [me_, *RUN[action]])
@@ -311,7 +308,7 @@ def main(argv: list[str]) -> None:
     elif cmd == "--menu-csv":
         sys.stdout.write(menu_csv())
     elif cmd == "icon":
-        make_icon()
+        make_icon(os.path.abspath(args[0]) if args else "")
     elif cmd == "click" and arg in BAR_ACTIONS:
         click(arg)
     elif cmd == "--pick":

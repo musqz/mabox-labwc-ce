@@ -1,6 +1,7 @@
 import importlib.machinery
 import importlib.util
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -61,7 +62,9 @@ class WallpaperTest(unittest.TestCase):
         self.assertEqual(wp.page_size(), 5)
         os.remove(os.path.join(wp.CFG, "wallpaper.conf"))
 
+    @unittest.skipUnless(shutil.which("magick"), "needs ImageMagick")
     def test_icon(self):
+        os.makedirs(wp.CFG, exist_ok=True)
         img = os.path.join(tmp, "w.png")
         os.system(f"magick -size 300x100 xc:red {img}")
         open(os.path.join(wp.CFG, "colors.conf"), "w").write(f"wallpaper={img}\n")

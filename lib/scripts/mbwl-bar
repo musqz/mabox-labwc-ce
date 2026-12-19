@@ -82,8 +82,11 @@ def launcher_parts() -> str:
     return "\n".join(out)
 
 
+ICON = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "wpicon.png")
+
+
 def wallpaper_button() -> str:
-    icon = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "wpicon.png")
+    icon = ICON
     wp = os.path.join(HERE, "mbwl-wallpaper")
     if not os.path.isfile(wp):
         wp = "mbwl-wallpaper"
@@ -145,7 +148,8 @@ def write(cfg: dict[str, str], reload: bool) -> None:
             fh.write(text)
     wall = None
     if cfg["wallpaper"] == "true":
-        subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
+        if not os.path.isfile(ICON):
+            subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
         wall = wallpaper_button()
     parts = dict(PARTS, launchers=launcher_parts() or None, wallpaper=wall, power=button("power", "system-shutdown", "mbwl-exit", "Exit"))
     for k, body in parts.items():

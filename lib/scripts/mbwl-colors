@@ -254,6 +254,13 @@ def saved_wall() -> str:
     return DEFAULT_WALL
 
 
+def bar_button() -> bool:
+    try:
+        return "wallpaper=true" in open(os.path.join(CFG, "bar.conf"), encoding="utf-8").read().split()
+    except OSError:
+        return False
+
+
 def autotheme_on() -> bool:
     try:
         return open(os.path.join(CFG, "autotheme"), encoding="utf-8").read().strip() != "off"
@@ -280,10 +287,15 @@ def main(argv: list[str]) -> None:
         img = os.path.abspath(os.path.expanduser(rest[0]))
         if not os.path.isfile(img):
             sys.exit(f"mbwl-colors: no such file: {img}")
+        button = bar_button()
+        if button:
+            subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon", img], check=False)  # before the bar restarts
         if autotheme_on():
             apply(derive(wall_colors(img), True), "wallpaper", img, reload)
         else:
             restore_files(img)
+            if button and reload and os.environ.get("WAYLAND_DISPLAY"):
+                restart_bar()
         if reload:
             set_wall(img)
     elif cmd == "pal" and rest:
