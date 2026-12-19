@@ -398,7 +398,7 @@
       <action name="Execute" command="mbwl-lock" />
     </keybind>
     <keybind key="W-x">
-      <action name="Execute" command="mbwl-menu --center --csv $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv" />
+      <action name="Execute" command="mbwl-exit" />
     </keybind>
     <keybind key="F1">
       <action name="Execute" command="jumpapp -m firefox" />

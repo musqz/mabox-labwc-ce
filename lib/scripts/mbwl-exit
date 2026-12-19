@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Exit dialog: lock, logout, suspend, reboot, shutdown.
+exec mbwl-menu --center --csv "${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/jgmenu/exit.csv"
