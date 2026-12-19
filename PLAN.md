@@ -275,7 +275,7 @@ Doel: één balk op waybar met dezelfde `mbwl-bar`- en `mbwl-colors`-instellinge
 **Klaar als:** de balk na inloggen alle modules toont en de tray-menu's werken.
 
 ## Volgorde fases 8–15
-8 → 9 → 10 → 11 → 12 → 13 → 14. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
+8 → 9 → 10 → 11 → 12 → 13 → 14 → 15. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
 
 ---
 

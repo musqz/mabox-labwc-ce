@@ -10,6 +10,7 @@ Settings: ~/.config/mabox-labwc-ce/hwmon.conf (same phwmon_* keys as Mabox).
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -54,8 +55,9 @@ def rate(kind: str) -> float:
         t0, v0 = map(float, open(state, encoding="utf-8").read().split())
     except (OSError, ValueError):
         t0, v0 = now, cur
-    with open(state, "w", encoding="utf-8") as fh:
+    with open(f"{state}.{os.getpid()}", "w", encoding="utf-8") as fh:
         fh.write(f"{now} {cur}")
+    os.replace(f"{state}.{os.getpid()}", state)
     return max(0.0, cur - v0) / (now - t0) if now > t0 else 0.0
 
 
@@ -82,7 +84,7 @@ def modules(cfg: dict[str, str]) -> dict[str, dict]:
             out["cpu" if k == "cpu" else "memory"] = {"interval": 1, "format": span(color, "{icon}"), "format-icons": list(RAMP),
                                                       "tooltip-format": tip, "on-click": TOP}
         else:
-            out[f"custom/hw-{k}"] = {"exec": f"{os.path.realpath(__file__)} sample {k}", "return-type": "json", "interval": 2,
+            out[f"custom/hw-{k}"] = {"exec": f"{shlex.quote(os.path.realpath(__file__))} sample {k}", "return-type": "json", "interval": 2,
                                      "format": "{}", "on-click": TOP}
     return out
 

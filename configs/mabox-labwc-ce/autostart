@@ -6,8 +6,6 @@ mbwl-colors restore >/dev/null 2>&1
 # Screen layout: Settings > System > Save screen layout writes the kanshi profile.
 [ -f "$HOME/.config/kanshi/config" ] && kanshi >/dev/null 2>&1 &
 
-# Bar: mbwl-bar writes the waybar config and css.
-mbwl-bar restore
 # Bar and conky start once one kanshi profile is fully applied, in Wayland and in Xwayland (10 s at most).
 {
     kc="$HOME/.config/kanshi/config"
@@ -32,6 +30,8 @@ EOP
             sleep 0.25
         done
     fi
+    # the per-screen widths come from the layout kanshi applied
+    mbwl-bar restore
     waybar -c "$HOME/.config/mabox-labwc-ce/waybar/config.jsonc" -s "$HOME/.config/mabox-labwc-ce/waybar/style.css" >/dev/null 2>&1 &
     sleep 1
     # the tray icon needs the StatusNotifier watcher of the bar

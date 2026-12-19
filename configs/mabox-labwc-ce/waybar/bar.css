@@ -22,29 +22,23 @@ tooltip {
   border: 1px solid @mb_border;
 }
 
-#startmenu,
-.launcher,
-#wallpaper,
-#power {
+#image {
   padding: 0 8px;
   background-color: transparent;
 }
 
-#startmenu:hover,
-.launcher:hover,
-#wallpaper:hover,
-#power:hover,
+#image:hover,
 #taskbar button:hover,
 #tray > *:hover {
   background-color: alpha(@mb_accent, 0.35);
 }
 
-#startmenu {
+#image.startmenu {
   border-top-left-radius: @mb_radius;
   border-bottom-left-radius: @mb_radius;
 }
 
-#power {
+#image.power {
   border-top-right-radius: @mb_radius;
   border-bottom-right-radius: @mb_radius;
 }

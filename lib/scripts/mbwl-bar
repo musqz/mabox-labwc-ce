@@ -21,6 +21,7 @@ import glob
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -75,7 +76,7 @@ def launcher_modules(size: int) -> dict[str, dict]:
         if len(f) == 3 and f[0] and f[1] and not line.lstrip().startswith("#") and shutil.which(os.path.expandvars(os.path.expanduser(f[1].split()[0]))):
             path = icon_file(f[0], size)
             if path:
-                out[f"image#launcher{len(out)}"] = {"path": path, "size": size, "on-click": f[1], "tooltip": False, "class": "launcher"}
+                out[f"image#launcher{len(out)}"] = {"path": path, "size": size, "on-click": f[1], "tooltip": False}
     return out
 
 
@@ -86,6 +87,7 @@ def wallpaper_module(size: int) -> dict:
     wp = os.path.join(HERE, "mbwl-wallpaper")
     if not os.path.isfile(wp):
         wp = "mbwl-wallpaper"
+    wp = shlex.quote(wp)
     return {"path": ICON, "size": size, "tooltip": False, "on-click": f"{wp} click left", "on-click-right": f"{wp} click right",
             "on-scroll-up": f"{wp} click up", "on-scroll-down": f"{wp} click down"}
 
