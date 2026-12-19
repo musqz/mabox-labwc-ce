@@ -30,6 +30,15 @@ def default_csvs() -> list[str]:
     return []
 
 
+def header(name: str) -> list:
+    """The banner row of mbwl-header, empty when headers are off or the tool is missing."""
+    try:
+        out = subprocess.run(["mbwl-header", name], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return parse(out)[ROOT]
+
+
 def toggle(lock: str) -> None:
     """A second call closes the running menu instead of opening another."""
     try:
@@ -58,6 +67,7 @@ ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
 ap.add_argument("--tag", default=ROOT)
 ap.add_argument("--dump", action="store_true", help="print the menu tree and exit")
 args = ap.parse_args()
+start_menu = not (args.csv or args.csv_cmd)  # only the main menu gets a header
 
 if args.csv_cmd:
     try:
@@ -81,6 +91,8 @@ lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
 toggle(lock)
 try:
     from .window import run
+    if start_menu and args.tag == ROOT:
+        menus[ROOT][:0] = header("start")
     cfg = config.load(args.config)
     config.apply_conf(cfg, os.path.join(CFG_DIR, "mbwl.conf"))  # before the command line, so --width wins, except for a chosen panel_width
     if cfg.get("apps_in_submenu") == "false":
