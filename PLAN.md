@@ -222,8 +222,9 @@ Doel: de instellingen die de gebruiker zelf bewerkt in één bestand met secties
 - Niet haalbaar op labwc: `taskbar_mode = workspace` (`filter = "workspace"` doet niets; vensters van alle werkbladen blijven zichtbaar), `hide_inactive` (geen filter), `shadow` (CSS valt buiten het venster).
 
 **Taken**
-- [ ] Leesmodule en tests; migratie en terugval.
-- [ ] `mbwl-bar`, `mbwl-wallpaper` en `mbwl-hwmon` op de module zetten.
+- [x] Leesmodule (`lib/scripts/mbwl_conf.py`) en tests; terugval per sectie op `bar.conf` en `wallpaper.conf` (mbwl.conf wint per sleutel). Een onleesbaar bestand gaat naar `mbwl.conf.bak`.
+- [x] `mbwl-bar`, `mbwl-colors` en `mbwl-wallpaper` op de module gezet.
+- [ ] `mbwl-hwmon`: blijft op `hwmon.conf` (Mabox `phwmon_*`-sleutels); nog te beslissen.
 - [ ] Instellingenpaneel (`settings.csv`) schrijft naar `mbwl.conf`.
 - [ ] Nieuwe `[bar]`-sleutels, een voor een met een screenshot in een geneste labwc.
 - [ ] Release-notes: noem `mbwl-reset-wl`.

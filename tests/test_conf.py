@@ -45,6 +45,12 @@ class ConfTest(unittest.TestCase):
         self.assertEqual(mbwl_conf.get("wallpaper", "page_size", "40"), "5")
         self.assertEqual(mbwl_conf.section("bar"), {"edge": "top", "output": "HDMI-A-2"})
 
+    def test_save_on_a_broken_file_keeps_a_backup(self):
+        self.write("mbwl.conf", "[wallpaper]\nbar_left = favorite\nfoo\n")
+        mbwl_conf.save("bar", {"Edge": "top"})
+        self.assertIn("bar_left", open(os.path.join(self.dir, "mbwl.conf.bak")).read())
+        self.assertEqual(mbwl_conf.section("bar"), {"Edge": "top"})
+
     def test_broken_file_does_not_raise(self):
         self.write("mbwl.conf", "no section here\n[bar\n")
         self.assertEqual(mbwl_conf.get("bar", "edge", "top"), "top")
