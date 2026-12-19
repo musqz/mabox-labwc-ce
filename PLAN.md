@@ -251,7 +251,7 @@ Doel: het menu aanpassen zonder een bestand te bewerken, zoals het jgmenu-instel
 - [x] Paneelhoogte (`panel_height`: full, top of bottom, zo hoog als de lijst); getest met een screenshot in een geneste labwc.
 
 - [x] Kolommen groeien mee als een titel of item niet past (`grow`, tot 640 px); breedtes 160 en 380 erbij.
-- [ ] Lijst van icoonthema's beperken (nu alle thema's met `Directories=`).
+- [x] Icoonthema-lijst beperkt tot de Mabox-sets (Numix, Papirus, BeautyLine, BeautySolar, Sardi) die zijn geïnstalleerd.
 
 **Klaar als:** lettergrootte, iconen, frame, afronding, rijhoogte en breedte vanuit het paneel te wisselen zijn en het volgende menu de keuze gebruikt.
 

@@ -15,7 +15,6 @@ Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no fr
       profile and pc_* are written by the profile command only.
 Settings: [menu] in ~/.config/mabox-labwc-ce/mbwl.conf. The next menu start uses them; mbwl-menurc holds the rest.
 """
-import glob
 import importlib.machinery
 import importlib.util
 import os
@@ -88,11 +87,14 @@ def families() -> list[str]:
     return sorted({f for f in out.splitlines() if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", f)}, key=str.lower)
 
 
+# the Mabox icon sets, the ones that cover almost every application; only installed ones are listed
+ICON_THEMES = ("Numix-Square", "Numix-Circle", "Papirus", "BeautyLine", "BeautySolar",
+               "Sardi", "Sardi-Orb-Colora", "Sardi-Flat", "Sardi-Flexible", "Sardi-Mono")
+
+
 def icon_themes() -> list[str]:
     dirs = ("/usr/share/icons", os.path.expanduser("~/.local/share/icons"), os.path.expanduser("~/.icons"))
-    names = {os.path.basename(os.path.dirname(p)) for d in dirs for p in glob.glob(os.path.join(d, "*", "index.theme"))
-             if re.search(r"^Directories=", open(p, encoding="utf-8", errors="replace").read(), re.M)}  # cursor themes have none
-    return sorted((n for n in names if re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", n) and n not in ("hicolor", "default")), key=str.lower)
+    return [t for t in ICON_THEMES if any(os.path.isfile(os.path.join(d, t, "index.theme")) for d in dirs)]
 
 
 def choices(key: str, names: list[str], icon: str, tag: str) -> str:
@@ -126,6 +128,7 @@ def main(argv: list[str]) -> None:
     elif cmd == "--title-fonts":
         print(choices("title_font", families(), "preferences-desktop-font", "menutitle"), end="")
     elif cmd == "--icon-themes":
+        print('Same as the desktop,mbwl-settings --do "mbwl-menucfg set icon_theme=" --tag menus,edit-undo')
         print(choices("icon_theme", icon_themes(), "preferences-desktop-icons", "menus"), end="")
     elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow"):
         cfg = stored()

@@ -184,7 +184,8 @@ class MenuWindow(Gtk.Window):
             self.menus[tag] = run_pipe(tag[5:])
 
     def text_width(self, text: str, family: str, size: str, bold: bool) -> int:
-        fd = Pango.FontDescription(family)
+        fd = Pango.FontDescription()
+        fd.set_family(family)
         fd.set_absolute_size(int(size) * Pango.SCALE)
         if bold:
             fd.set_weight(Pango.Weight.BOLD)
@@ -195,6 +196,8 @@ class MenuWindow(Gtk.Window):
     def col_width(self, tag: str) -> int:
         """menu_width, or wider when a title or item of this list does not fit; at most MAX_GROW."""
         base = num(self.cfg, "menu_width")
+        if tag.startswith("pipe:"):
+            self.load(tag)
         if self.cfg.get("grow") == "false" or (self.cfg.get("menu_side") and tag == self.tag0):
             return base
         parts = self.cfg["font"].replace("px", "").rsplit(" ", 1)
@@ -203,9 +206,12 @@ class MenuWindow(Gtk.Window):
         icon = num(self.cfg, "icon_size")
         chrome = 2 * (num(self.cfg, "menu_padding_left") + num(self.cfg, "item_padding_x") + num(self.cfg, "menu_border")) + 12
         need = 0
-        for it in self.menus.get(tag, []):
+        title = bool(self.cfg.get("title_font") or self.cfg.get("title_size"))  # theme.css styles titles only then
+        for it in self.items(tag):
+            if it.kind == "back":
+                continue
             if it.kind == "sep":
-                need = max(need, self.text_width(it.desc, tfam, tsize, True) + chrome)
+                need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome)
             elif it.desc and not self.is_static(it):
                 extra = (icon + 8 if icon else 0) + (20 if it.submenu else 0)
                 need = max(need, self.text_width(it.desc, family, size, False) + extra + chrome)
