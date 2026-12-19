@@ -66,6 +66,35 @@ class MenuCfgTest(unittest.TestCase):
         config.apply_conf(cfg, CONF)
         self.assertEqual((cfg["icon_size"], cfg["font"]), ("20", "Ubuntu 12px"))
 
+    def test_new_keys(self):
+        mc.main(["set", "title_font=Noto Sans", "title_size=14", "search=false", "icon_theme=Papirus"])
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertEqual((cfg["title_font"], cfg["title_size"], cfg["search"], cfg["icon_theme"]), ("Noto Sans", "14", "false", "Papirus"))
+        for arg in ("title_size=30", "title_size=5", "search=maybe", "icon_theme=a/b", "pc_bg=red"):
+            with self.assertRaises(SystemExit):
+                mc.main(["set", arg])
+
+    def test_toggle_search(self):
+        mc.main(["toggle", "search"])
+        self.assertEqual(mc.load()["search"], "false")
+        mc.main(["toggle", "search"])
+        self.assertEqual(mc.load()["search"], "true")
+
+    def test_profile_overrides_desktop_colors(self):
+        mc.main(["set", "font_size=14"])
+        mc.main(["profile", "nord"])
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        config.apply_colors(cfg, os.path.join(tmp, "none"))
+        self.assertTrue(cfg["color_menu_bg"].startswith("#2e3440"))
+        mc.main(["profile", "follow"])
+        self.assertEqual(mc.load()["font_size"], "14")
+        self.assertEqual(mc.load()["profile"], "")
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertNotIn("profile", cfg)
+
     def test_reset(self):
         mc.main(["set", "icon_size=0"])
         mc.main(["reset"])

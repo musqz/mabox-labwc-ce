@@ -4,6 +4,10 @@ from .config import num, rgba
 def css(cfg: dict[str, str]) -> str:
     fam = cfg["font"].replace("px", "").rsplit(" ", 1)
     font = f'font-family: "{fam[0]}"; font-size: {fam[1]}px;' if len(fam) == 2 and fam[1].isdigit() else ""
+    title = ""
+    if cfg.get("title_font") or cfg.get("title_size"):
+        size = cfg.get("title_size") or fam[-1]
+        title = f'font-family: "{cfg.get("title_font") or fam[0]}"; font-size: {size}px; font-weight: bold;'
     return f"""
 window {{ background: transparent; }}
 .menu {{
@@ -27,5 +31,5 @@ window {{ background: transparent; }}
   color: {rgba(cfg['color_sel_fg'])};
 }}
 .menu list row:selected label {{ color: {rgba(cfg['color_sel_fg'])}; }}
-.menu list row.sep, .menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; }}
+.menu list row.sep, .menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; {title} }}
 """

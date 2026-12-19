@@ -135,21 +135,47 @@ Pick wallpaper,mbwl-wallpaper,preferences-desktop-wallpaper
 Random wallpaper,mbwl-wallpaper random,view-refresh
 
 ^tag(menus)
+^sep(Colors)
+{menu:profile=} Follow desktop colors,mbwl-settings --do "mbwl-menucfg profile follow" --tag menus,preferences-desktop-theme
+Own color profile,^pipe(mbwl-settings --menu-palettes),preferences-desktop-theme
+^sep(Fonts)
+Item font and size,^checkout(menufont),preferences-desktop-font
+Title font and size,^checkout(menutitle),preferences-desktop-font
 ^sep(Look)
-Font, icons, frame and size,^checkout(menulook),preferences-desktop-font
+Icons, frame, corners and size,^checkout(menulook),applications-other
+Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
+{menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
 ^sep(Edit)
 Main menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/prepend.csv,text-x-generic
 Main menu (end),geany $HOME/.config/mabox-labwc-ce/jgmenu/append.csv,text-x-generic
 Exit menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv,text-x-generic
+Right side panel,geany $HOME/.config/mabox-labwc-ce/jgmenu/right.csv,text-x-generic
 Menu look file,geany $HOME/.config/mabox-labwc-ce/mbwl-menurc,text-x-generic
 Desktop right-click menu,geany $HOME/.config/mabox-labwc-ce/menu.xml,text-x-generic
+^sep()
+Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
+
+^tag(menufont)
+^sep(Item font)
+Choose font,^pipe(mbwl-menucfg --fonts),preferences-desktop-font
+{menu:font=} Same as the desktop,mbwl-settings --do "mbwl-menucfg set font=" --tag menufont,edit-undo
+^sep(Size)
+{menu:font_size=10} Small,mbwl-settings --do "mbwl-menucfg set font_size=10" --tag menufont,format-text-bold
+{menu:font_size=12} Normal,mbwl-settings --do "mbwl-menucfg set font_size=12" --tag menufont,format-text-bold
+{menu:font_size=14} Large,mbwl-settings --do "mbwl-menucfg set font_size=14" --tag menufont,format-text-bold
+{menu:font_size=16} Extra large,mbwl-settings --do "mbwl-menucfg set font_size=16" --tag menufont,format-text-bold
+
+^tag(menutitle)
+^sep(Title font)
+Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
+{menu:title_font=} Same as items,mbwl-settings --do "mbwl-menucfg set title_font=" --tag menutitle,edit-undo
+^sep(Size)
+{menu:title_size=0} Same as items,mbwl-settings --do "mbwl-menucfg set title_size=0" --tag menutitle,format-text-bold
+{menu:title_size=10} Small,mbwl-settings --do "mbwl-menucfg set title_size=10" --tag menutitle,format-text-bold
+{menu:title_size=12} Normal,mbwl-settings --do "mbwl-menucfg set title_size=12" --tag menutitle,format-text-bold
+{menu:title_size=14} Large,mbwl-settings --do "mbwl-menucfg set title_size=14" --tag menutitle,format-text-bold
 
 ^tag(menulook)
-^sep(Font size)
-{menu:font_size=10} Small,mbwl-settings --do "mbwl-menucfg set font_size=10" --tag menulook,format-text-bold
-{menu:font_size=12} Normal,mbwl-settings --do "mbwl-menucfg set font_size=12" --tag menulook,format-text-bold
-{menu:font_size=14} Large,mbwl-settings --do "mbwl-menucfg set font_size=14" --tag menulook,format-text-bold
-{menu:font_size=16} Extra large,mbwl-settings --do "mbwl-menucfg set font_size=16" --tag menulook,format-text-bold
 ^sep(Icons)
 {menu:icon_size=0} No icons,mbwl-settings --do "mbwl-menucfg set icon_size=0" --tag menulook,image-missing
 {menu:icon_size=16} Small,mbwl-settings --do "mbwl-menucfg set icon_size=16" --tag menulook,image-x-generic

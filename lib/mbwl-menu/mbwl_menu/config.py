@@ -50,21 +50,34 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
     parts = re.fullmatch(r"(.*?)\s*(\d+)(?:px)?", cfg["font"])
     family, size = (parts.group(1), parts.group(2)) if parts and parts.group(1) else (cfg["font"], "12")
     family = m.get("font") or family
+    if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", m.get("title_font", "")):
+        cfg["title_font"] = m["title_font"]
+    if m.get("title_size", "").isdigit() and 8 <= int(m["title_size"]) <= 24:
+        cfg["title_size"] = m["title_size"]
+    if m.get("search") == "false":
+        cfg["search"] = "false"
+    if re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", m.get("icon_theme", "")):
+        cfg["icon_theme"] = m["icon_theme"]
+    if m.get("profile") and all(re.fullmatch(r"#[0-9a-fA-F]{6}", m.get(f"pc_{k}", "")) for k in PROFILE_KEYS):
+        cfg["profile"] = {k: m[f"pc_{k}"] for k in PROFILE_KEYS}
     if m.get("font_size", "").isdigit() and 8 <= int(m["font_size"]) <= 24:
         size = m["font_size"]
     cfg["font"] = f"{family} {size}px"
 
 
-def apply_colors(cfg: dict[str, str], path: str) -> None:
-    """Overlay colors.conf (written by mbwl-colors) on the color_* keys."""
-    if not os.path.exists(path):
-        return
+PROFILE_KEYS = ("bg", "border", "fg", "accent", "accent_fg")
+
+
+def apply_colors(cfg: dict, path: str) -> None:
+    """Overlay colors.conf (written by mbwl-colors) on the color_* keys; an own profile (mbwl-menucfg profile) wins."""
     c = {}
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            if "=" in line:
-                k, v = line.strip().split("=", 1)
-                c[k] = v
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if "=" in line:
+                    k, v = line.strip().split("=", 1)
+                    c[k] = v
+    c.update(cfg.get("profile") or {})
     if "bg" not in c:
         return
     cfg.update({

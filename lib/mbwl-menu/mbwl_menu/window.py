@@ -89,6 +89,8 @@ class MenuWindow(Gtk.Window):
         self.close_timer = 0
         self.close_ci = 0
 
+        if cfg.get("icon_theme"):
+            Gtk.Settings.get_default().set_property("gtk-icon-theme-name", cfg["icon_theme"])
         prov = Gtk.CssProvider()
         prov.load_from_data(theme.css(cfg).encode())
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
@@ -109,6 +111,7 @@ class MenuWindow(Gtk.Window):
         self.add_column(tag)
         self.cols[0].box.pack_start(self.entry, False, False, 2)
         self.cols[0].box.reorder_child(self.entry, 0)
+        self.entry.set_no_show_all(cfg.get("search") == "false")
         self.show_all()
         self.layout()
 
