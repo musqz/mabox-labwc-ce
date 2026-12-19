@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Add `mbwl-header`: an image above a menu with the logo in the accent color, a wallpaper thumbnail or album art, and a visualizer; the music menu uses it.
+- Choose the menu header in Settings → Menus, or `mbwl-menucfg set header=both|logo|thumb|off`; `header_music` sets one menu and `header_logo` an own logo.
 - Add a sleep timer to the music menu (Tools): stops the music after 15, 30, 60 or 90 minutes.
 - Add a now-playing button to the bar (`mbwl-bar music on`): click pauses, right click opens the music menu, scroll skips.
 - Add a bar-graph header in the accent color to the music menu.
