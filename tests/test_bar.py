@@ -90,6 +90,18 @@ class WriteTest(unittest.TestCase):
             self.assertIn(want, text)
         self.assertIn("labels = false", open(os.path.join(bar.CFG, "sfwbar", "taskbar.widget")).read())
 
+    def test_tray_keys(self):
+        self.assertEqual(bar.check("tray_rows", "2"), "2")
+        self.assertEqual(bar.check("tray_icon_size", "32"), "32")
+        for key, val in (("tray_rows", "0"), ("tray_rows", "4"), ("tray_icon_size", "8"), ("tray_icon_size", "x")):
+            with self.assertRaises(SystemExit):
+                bar.check(key, val)
+        bar.write(dict(bar.DEFAULTS, wallpaper="false", tray_rows="2"), False)
+        text = open(bar.BAR).read()
+        self.assertRegex(text, r"tray \{\s+rows = 2")
+        bar.write(dict(bar.DEFAULTS, wallpaper="false", tray="false"), False)
+        self.assertNotIn("tray", open(bar.BAR).read())
+
     def test_defaults_keep_the_old_behaviour(self):
         bar.write(dict(bar.DEFAULTS, wallpaper="false"), False)
         text = open(bar.BAR).read()

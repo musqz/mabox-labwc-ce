@@ -28,6 +28,7 @@ cd mabox-labwc-ce
 - Bar quick settings: `mbwl-bar set thickness=40 font_scale=1.2 scale=1.2 width=100 edge=bottom radius=8 opacity=0.9`, `mbwl-bar reset`.
 - Monitor: cpu, memory, swap, net and disk graphs in the bar. `mbwl-hwmon status|on|off|toggle|set cpu mem net`.
 - Menus: `mbwl-menu` (jgmenu csv, native Wayland) for the launcher (`W-space`), hotkey list (`W-k`), settings panel (`W-s`), places (`W-p`) and exit (`W-x`).
+- System tray: `mbwl-bar tray on|off`, `mbwl-bar set tray_icon_size=28 tray_rows=2` (the icon size is separate from the app icons); also in Settings → Bar. `nm-applet` starts with the session when installed.
 - Menu look: `mbwl-menucfg set font_size=14 icon_size=0 menu_border=0` (or Settings → Menu and side panels → *Font, icons, frame and size*); stored under `[menu]` in `mbwl.conf`, `mbwl-menucfg reset` clears it.
 - Hotkeys: Mabox labwc binds plus window snapping, workspaces, capture and jump keys. List: `lists/keys.csv`.
 - Tools in `lib/scripts/`, `mbwl-tile`, `screenrec-toggle`, `mbwl-shots-interval`, `mbwl-gifmaker`, `mbwl-convert`, `mbwl-session`, `mbwl-sysreport` and more.

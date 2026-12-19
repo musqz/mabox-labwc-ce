@@ -23,6 +23,7 @@ System,^checkout(system),computer
 {bar:launchers} Launcher buttons,mbwl-settings --do "mbwl-bar launchers toggle" --tag bar,applications-other
 {bar:wallpaper} Wallpaper button,mbwl-settings --do "mbwl-bar wallpaper toggle" --tag bar,preferences-desktop-wallpaper
 {bar:power} Power button,mbwl-settings --do "mbwl-bar power toggle" --tag bar,system-shutdown
+{bar:tray} System tray,mbwl-settings --do "mbwl-bar tray toggle" --tag bar,preferences-system-notifications
 ^sep(Position)
 Top,mbwl-settings --do "mbwl-bar set edge=top" --tag bar,go-top
 Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag bar,go-bottom
@@ -75,6 +76,14 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barmore,go-top
 {bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barmore,go-bottom
 {bar:layer=overlay} Over everything,mbwl-settings --do "mbwl-bar set layer=overlay" --tag barmore,go-top
+^sep(System tray icons)
+{bar:tray_icon_size=16} Small,mbwl-settings --do "mbwl-bar set tray_icon_size=16" --tag barmore,zoom-original
+{bar:tray_icon_size=20} Normal,mbwl-settings --do "mbwl-bar set tray_icon_size=20" --tag barmore,zoom-original
+{bar:tray_icon_size=28} Large,mbwl-settings --do "mbwl-bar set tray_icon_size=28" --tag barmore,zoom-original
+{bar:tray_icon_size=36} Extra large,mbwl-settings --do "mbwl-bar set tray_icon_size=36" --tag barmore,zoom-original
+^sep(System tray rows)
+{bar:tray_rows=1} One row,mbwl-settings --do "mbwl-bar set tray_rows=1" --tag barmore,view-grid
+{bar:tray_rows=2} Two rows,mbwl-settings --do "mbwl-bar set tray_rows=2" --tag barmore,view-grid
 ^sep(Icons)
 Icon theme,^pipe(mbwl-settings --icon-themes),preferences-desktop-icons
 {bar:icon_theme=} System icon theme,mbwl-settings --do "mbwl-bar set icon_theme=" --tag barmore,edit-undo

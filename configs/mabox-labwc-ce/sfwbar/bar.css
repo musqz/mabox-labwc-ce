@@ -154,6 +154,9 @@ button#tray_item.passive {
 
 button#tray_item image {
   -GtkWidget-valign: center;
+  min-width: @mb_trayicon;
+  min-height: @mb_trayicon;
+  -ScaleImage-symbolic: false;
   padding: 3px;
 }
 

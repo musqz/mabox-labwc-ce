@@ -51,6 +51,7 @@ pkgbase = mabox-labwc-ce
 	optdepends = jumpapp-ng: app launch/focus keybinds
 	optdepends = pavucontrol: sound entry in the settings panel
 	optdepends = nm-connection-editor: network entry in the settings panel
+	optdepends = network-manager-applet: network icon in the system tray
 	optdepends = blueman: bluetooth entry in the settings panel
 	optdepends = wdisplays: displays entry in the settings panel
 	source = mabox-labwc-ce-0.2.0beta1.tar.gz::https://github.com/musqz/mabox-labwc-ce/archive/refs/tags/v0.2.0beta1.tar.gz

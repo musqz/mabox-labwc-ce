@@ -46,6 +46,7 @@ mako -c "$HOME/.config/mabox-labwc-ce/mako.conf" >/dev/null 2>&1 &
 
 # Polkit agent
 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
+command -v nm-applet >/dev/null && nm-applet --indicator >/dev/null 2>&1 &
 
 # Lock screen after 5 minutes; turn off display after another 5 minutes.
 #

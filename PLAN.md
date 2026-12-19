@@ -253,8 +253,10 @@ Doel: het menu aanpassen zonder een bestand te bewerken, zoals het jgmenu-instel
 Doel: de tray in de bar instelbaar en getest. De balk heeft `tray { rows = 1 }` en CSS voor `button#tray_item`; er is nog niets getest of instelbaar.
 
 **Taken**
-- [ ] Controleren in een geneste labwc of `tray` iconen toont (nm-applet, blueman, pasystray).
-- [ ] `[bar]`-sleutels `tray` (aan/uit), `tray_rows`, `tray_icon_size`; knoppen in Bar → More bar settings.
+- [x] Controleren of `tray` iconen toont: Enpass, Vorta en PIA verschijnen in de balk op de live sessie (labwc).
+- [x] `[bar]`-sleutels `tray` (aan/uit), `tray_rows` (1-3), `tray_icon_size` (12-48, los van `scale` van de apps); knoppen in Bar en Bar → More bar settings.
+- [x] `nm-applet --indicator` in de standaard-autostart (alleen als het is geïnstalleerd; optdepends `network-manager-applet`).
+- [ ] Klembord in de standaard-autostart (keuze van de tool nog open).
 - [ ] Niet haalbaar op sfwbar of labwc: noteren in fase 12.
 
 **Klaar als:** een tray-app een icoon in de bar toont en de sleutels werken.
