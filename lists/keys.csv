@@ -8,6 +8,7 @@ W-w,Apps,1,Web browser
 W-f,Apps,1,File manager
 W-e,Apps,1,Text editor
 W-v,Apps,0,Volume control
+W-S-v,Apps,0,Clipboard history
 W-r,Apps,0,Internet radio (pyradio)
 W-m,Apps,0,Music (mb-music)
 A-F4,Windows,0,Close window

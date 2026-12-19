@@ -832,6 +832,9 @@
     <keybind key="W-k">
       <action name="Execute" command="mbwl-menu --center --csv-cmd mbwl-keys" />
     </keybind>
+    <keybind key="W-S-v">
+      <action name="Execute" command="mbwl-clip" />
+    </keybind>
   </keyboard>
   <!--
     Multiple <mousebind> can exist within one <context>

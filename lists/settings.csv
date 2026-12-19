@@ -159,6 +159,7 @@ Reload labwc,labwc -r,view-refresh
 
 ^tag(system)
 ^sep(System)
+Clipboard history,mbwl-clip,edit-paste
 System info,mbwl-sysinfo,dialog-information
 System report,mbwl-term -e sh -c 'mbwl-sysreport; read -r',utilities-terminal
 Sound,pavucontrol,multimedia-volume-control

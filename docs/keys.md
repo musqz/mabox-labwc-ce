@@ -58,6 +58,7 @@ Generated from `lists/keys.csv`. `W` = Super, `A` = Alt, `C` = Ctrl, `S` = Shift
 | `W-f` | File manager |
 | `W-e` | Text editor |
 | `W-v` | Volume control |
+| `W-S-v` | Clipboard history |
 | `W-r` | Internet radio (pyradio) |
 | `W-m` | Music (mb-music) |
 | `F1` | Firefox: focus or start |
