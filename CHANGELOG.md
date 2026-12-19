@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.2.0beta2 - 2026-12-19
 - Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
 - Add `mbwl-capture`: Screenshot and Screen recording menus in the root menu with timer, format, frame rate, audio, interval shots, GIF size, folders, recent files with thumbnails and the newest shot as header.
 - Save screenshots as png, jpg or webp.
