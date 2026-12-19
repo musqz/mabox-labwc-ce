@@ -9,7 +9,7 @@ Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
 | `screenrec-toggle` | Start or stop a screen recording (`S-W-r`) |
 | `mbwl-displays` | `save` writes the current screen layout as a kanshi profile |
 | `mbwl-exit` | Exit dialog: lock, logout, suspend, reboot, shutdown (`W-x`, power button in the bar) |
-| `mbwl-shot` | Screenshot: `copy` or `save`, `area`, `screen` or `output`, `--delay N` (`Print`, `S-Print`, `C-S-a`) |
+| `mbwl-shot` | Screenshot: `copy` or `save`, `area`, `screen` or `output`, `--delay N` (`Print` = screen, `S-Print` and `C-S-a` = area; saved, copied, click the notification to open in pix) |
 | `mbwl-shots-interval` | Interval screenshots; `capture-stop` stops them (`W-S-x`) |
 | `mbwl-gifmaker` | Make a GIF from a recording |
 | `mbwl-convert` | Convert media with ffmpeg |

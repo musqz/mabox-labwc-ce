@@ -2,7 +2,7 @@
 # Screenshot with grim and slurp.
 # usage: mbwl-shot [--delay SECONDS] copy|save area|screen|output
 #   copy  put the image on the clipboard
-#   save  write it to the screenshot folder (mbwl-capture-dir shot) and copy it too
+#   save  write it to the screenshot folder (mbwl-capture-dir shot), copy it too, click the notification to open it in pix
 #   area  drag a region; screen = all outputs; output = click an output
 set -euo pipefail
 
@@ -30,4 +30,8 @@ mkdir -p "$dir"
 file=$dir/Shot-$(date +%Y%m%d-%H%M%S).png
 grim "${args[@]}" "$file"
 wl-copy --type image/png < "$file"
-notify-send -a Screenshot -i "$file" "Screenshot saved" "$file" || true
+# Click the notification to open the file; the wait runs detached so the key binding returns at once.
+(
+    act=$(notify-send -a Screenshot -i "$file" -A default=Open "Screenshot saved" "$file" 2>/dev/null) || exit 0
+    [[ $act == default ]] && exec pix "$file"
+) >/dev/null 2>&1 &

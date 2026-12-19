@@ -386,7 +386,7 @@
       <action name="GoToDesktop" to="4" toggle="yes" />
     </keybind>
     <keybind key="C-S-a">
-      <action name="Execute" command="mbwl-shot copy area" />
+      <action name="Execute" command="mbwl-shot save area" />
     </keybind>
     <keybind key="Print">
       <action name="Execute" command="mbwl-shot save screen" />
