@@ -1,7 +1,6 @@
 # Changelog
 
 ## Unreleased
-- Add `wallpaper_size` (`auto` or 16-96) to `mbwl-bar` and Settings → Bar → More; the wallpaper thumbnail now follows the bar thickness.
 - Add `mbwl-wallpaper menu`: random, pick by folder, favorites from `~/.config/mabox/wp_fav.csv`, folders and an autotheming switch.
 - Split wallpaper folders into pages of 40 images; set `page_size` in `wallpaper.conf` to change it.
 - Keep the wallpaper and the colors when `~/.config/mabox-labwc-ce/autotheme` says `off`.

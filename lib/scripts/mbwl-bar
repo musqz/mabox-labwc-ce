@@ -13,7 +13,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       pager_label name|icon|dot (workspace buttons; names and icons: mbwl-workspaces),
-      tray_icon_size 12-48 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail; auto follows thickness),
+      tray_icon_size 12-48 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar, ignores scale),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Workspace button ±: left click adds a workspace, right click removes the last (mbwl-workspaces).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
@@ -98,10 +98,9 @@ def wallpaper_module(size: int) -> dict:
 
 
 def wallpaper_width(cfg: dict[str, str]) -> int:
-    """Width of the thumbnail; auto is a 16:9 image that fits the bar height."""
-    if cfg["wallpaper_size"] != "auto":
-        return int(cfg["wallpaper_size"])
-    return max(16, min(96, round((int(cfg["thickness"]) - 8) * 16 / 9)))
+    """Width of the thumbnail. The icon is always 204x120, so the width that fills the bar is fixed; a set size never goes past it."""
+    fit = max(16, min(96, round((int(cfg["thickness"]) - 8) * 204 / 120)))
+    return fit if cfg["wallpaper_size"] == "auto" else min(int(cfg["wallpaper_size"]), fit)
 
 
 def logo_icon() -> str:
