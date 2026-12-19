@@ -44,6 +44,9 @@
 - End a long taskbar title with "…" at the `task_width` button width.
 - Halve the gap between taskbar buttons: `widget_spacing` is now the gap itself.
 - Move the running apps settings (show, icons or titles, button width, gap) to Settings → Bar → Running apps.
+- Offer the bar width in steps of 5 from 100 to 70 percent in Settings → Bar → Choose width.
+- Add the bar setting `floating` (`mbwl-bar floating on|off`): off puts the bar against the screen edge; a saved `margin=0` loads as not floating.
+- Move the bar size, look, clock format and border choices to submenus; mark the current choice.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
