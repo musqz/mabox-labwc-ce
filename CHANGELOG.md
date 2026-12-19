@@ -13,6 +13,7 @@
 - Add `mbwl-displays save` to store the screen layout as a kanshi profile; kanshi starts only when a config exists.
 - Open the main menu with a right click on the desktop; the left click no longer opens the labwc menu.
 - Add `LICENSE` (GPL-3.0-or-later), `tests/lint.sh` and a CI workflow.
+- Open submenus as flyouts next to the parent menu: hover or `Right` opens, `Left` or `Escape` closes.
 - Fix the selected menu row text being hard to read under some GTK themes; the accent text color is picked by contrast.
 - Remove `mabox-snapshot` and `mabox-persistence-usb` from the package list.
 - Mark the release as beta (`0.2.0beta1`).
