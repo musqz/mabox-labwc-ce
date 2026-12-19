@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # cava in a frameless transparent terminal window: width (default 60%) of one output, bottom centre.
 # Key: q-term-toggle cava-transparent mbwl-cava (starts, hides or shows the window)
-# MB_CAVA_OUTPUT: part of the output make/model (default: first output); MB_CAVA_HEIGHT: pixels (default 200).
-# Height, width and layer: normal, top or below, come from mbwl-cavacfg (the Cava settings). The window title
+# Output, position, size and layer (normal, top or below) come from mbwl-cavacfg (the Cava settings).
+# MB_CAVA_OUTPUT (output name or part of its make/model) and MB_CAVA_HEIGHT (pixels) override them. The window title
 # (cavatransparent, -top, -below) selects the window rule in rc.xml that sets the layer.
 set -euo pipefail
 
@@ -10,24 +10,15 @@ die() { notify-send -a cava -u critical "cava" "$1"; echo "mbwl-cava: $1" >&2; e
 
 command -v cava >/dev/null || die "cava is not installed (pacman -S cava)"
 
-height=${MB_CAVA_HEIGHT:-$(mbwl-cavacfg get height 2>/dev/null || echo 200)}
-percent=$(mbwl-cavacfg get width 2>/dev/null || echo 60)
 layer=$(mbwl-cavacfg get layer 2>/dev/null || echo normal)
 case $layer in
     top) title=cavatransparent-top ;;
     below) title=cavatransparent-below ;;
     *) title=cavatransparent ;;
 esac
-match=${MB_CAVA_OUTPUT:-}
-
-# A rotated output has width and height swapped.
-width=$(wlr-randr --json | jq -r --arg m "$match" --argjson p "$percent" '
-    [.[] | select(.enabled)] as $all
-    | ([$all[] | select($m != "" and ((.make + " " + .model) | ascii_downcase | contains($m | ascii_downcase)))] + $all)[0]
-    | (.modes[] | select(.current)) as $mode
-    | (if (.transform | tostring | test("90|270")) then $mode.height else $mode.width end) as $w
-    | ($w / .scale * $p / 100 | floor)') || true
-[[ $width =~ ^[0-9]+$ ]] || die "no enabled output found"
+# Writes the window rules for position and output into rc.xml first, then prints the size.
+read -r width height < <(mbwl-cavacfg window) || die "no enabled output found"
+[[ $width =~ ^[0-9]+$ && $height =~ ^[0-9]+$ ]] || die "no enabled output found"
 
 setsid -f mbwl-term --class cava-transparent --title "$title" \
     -o remember_window_size=no -o initial_window_width="$width" -o initial_window_height="$height" \

@@ -87,6 +87,85 @@ class CavaTest(unittest.TestCase):
         st = mbwl_cava.status()
         self.assertEqual((st["height"], st["width"], st["follow"]), ("200", "60", "false"))
 
+    def test_own_gradient_edits(self):
+        mbwl_cava.edit_color("add", "")
+        self.assertEqual(mbwl_cava.manual(), ["#e01e5a", "#fb8d24", "#fb8d24"])
+        mbwl_cava.edit_color("3", "#112233")
+        mbwl_cava.edit_color("reverse", "")
+        self.assertEqual(mbwl_cava.stops(), ["#112233", "#fb8d24", "#e01e5a"])
+        mbwl_cava.edit_color("1", "remove")
+        self.assertEqual(mbwl_cava.stops(), ["#fb8d24", "#e01e5a"])
+        with self.assertRaises(ValueError):
+            mbwl_cava.edit_color("1", "remove")
+        self.assertEqual(self.text().count("gradient_color_3"), 1)
+        self.assertIn("; gradient_color_3", self.text())
+
+    def test_editing_a_color_leaves_the_followed_theme(self):
+        mbwl_cava.set_follow(True)
+        mbwl_cava.edit_color("1", "#010203")
+        self.assertFalse(mbwl_cava.following())
+        self.assertEqual(mbwl_cava.stops()[0], "#010203")
+
+    def test_solid_color(self):
+        mbwl_cava.set_solid("#AABBCC")
+        self.assertEqual(mbwl_cava.stops(), ["#aabbcc"])
+
+    def test_style_and_orientation(self):
+        mbwl_cava.set_value("style", "waves")
+        self.assertEqual(mbwl_cava.status()["style"], "waves")
+        mbwl_cava.set_value("style", "waveform")
+        self.assertEqual(mbwl_cava.status()["style"], "waveform")
+        mbwl_cava.set_value("style", "bars")
+        self.assertEqual(mbwl_cava.status()["style"], "bars")
+        mbwl_cava.set_value("orientation", "horizontal")
+        self.assertEqual(mbwl_cava.status()["orientation"], "horizontal")
+
+    OUTPUTS = [
+        {"name": "A-1", "make": "Acme", "model": "Wide", "enabled": True, "scale": 1.0, "transform": "normal", "position": {"x": 0, "y": 0},
+         "modes": [{"width": 2560, "height": 1440, "current": True}]},
+        {"name": "B-1", "make": "Beta", "model": "Tall", "enabled": True, "scale": 1.0, "transform": "90", "position": {"x": 2560, "y": 180},
+         "modes": [{"width": 1920, "height": 1080, "current": True}]},
+    ]
+
+    def test_geometry_follows_position_align_and_output(self):
+        g = mbwl_cava.geometry(self.OUTPUTS)
+        self.assertEqual((g["width"], g["height"], g["x"], g["y"], g["edge"]), (1536, 200, 512, 0, "down"))
+        mbwl_cava.set_value("output", "B-1")
+        mbwl_cava.set_value("align", "right")
+        mbwl_cava.set_value("position", "top")
+        g = mbwl_cava.geometry(self.OUTPUTS)  # rotated: 1080 wide
+        self.assertEqual((g["width"], g["x"], g["y"], g["edge"]), (648, 2560 + 1080 - 648, 180, "up"))
+        mbwl_cava.set_value("output", "tall")  # part of make and model also works
+        self.assertEqual(mbwl_cava.geometry(self.OUTPUTS)["y"], 180)
+
+    def test_rc_rules_replace_the_static_ones_once(self):
+        rc = os.path.join(self.tmp.name, "rc.xml")
+        with open(rc, "w", encoding="utf-8") as f:
+            f.write("""<labwc_config>
+  <!-- <windowRules><windowRule identifier="x"/></windowRules> -->
+  <windowRules>
+    <windowRule identifier="other"><action name="Close"/></windowRule>
+    <windowRule identifier="cava-transparent">
+      <action name="AutoPlace" policy="center"/>
+    </windowRule>
+    <windowRule title="cavatransparent-top">
+      <action name="ToggleAlwaysOnTop"/>
+    </windowRule>
+  </windowRules>
+</labwc_config>
+""")
+        g = mbwl_cava.geometry(self.OUTPUTS)
+        self.assertTrue(mbwl_cava.apply_rules(g, rc))
+        self.assertFalse(mbwl_cava.apply_rules(g, rc))
+        text = open(rc, encoding="utf-8").read()
+        self.assertEqual(text.count('identifier="cava-transparent"'), 1)
+        self.assertNotIn("AutoPlace", text)
+        self.assertIn('<action name="MoveTo" x="512" y="0"/>', text)
+        self.assertIn('identifier="other"', text)
+        mbwl_cava.set_value("align", "left")
+        self.assertTrue(mbwl_cava.apply_rules(mbwl_cava.geometry(self.OUTPUTS), rc))
+        self.assertIn('<action name="MoveTo" x="0" y="0"/>', open(rc, encoding="utf-8").read())
+
 
 if __name__ == "__main__":
     unittest.main()

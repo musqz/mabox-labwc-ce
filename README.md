@@ -26,7 +26,7 @@ cd mabox-labwc-ce
 - Screens: arrange them with Settings > System > Displays, then Save screen layout. kanshi restores the layout when monitors change (`mbwl-displays save`).
 - Settings panel (`W-s`): bar, colors, menus, autostart, keyboard and system, with quick toggles on top.
 - Bar quick settings: `mbwl-bar set thickness=40 font_scale=1.2 scale=1.2 width=90 edge=bottom radius=8 opacity=0.9`, `mbwl-bar floating off` (no gap to the screen edge), `mbwl-bar reset`.
-- Cava settings (`W-A-v`, Settings > Cava): layer, size, desktop colors or a cava theme, bar width and spacing, framerate, noise. `mbwl-cavacfg status|set|follow|theme`. The visualizer in the menu headers uses the same colors.
+- Cava settings (`W-A-v`, Settings > Cava): layer, size, position and output, bars, waves or waveform, a shader window, desktop colors, a cava theme or an own gradient (color dialog or a click on the screen), bar width and spacing, framerate, noise. `mbwl-cavacfg status|set|follow|theme|color`. The visualizer in the menu headers uses the same colors.
 - Monitor: cpu, memory, swap, net and disk graphs in the bar. `mbwl-hwmon status|on|off|toggle|set cpu mem net`.
 - Menus: `mbwl-menu` (jgmenu csv, native Wayland) for the launcher (`W-space`), hotkey list (`W-k`), settings panel (`W-s`), places (`W-p`) and exit (`W-x`).
 - Clipboard history: `W-S-v` or `mbwl-clip` lists what `cliphist` stored; picking an entry copies it again. Images show a thumbnail and an *Open image* line that starts the default viewer (`xdg-open`).
