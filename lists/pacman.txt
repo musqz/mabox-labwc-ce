@@ -16,6 +16,7 @@ wlopm
 wtype
 wlrctl
 yad
+gsimplecal
 libnotify
 playerctl
 ddcutil

@@ -181,7 +181,10 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     right: dict[str, dict] = dict(hw)
     if cfg["tray"] == "true":
         right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
-    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%H:%M\n%x}"}
+    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "<tt>{calendar}</tt>", "on-click": "pkill -x gsimplecal || gsimplecal",
+                      "calendar": {"mode": "month", "weeks-pos": "left", "format": {"months": "<b>{}</b>", "weeks": "<span alpha='50%'>{}</span>",
+                                                                                   "weekdays": "<b>{}</b>", "today": "<b><u>{}</u></b>"}},
+                      "actions": {"on-click-right": "mode", "on-scroll-up": "shift_up", "on-scroll-down": "shift_down"}}
     if cfg["power"] == "true":
         right["image#power"] = {"path": icon_file("system-shutdown", icon), "size": icon, "on-click": "mbwl-exit", "tooltip": False}
     right = {k: v for k, v in right.items() if v.get("path", "x")}

@@ -97,6 +97,8 @@ class WriteTest(unittest.TestCase):
             self.assertIn(want, b["modules-left"] + b["modules-right"])
         self.assertEqual((b["layer"], b["position"], b["height"], b["margin"]), ("top", "top", 34, "4 0 0 0"))
         self.assertEqual(b["clock"]["format"], "{:%H:%M}")
+        self.assertIn("{calendar}", b["clock"]["tooltip-format"])
+        self.assertIn("gsimplecal", b["clock"]["on-click"])
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")
 
     def test_task_text_and_layer(self):
