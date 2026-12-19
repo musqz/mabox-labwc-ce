@@ -197,7 +197,7 @@ Basis: `mb-music-simple` (shuffle, mpv-IPC-socket, mpris, `yt_music_list.csv`, r
 **Taken**
 - [ ] `mbwl-music` via `mbwl-menu`: now-playing, play/pause/next/prev/stop, shuffle alles of categorie, categorieën uit `yt_music_list.csv`, radio uit `stations.csv`.
 - [ ] Zoeken in het menu: tekstvak → `yt-dlp "ytsearchN:term"` → resultaten → afspelen of toevoegen aan playlist/CSV. Radio zoeken via de radio-browser.info API.
-- [ ] Track toevoegen (C-S-2) en URL afspelen (C-S-1) zonder yad; `mpv-play-stream` hergebruiken.
+- [x] Track toevoegen (C-S-2) en URL afspelen (C-S-1) zonder yad (`mbwl-music add|play-url`; `mpv-play-stream` verwijderd).
 - [ ] Playlists (.m3u), favorieten, recent.
 - [ ] Sleep-timer (optioneel).
 - [ ] Bar-knop met now-playing (mpris via `playerctl`); mediatoetsen binden.

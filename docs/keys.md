@@ -60,7 +60,7 @@ Generated from `lists/keys.csv`. `W` = Super, `A` = Alt, `C` = Ctrl, `S` = Shift
 | `W-v` | Volume control |
 | `W-S-v` | Clipboard history |
 | `W-r` | Internet radio (pyradio): show or hide |
-| `W-m` | Music (mb-music) |
+| `W-m` | Music menu |
 | `F1` | Firefox: focus or start |
 | `F2` | Double Commander: focus or start |
 | `C-A-v` | Cava: show or hide |
@@ -96,7 +96,8 @@ Generated from `lists/keys.csv`. `W` = Super, `A` = Alt, `C` = Ctrl, `S` = Shift
 | `XF86AudioPrev` | Previous track |
 | `XF86MonBrightnessUp` | Brightness up |
 | `XF86MonBrightnessDown` | Brightness down |
-| `C-S-1` | Play a stream from the clipboard |
+| `C-S-1` | Play the URL on the clipboard |
+| `C-S-2` | Add the playing track to Favourites |
 
 ## Desktop
 
