@@ -11,6 +11,7 @@
 - Add "Remove all" to the wallpaper favorites, ask for confirmation and show thumbnails in the remove list.
 - Give the workspace and running-app buttons the bar height.
 - Store bar and wallpaper settings in `~/.config/mabox-labwc-ce/mbwl.conf` (`[bar]`, `[wallpaper]`); `bar.conf` and `wallpaper.conf` are still read.
+- Add bar settings `icon_theme`, `layer`, `task_text`, `task_width`, `clock_format`, `border_width`, `widget_spacing` and `autohide` (`mbwl-bar set KEY=VALUE`).
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
