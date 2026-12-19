@@ -27,12 +27,19 @@ class Column:
         self.tag = tag
         self.rows: list[Item] = []
         self.open: int | None = None  # row index whose flyout is shown
+        self.hover: int | None = None  # row index last handled by the pointer
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.box.get_style_context().add_class("menu")
         self.box.set_size_request(width, -1)
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
-        self.scroll.add(self.list)
+        # GtkListBox and its rows have no window of their own, so they never see pointer motion
+        self.events = Gtk.EventBox()
+        self.events.set_visible_window(False)
+        self.events.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
+        self.events.add(self.list)
+        self.scroll.add(self.events)
+        self.list.set_adjustment(self.scroll.get_vadjustment())
         self.box.pack_start(self.scroll, True, True, 0)
 
 
@@ -77,6 +84,7 @@ class MenuWindow(Gtk.Window):
         self.pipes: dict[str, list[Item]] = {}
         self.cols: list[Column] = []
         self.active = 0
+        self.close_timer = 0
 
         prov = Gtk.CssProvider()
         prov.load_from_data(theme.css(cfg).encode())
@@ -162,7 +170,8 @@ class MenuWindow(Gtk.Window):
     def add_column(self, tag: str) -> Column:
         col = Column(tag, num(self.cfg, "menu_width"))
         ci = len(self.cols)
-        col.list.connect("row-activated", lambda _l, row: self.on_activate(ci, row.get_index()))
+        col.list.connect("row-activated", lambda _l, row: self.on_activate(ci, row.get_index(), True))
+        col.events.connect("motion-notify-event", lambda _w, ev, ci=ci: self.on_motion(ci, ev))
         self.cols.append(col)
         self.fixed.put(col.box, 0, 0)
         self.fill(col)
@@ -183,12 +192,9 @@ class MenuWindow(Gtk.Window):
         else:
             rows = [i for i in self.items(col.tag) if i.kind != "back"]
         col.rows = rows
-        ci = self.cols.index(col)
-        for i, it in enumerate(rows):
-            row = self._row(it)
-            row.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
-            row.connect("motion-notify-event", lambda _w, _e, ci=ci, i=i: self.on_hover(ci, i))
-            col.list.add(row)
+        col.hover = None
+        for it in rows:
+            col.list.add(self._row(it))
         col.list.show_all()
         col.scroll.set_min_content_height(min(col.list.get_preferred_height()[1], self._max_height()))
         self.select_first(col)
@@ -205,6 +211,7 @@ class MenuWindow(Gtk.Window):
             col.box.destroy()
         del self.cols[ci + 1:]
         self.cols[ci].open = None
+        self.cols[ci].hover = None
         self.active = min(self.active, ci)
 
     def open_sub(self, ci: int, i: int, focus: bool) -> None:
@@ -272,18 +279,40 @@ class MenuWindow(Gtk.Window):
         self.fill(self.cols[0])
         self.layout()
 
+    def on_motion(self, ci: int, ev) -> bool:
+        if ci >= len(self.cols):
+            return False
+        if self.close_timer:
+            GLib.source_remove(self.close_timer)
+            self.close_timer = 0
+        self.active = ci
+        col = self.cols[ci]
+        row = col.list.get_row_at_y(int(ev.y))
+        if row is not None and row.get_index() != col.hover:
+            col.hover = row.get_index()
+            self.on_hover(ci, row.get_index())
+        return False
+
+    def _close_flyout(self, ci: int) -> bool:
+        self.close_timer = 0
+        if ci < len(self.cols) and self.cols[ci].open is not None:
+            self.close_after(ci)
+            self.layout()
+        return False
+
     def on_hover(self, ci: int, i: int) -> None:
         if ci >= len(self.cols):
             return
         col = self.cols[ci]
         self.active = ci
-        if col.list.get_selected_row() is not col.list.get_row_at_index(i):
-            col.list.select_row(col.list.get_row_at_index(i))
+        row = col.list.get_row_at_index(i)
+        if row.get_selectable() and col.list.get_selected_row() is not row:
+            col.list.select_row(row)
         if col.rows[i].submenu:
             self.open_sub(ci, i, focus=False)
         elif col.open is not None:
-            self.close_after(ci)
-            self.layout()
+            # grace period: the pointer may cross this row on its way to the flyout
+            self.close_timer = GLib.timeout_add(250, self._close_flyout, ci)
 
     @staticmethod
     def is_static(it: Item) -> bool:
@@ -355,10 +384,15 @@ class MenuWindow(Gtk.Window):
         img.set_pixel_size(size)
         return img
 
-    def on_activate(self, ci: int, i: int) -> None:
+    def on_activate(self, ci: int, i: int, click: bool = False) -> None:
         it = self.cols[ci].rows[i]
         if it.submenu:
-            self.open_sub(ci, i, focus=True)
+            col = self.cols[ci]
+            if click and col.open == i and len(self.cols) > ci + 1:
+                self.close_after(ci)
+                self.layout()
+            else:
+                self.open_sub(ci, i, focus=True)
         elif it.cmd:
             self.run(it)
             self.close_menu()
