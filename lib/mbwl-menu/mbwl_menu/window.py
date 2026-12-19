@@ -337,6 +337,8 @@ class MenuWindow(Gtk.Window):
             self.open_sub(ci, i, focus=False)
         elif col.open is not None:
             # grace period: the pointer may cross this row on its way to the flyout
+            if self.close_timer:
+                GLib.source_remove(self.close_timer)
             self.close_ci = ci
             self.close_timer = GLib.timeout_add(250, self._close_flyout, ci)
 

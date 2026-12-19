@@ -54,7 +54,7 @@ def page_size() -> int:
 def folders() -> list[str]:
     conf = os.path.join(CFG, "wallpaper-dirs")
     if os.path.isfile(conf):
-        return [os.path.expanduser(line.strip()) for line in open(conf, encoding="utf-8") if line.strip() and not line.startswith("#")]
+        return [os.path.abspath(os.path.expanduser(line.strip())) for line in open(conf, encoding="utf-8") if line.strip() and not line.startswith("#")]
     return [os.path.join(HOME, "Pictures", "wallpapers"), "/usr/share/backgrounds"]
 
 
@@ -77,7 +77,9 @@ def set_source(d: str) -> None:
 
 def images() -> list[str]:
     if source():
-        return images_in(source())
+        found = images_in(source())
+        if found:  # an emptied source must not stop random
+            return found
     return sorted({p for d in folders() for p in images_in(d)}, key=lambda p: os.path.basename(p).lower())
 
 
@@ -364,7 +366,9 @@ def main(argv: list[str]) -> None:
         write_dirs([d for d in folders() if d != args[1]])
     elif cmd == "dir" and args[:1] == ["use"]:
         d = os.path.abspath(os.path.expanduser(args[1])) if len(args) > 1 else ""
-        set_source(d if d in folders() else "")
+        if d and d not in folders():
+            sys.exit(f"mbwl-wallpaper: {d} is not a wallpaper folder")
+        set_source(d)
         if shutil.which("notify-send"):
             subprocess.run(["notify-send", "-a", "mbwl-wallpaper", "Wallpaper source", source() or "all folders"], check=False)
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
