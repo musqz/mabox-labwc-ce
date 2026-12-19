@@ -2,6 +2,7 @@
 """Print the header row of a menu as a menu csv line; prints nothing when headers are off.
 
 usage: mbwl-header NAME [--bars]
+       mbwl-header NAME --image FILE     the header shows FILE instead of the wallpaper
 Settings: header and header_NAME in [menu] of mbwl.conf (see mbwl-menucfg).
 """
 import os
@@ -12,6 +13,9 @@ import mbwl_header  # noqa: E402
 
 if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
     sys.exit(__doc__)
-line = mbwl_header.row(sys.argv[1], "--bars" in sys.argv[2:])
+if len(sys.argv) == 4 and sys.argv[2] == "--image":
+    line = mbwl_header.image_row(sys.argv[1], sys.argv[3])
+else:
+    line = mbwl_header.row(sys.argv[1], "--bars" in sys.argv[2:])
 if line:
     print(line)

@@ -80,8 +80,10 @@ esac
 arg=${3-}
 
 # Menu output. Fields split on commas, so names with a comma or "~" are skipped.
-item() { printf '%s,%s,%s\n' "$1" "$2" "${3-}"; }
+item() { printf '%s,%s,%s,%s,%s\n' "$1" "$2" "${3-}" "${4-}" "${5-}"; }
 sub() { item "$1" "^pipe(mbwl-capture menu $2)" "${3:-folder}"; }
+# folder label KEY: a submenu that shows the current path
+subfolder() { sub "$1: $(tilde "$(mbwl-capture-dir "$(kind_of "$2")")")" "folder $2" folder-open; }
 # choice KEY CURRENT value:label...
 choice() {
     local key=$1 current=$2 c v m
@@ -99,9 +101,43 @@ while IFS= read -r o; do
     [[ $o =~ ^[A-Za-z0-9._-]+$ ]] && outputs+=("$o")
 done < <(wlr-randr 2>/dev/null | awk '/^[^ ]/{n=$1} /Enabled: yes/{print n}')
 
+# thumb FILE WIDTH: a cached png of an image, gif or the first frame of a video
+thumb() {
+    local dir=${XDG_CACHE_HOME:-$HOME/.cache}/mabox-labwc-ce/capture out
+    mkdir -p "$dir"
+    out=$dir/$(printf '%s %s %s' "$1" "$(stat -c %Y "$1")" "$2" | cksum | tr ' ' -).png
+    if [[ ! -s $out ]]; then
+        case ${1##*.} in
+            mp4|mkv) ffmpeg -loglevel error -y -i "$1" -frames:v 1 -vf "scale=$2:-1" "$out" </dev/null ;;
+            *) magick "$1[0]" -thumbnail "${2}x$2" "png:$out" ;;
+        esac 2>/dev/null || rm -f "$out"
+    fi
+    [[ -s $out ]] && printf '%s' "$out"
+    return 0
+}
+# newest KIND EXT...: path of the newest file in a folder
+newest() {
+    local dir f
+    dir=$(mbwl-capture-dir "$1")
+    shift
+    local match=()
+    for f in "$@"; do match+=(-o -iname "*.$f"); done
+    find "$dir" -maxdepth 1 -type f \( "${match[@]:1}" \) -printf '%T@ %p\n' 2>/dev/null | sort -rn | awk 'NR == 1' | cut -d' ' -f2-
+}
+# header KIND EXT...: a banner with the newest file
+header() {
+    local f t
+    f=$(newest "$@")
+    [[ -n $f ]] || return 0
+    t=$(thumb "$f" 480) || return 0
+    [[ -n $t ]] && mbwl-header capture --image "$t"
+    return 0
+}
+tilde() { local p=${1/#$HOME/\~}; printf '%s' "${p//,/ }"; }
+
 # recent KIND EXT...: the newest five files of a folder
 recent() {
-    local dir f name
+    local dir f name t
     dir=$(mbwl-capture-dir "$1")
     shift
     local match=()
@@ -110,12 +146,14 @@ recent() {
         [[ $f == *[,~]* ]] && continue
         name=${f##*/}
         (( ${#name} <= 30 )) || name=${name:0:18}…${name: -11}
-        item "$name" "xdg-open $(quote "$f")"
+        t=$(thumb "$f" 128) || t=
+        if [[ -n $t ]]; then item "$name" "xdg-open $(quote "$f")" "$t" "" size=64; else item "$name" "xdg-open $(quote "$f")"; fi
     done < <(find "$dir" -maxdepth 1 -type f \( "${match[@]:1}" \) -printf '%T@ %p\n' 2>/dev/null |
         sort -rn | awk 'NR <= 5' | cut -d' ' -f2-)
 }
 folder_menu() {
     local key=$1
+    echo "^sep($(tilde "$(mbwl-capture-dir "$(kind_of "$key")")"))"
     item "Open" "mbwl-capture open $(kind_of "$key")"
     item "Choose..." "mbwl-capture folder $key"
     [[ -z $(setting "$key" '') ]] || item "Use the default" "mbwl-capture folder $key --default"
@@ -123,17 +161,19 @@ folder_menu() {
 
 case $view in
     shot)
-        item "Screen" "mbwl-shot save screen" video-display
+        header shot png jpg jpeg webp
         if (( ${#outputs[@]} > 1 )); then
-            sub "One screen" "oneshot"
-            item "All screens" "mbwl-shot save screen"
+            item "All screens" "mbwl-shot save screen" video-display
+            sub "One screen" "oneshot" video-display
+        else
+            item "Screen" "mbwl-shot save screen" video-display
         fi
-        item "Select area" "mbwl-shot save area" edit-select
+        item "Select area" "mbwl-shot save area" transform-crop
         echo '^sep()'
         sub "Timer" "timer" appointment-soon
         sub "Format ($(setting shot_format png))" format
         [[ -z $(find "$(mbwl-capture-dir shot)" -maxdepth 1 -type f -print -quit 2>/dev/null) ]] || sub "Recent" "recent shot"
-        sub "Folder" "folder shot_dir"
+        subfolder "Folder" shot_dir
         echo '^sep()'
         item "Screen recording..." "^pipe(mbwl-capture menu rec)" media-record ;;
     oneshot)
@@ -161,25 +201,26 @@ case $view in
     onerec)
         for o in "${outputs[@]}"; do item "$o" "screenrec-toggle -o $o"; done ;;
     clean)
-        item "Back up and clear" "mbwl-shots-interval -b"
-        item "Delete all images" "mbwl-shots-interval -x" ;;
+        item "Back up and clear" "mbwl-shots-interval -b" document-save
+        item "Delete all images" "mbwl-shots-interval -x" edit-delete ;;
     iv)
         interval=$(setting interval 5)
         count=$(mbwl-shots-interval -n 2>/dev/null) || count=0
         if ! shooting; then
-            item "Start: screen, every ${interval}s" "mbwl-shots-interval -o auto $interval"
-            item "Start: area, every ${interval}s" "mbwl-shots-interval -a $interval"
-            item "Seconds between shots..." "mbwl-capture every"
+            item "Start: screen, every ${interval}s" "mbwl-shots-interval -o auto $interval" media-playback-start
+            item "Start: area, every ${interval}s" "mbwl-shots-interval -a $interval" transform-crop
+            item "Seconds between shots..." "mbwl-capture every" appointment-soon
             echo '^sep()'
         fi
-        item "Make a GIF ($count images)" "mbwl-gifmaker -s $(setting gif_size 1280)"
-        sub "GIF size ($(setting gif_size 1280))" gifsize
-        sub "Recent GIFs" "recent gif"
-        if (( count > 0 )) && ! shooting; then sub "Clean images ($count)" clean; fi
+        item "Make a GIF ($count images)" "mbwl-gifmaker -s $(setting gif_size 1280)" image-x-generic
+        sub "GIF size ($(setting gif_size 1280))" gifsize zoom-fit-best
+        sub "Recent GIFs" "recent gif" image-x-generic
+        if (( count > 0 )) && ! shooting; then sub "Clean images ($count)" clean user-trash; fi
         echo '^sep()'
-        sub "Image folder" "folder iv_dir"
-        sub "GIF folder" "folder gif_dir" ;;
+        subfolder "Image folder" iv_dir
+        subfolder "GIF folder" gif_dir ;;
     rec)
+        header rec mp4 mkv
         if recording; then
             item "Stop recording" "screenrec-toggle --stop" media-playback-stop
             item "Pause / resume" "screenrec-toggle --pause" media-playback-pause
@@ -188,7 +229,7 @@ case $view in
         else
             item "Record screen" "screenrec-toggle -o auto" media-record
             (( ${#outputs[@]} > 1 )) && sub "Record one screen" onerec
-            item "Record area" "screenrec-toggle" edit-select
+            item "Record area" "screenrec-toggle" transform-crop
         fi
         if shooting; then
             count=$(mbwl-shots-interval -n 2>/dev/null) || count=0
@@ -199,9 +240,9 @@ case $view in
         sub "Frame rate ($(setting rec_fps 30))" fps
         sub "Audio ($(setting rec_audio none))" audio
         sub "Recent recordings" "recent rec"
-        sub "Recording folder" "folder rec_dir"
+        subfolder "Recording folder" rec_dir
         echo '^sep()'
-        sub "Interval and GIF" iv
+        sub "Interval and GIF" iv office-calendar
         sub "Screenshot..." shot camera-photo ;;
     *) echo "menu: unknown view $view" >&2; exit 2 ;;
 esac
