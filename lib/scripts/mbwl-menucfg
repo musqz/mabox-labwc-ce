@@ -101,15 +101,16 @@ def icon_themes() -> list[str]:
 
 
 def icon_installs() -> str:
-    """csv lines that install a missing set (one line per package) when pamac-installer exists."""
-    if not shutil.which("pamac-installer"):
+    """csv lines that install a missing set (one line per package) in a terminal, where sudo asks for the password."""
+    if not shutil.which("pacman"):
         return ""
     have, seen, out = set(icon_themes()), set(), ""
     for theme, pkg in ICON_THEMES.items():
         if theme not in have and pkg not in seen and not any(ICON_THEMES[t] == pkg for t in have):
             seen.add(pkg)
             name = "Sardi" if pkg == "sardi-icons" else theme.replace("-", " ")
-            out += f'Install {name} icons,mbwl-settings --do "pamac-installer {pkg}" --tag menus,system-software-install\n'
+            cmd = f"mbwl-term -e sh -c 'sudo pacman -S --needed {pkg}; read -r'"
+            out += f'Install {name} icons,mbwl-settings --do "{cmd}" --tag menus,system-software-install\n'
     return out
 
 

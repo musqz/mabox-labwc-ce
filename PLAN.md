@@ -252,7 +252,7 @@ Doel: het menu aanpassen zonder een bestand te bewerken, zoals het jgmenu-instel
 
 - [x] Kolommen groeien mee als een titel of item niet past (`grow`, tot 640 px); breedtes 160 en 380 erbij.
 - [x] Icoonthema-lijst beperkt tot de Mabox-sets (Numix, Papirus, BeautyLine, BeautySolar, Sardi) die zijn geïnstalleerd.
-- [x] Ontbrekende Mabox-icoonsets staan als "Install ..." in de lijst (`pamac-installer`).
+- [x] Ontbrekende Mabox-icoonsets staan als "Install ..." in de lijst (`sudo pacman -S` in a terminal).
 
 **Klaar als:** lettergrootte, iconen, frame, afronding, rijhoogte en breedte vanuit het paneel te wisselen zijn en het volgende menu de keuze gebruikt.
 
