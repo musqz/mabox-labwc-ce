@@ -90,12 +90,32 @@ class VolumeTest(unittest.TestCase):
         with mock.patch.object(vol.mbwl_conf, "get", return_value="sideways"):
             self.assertEqual(vol.position(), "bottom")
 
-    def test_position_command_saves_and_restarts(self):
-        with mock.patch.object(vol.mbwl_conf, "save") as save, mock.patch.object(vol, "wob_running", return_value=False):
+    def test_position_command_saves_restarts_and_previews(self):
+        with mock.patch.object(vol.mbwl_conf, "save") as save, mock.patch.object(vol.shutil, "which", return_value="/usr/bin/wob"), \
+                mock.patch.object(vol, "wob_running", return_value=True), mock.patch.object(vol, "level", return_value=40), \
+                mock.patch.object(vol, "show") as show, mock.patch.object(vol.subprocess, "run"), mock.patch.object(vol, "start"):
             vol.main(["position", "top"])
-            save.assert_called_once_with("volume", {"position": "top"})
+        save.assert_called_once_with("volume", {"position": "top"})
+        show.assert_called_once_with(40)
+
+    def test_position_command_starts_a_stopped_wob(self):
+        with mock.patch.object(vol.mbwl_conf, "save"), mock.patch.object(vol.shutil, "which", return_value="/usr/bin/wob"), \
+                mock.patch.object(vol, "wob_running", return_value=False), mock.patch.object(vol, "level", return_value=None), \
+                mock.patch.object(vol, "start") as start:
+            vol.main(["position", "top"])
+        start.assert_called_once()
+
+    def test_unknown_position_exits(self):
+        with mock.patch.object(vol.mbwl_conf, "save") as save:
             with self.assertRaises(SystemExit):
                 vol.main(["position", "left"])
+        save.assert_not_called()
+
+    def test_corners_sit_closer_to_the_edge(self):
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="top-left"):
+            self.assertIn("margin = 20\n", self.ini())
+        with mock.patch.object(vol.mbwl_conf, "get", return_value="top"):
+            self.assertIn("margin = 80\n", self.ini())
 
     def test_status_prints_the_position(self):
         for stored, want in (("top", "top"), ("sideways", "bottom")):

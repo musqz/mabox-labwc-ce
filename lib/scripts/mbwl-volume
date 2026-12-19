@@ -87,7 +87,7 @@ def position() -> str:
 def write_ini() -> None:
     c = colors()
     pos = position()
-    anchor = [f"anchor = {pos.replace('-', ' ')}", "margin = 80"] if pos != "center" else []
+    anchor = [f"anchor = {pos.replace('-', ' ')}", f"margin = {20 if '-' in pos else 80}"] if pos != "center" else []
     lines = ["timeout = 1000", "overflow_mode = nowrap", *anchor, "width = 300", "height = 36"]
     if c:
         lines += [f"background_color = {c.get('bg', '000000')}", f"border_color = {c.get('accent', 'ffffff')}",
@@ -127,12 +127,15 @@ def main(argv: list[str]) -> None:
         if len(argv) != 2 or argv[1] not in POSITIONS:
             sys.exit(f"mbwl-volume: position {'|'.join(POSITIONS)}")
         mbwl_conf.save("volume", {"position": argv[1]})
-        main(["restart"])
+        if not shutil.which("wob"):
+            print("mbwl-volume: wob is not installed; the position applies once it is", file=sys.stderr)
+        elif wob_running():
+            main(["restart"])
+        else:
+            start()
         now = level()
         if now is not None and wob_running():
             show(now)  # shows the bar in its new place
-        elif not shutil.which("wob"):
-            print("mbwl-volume: wob is not installed; the position applies once it is", file=sys.stderr)
         return
     elif cmd == "status":
         print(f"position={position()}")
