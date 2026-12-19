@@ -127,7 +127,7 @@ Inspiratie: `/usr/bin/mcc` (yad-script uit `mabox-tools`) en het config-paneel v
 **Voorwerk:** bekijk het config-paneel in `~/Github/noctabox` voor de indeling; de shell zelf wordt niet gebruikt.
 
 **Taken**
-- [x] `lists/settings.csv`: zelfde formaat als de menu-CSV; `{bar:KEY}` en `{hwmon:KEY}` tonen de stand als ● of ○.
+- [x] `lists/settings.csv`: zelfde formaat als de menu-CSV; `{bar:KEY}` en `{hwmon:KEY}` tonen de stand als ◉ of ○.
 - [x] Categorieën: Bar, Colors, Menu and side panels, Autostart, Keyboard, System. Wallpaperkiezer met thumbnails: `mbwl-wallpaper` (kiest + `mbwl-colors wall`, thumbnails in `~/.cache/mabox-labwc-ce/thumbs`, mappen via `wallpaper-dirs`); het menu toont per item een eigen afbeeldingsgrootte (`size=N` in het metadata-veld).
 - [x] Snelle toggles bovenaan: taakbalk, werkbladen, monitor. Equalizer, Do not disturb (mako-modus); nachtmodus volgt.
 - [ ] `lib/mbwl-settings` bouwt het paneel op de menu-engine; `W-s` opent het.
