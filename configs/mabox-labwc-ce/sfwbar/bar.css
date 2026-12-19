@@ -58,8 +58,9 @@ button#taskbar_item {
   border-bottom: 3px solid @mb_border;
   border-radius: 0;
   padding: 0 6px;
-  margin: 2px 1px;
+  margin: 0 1px;
   min-width: @mb_taskwidth;
+  -GtkWidget-vexpand: true;
   -GtkWidget-hexpand: false;
 }
 
@@ -86,14 +87,14 @@ button#taskbar_item image {
 /* workspace names */
 grid#pager {
   border: none;
-  margin: 2px 4px;
+  margin: 0 4px;
   padding: 0;
 }
 
 button#pager_item {
   border: none;
   border-radius: 0;
-  margin: 2px 1px;
+  margin: 0 1px;
   -GtkWidget-vexpand: true;
   padding: 0 8px;
   background-color: alpha(@mb_bg_alt, 0.8);
@@ -114,6 +115,8 @@ button#pager_item label {
 
 /* tray, clock */
 button#tray_item {
+  -GtkWidget-vexpand: true;
+  -GtkWidget-valign: center;
   margin: 0;
   border: none;
   padding: 0;
