@@ -39,7 +39,7 @@ def page_size() -> int:
                 return int(val)
     except OSError:
         pass
-    return 100
+    return 60
 
 
 def folders() -> list[str]:

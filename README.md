@@ -32,7 +32,7 @@ cd mabox-labwc-ce
 - Tools in `lib/scripts/`, `mbwl-tile`, `screenrec-toggle`, `mbwl-shots-interval`, `mbwl-gifmaker`, `mbwl-convert`, `mbwl-session`, `mbwl-sysreport` and more.
 - Wallpaper: `mbwl-wallpaper` shows thumbnails; picking one sets it and recolors the desktop.
 - `mbwl-wallpaper menu`: random, pick, favorites (`~/.config/mabox/wp_fav.csv`), folders, autotheming on/off.
-  A folder with more than 100 images is split into pages; set `page_size=N` in `~/.config/mabox-labwc-ce/wallpaper.conf` to change it.
+  A folder with more than 60 images is split into pages; set `page_size=N` in `~/.config/mabox-labwc-ce/wallpaper.conf` to change it.
 - Colors: `mbwl-colors wall <image>` or `mbwl-colors pal <name>` recolors labwc, bar, menu, terminal (`mbwl-term`), notifications (mako) and lock screen (`mbwl-lock`).
 - Screenshots: `mbwl-shot copy|save area|screen|output` (grim, slurp). Lock: `mbwl-lock` (swaylock). Wallpaper: `mbwl-wallpaper`.
 
