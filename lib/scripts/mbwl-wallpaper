@@ -28,7 +28,18 @@ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache
 FAV = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox", "wp_fav.csv")
 EXT = (".jpg", ".jpeg", ".png", ".webp")
 THUMB = 128
-PAGE = 40
+
+
+def page_size() -> int:
+    """Images per list; a folder with more is split into pages. `page_size=N` in wallpaper.conf."""
+    try:
+        for line in open(os.path.join(CFG, "wallpaper.conf"), encoding="utf-8"):
+            key, _, val = line.partition("=")
+            if key.strip() == "page_size" and val.strip().isdigit() and int(val) > 0:
+                return int(val)
+    except OSError:
+        pass
+    return 60
 
 
 def folders() -> list[str]:
@@ -202,11 +213,12 @@ def pick_csv() -> str:
 
 
 def list_csv(i: int, page: int | None) -> str:
+    size = page_size()
     imgs = images_in(folders()[i])
-    if page is None and len(imgs) > PAGE:
-        return "".join(f"{n * PAGE + 1}-{min((n + 1) * PAGE, len(imgs))},^pipe({me()} --list {i} {n}),view-list-details\n"
-                       for n in range(-(-len(imgs) // PAGE)))
-    imgs = imgs[(page or 0) * PAGE:][:PAGE]
+    if page is None and len(imgs) > size:
+        return "".join(f"{n * size + 1}-{min((n + 1) * size, len(imgs))},^pipe({me()} --list {i} {n}),view-list-details\n"
+                       for n in range(-(-len(imgs) // size)))
+    imgs = imgs[(page or 0) * size:][:size]
     return "".join(entry(os.path.splitext(os.path.basename(p))[0], p, t) + "\n" for p, t in zip(imgs, thumbs(imgs)))
 
 
