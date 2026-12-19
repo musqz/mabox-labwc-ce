@@ -83,6 +83,7 @@ class MenuWindow(Gtk.Window):
     def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None):
         super().__init__()
         self.menus, self.cfg, self.at = menus, cfg, at
+        self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "bottom")
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
         self.cols: list[Column] = []
         self.active = 0
@@ -106,7 +107,7 @@ class MenuWindow(Gtk.Window):
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
         self.connect("destroy", Gtk.main_quit)
-        if cfg.get("menu_side"):
+        if self.full_side:
             self.connect_after("size-allocate", self.fill_side)
         self.add_column(tag)
         self.cols[0].box.pack_start(self.entry, False, False, 2)
@@ -135,11 +136,11 @@ class MenuWindow(Gtk.Window):
             else:
                 h, mx = "left", x
         side = self.cfg.get("menu_side")
+        full = self.full_side
         if side:
-            # full height along the screen edge, below the bar; flyouts open towards the middle
-            h, v, mx = side, "top", 0
-            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
-            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 0)
+            # along the screen edge, below the bar; flyouts open towards the middle. Full height, or as tall as the list at the top or bottom
+            h, mx = side, 0
+            v = "top" if full else self.cfg["panel_height"]
         if h == "center":
             # the window grows with each flyout; a fixed left edge keeps the first column in place
             mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
@@ -147,7 +148,7 @@ class MenuWindow(Gtk.Window):
         self.halign, self.valign = h, v
         for edge, on, margin in (
             (GtkLayerShell.Edge.LEFT, h == "left", mx), (GtkLayerShell.Edge.RIGHT, h == "right", mx),
-            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom" or bool(side), 0 if side else my),
+            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom" or full, 0 if side else my),
         ):
             GtkLayerShell.set_anchor(self, edge, on)
             GtkLayerShell.set_margin(self, edge, margin)
@@ -262,7 +263,7 @@ class MenuWindow(Gtk.Window):
         w = num(self.cfg, "menu_width")
         n = len(self.cols)
         hs = [c.box.get_preferred_height()[1] for c in self.cols]
-        if self.cfg.get("menu_side"):
+        if self.full_side:
             hs[0] = max(hs[0], self.cols[0].box.get_size_request()[1])  # set by fill_side to the surface height
         maxh = self._max_height()
         ys = [0] * n

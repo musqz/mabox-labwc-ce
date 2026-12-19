@@ -145,7 +145,7 @@ Title font and size,^checkout(menutitle),preferences-desktop-font
 Icons, frame, corners and size,^checkout(menulook),applications-other
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
-Side panel width,^checkout(menupanel),view-restore
+Side panel size,^checkout(menupanel),view-restore
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
 ^sep(Edit)
 Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/jgmenu/favorites.csv,text-x-generic
@@ -168,6 +168,10 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 {menu:panel_width=280} Normal,mbwl-settings --do "mbwl-menucfg set panel_width=280" --tag menupanel,zoom-original
 {menu:panel_width=340} Wide,mbwl-settings --do "mbwl-menucfg set panel_width=340" --tag menupanel,zoom-in
 {menu:panel_width=420} Extra wide,mbwl-settings --do "mbwl-menucfg set panel_width=420" --tag menupanel,zoom-in
+^sep(Side panel height)
+{menu:panel_height=full} Full height,mbwl-settings --do "mbwl-menucfg set panel_height=full" --tag menupanel,view-fullscreen
+{menu:panel_height=top} As tall as the list, at the top,mbwl-settings --do "mbwl-menucfg set panel_height=top" --tag menupanel,go-top
+{menu:panel_height=bottom} As tall as the list, at the bottom,mbwl-settings --do "mbwl-menucfg set panel_height=bottom" --tag menupanel,go-bottom
 
 ^tag(menufont)
 ^sep(Item font)

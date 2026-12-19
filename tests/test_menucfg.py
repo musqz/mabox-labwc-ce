@@ -81,6 +81,12 @@ class MenuCfgTest(unittest.TestCase):
         cfg = config.load(None)
         config.apply_conf(cfg, CONF)
         self.assertEqual((cfg["apps_in_submenu"], cfg["panel_width"]), ("false", "340"))
+        mc.main(["set", "panel_height=top"])
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertEqual(cfg["panel_height"], "top")
+        with self.assertRaises(SystemExit):
+            mc.main(["set", "panel_height=middle"])
         mc.main(["set", "panel_width="])
         self.assertEqual(mc.load()["panel_width"], "")
         with self.assertRaises(SystemExit):
