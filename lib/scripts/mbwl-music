@@ -20,6 +20,9 @@ import time
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_header  # noqa: E402
+
 HOME = os.path.expanduser("~")
 TRACKS = os.path.join(HOME, ".config/mabox/mb-music/yt_music_list.csv")
 STATIONS = os.path.join(HOME, ".config/pyradio/stations.csv")
@@ -192,29 +195,35 @@ def esc(text, width=70):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(",", "‚").replace("\n", " ")
 
 
-def header(playing):
-    """Write a decorative bar graph in the accent color (random while playing, flat otherwise); returns its path."""
-    accent = "#f5c400"
-    try:
-        with open(os.path.join(HOME, ".config/mabox-labwc-ce/colors.conf"), encoding="utf-8") as f:
-            accent = next((line.split("=", 1)[1].strip() for line in f if line.startswith("accent=")), accent)
-    except OSError:
-        pass
-    bars = []
-    for i in range(32):
-        h = random.randint(6, 44) if playing else 4
-        bars.append('<rect x="%d" y="%d" width="5" height="%d" rx="1.5" fill="%s" fill-opacity="0.85"/>' % (i * 7.5, 48 - h, h, accent))
-    path = os.path.join(STATE, "header.svg")
-    os.makedirs(STATE, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" width="240" height="48">%s</svg>' % "".join(bars))
-    return path
+def art():
+    """Cover of the playing track: the YouTube thumbnail or an embedded cover; empty when there is none."""
+    url = mpv("get_property", "path")[1] or ""
+    vid = re.search(r"(?:v=|youtu\.be/)([\w-]{11})", str(url))
+    if vid:
+        os.makedirs(mbwl_header.CACHE, exist_ok=True)
+        path = os.path.join(mbwl_header.CACHE, "art-%s.jpg" % vid.group(1))
+        if not os.path.exists(path):
+            try:
+                with urllib.request.urlopen("https://i.ytimg.com/vi/%s/mqdefault.jpg" % vid.group(1), timeout=2) as r, open(path, "wb") as f:
+                    f.write(r.read())
+            except OSError:
+                return ""
+        for old in sorted(glob.glob(os.path.join(mbwl_header.CACHE, "art-*.jpg")), key=os.path.getmtime)[:-20]:
+            os.unlink(old)
+        return path
+    if shutil.which("playerctl"):
+        out = subprocess.run(["playerctl", "-p", "mpv", "metadata", "mpris:artUrl"], capture_output=True, text=True, check=False).stdout.strip()
+        if out.startswith("file://"):
+            return urllib.parse.unquote(out[7:])
+    return ""
 
 
 def menu():
     out = []
     ok = running()
-    out.append(",,%s,,banner=1" % header(ok and mpv("get_property", "pause")[1] is False))
+    banner = mbwl_header.row("music", bars=ok and mpv("get_property", "pause")[1] is False, image=art() if ok else "")
+    if banner:
+        out.append(banner)
     title = mpv("get_property", "media-title")[1] if ok else None
     if title:
         out.append("^sep(♪ %s)" % esc(str(title)))
