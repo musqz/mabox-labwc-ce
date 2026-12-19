@@ -2,6 +2,7 @@ import os
 import re
 import shlex
 import subprocess
+import threading
 
 import cairo
 import gi
@@ -186,9 +187,7 @@ class MenuWindow(Gtk.Window):
     def load(self, tag: str) -> None:
         """A ^pipe() runs when its flyout opens, not when its parent is listed (a list can hold hundreds)."""
         if tag.startswith("pipe:") and tag not in self.menus:
-            self.menus[tag] = run_pipe(tag[5:], SEARCH_TIMEOUT if tag in self.searches else 5.0)
-            if tag in self.searches and not self.menus[tag]:
-                self.menus[tag] = [Item(desc="No results")]
+            self.menus[tag] = run_pipe(tag[5:])
 
     def text_width(self, text: str, family: str, size: str, bold: bool) -> int:
         fd = Pango.FontDescription()
@@ -257,6 +256,8 @@ class MenuWindow(Gtk.Window):
                     self.load("pipe:" + it.pipe)
             seen, rows = set(), []
             for tag in list(self.menus):
+                if tag in self.searches:
+                    continue
                 for it in self.menus[tag]:
                     if it.kind == "item" and it.cmd and query in it.desc.lower() and (it.desc, it.cmd) not in seen:
                         seen.add((it.desc, it.cmd))
@@ -272,12 +273,24 @@ class MenuWindow(Gtk.Window):
         col.scroll.set_min_content_height(min(col.list.get_preferred_height()[1], self._max_height()))
         self.select_first(col)
 
+    def _search_job(self, tag: str) -> None:
+        GLib.idle_add(self._search_done, tag, run_pipe(tag[5:], SEARCH_TIMEOUT) or [Item(desc="No results")])
+
+    def _search_done(self, tag: str, items: list[Item]) -> bool:
+        if tag in self.searches:  # not dropped by a newer query
+            self.menus[tag] = items
+            for col in self.cols:
+                if col.tag == tag:
+                    self.fill(col)
+            self.layout()
+        return False
+
     def search_rows(self, query: str) -> list[Item]:
         """One row per ^search() item: it opens the output of its command run with the typed text as $1."""
         rows, seen = [], set()
-        for items in self.menus.values():
+        for tag, items in self.menus.items():
             for it in items:
-                if it.search and it.search not in seen:
+                if tag not in self.searches and it.search and it.search not in seen:
                     seen.add(it.search)
                     rows.append(Item(desc=f"{it.desc}: {query}", icon=it.icon, search=it.search))
         return rows
@@ -369,6 +382,9 @@ class MenuWindow(Gtk.Window):
             self.layout()
 
     def on_search(self, *_) -> None:
+        for tag in self.searches:
+            self.menus.pop(tag, None)
+        self.searches.clear()
         self.close_after(0)
         self.active = 0
         self.fill(self.cols[0])
@@ -517,9 +533,12 @@ class MenuWindow(Gtk.Window):
             if not text:
                 self.entry.grab_focus()
                 return
-            it.submenu = "pipe:set -- " + shlex.quote(text) + "; " + it.search
-            self.searches.add(it.submenu)
-            self.menus.pop(it.submenu, None)
+            tag = "pipe:set -- " + shlex.quote(text) + "; " + it.search
+            if tag not in self.menus:  # results stay until the text changes
+                self.searches.add(tag)
+                self.menus[tag] = [Item(desc="Searching…")]
+                threading.Thread(target=self._search_job, args=(tag,), daemon=True).start()
+            it.submenu = tag
         if it.submenu:
             col = self.cols[ci]
             if click and col.open == i and len(self.cols) > ci + 1:
