@@ -10,6 +10,7 @@ depends=('python' 'python-gobject' 'python-pywayland' 'python-cairo' 'glib2' 'gd
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'foot' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
          'wtype' 'wlrctl' 'wl-clipboard' 'yad' 'libnotify' 'playerctl' 'imagemagick' 'geany' 'gmrun')
 optdepends=('firefox: browser entries'
+            'pix: open screenshots from the notification and C-Insert'
             'pcmanfm-qt: file manager entries'
             'wl-screenrec: screen recording keybind'
             'ddcutil: mbwl-screen-off dims monitors over DDC/CI'

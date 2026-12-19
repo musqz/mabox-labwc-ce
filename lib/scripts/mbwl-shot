@@ -30,4 +30,8 @@ mkdir -p "$dir"
 file=$dir/Shot-$(date +%Y%m%d-%H%M%S).png
 grim "${args[@]}" "$file"
 wl-copy --type image/png < "$file"
-notify-send -a Screenshot -i "$file" "Screenshot saved" "$file" || true
+# Clicking the notification opens the file in pix; the wait runs detached so the key binding returns at once.
+(
+    act=$(notify-send -a Screenshot -i "$file" -A default=Open "Screenshot saved" "$file" 2>/dev/null) || exit 0
+    [[ $act == default ]] && exec pix "$file"
+) >/dev/null 2>&1 &

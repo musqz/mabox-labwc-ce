@@ -386,7 +386,7 @@
       <action name="GoToDesktop" to="4" toggle="yes" />
     </keybind>
     <keybind key="C-S-a">
-      <action name="Execute" command="mbwl-shot copy area" />
+      <action name="Execute" command="mbwl-shot save area" />
     </keybind>
     <keybind key="Print">
       <action name="Execute" command="mbwl-shot save screen" />
@@ -515,7 +515,7 @@
     </keybind>
     <keybind key="C-Insert">
       <action name="Execute">
-        <command>bash -c 'f=$(ls -t "$(mbwl-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); xdg-open "$f"'</command>
+        <command>bash -c 'f=$(ls -t "$(mbwl-capture-dir shot)"/*.{png,jpg,jpeg,webp} 2&gt;/dev/null | head -1); [[ -n $f ]] &amp;&amp; exec pix "$f"'</command>
       </action>
     </keybind>
     <keybind key="F12">
