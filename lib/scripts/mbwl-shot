@@ -4,7 +4,7 @@
 #   copy  put the image on the clipboard
 #   save  write it to the screenshot folder (mbwl-capture-dir shot) and copy it too
 #   area  drag a region; screen = all outputs; output = NAME, or click an output
-#   the file format (png, jpg, webp) is shot_format in ~/.config/mabox/mb-capture.conf
+#   shot_format (png, jpg, webp) and annotate (on: open the saved file in satty) are set in ~/.config/mabox/mb-capture.conf
 set -euo pipefail
 
 delay=0
@@ -36,6 +36,14 @@ if [[ $format == png ]]; then
     wl-copy --type image/png < "$file"
 else
     grim "${args[@]}" - | tee >(wl-copy --type image/png) | magick png:- "$file"
+fi
+annotate=$(sed -n 's/^annotate=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf" 2>/dev/null | tail -n1) || annotate=
+if [[ $annotate == on ]]; then
+    if command -v satty >/dev/null; then
+        # satty saves over the file and copies the result
+        exec satty --filename "$file" --output-filename "$file" --copy-command wl-copy --early-exit
+    fi
+    notify-send -a Screenshot "Annotate is on" "Install satty to annotate screenshots" || true
 fi
 # Clicking the notification opens the file in pix; the wait runs detached so the key binding returns at once.
 (

@@ -43,6 +43,7 @@ case ${1-} in
             rec_container) [[ ${3-} =~ ^(mp4|mkv)$ ]] ;;
             rec_fps|interval) [[ ${3-} =~ ^[1-9][0-9]{0,3}$ ]] ;;
             rec_audio) [[ ${3-} =~ ^(none|system|mic)$ ]] ;;
+            annotate) [[ ${3-} =~ ^(on|off)$ ]] ;;
             gif_size) [[ ${3-} =~ ^[0-9]{1,4}$ ]] ;;
             *) false ;;
         esac || { echo "set: bad key or value" >&2; exit 2; }
@@ -171,6 +172,11 @@ case $view in
         item "Select area" "mbwl-shot save area" transform-crop
         echo '^sep()'
         sub "Timer" "timer" appointment-soon
+        if [[ $(setting annotate off) == on ]]; then
+            item "● Annotate screenshots" "mbwl-capture set annotate off" draw-freehand
+        else
+            item "○ Annotate screenshots" "mbwl-capture set annotate on" draw-freehand
+        fi
         sub "Format ($(setting shot_format png))" format
         [[ -z $(find "$(mbwl-capture-dir shot)" -maxdepth 1 -type f -print -quit 2>/dev/null) ]] || sub "Recent" "recent shot"
         subfolder "Folder" shot_dir
