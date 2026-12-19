@@ -71,6 +71,21 @@ class WallpaperTest(unittest.TestCase):
         wp.make_icon()
         self.assertTrue(os.path.isfile(wp.ICON))
 
+    def test_border_color(self):
+        conf = os.path.join(wp.CFG, "wallpaper.conf")
+        os.makedirs(wp.CFG, exist_ok=True)
+        for value, want in (("#222", "#222"), ("red", "red"), ("", "black"), ("-write /tmp/x", "black")):
+            open(conf, "w").write(f"bar_border={value}\n")
+            self.assertEqual(wp.border_color(), want)
+        os.remove(conf)
+
+    def test_fav_clear(self):
+        img = os.path.join(tmp, "c.jpg")
+        open(img, "w").close()
+        wp.fav_add(img)
+        wp.main(["fav", "clear"])
+        self.assertEqual(wp.favorites(), [])
+
     def test_menu_csv_parses(self):
         d = os.path.join(tmp, "empty, walls")
         os.makedirs(d, exist_ok=True)
@@ -79,9 +94,10 @@ class WallpaperTest(unittest.TestCase):
         open(img, "w").close()
         wp.fav_add(img)
         menus = parse(wp.menu_csv())
-        for tag in ("fav", "favrm", "dirs", "dirrm"):
+        for tag in ("fav", "favrm", "favclear", "dirs", "dirrm"):
             self.assertIn(tag, menus)
-        self.assertIn("fav clear", menus["favrm"][0].cmd)
+        self.assertEqual(menus["favrm"][0].submenu, "favclear")
+        self.assertIn("fav clear", menus["favclear"][0].cmd)
         self.assertIn("fav remove", menus["favrm"][1].cmd)
         self.assertIn(img, menus["favrm"][1].cmd)
         self.assertEqual(menus["dirs"][-1].cmd, f"xdg-open '{d}'")

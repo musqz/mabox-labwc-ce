@@ -23,6 +23,7 @@ import glob
 import hashlib
 import os
 import random
+import re
 import shlex
 import subprocess
 import sys
@@ -252,11 +253,13 @@ def menu_csv() -> str:
         lines.append(f"Add current,{cmd(me() + ' fav add ' + shlex.quote(cur))},list-add")
     if favs:
         lines.append("Remove,^checkout(favrm),list-remove")
-    lines += [entry(n, p, t) for (n, p), t in zip(favs, thumbs([p for _n, p in favs]))]
+    fthumbs = thumbs([p for _n, p in favs])
+    lines += [entry(n, p, t) for (n, p), t in zip(favs, fthumbs)]
     lines.append("^tag(favrm)")
     if favs:
-        lines.append(f"Remove all,{me()} fav clear,edit-delete")
-    lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},{t},,size={THUMB}" for (n, p), t in zip(favs, thumbs([p for _n, p in favs]))]
+        lines.append("Remove all,^checkout(favclear),edit-delete")
+    lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},{t},,size={THUMB}" for (n, p), t in zip(favs, fthumbs)]
+    lines += ["^tag(favclear)", f"Really remove all favorites,{me()} fav clear,edit-delete"]
     lines += ["^tag(dirs)", f"Add folder...,{me()} dir add,list-add"]
     ds = folders()
     if ds:
@@ -272,13 +275,18 @@ BAR_ACTIONS = {"left": "random", "right": "menu", "up": "none", "down": "none"}
 RUN = {"random": ["random"], "favorite": ["fav", "random"], "picker": [], "menu": ["menu", "--at-pointer"]}
 
 
+def border_color() -> str:
+    v = conf("bar_border", "black")
+    return v if re.fullmatch(r"#[0-9a-fA-F]{3,8}|[A-Za-z]+", v) else "black"
+
+
 def make_icon(wall: str = "") -> None:
     """Thumbnail of a wallpaper (default: the current one) in its own aspect ratio with a colored border, for the bar button."""
     wall = wall or current()
     if os.path.isfile(wall):
         os.makedirs(os.path.dirname(ICON), exist_ok=True)
         tmp = f"{ICON}.{os.getpid()}.png"
-        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "192x64", "-bordercolor", conf("bar_border", "black"),
+        r = subprocess.run(["magick", "-define", "jpeg:size=256x256", f"{wall}[0]", "-thumbnail", "192x64", "-bordercolor", border_color(),
                             "-border", "6", tmp], capture_output=True)
         if r.returncode == 0:
             os.replace(tmp, ICON)
