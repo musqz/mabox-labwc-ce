@@ -204,6 +204,10 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 {menu:menu_border=0} No frame,mbwl-settings --do "mbwl-menucfg set menu_border=0" --tag menulook,object-flip-horizontal
 {menu:menu_border=1} Thin frame,mbwl-settings --do "mbwl-menucfg set menu_border=1" --tag menulook,object-flip-horizontal
 {menu:menu_border=3} Thick frame,mbwl-settings --do "mbwl-menucfg set menu_border=3" --tag menulook,object-flip-horizontal
+^sep(Frame color)
+{menu:frame_color=} Theme border color,mbwl-settings --do "mbwl-menucfg set frame_color=" --tag menulook,object-select
+{menu:frame_color=accent} Accent color,mbwl-settings --do "mbwl-menucfg set frame_color=accent" --tag menulook,object-select
+{menu:frame_color=fg} Text color,mbwl-settings --do "mbwl-menucfg set frame_color=fg" --tag menulook,object-select
 ^sep(Corners)
 {menu:menu_radius=0} Square,mbwl-settings --do "mbwl-menucfg set menu_radius=0" --tag menulook,object-flip-horizontal
 {menu:menu_radius=8} Rounded,mbwl-settings --do "mbwl-menucfg set menu_radius=8" --tag menulook,object-flip-horizontal

@@ -244,7 +244,7 @@ Doel: het menu aanpassen zonder een bestand te bewerken, zoals het jgmenu-instel
 - [x] `mbwl-menucfg` en `[menu]` in `mbwl-menu`; `icon_size = 0` laat de iconenruimte weg, thumbnails met eigen `size=` blijven.
 - [x] Paneel: Menu and side panels → *Font, icons, frame and size* met stip bij de huidige waarde (`{menu:key=value}`).
 - [x] Getest met een screenshot van `mbwl-menu` met en zonder de instellingen.
-- [ ] Kleurkeuze van het frame; nu volgt het de wallpaper of het palet.
+- [x] Kleurkeuze van het frame: themakleur, accentkleur of tekstkleur (`frame_color`).
 - [x] Lettertype (items en titels apart) kiezen uit een lijst, titelgrootte, icoonthema, zoekveld aan/uit, eigen kleurprofiel (`mbwl-menucfg profile NAME|follow`) of het bureaubladthema volgen.
 - [x] Apps in een submenu of los in het hoofdmenu (`apps_in_submenu`); breedte van de zijpanelen (`panel_width`, wint van `--width`).
 - [x] Favorieten in `jgmenu/favorites.csv` (bewerken in het paneel); reset van hoofdmenu, rechterpaneel en exit-menu via `mbwl-reset-wl`.

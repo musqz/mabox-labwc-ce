@@ -54,6 +54,8 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["title_font"] = m["title_font"]
     if m.get("title_size", "").isdigit() and 8 <= int(m["title_size"]) <= 24:
         cfg["title_size"] = m["title_size"]
+    if m.get("frame_color") in ("accent", "fg"):
+        cfg["frame_color"] = m["frame_color"]
     if m.get("panel_height") in ("full", "top", "bottom"):
         cfg["panel_height"] = m["panel_height"]
     for k in ("search", "apps_in_submenu"):
@@ -84,7 +86,7 @@ def apply_colors(cfg: dict, path: str) -> None:
     if "bg" not in c:
         return
     cfg.update({
-        "color_menu_bg": f"{c['bg']} 95", "color_menu_border": f"{c['border']} 100",
+        "color_menu_bg": f"{c['bg']} 95", "color_menu_border": f"{c.get(cfg.get('frame_color'), c['border'])} 100",
         "color_norm_fg": f"{c['fg']} 100", "color_sel_bg": f"{c['accent']} 100",
         "color_sel_fg": f"{c['accent_fg']} 100", "color_sep_fg": f"{c['fg']} 50",
     })
