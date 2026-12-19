@@ -194,7 +194,7 @@ class MenuWindow(Gtk.Window):
     @staticmethod
     def select_first(col: Column) -> None:
         for i, it in enumerate(col.rows):
-            if it.kind != "sep":
+            if not MenuWindow.is_static(it):
                 col.list.select_row(col.list.get_row_at_index(i))
                 return
 
@@ -279,7 +279,42 @@ class MenuWindow(Gtk.Window):
             self.close_after(ci)
             self.layout()
 
+    @staticmethod
+    def is_static(it: Item) -> bool:
+        return it.kind == "sep" or bool(re.search(r"\b(banner|swatch)=", it.meta))
+
+    def _static_row(self, it: Item) -> Gtk.ListBoxRow:
+        """Image banner (banner=1: icon is an image path) or color strip (swatch=#rrggbb,...), not selectable."""
+        row = Gtk.ListBoxRow(selectable=False, activatable=False)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        width = num(self.cfg, "menu_width") - 2 * (num(self.cfg, "menu_padding_left") + num(self.cfg, "item_padding_x")) - 8
+        m = re.search(r"\bswatch=([^\s]+)", it.meta)
+        if m:
+            strip = Gtk.Box(homogeneous=True)
+            for color in m.group(1).split(","):
+                rgba = Gdk.RGBA()
+                rgba.parse(color)
+                area = Gtk.DrawingArea()
+                area.set_size_request(-1, 14)
+                area.connect("draw", lambda w, cr, rgba=rgba: (cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, 1), cr.paint(), False)[2])
+                strip.pack_start(area, True, True, 0)
+            box.pack_start(strip, False, False, 0)
+        else:
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, width, -1, True)
+                box.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 0)
+            except Exception:
+                pass
+            if it.desc:
+                label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+                label.set_markup(f"<b>{GLib.markup_escape_text(it.desc)}</b>")
+                box.pack_start(label, False, False, 0)
+        row.add(box)
+        return row
+
     def _row(self, it: Item) -> Gtk.ListBoxRow:
+        if it.kind != "sep" and self.is_static(it):
+            return self._static_row(it)
         row = Gtk.ListBoxRow()
         if it.kind == "sep":
             row.get_style_context().add_class("sep")

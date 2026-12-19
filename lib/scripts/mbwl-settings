@@ -44,7 +44,30 @@ def render() -> str:
     def mark(m: re.Match) -> str:
         return ON if state.get(m.group(1), {}).get(m.group(2)) == "true" else OFF
 
-    return re.sub(r"\{(bar|hwmon|eq|dnd):(\w+)\}", mark, open(path, encoding="utf-8").read())
+    text = re.sub(r"\{(bar|hwmon|eq|dnd):(\w+)\}", mark, open(path, encoding="utf-8").read())
+    return text.replace("{header}\n", header())
+
+
+def header() -> str:
+    """Banner with the wallpaper thumbnail and the color strip of the current profile."""
+    conf = {}
+    try:
+        for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
+            if "=" in line:
+                k, v = line.strip().split("=", 1)
+                conf[k] = v
+    except OSError:
+        return ""
+    src = conf.get("source", "")
+    name = src.split(":", 1)[-1] if src.startswith("palette:") else os.path.splitext(os.path.basename(conf.get("wallpaper", "")))[0]
+    thumb = output("mbwl-wallpaper", "--header").strip()
+    colors = ",".join(conf[k] for k in ("bg", "bg_alt", "border", "fg", "accent") if k in conf)
+    out = ""
+    if thumb:
+        out += f"{name.replace(',', ' ')},,{thumb},,banner=1\n"
+    if colors:
+        out += f",,,,swatch={colors}\n"
+    return out
 
 
 def palettes() -> str:

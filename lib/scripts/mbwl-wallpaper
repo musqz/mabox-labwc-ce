@@ -52,6 +52,29 @@ def make_thumb(img: str) -> str:
     return out
 
 
+def header() -> str:
+    """Path of a banner-sized thumbnail of the current wallpaper, empty when there is none."""
+    wall = ""
+    try:
+        for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
+            if line.startswith("wallpaper="):
+                wall = line.split("=", 1)[1].strip()
+    except OSError:
+        return ""
+    if not os.path.isfile(wall):
+        return ""
+    os.makedirs(CACHE, exist_ok=True)
+    key = hashlib.sha1(f"header:{wall}:{os.path.getmtime(wall)}".encode()).hexdigest()
+    out = os.path.join(CACHE, key + ".png")
+    if not os.path.exists(out):
+        tmp = out + ".tmp.png"
+        if subprocess.run(["magick", f"{wall}[0]", "-thumbnail", "540x304^", "-gravity", "center", "-extent", "540x304", tmp],
+                          capture_output=True).returncode != 0:
+            return ""
+        os.replace(tmp, out)
+    return out
+
+
 def csv() -> str:
     os.makedirs(CACHE, exist_ok=True)
     imgs = images()
@@ -69,6 +92,8 @@ def csv() -> str:
 def main(argv: list[str]) -> None:
     if argv[:1] == ["--csv"]:
         sys.stdout.write(csv())
+    elif argv[:1] == ["--header"]:
+        print(header())
     elif argv[:1] == ["random"]:
         imgs = images()
         if not imgs:
