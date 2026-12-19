@@ -25,6 +25,7 @@ import os
 import random
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -364,6 +365,8 @@ def main(argv: list[str]) -> None:
     elif cmd == "dir" and args[:1] == ["use"]:
         d = os.path.abspath(os.path.expanduser(args[1])) if len(args) > 1 else ""
         set_source(d if d in folders() else "")
+        if shutil.which("notify-send"):
+            subprocess.run(["notify-send", "-a", "mbwl-wallpaper", "Wallpaper source", source() or "all folders"], check=False)
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
         set_autotheme(args[0] == "on" or (args[0] == "toggle" and not autotheme_on()))
     elif cmd == "menu":
