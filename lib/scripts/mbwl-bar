@@ -2,7 +2,7 @@
 """Quick settings of the bar.
 
 usage: mbwl-bar status
-       mbwl-bar taskbar|pager|launchers|wallpaper|power|task_text on|off|toggle
+       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|task_text on|off|toggle
        mbwl-bar set KEY=VALUE...
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar reset
@@ -10,6 +10,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen), halign start|center
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar and workspace buttons),
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
+      tray_rows 1-3 (rows of the system tray), tray_icon_size 12-48 (pixels),
       icon_theme (name of an icon theme for the bar, empty for the system one),
       autohide 0-10000 (milliseconds until the bar hides when the pointer leaves it, 0 keeps it visible),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
@@ -34,7 +35,7 @@ BAR = os.path.join(CFG, "sfwbar", "mabox.config")
 TEMPLATES = ["/usr/share/mabox-labwc-ce/config/sfwbar/mabox.config.in",
              os.path.join(HERE, "..", "..", "configs", "mabox-labwc-ce", "sfwbar", "mabox.config.in"),
              os.path.join(CFG, "sfwbar", "mabox.config.in")]
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "edge": "top", "width": "80", "halign": "center", "margin": "4",
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_rows": "1", "tray_icon_size": "20", "edge": "top", "width": "80", "halign": "center", "margin": "4",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
             "clock_format": "%H:%M", "icon_theme": "", "autohide": "0"}
@@ -42,8 +43,9 @@ CHOICES = {"edge": ("top", "bottom"), "halign": ("start", "center", "end"), "tas
            "layer": ("top", "bottom", "background", "overlay")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
           "font_scale": (0.5, 2.0), "radius": (0, 40), "opacity": (0.0, 1.0),
-          "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400), "autohide": (0, 10000)}
-INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "autohide")
+          "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400), "autohide": (0, 10000),
+          "tray_rows": (1, 3), "tray_icon_size": (12, 48)}
+INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "autohide", "tray_rows", "tray_icon_size")
 PARTS = {
     "taskbar": """taskbar {
     style = "taskbar"
@@ -66,7 +68,7 @@ PARTS = {
 }
 
 
-TOGGLES = ("taskbar", "pager", "launchers", "wallpaper", "power", "task_text")
+TOGGLES = ("taskbar", "pager", "launchers", "wallpaper", "power", "tray", "task_text")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
@@ -173,6 +175,7 @@ def write(cfg: dict[str, str], reload: bool) -> None:
                   "autohide": f"sensor = {hide}\n  sensor_delay = 300" if hide else "",
                   "icontheme": f'IconTheme = "{cfg["icon_theme"]}"' if cfg["icon_theme"] else "",
                   "output": 'mirror = "*"' if out == "*" else f'monitor = "static:{out}"',
+                  "tray": f"tray {{\n    rows = {cfg['tray_rows']}\n  }}" if cfg["tray"] == "true" else "",
                   "logo": logo_icon(), "clock_format": cfg["clock_format"]}
         # one pass, so a value that looks like a token stays as typed
         text = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), m.group(0)), text)

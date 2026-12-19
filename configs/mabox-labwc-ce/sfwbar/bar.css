@@ -138,7 +138,7 @@ button#pager_item label {
 
 /* tray, clock */
 button#tray_item {
-  min-height: @mb_thickness;
+  min-height: @mb_trayheight;
   -GtkWidget-vexpand: true;
   -GtkWidget-valign: center;
   margin: 0;
@@ -154,7 +154,10 @@ button#tray_item.passive {
 
 button#tray_item image {
   -GtkWidget-valign: center;
-  padding: 3px;
+  min-width: @mb_trayicon;
+  min-height: @mb_trayicon;
+  -ScaleImage-symbolic: false;
+  padding: 0 3px;
 }
 
 label#clock {

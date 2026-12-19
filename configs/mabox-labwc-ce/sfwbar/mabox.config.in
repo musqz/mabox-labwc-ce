@@ -37,9 +37,7 @@ bar {
 
   widget "hwmon.widget"
 
-  tray {
-    rows = 1
-  }
+  {{tray}}
 
   widget "clock.widget" {
     time_format = "{{clock_format}}"

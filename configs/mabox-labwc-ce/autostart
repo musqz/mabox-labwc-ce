@@ -35,6 +35,10 @@ EOP
     fi
     sfwbar -f "$HOME/.config/mabox-labwc-ce/sfwbar/mabox.config" >/dev/null 2>&1 &
     sleep 1
+    # the tray icon needs the bar's StatusNotifier watcher
+    if command -v nm-applet >/dev/null && mbwl-bar status | grep -qx 'tray=true'; then
+        nm-applet --indicator >/dev/null 2>&1 &
+    fi
     [ -f "$HOME/.config/conky/conky-sessionfile" ] && sh "$HOME/.config/conky/conky-sessionfile" >/dev/null 2>&1
 } &
 #waybar >/dev/null 2>&1 &
@@ -46,6 +50,12 @@ mako -c "$HOME/.config/mabox-labwc-ce/mako.conf" >/dev/null 2>&1 &
 
 # Polkit agent
 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
+
+# Clipboard history (cliphist stores copied text and images)
+if command -v cliphist >/dev/null; then
+    wl-paste --type text --watch cliphist store >/dev/null 2>&1 &
+    wl-paste --type image --watch cliphist store >/dev/null 2>&1 &
+fi
 
 # Lock screen after 5 minutes; turn off display after another 5 minutes.
 #
