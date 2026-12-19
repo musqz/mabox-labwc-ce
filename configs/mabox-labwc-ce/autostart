@@ -9,7 +9,34 @@ mbwl-colors restore >/dev/null 2>&1
 # Launch a panel such as sfwbar or waybar.
 mbwl-bar restore
 mbwl-hwmon restore --no-reload
-sfwbar -f "$HOME/.config/mabox-labwc-ce/sfwbar/mabox.config" >/dev/null 2>&1 &
+# Bar and conky start once one kanshi profile is fully applied, in Wayland and in Xwayland (10 s at most).
+{
+    kc="$HOME/.config/kanshi/config"
+    if [ -f "$kc" ] && pgrep -x kanshi >/dev/null; then
+        profiles=$(awk '/profile/ { if (p) print p; p = "" } match($0, /position [0-9]+,[0-9]+/) { p = p " " substr($0, RSTART + 9, RLENGTH - 9) } END { if (p) print p }' "$kc")
+        for _ in $(seq 40); do
+            wr=$(wlr-randr)
+            xr=""
+            [ -n "$DISPLAY" ] && command -v xrandr >/dev/null && xr=$(xrandr 2>/dev/null)
+            done_=0
+            while read -r line; do
+                ok=1
+                for pos in $line; do
+                    printf '%s\n' "$wr" | grep -q "Position: $pos\$" || ok=0
+                    [ -z "$xr" ] || printf '%s\n' "$xr" | grep -q "+$(echo "$pos" | tr , +) " || ok=0
+                done
+                [ "$ok" = 1 ] && done_=1
+            done <<EOP
+$profiles
+EOP
+            [ "$done_" = 1 ] && break
+            sleep 0.25
+        done
+    fi
+    sfwbar -f "$HOME/.config/mabox-labwc-ce/sfwbar/mabox.config" >/dev/null 2>&1 &
+    sleep 1
+    [ -f "$HOME/.config/conky/conky-sessionfile" ] && sh "$HOME/.config/conky/conky-sessionfile" >/dev/null 2>&1
+} &
 #waybar >/dev/null 2>&1 &
 
 # Enable notifications. Typically GNOME/KDE application notifications go
@@ -32,10 +59,6 @@ swayidle -w \
     timeout 600 'wlopm --off \*' \
     resume 'wlopm --on \*' \
     before-sleep 'mbwl-lock' >/dev/null 2>&1 &
-
-# Conky widgets
-# Wait for Xwayland and the outputs before starting conky
-[ -f "$HOME/.config/conky/conky-sessionfile" ] && { sleep 3; sh "$HOME/.config/conky/conky-sessionfile"; } >/dev/null 2>&1 &
 
 # User additions
 [ -f "$HOME/.config/mabox-labwc-ce/autostart.local" ] && . "$HOME/.config/mabox-labwc-ce/autostart.local"

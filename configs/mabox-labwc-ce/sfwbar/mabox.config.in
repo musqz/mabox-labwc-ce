@@ -11,7 +11,7 @@ bar {
   size = "{{width}}"
   halign = "{{halign}}"
   margin = {{margin}}
-  mirror = "*"
+  {{output}}
   exclusive_zone = "auto"
 
   button {
