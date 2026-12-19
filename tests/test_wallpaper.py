@@ -1,0 +1,64 @@
+import importlib.machinery
+import importlib.util
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
+from mbwl_menu.csvparse import parse  # noqa: E402
+
+tmp = tempfile.mkdtemp()
+os.environ["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
+os.environ["XDG_CACHE_HOME"] = os.path.join(tmp, "cache")
+path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl-wallpaper")
+spec = importlib.util.spec_from_loader("mbwl_wallpaper", importlib.machinery.SourceFileLoader("mbwl_wallpaper", path))
+wp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(wp)
+
+
+class WallpaperTest(unittest.TestCase):
+    def setUp(self):
+        for f in (wp.FAV, os.path.join(wp.CFG, "wallpaper-dirs"), wp.autotheme_file()):
+            if os.path.exists(f):
+                os.remove(f)
+
+    def test_favorites_roundtrip(self):
+        wp.fav_add("/a/one.jpg")
+        wp.fav_add("/a/one.jpg")
+        wp.fav_add("/a/two, x.jpg")
+        self.assertEqual([p for _n, p in wp.favorites()], ["/a/one.jpg", "/a/two, x.jpg"])
+        wp.fav_remove("/a/one.jpg")
+        self.assertEqual([p for _n, p in wp.favorites()], ["/a/two, x.jpg"])
+
+    def test_reads_mabox_favorites(self):
+        os.makedirs(os.path.dirname(wp.FAV), exist_ok=True)
+        open(wp.FAV, "w").write("# Favorite wallpapers\n# LABEL(NAME),PATH\nBlue Lake,/x/lake.jpg\n")
+        self.assertEqual(wp.favorites(), [("Blue Lake", "/x/lake.jpg")])
+
+    def test_dirs(self):
+        d = os.path.join(tmp, "walls")
+        os.makedirs(d, exist_ok=True)
+        wp.dir_add(d)
+        wp.dir_add(d)
+        self.assertEqual(wp.folders()[-1], d)
+        self.assertEqual(wp.folders().count(d), 1)
+        wp.write_dirs([])
+        self.assertEqual(wp.folders(), [])
+
+    def test_autotheme(self):
+        self.assertTrue(wp.autotheme_on())
+        wp.set_autotheme(False)
+        self.assertFalse(wp.autotheme_on())
+        wp.set_autotheme(True)
+        self.assertTrue(wp.autotheme_on())
+
+    def test_menu_csv_parses(self):
+        wp.fav_add("/a/one.jpg")
+        menus = parse(wp.menu_csv())
+        for tag in ("pick", "fav", "favrm", "dirs", "dirrm"):
+            self.assertIn(tag, menus)
+
+
+if __name__ == "__main__":
+    unittest.main()
