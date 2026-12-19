@@ -63,6 +63,24 @@ class WallpaperTest(unittest.TestCase):
         self.assertEqual(len(wp.images()), 2)
         wp.write_dirs([])
 
+    def test_source_edge_cases(self):
+        full, empty = (os.path.join(tmp, n) for n in ("edge_full", "edge_empty"))
+        os.makedirs(full, exist_ok=True)
+        os.makedirs(empty, exist_ok=True)
+        open(os.path.join(full, "a.jpg"), "w").close()
+        open(os.path.join(wp.CFG, "wallpaper-dirs"), "w").write(f"  # old\n{full}/\n{empty}\n")
+        self.assertEqual(wp.folders(), [full, empty])
+        with self.assertRaises(SystemExit):
+            wp.main(["dir", "use", empty])
+        with self.assertRaises(SystemExit):
+            wp.main(["dir", "use", os.path.join(tmp, "nope")])
+        wp.set_source(empty)
+        self.assertEqual([os.path.basename(p) for p in wp.images()], ["a.jpg"])
+        wp.set_source(full)
+        wp.main(["dir", "remove", full + "/"])
+        self.assertEqual(wp.source(), "")
+        wp.write_dirs([])
+
     def test_autotheme(self):
         self.assertTrue(wp.autotheme_on())
         wp.set_autotheme(False)
