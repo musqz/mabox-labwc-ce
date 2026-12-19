@@ -29,13 +29,13 @@ def saved_gains() -> list[float]:
 
 def presets() -> dict[str, list[float]]:
     found = {"Flat": [0.0] * 10}
-    d = next((p for p in PRESETS if os.path.isdir(p)), None)
-    for f in sorted(os.listdir(d)) if d else []:
-        try:
-            data = json.load(open(os.path.join(d, f), encoding="utf-8"))
-            found[data["name"]] = [float(g) for g in data["gains"][1:]]
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
+    for d in filter(os.path.isdir, PRESETS):
+        for f in sorted(os.listdir(d)):
+            try:
+                data = json.load(open(os.path.join(d, f), encoding="utf-8"))
+                found[data["name"]] = [float(g) for g in data["gains"][1:]]
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
     return found
 
 
