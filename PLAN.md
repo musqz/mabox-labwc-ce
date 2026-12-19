@@ -257,7 +257,7 @@ Doel: de tray in de bar instelbaar en getest. De balk heeft `tray { rows = 1 }` 
 - [x] `[bar]`-sleutels `tray` (aan/uit), `tray_rows` (1-3), `tray_icon_size` (12-48, los van `scale` van de apps); knoppen in Bar en Bar → More bar settings.
 - [x] `nm-applet --indicator` in de standaard-autostart (alleen als het is geïnstalleerd; optdepends `network-manager-applet`).
 - [x] Klembord: `wl-paste --watch cliphist store` (tekst en afbeeldingen) in de standaard-autostart, alleen als `cliphist` is geïnstalleerd; optdepends `cliphist`.
-- [ ] Klembordgeschiedenis kiezen in een menu (`cliphist list`).
+- [x] Klembordgeschiedenis kiezen in een menu: `mbwl-clip` (`W-S-v` en het instellingenpaneel), `pick ID` en `wipe`.
 - [ ] Niet haalbaar op sfwbar of labwc: noteren in fase 12.
 
 **Klaar als:** een tray-app een icoon in de bar toont en de sleutels werken.

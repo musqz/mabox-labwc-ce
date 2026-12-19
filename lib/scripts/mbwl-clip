@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Clipboard history menu (cliphist). Picking an entry puts it back on the clipboard.
+
+usage: mbwl-clip              open the menu at the pointer
+       mbwl-clip --csv        print the menu as csv
+       mbwl-clip pick ID      copy entry ID again
+       mbwl-clip wipe         delete the history
+History is stored by `wl-paste --watch cliphist store` (started by the session when cliphist is installed).
+"""
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+LIMIT = 40
+WIDTH = 60
+
+
+def entries() -> list[tuple[str, str]]:
+    try:
+        out = subprocess.run(["cliphist", "list"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    found = []
+    for line in out.splitlines()[:LIMIT]:
+        num, _, text = line.partition("\t")
+        if num.isdigit():
+            found.append((num, text))
+    return found
+
+
+def label(text: str) -> str:
+    text = re.sub(r"\s+", " ", text).strip().replace(",", " ")
+    text = text[:WIDTH - 1] + "…" if len(text) > WIDTH else text
+    if text[:1] in "#@^." or not text:
+        text = "~" + text  # the csv parser would read these as comment, widget, markup or include
+    return text
+
+
+def csv() -> str:
+    me = shlex.quote(os.path.realpath(__file__))
+    if not shutil.which("cliphist"):
+        return "^sep(Clipboard)\nInstall cliphist to keep a history,true,dialog-information\n"
+    items = entries()
+    if not items:
+        return "^sep(Clipboard)\nNothing copied yet,true,edit-paste\n"
+    lines = ["^sep(Clipboard)"]
+    for num, text in items:
+        icon = "image-x-generic" if text.startswith("[[ binary data") else "edit-paste"
+        lines.append(f"{label(text)},{me} pick {num},{icon}")
+    lines += ["^sep()", f"Clear history,{me} wipe,edit-delete"]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str]) -> None:
+    cmd = argv[0] if argv else ""
+    if cmd == "--csv":
+        sys.stdout.write(csv())
+    elif cmd == "pick" and len(argv) == 2 and argv[1].isdigit():
+        decoded = subprocess.run(["cliphist", "decode", argv[1]], capture_output=True)
+        if decoded.returncode == 0:
+            subprocess.run(["wl-copy"], input=decoded.stdout, check=False)
+    elif cmd == "wipe":
+        subprocess.run(["cliphist", "wipe"], check=False)
+    elif not cmd:
+        me = shlex.quote(os.path.realpath(__file__))
+        os.execvp("mbwl-menu", ["mbwl-menu", "--at-pointer", "--width", "420", "--max-height", "560", "--csv-cmd", f"{me} --csv"])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
