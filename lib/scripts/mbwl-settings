@@ -53,7 +53,7 @@ def render() -> str:
     text = re.sub(r"\{(bar|hwmon|menu|volume|cava|eq|dnd):(\w+)(?:=([^}]*))?\}", mark, text)
     if "{workspace_icons}\n" in text:
         text = text.replace("{workspace_icons}\n", workspace_icons())
-    return add_back(text.replace("{header}\n", header()))
+    return add_back(text.replace("{header}\n", "" if state["menu"].get("header") == "off" else header()))
 
 
 def add_back(text: str) -> str:

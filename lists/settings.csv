@@ -239,7 +239,7 @@ Shape and size,^checkout(menulook),applications-other
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
 Side panel size,^checkout(menupanel),view-restore
-Menu header (start and music menu),^checkout(menuheader),image-x-generic
+Menu header (start menu and panels),^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
 ^sep(Edit)
 Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/jgmenu/favorites.csv,text-x-generic
