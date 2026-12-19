@@ -44,7 +44,7 @@ class WallpaperTest(unittest.TestCase):
         self.assertEqual(wp.folders()[-1], d)
         self.assertEqual(wp.folders().count(d), 1)
         wp.write_dirs([])
-        self.assertEqual(wp.folders(), [])
+        self.assertNotIn(d, wp.folders())
 
     def test_autotheme(self):
         self.assertTrue(wp.autotheme_on())
@@ -54,10 +54,18 @@ class WallpaperTest(unittest.TestCase):
         self.assertTrue(wp.autotheme_on())
 
     def test_menu_csv_parses(self):
-        wp.fav_add("/a/one.jpg")
+        d = os.path.join(tmp, "empty, walls")
+        os.makedirs(d, exist_ok=True)
+        wp.write_dirs([d])
+        img = os.path.join(tmp, "#a, b.jpg")
+        open(img, "w").close()
+        wp.fav_add(img)
         menus = parse(wp.menu_csv())
         for tag in ("pick", "fav", "favrm", "dirs", "dirrm"):
             self.assertIn(tag, menus)
+        self.assertIn("fav remove", menus["favrm"][0].cmd)
+        self.assertIn(img, menus["favrm"][0].cmd)
+        self.assertEqual(menus["dirs"][-1].cmd, f"xdg-open '{d}'")
 
 
 if __name__ == "__main__":

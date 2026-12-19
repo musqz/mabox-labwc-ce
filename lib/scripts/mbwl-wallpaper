@@ -73,7 +73,7 @@ def write_favorites(favs: list[tuple[str, str]]) -> None:
 def fav_add(img: str) -> None:
     favs = favorites()
     if img and all(p != img for _n, p in favs):
-        write_favorites(favs + [(os.path.splitext(os.path.basename(img))[0].replace(",", " "), img)])
+        write_favorites(favs + [(os.path.splitext(os.path.basename(img))[0].replace(",", " ").lstrip("#") or "wallpaper", img)])
 
 
 def fav_remove(img: str) -> None:
@@ -82,6 +82,10 @@ def fav_remove(img: str) -> None:
 
 def write_dirs(dirs: list[str]) -> None:
     os.makedirs(CFG, exist_ok=True)
+    if not dirs:
+        if os.path.exists(os.path.join(CFG, "wallpaper-dirs")):
+            os.remove(os.path.join(CFG, "wallpaper-dirs"))  # no file means the default folders
+        return
     with open(os.path.join(CFG, "wallpaper-dirs"), "w", encoding="utf-8") as fh:
         fh.writelines(d + "\n" for d in dirs)
 
@@ -159,11 +163,19 @@ def header() -> str:
     return out
 
 
-def entry(name: str, img: str, th: str) -> str:
+def label(name: str) -> str:
     name = name.replace(",", " ")
     if name[:1] in "#@^." or name[:1].isspace():
         name = "~" + name  # the csv parser would read these as comment, widget, markup or include
-    return f'{name},"""mbwl-wallpaper set {shlex.quote(img)}""",{th},,size={THUMB}'
+    return name
+
+
+def cmd(c: str) -> str:
+    return f'"""{c}"""'  # keeps commas in paths out of the csv field split
+
+
+def entry(name: str, img: str, th: str) -> str:
+    return f"{label(name)},{cmd('mbwl-wallpaper set ' + shlex.quote(img))},{th},,size={THUMB}"
 
 
 def thumbs(imgs: list[str]) -> list[str]:
@@ -196,19 +208,19 @@ def menu_csv() -> str:
     lines += [entry(os.path.splitext(os.path.basename(i))[0], i, t) for i, t in zip(imgs, thumbs(imgs))]
     lines += ["^tag(fav)", "Random favorite,mbwl-wallpaper fav random,view-refresh"]
     if os.path.isfile(cur):
-        lines.append(f"Add current,mbwl-wallpaper fav add {shlex.quote(cur)},list-add")
+        lines.append(f"Add current,{cmd('mbwl-wallpaper fav add ' + shlex.quote(cur))},list-add")
     if favs:
         lines.append("Remove,^checkout(favrm),list-remove")
     lines += [entry(n, p, t) for (n, p), t in zip(favs, thumbs([p for _n, p in favs]))]
     lines.append("^tag(favrm)")
-    lines += [f'{n.replace(",", " ")},"""mbwl-wallpaper fav remove {shlex.quote(p)}""",list-remove' for n, p in favs]
+    lines += [f"{label(n)},{cmd('mbwl-wallpaper fav remove ' + shlex.quote(p))},list-remove" for n, p in favs]
     lines += ["^tag(dirs)", "Add folder...,mbwl-wallpaper dir add,list-add"]
     ds = folders()
     if ds:
         lines.append("Remove,^checkout(dirrm),list-remove")
-    lines += [f"{d.replace(',', ' ')},xdg-open {shlex.quote(d)},folder" for d in ds]
+    lines += [f"{label(d)},{cmd('xdg-open ' + shlex.quote(d))},folder" for d in ds]
     lines.append("^tag(dirrm)")
-    lines += [f'{d.replace(",", " ")},"""mbwl-wallpaper dir remove {shlex.quote(d)}""",list-remove' for d in ds]
+    lines += [f"{label(d)},{cmd('mbwl-wallpaper dir remove ' + shlex.quote(d))},list-remove" for d in ds]
     return "\n".join(lines) + "\n"
 
 

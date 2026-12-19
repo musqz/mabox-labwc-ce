@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Desktop colors from a wallpaper or a palette: labwc theme, menu, bar, terminal, notifications and lock screen.
 
-usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it (only set it when ~/.config/mabox-labwc-ce/autotheme says off)
+usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it (colors stay as they are when ~/.config/mabox-labwc-ce/autotheme says off)
        mbwl-colors pal NAME [--no-reload]     use a palette from lists/palettes
        mbwl-colors list                       list palettes
        mbwl-colors restore                    rewrite the files and start the saved wallpaper (autostart)
@@ -267,7 +267,7 @@ def restore_files(wall: str = "") -> None:
         conf = dict(l.strip().split("=", 1) for l in open(os.path.join(CFG, "colors.conf"), encoding="utf-8") if "=" in l)
         write_all({k: v for k, v in conf.items() if k not in ("source", "wallpaper")}, conf.get("source", ""), wall or conf.get("wallpaper", ""))
     except OSError:
-        write_all(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, DEFAULT_WALL)
+        write_all(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, wall or DEFAULT_WALL)
 
 
 def main(argv: list[str]) -> None:
