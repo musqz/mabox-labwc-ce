@@ -30,6 +30,8 @@
 - Show a month calendar when hovering the bar clock.
 - Add `mbwl-cal`, a calendar popup that opens at the clicked clock on that screen and follows the session colors; set `font_size` and `week_numbers` under `[cal]` in `mbwl.conf`.
 - Add the bar setting `clock_command` to run another app when the clock is clicked (`mbwl-bar set clock_command=rencal`).
+- Set the workspace button gap to 1px; `widget_spacing` now spaces the taskbar buttons only.
+- Ship four workspaces in the default `rc.xml`; an existing config keeps its list until `mbwl-reset-wl rc` or an edit of `<names>`.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
