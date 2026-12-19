@@ -165,7 +165,6 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 ^sep(Style)
 {cava:style=bars} Bars,mbwl-settings --do "mbwl-cavacfg set style=bars" --tag cavastyle,audio-x-generic
 {cava:style=waves} Waves,mbwl-settings --do "mbwl-cavacfg set style=waves" --tag cavastyle,audio-x-generic
-{cava:style=waveform} Waveform,mbwl-settings --do "mbwl-cavacfg set style=waveform" --tag cavastyle,audio-x-generic
 ^sep(Direction)
 {cava:orientation=bottom} Up from the bottom,mbwl-settings --do "mbwl-cavacfg set orientation=bottom" --tag cavastyle,object-flip-vertical
 {cava:orientation=top} Down from the top,mbwl-settings --do "mbwl-cavacfg set orientation=top" --tag cavastyle,object-flip-vertical

@@ -113,8 +113,8 @@ class CavaTest(unittest.TestCase):
     def test_style_and_orientation(self):
         mbwl_cava.set_value("style", "waves")
         self.assertEqual(mbwl_cava.status()["style"], "waves")
-        mbwl_cava.set_value("style", "waveform")
-        self.assertEqual(mbwl_cava.status()["style"], "waveform")
+        with self.assertRaises(ValueError):
+            mbwl_cava.set_value("style", "waveform")
         mbwl_cava.set_value("style", "bars")
         self.assertEqual(mbwl_cava.status()["style"], "bars")
         mbwl_cava.set_value("orientation", "horizontal")

@@ -18,7 +18,7 @@ usage: mbwl-cavacfg status
        mbwl-cavacfg refresh | reset
 Keys: bar_width 1-20, bar_spacing 0-10, framerate 30-240, noise_reduction 0-100, reverse 0|1 (cava config);
       layer normal|top|below, height 50-1000 (px), width 20-100 (% of the output), follow_style mono|duo|full, follow_flip 0|1;
-      style bars|waves|waveform, orientation bottom|top|horizontal (cava config).
+      style bars|waves, orientation bottom|top|horizontal (cava config).
 Settings: ~/.config/cava/config and [cava] in ~/.config/mabox-labwc-ce/mbwl.conf. Layer, height and width apply when the window opens.
 """
 import os

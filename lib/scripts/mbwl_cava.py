@@ -28,7 +28,7 @@ RANGES = {"bar_width": (1, 20), "bar_spacing": (0, 10), "framerate": (30, 240), 
 DEFAULTS = {"height": "200", "width": "60", "follow_style": "duo", "follow_flip": "0"}
 STYLES = ("mono", "duo", "full")
 LAYERS = ("normal", "top", "below")
-STYLE_KEYS = {"bars": (0, 0, 0), "waves": (0, 1, 1), "waveform": (1, 0, 0)}  # waveform, monstercat, waves
+STYLE_KEYS = {"bars": (0, 0, 0), "waves": (0, 1, 1)}  # waveform, monstercat, waves; waveform flickers in a terminal
 ORIENTATIONS = ("bottom", "top", "horizontal")
 
 
@@ -202,7 +202,7 @@ def check(key: str, val: str) -> str:
     elif key == "layer" and val not in LAYERS:
         raise ValueError("layer must be normal, top or below")
     elif key == "style" and val not in STYLE_KEYS:
-        raise ValueError("style must be bars, waves or waveform")
+        raise ValueError("style must be bars or waves")
     elif key == "orientation" and val not in ORIENTATIONS:
         raise ValueError("orientation must be bottom, top or horizontal")
     elif key not in ("layer", "follow_style", "style", "orientation"):
