@@ -146,8 +146,6 @@ def write_bar_css(c: dict[str, str]) -> None:
 
 def restart_bar() -> None:
     subprocess.run(["pkill", "-USR2", "-x", "waybar"], check=False)
-    if shutil.which("mbwl-volume"):
-        subprocess.run(["mbwl-volume", "restart"], check=False)  # wob takes its colors at start
 
 
 def ansi(c: dict[str, str]) -> list[str]:
@@ -221,6 +219,8 @@ def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
         subprocess.run(["labwc", "-r"], check=False)
         subprocess.run(["makoctl", "reload"], check=False, stderr=subprocess.DEVNULL)
         restart_bar()
+        if shutil.which("mbwl-volume"):
+            subprocess.run(["mbwl-volume", "restart"], check=False)  # wob takes its colors at start
 
 
 def set_wall(img: str) -> None:

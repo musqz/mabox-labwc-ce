@@ -59,13 +59,50 @@ class VolumeTest(unittest.TestCase):
     def test_colors_go_into_the_wob_config(self):
         cfg = os.path.join(self.tmp, "mabox-labwc-ce")
         os.makedirs(cfg)
-        open(os.path.join(cfg, "colors.conf"), "w").write("bg=#112233\naccent=#ff0000\nwallpaper=/x\n")
+        with open(os.path.join(cfg, "colors.conf"), "w") as fh:
+            fh.write("bg=#112233\naccent=#ff0000\nwallpaper=/x\n")
         with mock.patch.object(vol, "CFG", cfg), mock.patch.object(vol, "INI", os.path.join(self.tmp, "wob.ini")):
             vol.write_ini()
-        text = open(os.path.join(self.tmp, "wob.ini")).read()
+        with open(os.path.join(self.tmp, "wob.ini")) as fh:
+            text = fh.read()
         self.assertNotIn("[", text)  # wob keys have no section
         self.assertIn("background_color = 112233", text)
         self.assertIn("bar_color = ff0000", text)
+
+    def test_no_answer_from_wpctl_shows_nothing(self):
+        self.out = ""
+        self.assertEqual(self.run_cmd("up"), "")
+
+    def test_start_makes_the_fifo_and_runs_wob(self):
+        fifo = os.path.join(self.tmp, "wob.sock")
+        with mock.patch.object(vol, "FIFO", fifo), mock.patch.object(vol, "INI", os.path.join(self.tmp, "wob.ini")), \
+                mock.patch.object(vol, "CFG", self.tmp), mock.patch.object(vol, "wob_running", return_value=False), \
+                mock.patch.object(vol.shutil, "which", return_value="/usr/bin/wob"), mock.patch.object(vol.subprocess, "Popen") as popen:
+            vol.main(["start"])
+        self.assertTrue(stat.S_ISFIFO(os.stat(fifo).st_mode))
+        self.assertEqual(popen.call_args[0][0], ["wob", "-c", os.path.join(self.tmp, "wob.ini")])
+
+    def test_start_refuses_a_file_in_the_place_of_the_fifo(self):
+        fifo = os.path.join(self.tmp, "wob.sock")
+        open(fifo, "w").close()
+        with mock.patch.object(vol, "FIFO", fifo), mock.patch.object(vol, "wob_running", return_value=False), \
+                mock.patch.object(vol.shutil, "which", return_value="/usr/bin/wob"):
+            with self.assertRaises(SystemExit):
+                vol.main(["start"])
+
+    def test_restart_does_nothing_without_a_running_wob(self):
+        with mock.patch.object(vol, "wob_running", return_value=False), mock.patch.object(vol.subprocess, "run") as run, \
+                mock.patch.object(vol, "start") as start:
+            vol.main(["restart"])
+        run.assert_not_called()
+        start.assert_not_called()
+
+    def test_restart_replaces_a_running_wob(self):
+        with mock.patch.object(vol, "wob_running", side_effect=[True, False]), mock.patch.object(vol.subprocess, "run") as run, \
+                mock.patch.object(vol, "start") as start:
+            vol.main(["restart"])
+        self.assertEqual(run.call_args[0][0], ["pkill", "-x", "wob"])
+        start.assert_called_once()
 
     def test_unknown_command_exits(self):
         with self.assertRaises(SystemExit):

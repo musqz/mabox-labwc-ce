@@ -9,6 +9,7 @@ Without a running wob the level goes to a notification (notify-send, mako).
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -22,24 +23,39 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 
 
 def wpctl(*args: str) -> str:
-    return subprocess.run(["wpctl", *args], capture_output=True, text=True).stdout
+    try:
+        return subprocess.run(["wpctl", *args], capture_output=True, text=True).stdout
+    except OSError:
+        return ""
 
 
-def level() -> int:
-    """Percent of the default output; a muted output counts as 0."""
+def level() -> int | None:
+    """Percent of the default output; a muted output counts as 0. None when wpctl gives no answer."""
     m = re.search(r"Volume:\s*([\d.]+)(\s*\[MUTED\])?", wpctl("get-volume", SINK))
-    return 0 if not m or m.group(2) else round(float(m.group(1)) * 100)
+    if not m:
+        return None
+    return 0 if m.group(2) else round(float(m.group(1)) * 100)
 
 
 def wob_running() -> bool:
-    return subprocess.run(["pgrep", "-x", "wob"], capture_output=True).returncode == 0
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "wob"], capture_output=True).returncode == 0
+
+
+def is_fifo(path: str) -> bool:
+    try:
+        return stat.S_ISFIFO(os.stat(path).st_mode)
+    except OSError:
+        return False
 
 
 def show(percent: int) -> None:
-    if wob_running() and os.path.exists(FIFO):
-        fd = os.open(FIFO, os.O_RDWR | os.O_NONBLOCK)  # read-write never blocks on a fifo
-        os.write(fd, f"{percent}\n".encode())
-        os.close(fd)
+    if wob_running() and is_fifo(FIFO):
+        try:
+            fd = os.open(FIFO, os.O_RDWR | os.O_NONBLOCK)  # read-write never blocks on a fifo
+            os.write(fd, f"{percent}\n".encode())
+            os.close(fd)
+        except OSError:
+            pass
     elif shutil.which("notify-send"):
         subprocess.run(["notify-send", "-t", "1000", "-h", f"int:value:{percent}", "-h", "string:x-canonical-private-synchronous:volume",
                         f"Volume {percent}%"], check=False)
@@ -59,7 +75,7 @@ def colors() -> dict[str, str]:
 
 def write_ini() -> None:
     c = colors()
-    lines = ["timeout = 1000", "anchor = bottom", "margin = 80", "width = 300", "height = 36"]
+    lines = ["timeout = 1000", "overflow_mode = nowrap", "anchor = bottom", "margin = 80", "width = 300", "height = 36"]
     if c:
         lines += [f"background_color = {c.get('bg', '000000')}", f"border_color = {c.get('accent', 'ffffff')}",
                   f"bar_color = {c.get('accent', 'ffffff')}"]
@@ -72,7 +88,9 @@ def start() -> None:
         sys.exit("mbwl-volume: wob is not installed")
     if wob_running():
         return
-    if not os.path.exists(FIFO):
+    if not is_fifo(FIFO):
+        if os.path.lexists(FIFO):
+            sys.exit(f"mbwl-volume: {FIFO} exists and is not a fifo")
         os.mkfifo(FIFO, 0o600)
     write_ini()
     # wob reads a fifo that stays open read-write, so it never sees end-of-file
@@ -103,7 +121,9 @@ def main(argv: list[str]) -> None:
         return
     else:
         sys.exit(__doc__)
-    show(level())
+    now = level()
+    if now is not None:
+        show(now)
 
 
 if __name__ == "__main__":
