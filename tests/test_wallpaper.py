@@ -47,6 +47,22 @@ class WallpaperTest(unittest.TestCase):
         wp.write_dirs([])
         self.assertNotIn(d, wp.folders())
 
+    def test_source_limits_random(self):
+        a, b = (os.path.join(tmp, n) for n in ("src_a", "src_b"))
+        for d, f in ((a, "a.jpg"), (b, "b.jpg")):
+            os.makedirs(d, exist_ok=True)
+            open(os.path.join(d, f), "w").close()
+        wp.write_dirs([a, b])
+        self.assertEqual(len(wp.images()), 2)
+        wp.set_source(b)
+        self.assertEqual([os.path.basename(p) for p in wp.images()], ["b.jpg"])
+        wp.write_dirs([a])
+        self.assertEqual(wp.source(), "")
+        wp.write_dirs([a, b])
+        wp.set_source("")
+        self.assertEqual(len(wp.images()), 2)
+        wp.write_dirs([])
+
     def test_autotheme(self):
         self.assertTrue(wp.autotheme_on())
         wp.set_autotheme(False)
@@ -100,7 +116,7 @@ class WallpaperTest(unittest.TestCase):
         self.assertIn("fav clear", menus["favclear"][0].cmd)
         self.assertIn("fav remove", menus["favrm"][1].cmd)
         self.assertIn(img, menus["favrm"][1].cmd)
-        self.assertEqual(menus["dirs"][-1].cmd, f"xdg-open '{d}'")
+        self.assertTrue(menus["dirs"][-1].cmd.endswith(f"dir use '{d}'"))
 
 
 if __name__ == "__main__":

@@ -34,6 +34,7 @@ cd mabox-labwc-ce
 - `mbwl-wallpaper menu`: random, pick, favorites (`~/.config/mabox/wp_fav.csv`), folders, autotheming on/off.
   A folder with more than 40 images is split into pages; set `page_size = N` under `[wallpaper]` in `~/.config/mabox-labwc-ce/mbwl.conf` to change it.
   `mbwl-bar` rewrites `mbwl.conf` and drops comments.
+  Folders: click a folder to make it the source of `random` (marked `*`), or *All folders* to use every folder. Same as `mbwl-wallpaper dir use [DIR]`.
 - Bar button with the wallpaper thumbnail: `mbwl-bar wallpaper on`. Left click, right click and scroll run `random`, `favorite`, `picker`, `menu` or `none`; set `bar_left`, `bar_right`, `bar_up`, `bar_down` under `[wallpaper]` in `mbwl.conf` (defaults: random, menu, none, none). The frame color is `bar_border` (default `white`); run `mbwl-wallpaper icon` after changing it.
 - Colors: `mbwl-colors wall <image>` or `mbwl-colors pal <name>` recolors labwc, bar, menu, terminal (`mbwl-term`), notifications (mako) and lock screen (`mbwl-lock`).
 - Screenshots: `mbwl-shot copy|save area|screen|output` (grim, slurp). Lock: `mbwl-lock` (swaylock). Wallpaper: `mbwl-wallpaper`.

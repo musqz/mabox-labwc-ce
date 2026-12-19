@@ -87,6 +87,7 @@ class MenuWindow(Gtk.Window):
         self.cols: list[Column] = []
         self.active = 0
         self.close_timer = 0
+        self.close_ci = 0
 
         prov = Gtk.CssProvider()
         prov.load_from_data(theme.css(cfg).encode())
@@ -303,7 +304,7 @@ class MenuWindow(Gtk.Window):
     def on_motion(self, ci: int, ev) -> bool:
         if ci >= len(self.cols):
             return False
-        if self.close_timer:
+        if self.close_timer and ci != self.close_ci:  # moving inside the column that is closing its flyout must not keep it open
             GLib.source_remove(self.close_timer)
             self.close_timer = 0
         self.active = ci
@@ -330,9 +331,15 @@ class MenuWindow(Gtk.Window):
         if row.get_selectable() and col.list.get_selected_row() is not row:
             col.list.select_row(row)
         if col.rows[i].submenu:
+            if self.close_timer:
+                GLib.source_remove(self.close_timer)
+                self.close_timer = 0
             self.open_sub(ci, i, focus=False)
         elif col.open is not None:
             # grace period: the pointer may cross this row on its way to the flyout
+            if self.close_timer:
+                GLib.source_remove(self.close_timer)
+            self.close_ci = ci
             self.close_timer = GLib.timeout_add(250, self._close_flyout, ci)
 
     @staticmethod
