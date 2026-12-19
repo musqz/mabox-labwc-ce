@@ -30,12 +30,12 @@ def tearDownModule():
 class CheckTest(unittest.TestCase):
     def test_accepts(self):
         for key, val in (("layer", "overlay"), ("task_text", "false"), ("task_width", "200"), ("border_width", "0"),
-                         ("widget_spacing", "8"), ("clock_format", "%a %d %H:%M")):
+                         ("widget_spacing", "8"), ("clock_format", "%a %d %H:%M"), ("clock_command", "rencal --small")):
             self.assertEqual(bar.check(key, val), val)
 
     def test_rejects(self):
         for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_width", "5"),
-                         ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", ""),
+                         ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", ""), ("clock_command", ""),
                          ("autohide", "800"), ("nonsense", "1")):
             with self.assertRaises(SystemExit, msg=f"{key}={val}"):
                 bar.check(key, val)
@@ -97,6 +97,11 @@ class WriteTest(unittest.TestCase):
             self.assertIn(want, b["modules-left"] + b["modules-right"])
         self.assertEqual((b["layer"], b["position"], b["height"], b["margin"]), ("top", "top", 34, "4 0 0 0"))
         self.assertEqual(b["clock"]["format"], "{:%H:%M}")
+        self.assertIn("{calendar}", b["clock"]["tooltip-format"])
+        self.assertEqual(b["clock"]["on-click"], "mbwl-cal")
+        self.assertEqual(self.bars(clock_command="rencal --small")[0]["clock"]["on-click"], "rencal --small")
+        self.assertEqual(b["clock"]["calendar"]["mode"], "month")
+        self.assertIn("on-scroll-up", b["clock"]["actions"])
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")
 
     def test_task_text_and_layer(self):
