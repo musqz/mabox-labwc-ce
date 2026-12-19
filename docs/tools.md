@@ -17,7 +17,7 @@ Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
 | `mbwl-sysreport` | System report with personal data removed; `mbwl-sysinfo` shows the overview |
 | `mbwl-notes` | Scratch notes (`W-n`) |
 | `mbwl-music` | Music menu on mpv (`W-m`, volume button in the bar): now playing, categories from `~/.config/mabox/mb-music/yt_music_list.csv`, radio from `~/.config/pyradio/stations.csv`, playlists, favourites, recent, YouTube and radio search, sleep timer. `play-url` plays the clipboard URL (`C-S-1`), `add` saves the playing track to Favourites (`C-S-2`) |
-| `mbwl-header NAME [--bars]` | Picture above the start and music menu, over the search field: wallpaper with the menu name, optional logo in the accent color, bars in the music menu. `mbwl-menucfg set header=thumb\|both\|logo\|off` (also `header_NAME`, `header_logo`) |
+| `mbwl-header NAME [--bars]` | Picture above the start menu, over the search field: wallpaper with the menu name and the theme colors, optional logo in the accent color. The music menu gets a visualizer instead of a wallpaper. `mbwl-menucfg set header=thumb\|both\|logo\|off` (also `header_NAME`, `header_logo`) |
 | `mbwl-keys` | Hotkey list as a menu csv (`W-k`) |
 | `mbwl-reset-wl` | Compare or reset the session config |
 | `mbwl-screen-off`, `mbwl-screen-on` | Turn monitors off over DDC/CI |

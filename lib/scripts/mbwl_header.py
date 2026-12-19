@@ -83,7 +83,7 @@ def logo_mask(pix, cairo, Gdk):
     return mask
 
 
-def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, image: str = "", wallpaper: bool = True, calm: bool = False) -> None:
+def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, wallpaper: bool = True, calm: bool = False) -> None:
     import cairo
     import gi
     gi.require_version("Gdk", "3.0")
@@ -91,7 +91,7 @@ def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, 
     from gi.repository import Gdk, GdkPixbuf
 
     col = colors()
-    source = image or (os.path.expanduser(col.get("wallpaper", "")) if wallpaper else "")
+    source = os.path.expanduser(col.get("wallpaper", "")) if wallpaper else ""
     pix = None
     if show_thumb and source:
         try:
@@ -145,12 +145,16 @@ def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, 
         except Exception as exc:
             print(f"mbwl-header: {exc}", file=sys.stderr)
     if bars:
-        n, top, base = 32, 80 if show_logo else 30, foot - 50
-        step = (W - 2 * pad) / n
+        # on a plain background the bars sit right of the logo, on a picture below it
+        left = pad + 80 if show_logo and not pix else pad
+        top = 80 if show_logo and pix else 30
+        base = foot - 50
+        n = 32 if left == pad else 24
+        step = (W - pad - left) / n
         cr.set_source_rgba(*hex_rgb(col["accent"]), 0.9)
         for i in range(n):
-            bh = 5 if calm else random.randint(8, max(9, base - top))
-            cr.rectangle(pad + i * step, base - bh, step * 0.6, bh)
+            bh = 5 if calm else random.randint(8, base - top)
+            cr.rectangle(left + i * step, base - bh, step * 0.6, bh)
         cr.fill()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     surf.write_to_png(path + ".tmp")
@@ -167,8 +171,8 @@ def fresh(path: str) -> bool:
         return False
 
 
-def row(name: str, bars: bool = False, image: str = "", wallpaper: bool = True, calm: bool = False) -> str:
-    """image replaces the wallpaper in the picture (album art); wallpaper=False draws no picture without an image; calm draws flat bars."""
+def row(name: str, bars: bool = False, wallpaper: bool = True, calm: bool = False) -> str:
+    """bars adds a visualizer (flat with calm); wallpaper=False draws no picture."""
     m = mode(name)
     if m == "off":
         return ""
@@ -177,9 +181,9 @@ def row(name: str, bars: bool = False, image: str = "", wallpaper: bool = True, 
         return ""
     line = ",,%s,,banner=1 header=1" % path
     try:
-        if not bars and not image and fresh(path):
+        if not bars and fresh(path):
             return line
-        render(name, m in ("both", "logo"), m in ("thumb", "both"), bars, path, image, wallpaper, calm)
+        render(name, m in ("both", "logo"), m in ("thumb", "both"), bars, path, wallpaper, calm)
     except Exception as exc:
         print(f"mbwl-header: {exc}", file=sys.stderr)
         return ""
