@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
 
 W = 480
-PHOTO_H, PLAIN_H = 270, 150
+PHOTO_H, PLAIN_H, BARS_H = 270, 150, 110
 MODES = ("thumb", "both", "logo", "off")
 TITLES = {"start": "Mabox", "music": "Music"}
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce")
@@ -98,7 +98,8 @@ def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, 
             pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(source, W, PHOTO_H * 4, True)
         except Exception as exc:
             print(f"mbwl-header: {exc}", file=sys.stderr)
-    h = PHOTO_H if pix else PLAIN_H
+    only_bars = bars and not pix and not show_logo  # the music menu: the visualizer alone
+    h = PHOTO_H if pix else BARS_H if only_bars else PLAIN_H
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, h)
     cr = cairo.Context(surf)
     cr.save()
@@ -131,12 +132,12 @@ def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, 
             cr.set_line_width(1.5)
             cr.stroke()
         foot -= 34
-    title = TITLES.get(name, name.capitalize())
-    cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
-    cr.set_font_size(40)
-    cr.set_source_rgb(1, 1, 1) if pix else cr.set_source_rgb(*hex_rgb(col["fg"]))
-    cr.move_to(pad, foot)
-    cr.show_text(title)
+    if not only_bars:
+        cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(40)
+        cr.set_source_rgb(1, 1, 1) if pix else cr.set_source_rgb(*hex_rgb(col["fg"]))
+        cr.move_to(pad, foot)
+        cr.show_text(TITLES.get(name, name.capitalize()))
     if show_logo and logo_path():
         try:
             lp = GdkPixbuf.Pixbuf.new_from_file_at_size(logo_path(), 64, 64)
@@ -148,12 +149,17 @@ def render(name: str, show_logo: bool, show_thumb: bool, bars: bool, path: str, 
         # on a plain background the bars sit right of the logo, on a picture below it
         left = pad + 80 if show_logo and not pix else pad
         top = 80 if show_logo and pix else 30
-        base = foot - 50
+        base = h - pad if only_bars else foot - 50
+        if only_bars:
+            top = pad
         n = 32 if left == pad else 24
         step = (W - pad - left) / n
-        cr.set_source_rgba(*hex_rgb(col["accent"]), 0.9)
+        duo = cairo.LinearGradient(0, base, 0, top)  # two theme colors: the accent at the bottom, the text color at the top
+        duo.add_color_stop_rgb(0, *hex_rgb(col["accent"]))
+        duo.add_color_stop_rgb(1, *hex_rgb(col["fg"]))
+        cr.set_source(duo)
         for i in range(n):
-            bh = 5 if calm else random.randint(8, base - top)
+            bh = 5 if calm else random.randint(8, max(9, base - top))
             cr.rectangle(left + i * step, base - bh, step * 0.6, bh)
         cr.fill()
     os.makedirs(os.path.dirname(path), exist_ok=True)
