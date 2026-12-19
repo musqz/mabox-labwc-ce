@@ -38,6 +38,12 @@
 - Add the workspace label style and "Add a workspace" / "Remove the last workspace" to Settings → Bar → More.
 - Sort the workspace buttons by id so a renamed workspace keeps its place.
 - Read the workspace count of `mbwl-session` from the names in `rc.xml`.
+- Add Settings → Bar → More → Workspace icons: pick a workspace, then one of seven text symbols.
+- Add `mbwl-bar restart` and run it after a workspace label, name or icon change, so the buttons update.
+- Refuse commas in workspace names and icons.
+- End a long taskbar title with "…" at the `task_width` button width.
+- Halve the gap between taskbar buttons: `widget_spacing` is now the gap itself.
+- Move the running apps settings (show, icons or titles, button width, gap) to Settings → Bar → Running apps.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
