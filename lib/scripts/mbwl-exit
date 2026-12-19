@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# Exit dialog: lock, logout, suspend, reboot, shutdown.
+# Exit dialog: the current wallpaper above lock, logout, suspend, reboot, shutdown.
 csv=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/jgmenu/exit.csv
 [[ -f $csv ]] || csv=/usr/share/mabox-labwc-ce/config/jgmenu/exit.csv
-exec mbwl-menu --center --csv "$csv"
+export MBWL_EXIT_CSV=$csv MBWL_EXIT_BANNER
+MBWL_EXIT_BANNER=$(timeout 3 mbwl-wallpaper --header 2>/dev/null)  # a slow thumbnail only drops the banner
+# the command runs in sh -c, where the variables are set
+# shellcheck disable=SC2016
+exec mbwl-menu --center --csv-cmd '[ -n "$MBWL_EXIT_BANNER" ] && printf ",,%s,,banner=1\n" "$MBWL_EXIT_BANNER"; cat "$MBWL_EXIT_CSV"'

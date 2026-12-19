@@ -212,7 +212,7 @@ class MenuWindow(Gtk.Window):
                 continue
             if it.kind == "sep":
                 need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome)
-            elif it.desc and not self.is_static(it):
+            elif it.desc and not self.is_static(it) and not self.is_thumb(it):
                 extra = (icon + 8 if icon else 0) + (20 if it.submenu else 0)
                 need = max(need, self.text_width(it.desc, family, size, False) + extra + chrome)
         return min(max(base, need), max(base, MAX_GROW))
@@ -439,12 +439,20 @@ class MenuWindow(Gtk.Window):
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
                 box.get_children()[0].set_size_request(size, size)
-        label = Gtk.Label(label=it.desc, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
-        box.pack_start(label, True, True, 0)
+        if self.is_thumb(it) and icon is not None:
+            row.set_tooltip_text(it.desc)  # the name is still searchable
+        else:
+            label = Gtk.Label(label=it.desc, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
+            box.pack_start(label, True, True, 0)
         if it.submenu:
             box.pack_end(Gtk.Label(label="▸"), False, False, 0)
         row.add(box)
         return row
+
+    @staticmethod
+    def is_thumb(it: Item) -> bool:
+        """An image file with its own size= is a thumbnail: the row shows the image only."""
+        return os.path.isabs(it.icon) and bool(re.search(r"\bsize=[1-9]\d*", it.meta))
 
     @staticmethod
     def _icon(name: str, size: int) -> Gtk.Image | None:
