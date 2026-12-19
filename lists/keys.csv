@@ -10,7 +10,7 @@ W-e,Apps,1,Text editor
 W-v,Apps,0,Volume control
 W-S-v,Apps,0,Clipboard history
 W-r,Apps,0,Internet radio (pyradio): show or hide
-W-m,Apps,0,Music (mb-music)
+W-m,Apps,0,Music menu
 A-F4,Windows,0,Close window
 F11,Windows,0,Toggle fullscreen
 W-a,Windows,0,Toggle maximize

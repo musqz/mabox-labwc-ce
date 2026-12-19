@@ -266,7 +266,7 @@
       <action name="Execute" command="q-term-toggle radio"/>
     </keybind>
     <keybind key="W-m">
-      <action name="Execute" command="mb-music -s"/>
+      <action name="Execute" command="mbwl-menu --center --csv-cmd 'mbwl-music menu'"/>
     </keybind>
     <keybind key="A-F4">
       <action name="Close"/>
@@ -330,16 +330,16 @@
       <action name="Execute" command="mbwl-volume mute" />
     </keybind>
     <keybind key="XF86AudioPlay">
-      <action name="Execute" command="playerctl play-pause" />
+      <action name="Execute" command="mbwl-music toggle" />
     </keybind>
     <keybind key="XF86AudioStop">
-      <action name="Execute" command="playerctl stop" />
+      <action name="Execute" command="mbwl-music stop" />
     </keybind>
     <keybind key="XF86AudioNext">
-      <action name="Execute" command="playerctl next" />
+      <action name="Execute" command="mbwl-music next" />
     </keybind>
     <keybind key="XF86AudioPrev">
-      <action name="Execute" command="playerctl previous" />
+      <action name="Execute" command="mbwl-music prev" />
     </keybind>
     <keybind key="XF86MonBrightnessUp">
       <action name="Execute">

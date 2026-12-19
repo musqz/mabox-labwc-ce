@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Music menu and player control on top of mpv.
+
+  mbwl-menu --center --csv-cmd "mbwl-music menu"
+  mbwl-music toggle|next|prev|stop        control the player (playerctl when mpv is not running)
+  mbwl-music track CAT I | shuffle [CAT] | station GROUP I
+"""
+import json
+import os
+import random
+import shutil
+import socket
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+TRACKS = os.path.join(HOME, ".config/mabox/mb-music/yt_music_list.csv")
+STATIONS = os.path.join(HOME, ".config/pyradio/stations.csv")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local/state")), "mabox-labwc-ce/music")
+SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-music.sock")
+MPRIS = "/usr/lib/mpv-mpris/mpris.so"
+
+
+def read_groups(path):
+    """CSV of `title,url` rows; a row ending in `,-` starts a group. Returns [(group, [(title, url)])]."""
+    groups = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if not line or "," not in line:
+                    continue
+                title, url = (p.strip() for p in line.rsplit(",", 1))
+                if url == "-":
+                    if title != "END":
+                        groups.append((title, []))
+                elif url:
+                    if not groups:
+                        groups.append(("Other", []))
+                    groups[-1][1].append((title, url))
+    except OSError:
+        pass
+    return groups
+
+
+def mpv(*cmd):
+    """Send a command to the running mpv. Returns (ok, data); ok is False when mpv is not running."""
+    try:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.settimeout(1)
+            s.connect(SOCK)
+            s.sendall((json.dumps({"command": list(cmd)}) + "\n").encode())
+            buf = b""
+            while True:
+                chunk = s.recv(65536)
+                if not chunk:
+                    return False, None
+                buf += chunk
+                for line in buf.split(b"\n"):
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    if "error" in r:
+                        return r["error"] == "success", r.get("data")
+    except OSError:
+        return False, None
+
+
+def running():
+    return mpv("get_property", "idle-active")[0]
+
+
+def stop_player():
+    if not running():
+        return
+    mpv("quit")
+    for _ in range(20):
+        if not running():
+            return
+        time.sleep(0.05)
+
+
+def start(entries, begin=0):
+    """Replace the current playback with entries [(title, url)]."""
+    stop_player()
+    os.makedirs(STATE, exist_ok=True)
+    plist = os.path.join(STATE, "current.m3u")
+    with open(plist, "w", encoding="utf-8") as f:
+        f.write("#EXTM3U\n")
+        for title, url in entries:
+            f.write("#EXTINF:-1,%s\n%s\n" % (title.replace("\n", " "), url))
+    cmd = ["mpv", "--no-video", "--no-config", "--title=mbwl-music", "--input-ipc-server=" + SOCK,
+           "--playlist=" + plist, "--playlist-start=%d" % begin]
+    if os.path.exists(MPRIS):
+        cmd.append("--script=" + MPRIS)
+    subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def esc(text, width=60):
+    text = text if len(text) <= width else text[:width - 1] + "…"
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(",", "‚").replace("\n", " ")
+
+
+def menu():
+    out = []
+    ok, title = mpv("get_property", "media-title")
+    if ok and title:
+        out.append("^sep(♪ %s)" % esc(str(title)))
+    if ok:
+        paused = mpv("get_property", "pause")[1]
+        count = mpv("get_property", "playlist-count")[1] or 0
+        out.append("%s,mbwl-music toggle,%s" % ("Play" if paused else "Pause", "media-playback-start" if paused else "media-playback-pause"))
+        if count > 1:
+            out.append("Next,mbwl-music next,media-skip-forward")
+            out.append("Previous,mbwl-music prev,media-skip-backward")
+        out.append("Stop,mbwl-music stop,media-playback-stop")
+        out.append("^sep()")
+    out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
+    tracks, stations = read_groups(TRACKS), read_groups(STATIONS)
+    if tracks:
+        out.append("Categories,^checkout(cats),folder")
+    if stations:
+        out.append("Radio,^checkout(radio),folder")
+    out.append("Tools,^checkout(tools),folder")
+
+    if tracks:
+        out.append("^tag(cats)")
+        for n, (name, _) in enumerate(tracks):
+            out.append("%s,^checkout(cat-%d),folder" % (esc(name), n))
+        for n, (_, items) in enumerate(tracks):
+            out.append("^tag(cat-%d)" % n)
+            out.append("Shuffle category,mbwl-music shuffle %d,media-playlist-shuffle" % n)
+            out.append("^sep()")
+            for i, (t, _) in enumerate(items):
+                out.append("%s,mbwl-music track %d %d" % (esc(t, 80), n, i))
+    if stations:
+        out.append("^tag(radio)")
+        for n, (name, _) in enumerate(stations):
+            out.append("%s,^checkout(grp-%d),folder" % (esc(name), n))
+        for n, (_, items) in enumerate(stations):
+            out.append("^tag(grp-%d)" % n)
+            for i, (t, _) in enumerate(items):
+                out.append("%s,mbwl-music station %d %d" % (esc(t, 80), n, i))
+
+    out.append("^tag(tools)")
+    out.append("Equalizer,mbwl-eq-gui,multimedia-volume-control")
+    out.append("Volume mixer,pavucontrol,multimedia-volume-control")
+    out.append("Cava,q-term-toggle cava-transparent mbwl-cava")
+    out.append("PyRadio,q-term-toggle radio")
+    out.append("Edit tracks,xdg-open %s" % TRACKS.replace(",", "%2C"))
+    out.append("Edit stations,xdg-open %s" % STATIONS.replace(",", "%2C"))
+    print("\n".join(out))
+
+
+def control(mpv_cmd, player_cmd):
+    if mpv(*mpv_cmd)[0]:
+        return
+    if shutil.which("playerctl"):
+        subprocess.run(["playerctl", player_cmd], check=False)
+
+
+def main(argv):
+    cmd, args = (argv[1] if len(argv) > 1 else "menu"), argv[2:]
+    if cmd == "menu":
+        menu()
+    elif cmd == "toggle":
+        control(("cycle", "pause"), "play-pause")
+    elif cmd == "next":
+        control(("playlist-next",), "next")
+    elif cmd == "prev":
+        control(("playlist-prev",), "previous")
+    elif cmd == "stop":
+        control(("quit",), "stop")
+    elif cmd in ("track", "shuffle", "station"):
+        if cmd == "station":
+            items = read_groups(STATIONS)[int(args[0])][1]
+            start([items[int(args[1])]])
+            return
+        groups = read_groups(TRACKS)
+        if cmd == "track":
+            start(groups[int(args[0])][1], int(args[1]))
+            return
+        items = [t for g in ([groups[int(args[0])]] if args else groups) for t in g[1]]
+        random.shuffle(items)
+        start(items)
+    else:
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|track CAT I|shuffle [CAT]|station GROUP I")
+
+
+if __name__ == "__main__":
+    main(sys.argv)
