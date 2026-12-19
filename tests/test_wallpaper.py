@@ -74,7 +74,7 @@ class WallpaperTest(unittest.TestCase):
     def test_border_color(self):
         conf = os.path.join(wp.CFG, "wallpaper.conf")
         os.makedirs(wp.CFG, exist_ok=True)
-        for value, want in (("#222", "#222"), ("red", "red"), ("", "black"), ("-write /tmp/x", "black")):
+        for value, want in (("#222", "#222"), ("red", "red"), ("", "white"), ("-write /tmp/x", "white")):
             open(conf, "w").write(f"bar_border={value}\n")
             self.assertEqual(wp.border_color(), want)
         os.remove(conf)
