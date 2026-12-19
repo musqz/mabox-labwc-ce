@@ -22,8 +22,8 @@ class SettingsTest(unittest.TestCase):
         st.header = lambda: ""
         return st.render()
 
-    def items(self, text):
-        return {i.desc: i for i in parse(text)["barmore"] if i.kind == "item"}
+    def items(self, text, tag="barmore"):
+        return {i.desc: i for i in parse(text)[tag] if i.kind == "item"}
 
     def test_menu_look_markers(self):
         items = {i.desc: i for i in parse(self.render({}))["menulook"] if i.kind == "item"}
@@ -36,11 +36,15 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("○ Icons only", tasks)
         self.assertIn("● Wide", tasks)
         self.assertIn("● Normal", tasks)
-        self.assertIn("● Weekday and time", items)
-        self.assertIn("○ Time", items)
+        text = self.render({"clock_format": "%a %H:%M", "border_width": "1", "width": "90", "thickness": "44"})
+        clock = self.items(text, "barclock")
+        self.assertIn("● Weekday and time", clock)
+        self.assertIn("○ Time", clock)
+        self.assertIn("● Thin border", self.items(text, "barborder"))
+        self.assertIn("● 90%", self.items(text, "barwidth"))
+        self.assertIn("● Large", self.items(text, "barsize"))
         self.assertIn("● Below windows", items)
         self.assertIn("○ Above windows", items)
-        self.assertIn("● Thin border", items)
 
     def test_pager_label_markers(self):
         items = self.items(self.render({"pager_label": "dot"}))
@@ -63,7 +67,7 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("○ Default", picks)
 
     def test_clock_command_keeps_format_and_quotes(self):
-        items = self.items(self.render({}))
+        items = self.items(self.render({}), "barclock")
         self.assertIn("'clock_format=%a %d %b %H:%M'", items["○ Date and time"].cmd)
 
 
