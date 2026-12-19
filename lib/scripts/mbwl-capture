@@ -146,8 +146,8 @@ recent() {
         [[ $f == *[,~]* ]] && continue
         name=${f##*/}
         (( ${#name} <= 30 )) || name=${name:0:18}…${name: -11}
-        t=$(thumb "$f" 128) || t=
-        if [[ -n $t ]]; then item "$name" "xdg-open $(quote "$f")" "$t" "" size=64; else item "$name" "xdg-open $(quote "$f")"; fi
+        t=$(thumb "$f" 256) || t=
+        if [[ -n $t ]]; then item "$name" "xdg-open $(quote "$f")" "$t" "" size=128; else item "$name" "xdg-open $(quote "$f")"; fi
     done < <(find "$dir" -maxdepth 1 -type f \( "${match[@]:1}" \) -printf '%T@ %p\n' 2>/dev/null |
         sort -rn | awk 'NR <= 5' | cut -d' ' -f2-)
 }
