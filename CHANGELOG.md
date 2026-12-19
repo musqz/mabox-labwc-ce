@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Add a sleep timer to the music menu (Tools): stops the music after 15, 30, 60 or 90 minutes.
+- Add a now-playing button to the bar (`mbwl-bar music on`): click pauses, right click opens the music menu, scroll skips.
+- Add a bar-graph header in the accent color to the music menu.
 - Search YouTube and radio-browser.info from the music menu; play a result or add it to Favourites or a playlist.
 - Add the playing track to a playlist from the music menu.
 - Add `^search(cmd)` to `mbwl-menu`: a row below the local matches runs `cmd` with the typed text as `$1` and shows its output as a submenu.
