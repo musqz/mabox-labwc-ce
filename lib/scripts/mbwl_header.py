@@ -100,6 +100,7 @@ def render(show_logo: bool, show_thumb: bool, bars: bool, path: str, image: str 
                 px, n, rs = pix.get_pixels(), pix.get_n_channels(), pix.get_rowstride()
                 dark = [[255 - min(px[y * rs + x * n:y * rs + x * n + 3]) for x in range(pix.get_width())] for y in range(pix.get_height())]
                 top = max(max(row) for row in dark) or 1
+                mask.flush()
                 data = mask.get_data()
                 for y, row in enumerate(dark):
                     for x, v in enumerate(row):
@@ -119,7 +120,8 @@ def render(show_logo: bool, show_thumb: bool, bars: bool, path: str, image: str 
             cr.rectangle(x0 + i * step, H - 14 - h, step * 0.6, h)
         cr.fill()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    surf.write_to_png(path)
+    surf.write_to_png(path + ".tmp")
+    os.replace(path + ".tmp", path)
 
 
 def row(name: str, bars: bool = False, image: str = "") -> str:
@@ -130,6 +132,9 @@ def row(name: str, bars: bool = False, image: str = "") -> str:
     path = os.path.join(CACHE, "header-%s.png" % name)
     try:
         render(m in ("both", "logo"), m in ("both", "thumb"), bars, path, image)
-    except Exception:
+    except Exception as exc:
+        print(f"mbwl-header: {exc}", file=sys.stderr)
+        return ""
+    if "," in path:  # a comma would split the csv field
         return ""
     return ",,%s,,banner=1" % path

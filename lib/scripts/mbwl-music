@@ -202,14 +202,24 @@ def art():
     if vid:
         os.makedirs(mbwl_header.CACHE, exist_ok=True)
         path = os.path.join(mbwl_header.CACHE, "art-%s.jpg" % vid.group(1))
+        failed = path + ".fail"  # offline: do not make every menu open wait for the network again
         if not os.path.exists(path):
-            try:
-                with urllib.request.urlopen("https://i.ytimg.com/vi/%s/mqdefault.jpg" % vid.group(1), timeout=2) as r, open(path, "wb") as f:
-                    f.write(r.read())
-            except OSError:
+            if os.path.exists(failed) and time.time() - os.path.getmtime(failed) < 600:
                 return ""
-        for old in sorted(glob.glob(os.path.join(mbwl_header.CACHE, "art-*.jpg")), key=os.path.getmtime)[:-20]:
-            os.unlink(old)
+            try:
+                with urllib.request.urlopen("https://i.ytimg.com/vi/%s/mqdefault.jpg" % vid.group(1), timeout=2) as r:
+                    data = r.read()
+                with open(path + ".tmp", "wb") as f:
+                    f.write(data)
+                os.replace(path + ".tmp", path)
+            except OSError:
+                open(failed, "w").close()
+                return ""
+        try:
+            for old in sorted(glob.glob(os.path.join(mbwl_header.CACHE, "art-*.jpg")), key=os.path.getmtime)[:-20]:
+                os.unlink(old)
+        except OSError:
+            pass
         return path
     if shutil.which("playerctl"):
         out = subprocess.run(["playerctl", "-p", "mpv", "metadata", "mpris:artUrl"], capture_output=True, text=True, check=False).stdout.strip()
