@@ -135,7 +135,7 @@ def make_thumb(img: str) -> str:
     out = thumb_path(img)
     if not os.path.exists(out):
         tmp = f"{out}.{os.getpid()}.tmp.png"  # per process: two menus may thumbnail the same file
-        r = subprocess.run(["magick", f"{img}[0]", "-thumbnail", f"{THUMB * 2}x{THUMB}", tmp], capture_output=True)
+        r = subprocess.run(["magick", "-define", f"jpeg:size={THUMB * 4}x{THUMB * 2}", f"{img}[0]", "-thumbnail", f"{THUMB * 2}x{THUMB}", tmp], capture_output=True)
         try:
             if r.returncode != 0:
                 return ""
