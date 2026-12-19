@@ -54,6 +54,6 @@ pkgbase = mabox-labwc-ce
 	optdepends = blueman: bluetooth entry in the settings panel
 	optdepends = wdisplays: displays entry in the settings panel
 	source = mabox-labwc-ce-0.2.0beta1.tar.gz::https://github.com/musqz/mabox-labwc-ce/archive/refs/tags/v0.2.0beta1.tar.gz
-	sha256sums = SKIP
+	sha256sums = 2986dc7f670d26125db0ae39b4378da1e98fa0c396b533202b287474e47e7f20
 
 pkgname = mabox-labwc-ce

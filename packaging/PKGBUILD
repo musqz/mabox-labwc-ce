@@ -26,7 +26,7 @@ optdepends=('firefox: browser entries'
             'wdisplays: displays entry in the settings panel')
 install=mabox-labwc-ce.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('2986dc7f670d26125db0ae39b4378da1e98fa0c396b533202b287474e47e7f20')
 
 package() {
   local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/mabox-labwc-ce"
