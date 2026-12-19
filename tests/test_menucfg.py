@@ -126,10 +126,24 @@ class MenuCfgTest(unittest.TestCase):
             self.assertIn("pamac-installer numix-circle-icon-theme", out)
             self.assertEqual(out.count("sardi-icons"), 1)
             self.assertNotIn("papirus", out)
-            with mock.patch.object(mc, "icon_themes", return_value=["Papirus", "Sardi"]):
+            with mock.patch.object(mc, "icon_themes", return_value=["Papirus", "Sardi-Flat"]):
                 self.assertNotIn("sardi", mc.icon_installs())
         with mock.patch.object(mc.shutil, "which", return_value=None):
             self.assertEqual(mc.icon_installs(), "")
+
+    def test_icon_theme_menu_parses(self):
+        from io import StringIO
+        from contextlib import redirect_stdout
+        from mbwl_menu.csvparse import parse
+        buf = StringIO()
+        with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/pamac-installer"), \
+                mock.patch.object(mc, "icon_themes", return_value=["Papirus"]), redirect_stdout(buf):
+            mc.main(["--icon-themes"])
+        items = [i for i in parse(buf.getvalue())["root"] if i.kind == "item"]
+        names = [i.desc for i in items]
+        self.assertEqual(names[:2], ["Same as the desktop", "Papirus"])
+        install = next(i for i in items if i.desc == "Install Sardi icons")
+        self.assertEqual(install.cmd, 'mbwl-settings --do "pamac-installer sardi-icons" --tag menus')
 
     def test_toggle_search(self):
         mc.main(["toggle", "search"])

@@ -106,7 +106,7 @@ def icon_installs() -> str:
         return ""
     have, seen, out = set(icon_themes()), set(), ""
     for theme, pkg in ICON_THEMES.items():
-        if theme not in have and pkg not in seen and not (pkg == "sardi-icons" and "Sardi" in have):
+        if theme not in have and pkg not in seen and not any(ICON_THEMES[t] == pkg for t in have):
             seen.add(pkg)
             name = "Sardi" if pkg == "sardi-icons" else theme.replace("-", " ")
             out += f'Install {name} icons,mbwl-settings --do "pamac-installer {pkg}" --tag menus,system-software-install\n'
