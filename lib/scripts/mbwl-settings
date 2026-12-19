@@ -97,13 +97,11 @@ def header() -> str:
                 conf[k] = v
     except OSError:
         return ""
-    src = conf.get("source", "")
-    name = src.split(":", 1)[-1] if src.startswith("palette:") else os.path.splitext(os.path.basename(conf.get("wallpaper", "")))[0]
     thumb = output("mbwl-wallpaper", "--header").strip()
     colors = ",".join(conf[k] for k in ("bg", "bg_alt", "border", "fg", "accent") if k in conf)
     out = ""
     if thumb:
-        out += f"{name.replace(',', ' ')},,{thumb},,banner=1\n"
+        out += f",,{thumb},,banner=1\n"
     if colors:
         out += f",,,,swatch={colors}\n"
     return out

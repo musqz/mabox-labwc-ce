@@ -439,7 +439,7 @@ class MenuWindow(Gtk.Window):
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
                 box.get_children()[0].set_size_request(size, size)
-        if self.is_thumb(it):
+        if self.is_thumb(it) and icon is not None:
             row.set_tooltip_text(it.desc)  # the name is still searchable
         else:
             label = Gtk.Label(label=it.desc, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
@@ -452,7 +452,7 @@ class MenuWindow(Gtk.Window):
     @staticmethod
     def is_thumb(it: Item) -> bool:
         """An image file with its own size= is a thumbnail: the row shows the image only."""
-        return os.path.isabs(it.icon) and bool(re.search(r"\bsize=\d+", it.meta))
+        return os.path.isabs(it.icon) and bool(re.search(r"\bsize=[1-9]\d*", it.meta))
 
     @staticmethod
     def _icon(name: str, size: int) -> Gtk.Image | None:
