@@ -10,9 +10,9 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper autotheme on|off|toggle
        mbwl-wallpaper icon [FILE]   make the bar button icon from FILE or the current wallpaper
        mbwl-wallpaper menu [--at-pointer]   full menu, centered unless --at-pointer
-       mbwl-wallpaper click left|right|up|down   what the bar button does (bar_left, bar_right, bar_up, bar_down in wallpaper.conf:
+       mbwl-wallpaper click left|right|up|down   what the bar button does (bar_left, bar_right, bar_up, bar_down in [wallpaper] of mbwl.conf:
                                   random, favorite, picker, menu or none)
-       Frame of the bar button: bar_border in wallpaper.conf, a color name or #rrggbb (default white), then `mbwl-wallpaper icon`.
+       Frame of the bar button: bar_border in [wallpaper] of mbwl.conf, a color name or #rrggbb (default white), then `mbwl-wallpaper icon`.
        mbwl-wallpaper --csv       print the picker as menu csv
        mbwl-wallpaper --menu-csv  print the full menu as csv
 Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line), else ~/Pictures/wallpapers and /usr/share/backgrounds.
@@ -29,6 +29,9 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
+
 HOME = os.path.expanduser("~")
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox-labwc-ce")
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "mabox-labwc-ce", "thumbs")
@@ -38,14 +41,7 @@ THUMB = 128
 
 
 def conf(key: str, default: str) -> str:
-    try:
-        for line in open(os.path.join(CFG, "wallpaper.conf"), encoding="utf-8"):
-            k, _, v = line.partition("=")
-            if k.strip() == key:
-                return v.strip()  # an empty value is kept: `bar_left=` turns the click off
-    except OSError:
-        pass
-    return default
+    return mbwl_conf.get("wallpaper", key, default)  # an empty value is kept: `bar_left=` turns the click off
 
 
 def page_size() -> int:

@@ -13,6 +13,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
+
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
 PAL_DIRS = [os.path.join(CFG, "palettes"), "/usr/share/mabox-labwc-ce/palettes",
@@ -107,15 +110,8 @@ BAR_DEFAULTS = {"thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius"
 
 
 def bar_tokens() -> dict[str, str]:
-    """Sizes from bar.conf (written by mbwl-bar) as css values."""
-    v = dict(BAR_DEFAULTS)
-    try:
-        for line in open(os.path.join(CFG, "bar.conf"), encoding="utf-8"):
-            if "=" in line:
-                k, val = line.strip().split("=", 1)
-                v[k] = val
-    except OSError:
-        pass
+    """Sizes from [bar] of mbwl.conf (written by mbwl-bar) as css values."""
+    v = {**BAR_DEFAULTS, **mbwl_conf.section("bar")}
     sc, fs = float(v["scale"]), float(v["font_scale"])
     return {"thickness": f"{int(float(v['thickness']))}px", "font": f"{round(12 * fs)}px", "radius": f"{int(float(v['radius']))}px",
             "icon": f"{round(20 * sc)}px", "starticon": f"{round(24 * sc)}px", "wpicon": f"{round(28 * sc)}px", "wpwidth": f"{round(56 * sc)}px",
@@ -255,10 +251,7 @@ def saved_wall() -> str:
 
 
 def bar_button() -> bool:
-    try:
-        return "wallpaper=true" in open(os.path.join(CFG, "bar.conf"), encoding="utf-8").read().split()
-    except OSError:
-        return False
+    return mbwl_conf.get("bar", "wallpaper", "false") == "true"
 
 
 def autotheme_on() -> bool:
