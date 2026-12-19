@@ -231,6 +231,7 @@ def apply(img: str) -> None:
 def main(argv: list[str]) -> None:
     cmd, args = (argv[0] if argv else ""), argv[1:]
     arg = args[-1] if args else ""
+    me = shlex.quote(os.path.realpath(__file__))  # not PATH: an installed older copy has no --menu-csv
     if cmd == "--csv":
         sys.stdout.write(csv())
     elif cmd == "--menu-csv":
@@ -260,9 +261,9 @@ def main(argv: list[str]) -> None:
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
         set_autotheme(args[0] == "on" or (args[0] == "toggle" and not autotheme_on()))
     elif cmd == "menu":
-        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--csv-cmd", "mbwl-wallpaper --menu-csv"])
+        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--csv-cmd", f"{me} --menu-csv"])
     elif not cmd:
-        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--csv-cmd", "mbwl-wallpaper --csv"])
+        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--csv-cmd", f"{me} --csv"])
     else:
         sys.exit(__doc__)
 
