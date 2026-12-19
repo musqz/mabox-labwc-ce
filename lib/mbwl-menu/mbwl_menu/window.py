@@ -19,6 +19,7 @@ from .csvparse import ROOT, Item, run_pipe  # noqa: E402
 
 GAP = 2
 MAX_GROW = 640
+THUMB_WIDTHS: dict[tuple[str, int], int] = {}
 
 
 PIXBUFS: dict = {}
@@ -105,7 +106,8 @@ class MenuWindow(Gtk.Window):
 
         self.fixed = Gtk.Fixed()
         self.add(self.fixed)
-        self.entry = Gtk.Entry(placeholder_text="Type to search")
+        # a narrow thumbnail column must not be held open by the entry
+        self.entry = Gtk.Entry(placeholder_text="Type to search", width_chars=1)
         self.entry.connect("changed", self.on_search)
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
@@ -204,18 +206,29 @@ class MenuWindow(Gtk.Window):
         family, size = (parts[0], parts[1]) if len(parts) == 2 and parts[1].isdigit() else ("Sans", "12")
         tfam, tsize = self.cfg.get("title_font") or family, self.cfg.get("title_size") or size
         icon = num(self.cfg, "icon_size")
-        chrome = 2 * (num(self.cfg, "menu_padding_left") + num(self.cfg, "item_padding_x") + num(self.cfg, "menu_border")) + 12
-        need = 0
+        chrome = num(self.cfg, "menu_padding_left") + num(self.cfg, "menu_padding_right") + 2 * (num(self.cfg, "item_padding_x") + num(self.cfg, "menu_border")) + 12
+        need = thumb = 0
+        plain = False  # a row that is not a title, a banner or a thumbnail
         title = bool(self.cfg.get("title_font") or self.cfg.get("title_size"))  # theme.css styles titles only then
         for it in self.items(tag):
             if it.kind == "back":
                 continue
             if it.kind == "sep":
                 need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome)
-            elif it.desc and not self.is_static(it) and not self.is_thumb(it):
+                continue
+            tw = self.thumb_width(it) if self.is_thumb(it) else 0
+            if tw:
+                # little slack: the image fills the row
+                thumb = max(thumb, tw + chrome - 6 + (20 if it.submenu else 0))
+            elif self.is_static(it):
+                plain = True  # banners are scaled to menu_width
+            elif it.desc:  # also a thumbnail whose image is missing: it shows its name
+                plain = True
                 extra = (icon + 8 if icon else 0) + (20 if it.submenu else 0)
                 need = max(need, self.text_width(it.desc, family, size, False) + extra + chrome)
-        return min(max(base, need), max(base, MAX_GROW))
+        if thumb and not plain:  # a list of thumbnails is as wide as its widest image
+            return min(max(need, thumb), max(base, MAX_GROW))
+        return min(max(base, need, thumb), max(base, MAX_GROW))
 
     def add_column(self, tag: str) -> Column:
         self.load(tag)
@@ -448,6 +461,17 @@ class MenuWindow(Gtk.Window):
             box.pack_end(Gtk.Label(label="▸"), False, False, 0)
         row.add(box)
         return row
+
+    @staticmethod
+    def thumb_width(it: Item) -> int:
+        """Width of the thumbnail as _icon draws it: scaled to fit size x size."""
+        size = int(re.search(r"\bsize=(\d+)", it.meta).group(1))
+        key = (it.icon, size)
+        if key not in THUMB_WIDTHS:  # col_width runs on every flyout open
+            info = GdkPixbuf.Pixbuf.get_file_info(it.icon)
+            ok = info[0] is not None and info[1] > 0 and info[2] > 0
+            THUMB_WIDTHS[key] = round(info[1] * min(size / info[1], size / info[2])) if ok else 0  # 0: the image does not load
+        return THUMB_WIDTHS[key]
 
     @staticmethod
     def is_thumb(it: Item) -> bool:
