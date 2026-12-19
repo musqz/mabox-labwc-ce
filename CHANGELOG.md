@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Add `mbwl-wallpaper menu`: random, pick by folder, favorites from `~/.config/mabox/wp_fav.csv`, folders and an autotheming switch.
+- Split wallpaper folders into pages of 40 images; set `page_size` in `wallpaper.conf` to change it.
+- Keep the wallpaper and the colors when `~/.config/mabox-labwc-ce/autotheme` says `off`.
+- Add `mbwl-menu --max-height`, open `^pipe()` submenus on demand and stop centered menus from jumping.
 
 ## 0.2.0beta1 - 2026-12-19
 - Run without `mabox-ce-common`, `mabox-labwc-files` and `mabox-scripts-labwc`; tools are called by name and are named `mbwl-*`.
