@@ -309,7 +309,7 @@ def desktop_colors() -> list[str]:
     return [mod.conf_color(k) for k in ("bg", "bg_alt", "border", "fg", "accent")]
 
 
-COLOR_MODES = (("desktop", "Follow the desktop colors"), ("wallpaper", "Wallpaper colors only"), ("off", "Do not recolor"))
+COLOR_MODES = (("desktop", "Like the desktop"), ("wallpaper", "From the wallpaper"), ("off", "Off"))
 
 
 def follow_scheme(mode: str = "desktop") -> dict[str, str]:
@@ -546,7 +546,7 @@ def manager_csv() -> str:
         on = os.path.realpath(path) in running
         out.append(menu_item(mark(on) + name_of(path).replace("_", " ").replace(",", " "), "mbwl-conky", "manage", "stop" if on else "start", path))
     mode = color_mode()
-    out += ["^sep(Colors of the *_mbcolor conkies)"] + [menu_item(radio(mode == m) + label, "mbwl-conky", "manage", "colors", m) for m, label in COLOR_MODES]
+    out += ["^sep(Conky colors)"] + [menu_item(radio(mode == m) + label, "mbwl-conky", "manage", "colors", m) for m, label in COLOR_MODES]
     out += ["^sep(Session)", menu_item("Start the session", "mbwl-conky", "manage", "start-all"),
             menu_item("Reload all", "mbwl-conky", "manage", "reload-all"), menu_item("Stop all", "mbwl-conky", "manage", "stop-all"),
             "^sep()", menu_item("Open the folder", "mbwl-conky", "manage", "folder")]
