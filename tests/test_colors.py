@@ -55,13 +55,25 @@ class LogosTest(unittest.TestCase):
             mc.write_logos(c)
         run.assert_not_called()
 
-    def test_logo_modes(self):
-        c = {"accent": "#46b975", "fg": "#c9cacf", "bg": "#101010"}
-        for mode, want in (("foreground", ["#46b975", "#c9cacf"]), ("background", ["#46b975", "#101010"]), ("reverse", ["#c9cacf", "#46b975"])):
+    def test_logo_foreground_background_reverse(self):
+        c = {"accent": "#46b975", "fg": "#c9cacf"}
+        for sec, want in (({}, ["#46b975", "#c9cacf"]), ({"logo_fg": "#112233"}, ["#112233", "#c9cacf"]),
+                          ({"logo_bg": "#445566"}, ["#46b975", "#445566"]), ({"logo_reverse": "true"}, ["#c9cacf", "#46b975"]),
+                          ({"logo_fg": "nonsense"}, ["#46b975", "#c9cacf"])):
             with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/mabox-logo"), mock.patch.object(mc.subprocess, "run") as run, \
-                    mock.patch.object(mc.mbwl_conf, "get", return_value=mode):
+                    mock.patch.object(mc.mbwl_conf, "section", return_value=sec):
                 mc.write_logos(c)
             self.assertEqual(run.call_args.args[0], ["mabox-logo", "colors"] + want)
+
+    def test_set_logo_saves_and_rewrites(self):
+        with mock.patch.object(mc.mbwl_conf, "section", side_effect=lambda n: {"logo_reverse": "false"}), mock.patch.object(mc.mbwl_conf, "save") as save, \
+                mock.patch.object(mc, "write_logos") as logos, mock.patch.object(mc, "restart_bar") as bar:
+            mc.set_logo(["reverse"])
+            mc.set_logo(["fg", "#AABBCC".lower()])
+        self.assertEqual([c.args[1] for c in save.call_args_list], [{"logo_reverse": "true"}, {"logo_reverse": "false", "logo_fg": "#aabbcc"}])
+        self.assertEqual((logos.call_count, bar.call_count), (2, 2))
+        with self.assertRaises(SystemExit):
+            mc.set_logo(["bg", "red"])
 
     def test_apply_writes_the_logos_only_in_a_wayland_session(self):
         c = {"accent": "#1", "fg": "#2"}

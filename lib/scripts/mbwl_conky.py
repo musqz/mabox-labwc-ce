@@ -685,9 +685,12 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         size = tpl_get(path, 1)
         out += ["^sep(Logo)", act("Choose image...", "logo-image", path), "^sep(Size)"]
         out += [act(radio(size == f"{n}x{n}") + f"{n} px", "logo-size", path, str(n)) for n in LOGO_SIZES]
-        mode = colors_module().logo_mode()
+        fg, bg, reverse = colors_module().logo_settings()
         out.append("^sep(Logo colors)")
-        out += [act(radio(mode == m) + m.capitalize(), "logo-colors", path, m) for m in colors_module().LOGO_MODES]
+        for key, label, cur in (("fg", "Foreground", fg), ("bg", "Background", bg)):
+            out += [act(radio(cur == "follow") + f"{label}: follow wallpaper", "logo-colors", path, key, "follow"),
+                    act(radio(cur != "follow") + f"{label}: pick a color...", "logo-colors", path, key, "pick")]
+        out.append(act(mark(reverse) + "Reverse", "logo-colors", path, "reverse"))
     elif view == "network":
         cur = net_device(path)
         out += ["^sep(Device)"] + [act(radio(d == cur) + d, "net", path, d) for d in net_devices()]
@@ -805,7 +808,7 @@ def apply_action(argv: list[str]) -> None:
         if not tpl_set(path, int(argv[2]), re.sub(r"(\s+(Bold|Italic|Oblique|Light|Regular|Medium|Heavy|Thin|Book|Semi-Bold|Semi-Light|Condensed))+$", "", m.group(1))):
             return
     elif cmd == "logo-colors":
-        subprocess.run(["mbwl-colors", "logo", argv[2]], check=False)
+        subprocess.run(["mbwl-colors", "logo", *argv[2:]], check=False)
         return
     elif cmd == "logo-image":
         out = subprocess.run(["yad", "--file", "--title=Choose an image", "--file-filter=Images | *.svg *.png *.jpg *.jpeg *.webp"],

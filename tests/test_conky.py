@@ -404,13 +404,14 @@ class SettingsTest(unittest.TestCase):
     def test_logo_colors_menu_and_action(self):
         path = self.kind_cfg("conky.text = [[\n${image ${template0} -s ${template1}}\n]];\n")
         with mock.patch.object(ck, "colors_module") as cm:
-            cm.return_value.logo_mode.return_value = "reverse"
-            cm.return_value.LOGO_MODES = ("foreground", "background", "reverse")
+            cm.return_value.logo_settings.return_value = ("follow", "#112233", True)
             out = ck.menu_csv(path, "logo")
-        self.assertEqual([l for l in out.splitlines() if "logo-colors" in l and ck.radio(True) in l][0].split(",")[0], ck.radio(True) + "Reverse")
+        self.assertIn(ck.radio(True) + "Foreground: follow wallpaper,", out)
+        self.assertIn(ck.radio(True) + "Background: pick a color...,", out)
+        self.assertIn("Reverse,", out)
         with mock.patch.object(ck.subprocess, "run") as run:
-            ck.apply_action(["logo-colors", path, "background"])
-        self.assertEqual(run.call_args.args[0], ["mbwl-colors", "logo", "background"])
+            ck.apply_action(["logo-colors", path, "bg", "pick"])
+        self.assertEqual(run.call_args.args[0], ["mbwl-colors", "logo", "bg", "pick"])
 
     def test_missing_template_does_not_restart(self):
         path = self.kind_cfg("conky.config = {\n    template0 = [[%H]],\n};\nconky.text = [[\n${time ${template0}}\n]];\n")
