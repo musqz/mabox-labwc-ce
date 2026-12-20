@@ -685,6 +685,9 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         size = tpl_get(path, 1)
         out += ["^sep(Logo)", act("Choose image...", "logo-image", path), "^sep(Size)"]
         out += [act(radio(size == f"{n}x{n}") + f"{n} px", "logo-size", path, str(n)) for n in LOGO_SIZES]
+        mode = colors_module().logo_mode()
+        out.append("^sep(Logo colors)")
+        out += [act(radio(mode == m) + m.capitalize(), "logo-colors", path, m) for m in colors_module().LOGO_MODES]
     elif view == "network":
         cur = net_device(path)
         out += ["^sep(Device)"] + [act(radio(d == cur) + d, "net", path, d) for d in net_devices()]
@@ -801,6 +804,9 @@ def apply_action(argv: list[str]) -> None:
             return
         if not tpl_set(path, int(argv[2]), re.sub(r"(\s+(Bold|Italic|Oblique|Light|Regular|Medium|Heavy|Thin|Book|Semi-Bold|Semi-Light|Condensed))+$", "", m.group(1))):
             return
+    elif cmd == "logo-colors":
+        subprocess.run(["mbwl-colors", "logo", argv[2]], check=False)
+        return
     elif cmd == "logo-image":
         out = subprocess.run(["yad", "--file", "--title=Choose an image", "--file-filter=Images | *.svg *.png *.jpg *.jpeg *.webp"],
                              capture_output=True, text=True, check=False).stdout.strip()
@@ -877,7 +883,7 @@ def main(argv: list[str]) -> None:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
         sys.stdout.write(menu_csv(argv[1], *argv[2:4]))
-    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["follow"], ["tpl"], ["clock-size"], ["logo-size"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
+    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["follow"], ["tpl"], ["clock-size"], ["logo-size"], ["logo-colors"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:
         toggle()

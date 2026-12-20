@@ -271,12 +271,22 @@ def write_lock(c: dict[str, str]) -> None:
         fh.write("".join(f"{k}={v[1:]}\n" for k, v in keys.items()))
 
 
+LOGO_MODES = ("foreground", "background", "reverse")
+
+
+def logo_mode() -> str:
+    mode = mbwl_conf.get("colors", "logo", "foreground")
+    return mode if mode in LOGO_MODES else "foreground"
+
+
 def write_logos(c: dict[str, str]) -> None:
-    """The Mabox logos in ~/.icons (conky, menus) take the accent and text colors, like mabox-logo does for w2theme."""
+    """The Mabox logos in ~/.icons (conky, menus) use two colors: inner and outer, picked by the logo mode."""
     if not shutil.which("mabox-logo"):
         return
+    mode = logo_mode()
+    inner, outer = (c["fg"], c["accent"]) if mode == "reverse" else (c["accent"], c["bg" if mode == "background" else "fg"])
     try:
-        subprocess.run(["mabox-logo", "colors", c["accent"], c["fg"]], check=False, capture_output=True, timeout=20)
+        subprocess.run(["mabox-logo", "colors", inner, outer], check=False, capture_output=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         pass
 
@@ -456,6 +466,14 @@ def main(argv: list[str]) -> None:
         apply(derive(wall_colors(wall), True, rest[0]), "wallpaper", wall, reload)
     elif cmd == "styles":
         print("\n".join(f"{n}\t{v['label']}" for n, v in STYLES.items()))
+    elif cmd == "logo" and len(rest) <= 1:
+        if not rest:
+            print(logo_mode())
+            return
+        if rest[0] not in LOGO_MODES:
+            sys.exit("mbwl-colors: logo must be one of: " + ", ".join(LOGO_MODES))
+        mbwl_conf.save("colors", {**mbwl_conf.section("colors"), "logo": rest[0]})
+        write_logos(mbwl_profile.desktop())
     elif cmd == "refresh":
         restore_files()
     elif cmd == "list":

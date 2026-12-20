@@ -55,6 +55,14 @@ class LogosTest(unittest.TestCase):
             mc.write_logos(c)
         run.assert_not_called()
 
+    def test_logo_modes(self):
+        c = {"accent": "#46b975", "fg": "#c9cacf", "bg": "#101010"}
+        for mode, want in (("foreground", ["#46b975", "#c9cacf"]), ("background", ["#46b975", "#101010"]), ("reverse", ["#c9cacf", "#46b975"])):
+            with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/mabox-logo"), mock.patch.object(mc.subprocess, "run") as run, \
+                    mock.patch.object(mc.mbwl_conf, "get", return_value=mode):
+                mc.write_logos(c)
+            self.assertEqual(run.call_args.args[0], ["mabox-logo", "colors"] + want)
+
     def test_apply_writes_the_logos_only_in_a_wayland_session(self):
         c = {"accent": "#1", "fg": "#2"}
         for display, calls in (("wayland-1", 1), ("", 0)):
