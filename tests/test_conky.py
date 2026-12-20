@@ -192,7 +192,7 @@ class SettingsTest(unittest.TestCase):
         with mock.patch.object(ck, "restart_one"):
             ck.apply_action(["pos", self.cfg, "at", "120", "340"])
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["top_left", "120", "340"])
-        self.assertIn("pos %s at 120 340" % self.cfg, ck.menu_csv(self.cfg, "position", "120,340"))
+        self.assertIn("pos %s at 120 340" % self.cfg, ck.menu_csv(self.cfg, "position", "120x340"))
         self.assertNotIn(" at ", ck.menu_csv(self.cfg, "position"))
 
     def test_border_width_sets_the_margins(self):
@@ -241,6 +241,9 @@ class SettingsTest(unittest.TestCase):
             self.assertTrue(items, view)
             self.assertEqual(warnings, [], view)
         root = ck.menu_csv(self.cfg)
+        with mock.patch.object(ck, "run", lambda *c: "X=10\nY=20\nWINDOW=1\n"):
+            pos = [i for i in parse(ck.menu_csv(self.cfg), warn=lambda w: None)[ROOT] if i.desc == "Position"][0]
+        self.assertTrue(pos.pipe.endswith("position 10x20"), pos)
         self.assertIn("^pipe(mbwl-conky menu", root)
         self.assertIn("\u2610  Transparent", root)
 

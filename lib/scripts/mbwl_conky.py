@@ -299,8 +299,8 @@ def menu_csv(path: str, view: str = "", at: str = "") -> str:
     if view == "position":
         cur = conf_get(path, "alignment")
         out.append("^sep(Position)")
-        if re.fullmatch(r"\d+,\d+", at):
-            out += [act("Where the menu was opened", "pos", path, "at", *at.split(",")), "^sep()"]
+        if re.fullmatch(r"\d+x\d+", at):
+            out += [act("Where the menu was opened", "pos", path, "at", *at.split("x")), "^sep()"]
         out += [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
     elif view == "borders":
         on = conf_get(path, "draw_borders") == "true"
@@ -340,7 +340,7 @@ def menu_csv(path: str, view: str = "", at: str = "") -> str:
         out.append(act("Edit the left click menu", "edit-menu", name))
         out.append("^sep()")
         m = re.search(r"^X=(\d+)$.*?^Y=(\d+)$", run("xdotool", "getmouselocation", "--shell"), re.M | re.S)
-        out.append(sub("Position", "position", *([f"{m.group(1)},{m.group(2)}"] if m else [])))
+        out.append(sub("Position", "position", *([f"{m.group(1)}x{m.group(2)}"] if m else [])))
         trans = conf_get(path, "own_window_transparent") == "true"
         out.append(act(mark(trans) + "Transparent", "set", path, "own_window_transparent", "false" if trans else "true"))
         out.append(sub("Borders", "borders"))
