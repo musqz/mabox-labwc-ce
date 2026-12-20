@@ -258,8 +258,11 @@ bar() {
     text=""
     (( n )) && text=$n
     if [[ ${1:-} == glyph ]]; then
-        # md-update from Symbols Nerd Font; the module has to show something or waybar hides it
-        text="<span font_family=\\\"Symbols Nerd Font Mono\\\" size=\\\"x-large\\\">$(printf '\U000F06B0')</span>${text:+ $text}"
+        # md-package_variant (pending) or md-check_circle (up to date) from Symbols Nerd Font, like the noctalia bar;
+        # the module has to show something or waybar hides it
+        local g='\U000F05E0'
+        (( n )) && g='\U000F03D6'
+        text="<span font_family=\\\"Symbols Nerd Font Mono\\\" size=\\\"x-large\\\">$(printf %b "$g")</span>${text:+ $text}"
     fi
     printf '{"text": "%s", "class": "%s", "tooltip": "%s"}\n' "$text" "$class" "$tip"
 }
