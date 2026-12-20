@@ -124,17 +124,17 @@ def pin_head(path: str) -> None:
     if not want:
         want = mbwl_conf.get("bar", "output", "*")
     names = monitor_names()
-    if want in names and conf_get(path, "xinerama_head") != str(names.index(want)):
+    if want in names and (conf_get(path, "xinerama_head") or "0") != str(names.index(want)):
         conf_set(path, "xinerama_head", str(names.index(want)))
 
 
 def pin_session() -> None:
     try:
         with open(os.path.join(CONKY_DIR, "conky-sessionfile"), encoding="utf-8") as fh:
-            found = re.findall(r"conky -c (\S+)", fh.read())
+            found = re.findall(r"conky (?:\S+ )*?(?:-c|--config) ['\"]?([^\s'\"&;]+)", fh.read())
     except OSError:
         return
-    for path in (os.path.expanduser(f) for f in found):
+    for path in (os.path.expanduser(os.path.expandvars(f)) for f in found):
         if os.path.isfile(path):
             pin_head(path)
 
@@ -481,6 +481,8 @@ def apply_action(argv: list[str]) -> None:
         return stop_one(path)
     if cmd == "reload":
         return restart_one(path)
+    if cmd == "pos":
+        pin_head(path)
     if cmd == "pos" and argv[2] == "click":
         m = re.fullmatch(r"(\d+) (\d+)", pick_point().strip())
         if not m:

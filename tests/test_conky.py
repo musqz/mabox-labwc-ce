@@ -244,6 +244,20 @@ class SettingsTest(unittest.TestCase):
             ck.pin_head(self.cfg)
             self.assertEqual(ck.conf_get(self.cfg, "xinerama_head"), "0")
 
+    def test_pin_reads_quoted_session_lines(self):
+        os.makedirs(ck.CONKY_DIR, exist_ok=True)
+        rc = os.path.join(ck.CONKY_DIR, "quoted_mbcolor.conkyrc")
+        session = os.path.join(ck.CONKY_DIR, "conky-sessionfile")
+        for f in (rc, session):
+            self.addCleanup(os.remove, f)
+        open(rc, "w").close()
+        with open(session, "w") as f:
+            f.write('conky -q -c "$XDG_CONFIG_HOME/conky/quoted_mbcolor.conkyrc" & sleep .5\n')
+        seen = []
+        with mock.patch.object(ck, "pin_head", seen.append):
+            ck.pin_session()
+        self.assertEqual(seen, [rc])
+
     def test_border_width_sets_the_margins(self):
         ck.set_border_width(self.cfg, 6)
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("border_width", "border_outer_margin", "border_inner_margin")], ["6", "3", "7"])
