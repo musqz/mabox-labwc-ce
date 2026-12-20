@@ -41,7 +41,6 @@ Choose width,^checkout(barwidth),view-restore
 {bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 Look,^checkout(barlook),object-select
 Border,^checkout(barborder),object-flip-horizontal
-^sep(Clock)
 Clock,^checkout(barclock),appointment-soon
 ^sep(More)
 More bar settings,^checkout(barmore),preferences-other
