@@ -3,7 +3,7 @@
 
 usage: mbwl-greeter status
        mbwl-greeter set KEY=VALUE...
-       mbwl-greeter profile list|use NAME|save NAME|ask-save|delete NAME|menu
+       mbwl-greeter profile list|use NAME|save NAME|ask-save|delete NAME|menu|thumbs
        mbwl-greeter pick            choose the login wallpaper with a file dialog
        mbwl-greeter preview         show the login screen in a window (password: preview, Esc closes)
        mbwl-greeter apply           copy the settings, colors and wallpaper to /var/lib/mbwl-greeter (asks for the admin password)
@@ -15,6 +15,7 @@ Profiles: NAME.conf files with the keys above (and bg, bg_alt, fg, accent, accen
 own ones in ~/.config/mabox-labwc-ce/greeter-profiles. A profile never changes the wallpaper or the monitor.
 Settings: [greeter] in ~/.config/mabox-labwc-ce/mbwl.conf. They reach the login screen after apply.
 """
+import fcntl
 import hashlib
 import os
 import re
@@ -276,35 +277,53 @@ def with_profile(cfg: dict[str, str], prof: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def thumbnails(names: list[str]) -> dict[str, str]:
-    """A picture of the login screen per profile with the current wallpaper, cached until the profile or the wallpaper changes."""
+def thumbnails(names: list[str], build: bool = False) -> dict[str, str]:
+    """A picture of the login screen per profile with the current wallpaper, cached until the profile, the wallpaper or the colors change.
+    Without build only the cached ones are returned, and a background run makes the missing ones: the settings panel must not wait for them."""
     cur = settings()
     wall = cur["wallpaper"] or desktop().get("wallpaper", "")
     stamp = f"{wall}{os.path.getmtime(wall) if os.path.isfile(wall) else 0}{sorted(desktop().items())}"
     os.makedirs(CACHE, exist_ok=True)
-    out, jobs, tmps = {}, [], []
+    out, todo = {}, []
     for name in names:
         cfg = with_profile(cur, read_profile(name))
         key = hashlib.sha1((repr(sorted((k, v) for k, v in cfg.items() if k != "profile")) + stamp).encode()).hexdigest()[:12]
         out[name] = os.path.join(CACHE, f"{name}-{key}.png")
-        if os.path.exists(out[name]):
-            continue
+        if not os.path.exists(out[name]):
+            todo.append((name, cfg))
+    if todo and not build:
+        if os.environ.get("WAYLAND_DISPLAY"):
+            subprocess.Popen([os.path.realpath(__file__), "profile", "thumbs"], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {n: p for n, p in out.items() if os.path.exists(p)}
+    if todo:
+        with open(os.path.join(CACHE, ".lock"), "w") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                return {}  # another run is making them
+            shoot(out, todo)
+    keep = set(out.values())
+    for f in os.listdir(CACHE):
+        if not f.startswith(".") and os.path.join(CACHE, f) not in keep:
+            os.remove(os.path.join(CACHE, f))
+    return {n: p for n, p in out.items() if os.path.exists(p)}
+
+
+def shoot(out: dict[str, str], todo: list[tuple[str, dict[str, str]]]) -> None:
+    jobs, tmps = [], []
+    ui = os.path.join(os.path.dirname(os.path.realpath(__file__)), "mbwl-greeter-ui")
+    for name, cfg in todo:
         tmp = tempfile.mkdtemp(prefix="mbwl-greeter.", dir=os.environ.get("XDG_RUNTIME_DIR"))
         tmps.append(tmp)
         path = os.path.join(tmp, "greeter.conf")
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(conf_text(tmp, cfg))
-        ui = os.path.join(os.path.dirname(os.path.realpath(__file__)), "mbwl-greeter-ui")
         jobs.append(subprocess.Popen([ui, "--conf", path, "--shot", out[name]], stderr=subprocess.DEVNULL))
     for j in jobs:
         j.wait()
     for t in tmps:
         shutil.rmtree(t, ignore_errors=True)
-    keep = set(out.values())
-    for f in os.listdir(CACHE):
-        if os.path.join(CACHE, f) not in keep:
-            os.remove(os.path.join(CACHE, f))
-    return {n: p for n, p in out.items() if os.path.exists(p)}
 
 
 def profile_menu() -> str:
@@ -332,6 +351,8 @@ def profile(args: list[str]) -> None:
         print("\n".join(f"{n}\t{'own' if o else 'shipped'}" for n, (_p, o) in sorted(profile_files().items())))
     elif cmd == "menu":
         sys.stdout.write(profile_menu())
+    elif cmd == "thumbs":
+        thumbnails(sorted(profile_files()), build=True)
     elif cmd == "use":
         cfg = with_profile(mbwl_conf.section("greeter"), read_profile(name))
         cfg["profile"] = name
