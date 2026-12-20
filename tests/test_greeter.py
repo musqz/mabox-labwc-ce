@@ -145,6 +145,19 @@ class Profiles(unittest.TestCase):
                 gr.check(k, v)
 
 
+class Keyboard(unittest.TestCase):
+    def test_layout_comes_from_the_environment_file_and_variables(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as home:
+            os.makedirs(os.path.join(home, "mabox-labwc-ce"))
+            open(os.path.join(home, "mabox-labwc-ce", "environment"), "w").write('# XKB_DEFAULT_LAYOUT=se\nexport XKB_DEFAULT_LAYOUT="de"\nXKB_DEFAULT_OPTIONS=grp:alt_shift_toggle\n')
+            env = {k: v for k, v in os.environ.items() if not k.startswith("XKB_")}
+            with mock.patch.dict(os.environ, {**env, "XDG_CONFIG_HOME": home}, clear=True):
+                self.assertEqual(gr.xkb_lines(), "xkb_layout=de\nxkb_options=grp:alt_shift_toggle\n")
+                os.environ["XKB_DEFAULT_VARIANT"] = "nodeadkeys"
+                self.assertIn("xkb_variant=nodeadkeys\n", gr.xkb_lines())
+
+
 class ApplyRoot(unittest.TestCase):
     def run_apply(self, target, stdin_text):
         import io
@@ -186,6 +199,14 @@ class ApplyRoot(unittest.TestCase):
             self.assertEqual(open(victim).read(), "keep")
             self.assertFalse(os.path.islink(os.path.join(target, "greeter.conf")))
             self.assertEqual(open(os.path.join(target, "greeter.conf")).read(), "style=tui\n")
+
+    def test_keyboard_layout_is_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = os.path.join(d, "t")
+            self.run_apply(target, "xkb_layout=de\nxkb_variant=nodeadkeys\n")
+            self.assertEqual(open(os.path.join(target, "greeter.conf")).read(), "xkb_layout=de\nxkb_variant=nodeadkeys\n")
+            with self.assertRaises(SystemExit):
+                self.run_apply(target, "xkb_layout=de;rm\n")
 
     def test_rejects_unknown_keys(self):
         with tempfile.TemporaryDirectory() as d:

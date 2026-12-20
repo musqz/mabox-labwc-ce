@@ -39,7 +39,8 @@ CHOICES = {"style": ("frame", "tui", "line", "side", "bar"), "fill": ("crop", "f
 RANGES = {"font_size": (8, 30), "width": (200, 600)}
 COLORS = ("bg", "bg_alt", "fg", "accent", "accent_fg", "border")
 IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
-ALLOWED = set(DEFAULTS) | set(COLORS)
+XKB = {"xkb_layout": "XKB_DEFAULT_LAYOUT", "xkb_variant": "XKB_DEFAULT_VARIANT", "xkb_options": "XKB_DEFAULT_OPTIONS"}
+ALLOWED = set(DEFAULTS) | set(COLORS) | set(XKB)
 LOOK = ("style", "font", "clock", "clock_position", "font_size", "width")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 PNAME = re.compile(r"[\w-]{1,30}")
@@ -66,6 +67,10 @@ def check(key: str, val: str) -> str:
         raise ValueError("font: a family name")
     if key == "profile" and val and not PNAME.fullmatch(val):
         raise ValueError("profile: letters, digits, _ and -")
+    if key in XKB:
+        if not re.fullmatch(r"[A-Za-z0-9_,:()+-]*", val):
+            raise ValueError(f"{key}: a layout, variant or options string")
+        return val
     if key in COLORS:
         if val and not HEX.fullmatch(val):
             raise ValueError(f"{key}: use #rrggbb")
@@ -86,6 +91,20 @@ def desktop() -> dict[str, str]:
     except OSError:
         pass
     return out
+
+
+def xkb_lines() -> str:
+    """The keyboard layout of the desktop session (its environment file or variables), so a password types the same at login."""
+    found = {}
+    try:
+        for line in open(os.path.join(mbwl_conf.cfg_dir(), "environment"), encoding="utf-8"):
+            k, sep, v = line.strip().removeprefix("export ").partition("=")
+            if sep and k in XKB.values():
+                found[k] = v.strip("\"'")
+    except OSError:
+        pass
+    found.update({k: os.environ[k] for k in XKB.values() if os.environ.get(k)})
+    return "".join(f"{key}={found[var]}\n" for key, var in XKB.items() if found.get(var))
 
 
 def image(src: str, tmp: str) -> str:
@@ -174,7 +193,7 @@ def put(path: str, data: bytes, owner: tuple[int, int]) -> str:
 def apply() -> None:
     tmp = tempfile.mkdtemp(prefix="mbwl-greeter.", dir=os.environ.get("XDG_RUNTIME_DIR"))
     try:
-        text = conf_text(tmp)
+        text = conf_text(tmp) + xkb_lines()
         sys.exit(subprocess.run(["pkexec", os.path.realpath(__file__), "--root"], input=text, text=True).returncode)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

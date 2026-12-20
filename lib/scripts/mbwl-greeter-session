@@ -9,6 +9,16 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
     XDG_RUNTIME_DIR=$(mktemp -d /tmp/mbwl-greeter-runtime.XXXXXX)
     export XDG_RUNTIME_DIR
 fi
+# the keyboard layout of the desktop, copied by mbwl-greeter apply
+for key in layout variant options; do
+    val=$(sed -n "s/^xkb_$key=//p" /var/lib/mbwl-greeter/greeter.conf 2>/dev/null | head -n 1)
+    [ -z "$val" ] && continue
+    case $key in
+        layout) export XKB_DEFAULT_LAYOUT="$val" ;;
+        variant) export XKB_DEFAULT_VARIANT="$val" ;;
+        options) export XKB_DEFAULT_OPTIONS="$val" ;;
+    esac
+done
 unset WAYLAND_DISPLAY
 export XDG_SESSION_TYPE=wayland WLR_NO_HARDWARE_CURSORS=${WLR_NO_HARDWARE_CURSORS:-0}
 # dbus-run-session gives GTK a session bus
