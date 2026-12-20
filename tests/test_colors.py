@@ -161,6 +161,20 @@ class StyleTest(unittest.TestCase):
     def test_palettes_ignore_the_style(self):
         self.assertEqual(mc.derive(self.COLORS, False, "vibrant"), mc.derive(self.COLORS, False))
 
+    def test_contrast_takes_another_hue(self):
+        cols = ["#101010", "#c4563b", "#3b7bc4", "#f0f0f0"]
+        calm, other = mc.derive(cols, True, "calm")["accent"], mc.derive(cols, True, "contrast")["accent"]
+        d = abs(mc.hsl(calm)[0] - mc.hsl(other)[0])
+        self.assertGreaterEqual(min(d, 1 - d), 30 / 360)
+
+    def test_contrast_without_another_hue_is_calm(self):
+        cols = ["#101010", "#c4563b", "#f0f0f0"]
+        a, b = (mc.hsl(mc.derive(cols, True, st)["accent"])[0] for st in ("contrast", "calm"))
+        self.assertAlmostEqual(a, b, delta=0.01)
+
+    def test_muted_accent_is_nearly_gray(self):
+        self.assertLess(mc.hsl(mc.derive(self.COLORS, True, "muted")["accent"])[1], 0.16)
+
     def test_unknown_style_falls_back_to_calm(self):
         self.assertEqual(mc.derive(self.COLORS, True, "nope"), mc.derive(self.COLORS, True))
 
@@ -199,6 +213,7 @@ class StyleCommandTest(unittest.TestCase):
         self.assertEqual(open(os.path.join(mc.CFG, "autotheme")).read(), "on\n")
         self.assertEqual(apply.call_args.args[1:3], ("wallpaper", img))
         self.assertEqual(mc.mbwl_profile.assigned("menu"), "follow")
+        self.assertEqual(mc.mbwl_profile.assigned("bar"), "follow")
 
     def test_follow_needs_a_wallpaper(self):
         self.conf("palette:nord")

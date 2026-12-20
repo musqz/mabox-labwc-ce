@@ -16,7 +16,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-
       clock_font (font family, empty = the bar font), clock_size 8-96 (pixels, empty = the bar font size),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       pager_label name|icon|dot (workspace buttons; names and icons: mbwl-workspaces),
-      tray_icon_size 12-96 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar, ignores scale),
+      tray_icon_size 12-96 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar up to 96 px, ignores scale),
       icons glyph|theme (capture, updates and power buttons: Symbols Nerd Font glyphs in the bar colors, or icons from the icon theme; glyph needs ttf-nerd-fonts-symbols),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Workspace button ±: left click adds a workspace, right click removes the last (mbwl-workspaces).
