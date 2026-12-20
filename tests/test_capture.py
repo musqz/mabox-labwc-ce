@@ -47,6 +47,10 @@ class CaptureTest(unittest.TestCase):
         for view in (["shot"], ["rec"], ["timer"], ["format"], ["fps"], ["audio"], ["container"], ["iv"], ["gifsize"], ["recent", "shot"], ["folder", "shot_dir"]):
             self.assertTrue(self.menu(*view) or view[0] == "recent", view)
 
+    def test_menu_without_the_recording_folder(self):
+        self.write_conf("rec_dir=%s\n" % os.path.join(self.tmp, "missing"))
+        self.assertTrue(self.menu("rec"))
+
     def test_recent_is_five_newest_first(self):
         for n in range(7):
             p = os.path.join(self.shots, "s%d.png" % n)

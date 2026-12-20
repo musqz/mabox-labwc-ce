@@ -136,7 +136,7 @@ newest() {
 # header KIND EXT...: a banner with the newest file
 header() {
     local f t
-    f=$(newest "$@")
+    f=$(newest "$@") || return 0
     [[ -n $f ]] || return 0
     t=$(thumb "$f" 480) || return 0
     [[ -n $t ]] && mbwl-header capture --image "$t"
