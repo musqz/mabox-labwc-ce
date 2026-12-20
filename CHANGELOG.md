@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Left click on a conky opens its menu from `~/.config/conky/menuscripts`; run `mbwl-reset-wl rc` to get the binding.
+- Add `W-c` and `mbwl-conky toggle` to stop or start the conkies.
+- Show Pango markup in menu labels.
 - Fix the wallpaper button in the bar: a click changes the wallpaper every time, not only the colors.
 - Restart the conkies after the wallpaper, colors or workspace names change; they no longer shrink or lose their text.
 - Fix the system report menu entry and keep `<superuser required>` and serial numbers on one line.
