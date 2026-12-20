@@ -31,6 +31,10 @@ def _path(name: str) -> str:
     return os.path.join(profile_dir(), name + ".profile")
 
 
+def validate(name: str) -> None:
+    _path(name)
+
+
 def _read(path: str) -> dict[str, str]:
     out = {}
     try:

@@ -76,16 +76,18 @@ def form(name: str, colors: dict[str, str]) -> dict[str, str] | None:
     return dict(zip((r for r, _ in P.ROLE_LABELS), got))
 
 
-def edit(name: str) -> None:
+def edit(name: str) -> bool:
     new_colors = form(name, P.load(name))
     if new_colors:
         P.save(name, new_colors)
+    return bool(new_colors)
 
 
 def new(kind: str, arg: str) -> None:
     name = ask("New color profile", "Name of the profile:")
     if not name:
         return
+    P.validate(name)
     if name in P.names():
         raise P.ProfileError(f"{name} exists")
     if kind == "wall":
@@ -139,8 +141,8 @@ def main(argv: list[str]) -> None:
                 P.set_role(a[0], *x.split("=", 1))
             apply(users(a[0]))
         elif cmd == "edit" and len(a) == 1:
-            edit(a[0])
-            apply(users(a[0]))
+            if edit(a[0]):
+                apply(users(a[0]))
         elif cmd == "pick" and len(a) in (2, 3):
             pick(a[0], a[1], a[2] if len(a) > 2 else "pick")
             apply(users(a[0]))

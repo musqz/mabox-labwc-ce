@@ -107,7 +107,7 @@ def cava_follow() -> str:
     out = "^sep(Follow style)\n"
     for style, label in (("mono", "Mono: accent"), ("duo", "Duo: accent and text")):
         out += row("follow_style", style, label, "preferences-desktop-theme", style)
-    style = mbwl_cava.status().get("follow_style", "duo")
+    style = mbwl_cava.mbwl_conf.section("cava").get("follow_style", mbwl_cava.DEFAULTS["follow_style"])
     out += "^sep(Direction)\n"
     out += row("follow_flip", "0", "Normal", "object-flip-vertical", style, "0")
     out += row("follow_flip", "1", "Reverse colors", "object-flip-vertical", style, "1")
@@ -180,7 +180,12 @@ COLORIZE_TOOLS = (("menu", "Menu"), ("bar", "Bar"), ("cava", "Cava"), ("conky", 
 
 def colorize() -> str:
     """The Colorize panel: shared color profiles, how to make them and which tool uses which."""
-    profiles = {n: [mbwl_profile.load(n)[r] for r in ("bg", "bg_alt", "border", "fg", "accent")] for n in mbwl_profile.names()}
+    profiles = {}
+    for n in mbwl_profile.names():
+        try:
+            profiles[n] = [mbwl_profile.load(n)[r] for r in ("bg", "bg_alt", "border", "fg", "accent")]
+        except mbwl_profile.ProfileError:
+            pass  # a hand-edited broken file must not stop the panel
     back = 'mbwl-settings --do "{}" --tag colorize'
     q = shlex.quote
     out = "^tag(colorize)\n^sep(Profiles)\n"

@@ -2,6 +2,7 @@ import importlib.machinery
 import importlib.util
 import os
 import re
+import shutil
 import sys
 import unittest
 
@@ -21,6 +22,7 @@ class SettingsTest(unittest.TestCase):
         st.output = lambda *cmd: ""
         st.status = lambda tool: bar if tool == "mbwl-bar" else ({"icon_size": "0"} if tool == "mbwl-menucfg" else {})
         st.header = lambda: ""
+        st.mbwl_cava.status = lambda: {}
         return st.render()
 
     def items(self, text, tag="barmore"):
@@ -69,6 +71,7 @@ class SettingsTest(unittest.TestCase):
         import tempfile
         from unittest import mock
         tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
         patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp})
         patch.start()
         self.addCleanup(patch.stop)
@@ -76,6 +79,7 @@ class SettingsTest(unittest.TestCase):
         mp.save("Night Owl", {"bg": "#000000", "bg_alt": "#111111", "fg": "#eeeeee", "accent": "#ff0000", "accent_fg": "#000000", "border": "#222222"})
         mp.save("red", mp.load("Night Owl"))
         mp.use("cava", "Night Owl")
+        open(os.path.join(mp.profile_dir(), "broken.profile"), "w").write("bg=#000000\n")
         self.render({})
         text = st.render()
         menus = parse(text)

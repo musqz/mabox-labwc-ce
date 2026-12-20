@@ -107,10 +107,6 @@ class ProfileTest(unittest.TestCase):
             P.load("half")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class FormTest(unittest.TestCase):
     def setUp(self):
         import importlib.machinery
@@ -127,6 +123,12 @@ class FormTest(unittest.TestCase):
         with self.mock.patch.object(self.cli.subprocess, "run", return_value=res):
             return self.cli.form("x", RED)
 
+    def test_a_bad_name_is_refused_before_the_dialog(self):
+        self.cli.ask = lambda *a, **k: "a/b"
+        with self.mock.patch.object(self.cli, "form") as form, self.assertRaises(P.ProfileError):
+            self.cli.new("color", "")
+        form.assert_not_called()
+
     def test_to_hex(self):
         self.assertEqual(self.cli.to_hex("#AABBCC"), "#aabbcc")
         self.assertEqual(self.cli.to_hex("rgb(255,0,16)"), "#ff0010")
@@ -138,3 +140,7 @@ class FormTest(unittest.TestCase):
         self.assertEqual((got["bg"], got["border"]), ("#111111", "#010203"))
         self.assertIsNone(self.run_form(1, ""))
         self.assertIsNone(self.run_form(0, "#111111|"))
+
+
+if __name__ == "__main__":
+    unittest.main()
