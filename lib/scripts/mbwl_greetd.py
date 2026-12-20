@@ -29,14 +29,26 @@ class Greetd:
     """One login attempt at a time: login() answers (ok, message)."""
 
     def __init__(self, path: str | None = None) -> None:
+        self.path = path or os.environ["GREETD_SOCK"]
+        self.connect()
+
+    def connect(self) -> None:
         self.sock = socket.socket(socket.AF_UNIX)
-        self.sock.connect(path or os.environ["GREETD_SOCK"])
+        self.sock.connect(self.path)
 
     def ask(self, msg: dict) -> dict:
         send(self.sock, msg)
         return recv(self.sock)
 
     def login(self, user: str, password: str, cmd: list[str], env: list[str] | None = None) -> tuple[bool, str]:
+        try:
+            return self.attempt(user, password, cmd, env)
+        except (OSError, ValueError):  # a dead or confused socket would fail every later try
+            self.sock.close()
+            self.connect()
+            raise
+
+    def attempt(self, user: str, password: str, cmd: list[str], env: list[str] | None) -> tuple[bool, str]:
         reply = self.ask({"type": "create_session", "username": user})
         while True:
             kind = reply.get("type")
@@ -53,4 +65,5 @@ class Greetd:
         reply = self.ask({"type": "start_session", "cmd": cmd, "env": env or []})
         if reply.get("type") == "success":
             return True, ""
+        self.ask({"type": "cancel_session"})
         return False, reply.get("description") or "Could not start the session"
