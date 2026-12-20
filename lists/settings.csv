@@ -57,6 +57,9 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 {bar:font_scale=1.25} Large,mbwl-settings --do "mbwl-bar set font_scale=1.25 scale=1.25" --tag barsize,format-text-bold
 
 ^tag(barlook)
+^sep(Buttons)
+{bar:icons=glyph} Glyphs in the bar colors,mbwl-settings --do "mbwl-bar set icons=glyph" --tag barlook,format-text-bold
+{bar:icons=theme} Icons from the icon theme,mbwl-settings --do "mbwl-bar set icons=theme" --tag barlook,applications-other
 ^sep(Look)
 {bar:opacity=1.0} Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag barlook,object-select
 {bar:opacity=0.7} Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag barlook,object-select

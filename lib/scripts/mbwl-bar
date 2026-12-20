@@ -14,6 +14,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       pager_label name|icon|dot (workspace buttons; names and icons: mbwl-workspaces),
       tray_icon_size 12-48 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar, ignores scale),
+      icons glyph|theme (capture, updates and power buttons: Symbols Nerd Font glyphs in the bar colors, or icons from the icon theme; glyph needs ttf-nerd-fonts-symbols),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Workspace button ±: left click adds a workspace, right click removes the last (mbwl-workspaces).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
@@ -21,6 +22,7 @@ Launcher buttons: one "icon,command,tooltip" per line in ~/.config/mabox-labwc-c
 Settings: [bar] in ~/.config/mabox-labwc-ce/mbwl.conf. The monitor graphs have their own tool: mbwl-hwmon.
 The bar is waybar: config.jsonc and style.css in ~/.config/mabox-labwc-ce/waybar are rewritten by this tool and mbwl-colors.
 """
+import functools
 import glob
 import json
 import os
@@ -38,11 +40,11 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "capture": "true", "updates": "true", "tray_icon_size": "20", "wallpaper_size": "auto", "edge": "top", "width": "80", "margin": "4", "floating": "true",
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "capture": "true", "updates": "true", "icons": "glyph", "tray_icon_size": "20", "wallpaper_size": "auto", "edge": "top", "width": "80", "margin": "4", "floating": "true",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_group": "false", "task_width": "120",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "pager_label": "icon"}
-CHOICES = {"edge": ("top", "bottom"), "task_text": ("true", "false"), "task_group": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot"),
+CHOICES = {"edge": ("top", "bottom"), "icons": ("glyph", "theme"), "task_text": ("true", "false"), "task_group": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot"),
            "layer": ("top", "bottom", "background", "overlay")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
           "font_scale": (0.5, 2.0), "radius": (0, 40), "opacity": (0.0, 1.0),
@@ -53,6 +55,24 @@ TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "t
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
+
+
+# Material Design glyphs of Symbols Nerd Font: md-camera, md-power (md-update is in mbwl-updates)
+GLYPHS = {"capture": "\U000F0100", "power": "\U000F0425"}
+
+
+@functools.lru_cache(maxsize=1)
+def glyphs_available() -> bool:
+    try:
+        return "Symbols Nerd Font" in subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def glyph_module(name: str, tip: str = "", **extra) -> dict:
+    """A button drawn as a glyph: it takes the bar colors, unlike an image. waybar hides a custom module whose output is empty, so exec prints a dot."""
+    out = {"text": "·", **({"tooltip": tip} if tip else {})}
+    return {"exec": "echo " + shlex.quote(json.dumps(out)), "return-type": "json", "interval": "once", "format": GLYPHS[name], "tooltip": bool(tip), **extra}
 
 
 def icon_file(name: str, size: int) -> str:
@@ -234,17 +254,25 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         if cfg["task_text"] == "true":
             left["wlr/taskbar"].update({"truncate": True, "expand": True})  # a long title ends in "…" at the task_width button width
     hw = hwmon_modules()
+    glyph = cfg["icons"] == "glyph" and glyphs_available()
+    if cfg["icons"] == "glyph" and not glyph:
+        print("mbwl-bar: icons=glyph needs ttf-nerd-fonts-symbols; showing the theme icons", file=sys.stderr)
     right: dict[str, dict] = {}
     # the capture button sits left of the monitors; later quick-action buttons go here too
     if cfg["capture"] == "true":
         clicks = {"on-click": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot'", "on-click-middle": "mbwl-shot save area",
                   "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu rec'"}
-        right["image#capture"] = {"path": icon_file("camera-photo", icon), "size": icon, "tooltip-format": "L: screenshot  M: area  R: record", **clicks}
+        if glyph:
+            right["custom/captureicon"] = glyph_module("capture", "L: screenshot  M: area  R: record", **clicks)
+        else:
+            right["image#capture"] = {"path": icon_file("camera-photo", icon), "size": icon, "tooltip-format": "L: screenshot  M: area  R: record", **clicks}
         right["custom/capture"] = {"exec": "mbwl-capture status", "interval": 2, "return-type": "json", "tooltip": False, **clicks}
     if cfg["updates"] == "true":
         clicks = {"on-click": "mbwl-menu --at-pointer --csv-cmd 'mbwl-updates --menu bar'", "on-click-right": "mbwl-updates check"}
-        right["image#updates"] = {"path": icon_file("system-software-update", icon), "size": icon, "tooltip": False, **clicks}
-        right["custom/updates"] = {"exec": "mbwl-updates bar", "interval": 30, "return-type": "json", **clicks}
+        if not glyph:
+            right["image#updates"] = {"path": icon_file("system-software-update", icon), "size": icon, "tooltip": False, **clicks}
+        # as a glyph the icon and the count are one module: one hover area, and it stays when the count is empty
+        right["custom/updates"] = {"exec": "mbwl-updates bar glyph" if glyph else "mbwl-updates bar", "interval": 30, "return-type": "json", **clicks}
     right.update(hw)
     if cfg["tray"] == "true":
         right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
@@ -263,7 +291,10 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
                                                                                    "weekdays": "<b>{}</b>", "today": "<b><u>{}</u></b>"}},
                       "actions": {"on-click-right": "mode", "on-scroll-up": "shift_up", "on-scroll-down": "shift_down"}}
     if cfg["power"] == "true":
-        right["image#power"] = {"path": icon_file("system-shutdown", icon), "size": icon, "on-click": "mbwl-exit", "tooltip": False}
+        if glyph:
+            right["custom/power"] = glyph_module("power", **{"on-click": "mbwl-exit"})
+        else:
+            right["image#power"] = {"path": icon_file("system-shutdown", icon), "size": icon, "on-click": "mbwl-exit", "tooltip": False}
     right = {k: v for k, v in right.items() if v.get("path", "x")}
     left = {k: v for k, v in left.items() if v.get("path", "x")}
 

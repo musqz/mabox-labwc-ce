@@ -9,7 +9,7 @@
 #   mbwl-updates orphans | mirrors [fasttrack|continent|all|reflector]
 #   mbwl-updates notify [on|off|toggle]   the notification when updates are found
 #   mbwl-updates status              key=value lines for the settings panel
-#   mbwl-updates bar                 one JSON line for the bar button
+#   mbwl-updates bar [glyph]         one JSON line for the bar button; glyph adds the update symbol
 #   mbwl-updates --menu [bar]        csv lines for the settings panel, or for the bar menu
 set -euo pipefail
 
@@ -250,14 +250,17 @@ info() { term "update checker" "mbwl-updates help-text"; }
 
 # JSON for the bar button: the number of updates, a class for the color and a tooltip
 bar() {
-    local n=0 s tip
+    local n=0 s tip text class=ok
     for s in "${SOURCES[@]}"; do n=$((n + $(count "$dir/$s"))); done
-    if (( n )); then
-        tip="$n updates ($(summary))"
-        printf '{"text": "%s", "class": "pending", "tooltip": "%s"}\n' "$n" "$tip"
-    else
-        printf '{"text": "", "class": "ok", "tooltip": "System up to date"}\n'
+    tip="System up to date"
+    if (( n )); then tip="$n updates ($(summary))"; class=pending; fi
+    text=""
+    (( n )) && text=$n
+    if [[ ${1:-} == glyph ]]; then
+        # md-update from Symbols Nerd Font; the module has to show something or waybar hides it
+        text="<span font_family=\\\"Symbols Nerd Font Mono\\\" size=\\\"x-large\\\">$(printf '\U000F06B0')</span>${text:+ $text}"
     fi
+    printf '{"text": "%s", "class": "%s", "tooltip": "%s"}\n' "$text" "$class" "$tip"
 }
 
 toggle_notify() {
@@ -322,7 +325,7 @@ case ${1:-check} in
     info) info ;;
     help-text) help_text ;;
     interval) set_interval "${2:-}" ;;
-    bar) bar ;;
+    bar) bar "${2:-}" ;;
     status) [[ -f $off_flag ]] && echo notify=false || echo notify=true; echo "interval=$(minutes)" ;;
     --menu) menu "${2:-}" ;;
     *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
