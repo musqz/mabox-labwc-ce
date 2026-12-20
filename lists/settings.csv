@@ -27,6 +27,7 @@ System,^checkout(system),computer
 ^sep(Bar)
 {bar:taskbar} Running apps,^checkout(tasks),view-list-details
 {bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle" --tag bar,view-grid
+^sep(Buttons)
 {bar:launchers} Launcher buttons,mbwl-settings --do "mbwl-bar launchers toggle" --tag bar,applications-other
 {bar:wallpaper} Wallpaper button,mbwl-settings --do "mbwl-bar wallpaper toggle" --tag bar,preferences-desktop-wallpaper
 {bar:power} Power button,mbwl-settings --do "mbwl-bar power toggle" --tag bar,system-shutdown
@@ -43,7 +44,7 @@ Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
 {bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 Look,^checkout(barlook),object-select
-^sep()
+^sep(More)
 More bar settings,^checkout(barmore),preferences-other
 Monitor graphs,^checkout(hwmon),utilities-system-monitor
 Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
@@ -412,13 +413,14 @@ Reload labwc,labwc -r,view-refresh
 Clipboard history,mbwl-clip,edit-paste
 System info,mbwl-sysinfo,dialog-information
 System report,mbwl-term -e sh -c 'mbwl-sysreport report --save; read -r',utilities-terminal
+^sep(Hardware)
 Sound,pavucontrol,multimedia-volume-control
 Volume bar position,^checkout(volpos),multimedia-volume-control
 Network,nm-connection-editor,preferences-system-network
 Bluetooth,blueman-manager,bluetooth
 Displays,wdisplays,video-display
 Save screen layout,mbwl-displays save,document-save
-^sep()
+^sep(Config)
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder
 {workspace_icons}
