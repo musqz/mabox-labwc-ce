@@ -1207,6 +1207,12 @@
     <windowRule title="cavatransparent-below">
       <action name="ToggleAlwaysOnBottom"/>
     </windowRule>
+    <windowRule identifier="Conky">
+      <action name="ToggleAlwaysOnBottom"/>
+    </windowRule>
+    <windowRule identifier="Conky-nobg">
+      <action name="ToggleAlwaysOnBottom"/>
+    </windowRule>
   </windowRules>
 
 </labwc_config>
