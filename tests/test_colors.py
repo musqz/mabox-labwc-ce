@@ -30,5 +30,20 @@ class WpthumbTest(unittest.TestCase):
         self.assertEqual(size, "270x150")
 
 
+class WpthumbFailureTest(unittest.TestCase):
+    def test_a_failing_magick_leaves_nothing_and_does_not_raise(self):
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home)
+        d = os.path.join(home, ".config", "mabox")
+        os.makedirs(d)
+        patch = mock.patch.dict(os.environ, {"HOME": home})
+        patch.start()
+        self.addCleanup(patch.stop)
+        for err in (FileNotFoundError(), subprocess.TimeoutExpired("magick", 20)):
+            with mock.patch.object(mc.subprocess, "run", side_effect=err):
+                mc.write_wpthumb("/x.png")
+        self.assertEqual([f for f in os.listdir(d) if f != "wpthumb.png"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

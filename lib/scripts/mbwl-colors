@@ -231,10 +231,15 @@ def write_wpthumb(img: str) -> None:
     if not os.path.isdir(os.path.dirname(out)):
         return
     tmp = f"{out}.{os.getpid()}.png"
-    r = subprocess.run(["magick", "-define", "jpeg:size=540x300", f"{img}[0]", "-thumbnail", "270x150^", "-gravity", "center", "-extent", "270x150", tmp],
-                       capture_output=True, check=False)
-    if r.returncode == 0:
-        os.replace(tmp, out)
+    try:
+        r = subprocess.run(["magick", "-define", "jpeg:size=540x300", f"{img}[0]", "-thumbnail", "270x150^", "-gravity", "center", "-extent", "270x150", tmp],
+                           capture_output=True, check=False, timeout=20)
+        if r.returncode == 0:
+            os.replace(tmp, out)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if os.path.exists(tmp):
+        os.remove(tmp)
 
 
 def set_wall(img: str) -> None:
