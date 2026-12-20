@@ -178,7 +178,7 @@ def clock_css() -> str:
     rules = []
     if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", font):
         rules.append(f'font-family: "{font}", "Noto Sans", Sans;')
-    if size.isdigit() and 8 <= int(size) <= 40:
+    if re.fullmatch(r"[0-9]{1,2}", size) and 8 <= int(size) <= 40:
         rules.append(f"font-size: {size}px;")
     return f"\n#clock {{ {' '.join(rules)} }}\n" if rules else ""
 

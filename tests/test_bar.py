@@ -36,7 +36,7 @@ class CheckTest(unittest.TestCase):
 
     def test_rejects(self):
         for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_group", "yes"), ("task_width", "5"),
-                         ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", ""), ("clock_command", ""), ("clock_font", 'a"b'), ("clock_size", "7"), ("clock_size", "41"), ("clock_size", "big"),
+                         ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", ""), ("clock_command", ""), ("clock_font", 'a"b'), ("clock_size", "7"), ("clock_size", "²"), ("clock_size", "41"), ("clock_size", "big"),
                          ("autohide", "800"), ("nonsense", "1")):
             with self.assertRaises(SystemExit, msg=f"{key}={val}"):
                 bar.check(key, val)
@@ -113,7 +113,7 @@ class WriteTest(unittest.TestCase):
         self.assertEqual((b["layer"], b["position"], b["height"], b["margin"]), ("top", "top", 34, "4 0 0 0"))
         self.assertEqual(b["clock"]["format"], "{:%H:%M}")
         self.assertNotIn("calendar", b["clock"])  # the hover shows the date only; a click opens the calendar
-        self.assertEqual(b["clock"]["tooltip-format"], "{:%A %d %B %Y}")
+        self.assertEqual(b["clock"]["tooltip-format"], "{:%A %x}")
         self.assertEqual(b["clock"]["on-click"], "mbwl-cal")
         self.assertEqual(self.bars(clock_command="rencal --small")[0]["clock"]["on-click"], "rencal --small")
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")
@@ -133,8 +133,10 @@ class WriteTest(unittest.TestCase):
         with mock.patch.object(bar.subprocess, "run", return_value=mock.Mock(stdout="\n")):
             bar.main(["ask", "clock_format", "--no-reload"])  # a closed dialog changes nothing
         self.assertEqual(bar.load()["clock_format"], "%a %H:%M:%S")
-        with mock.patch.object(bar.subprocess, "run", return_value=mock.Mock(stdout='a"b\n')), self.assertRaises(SystemExit):
-            bar.main(["ask", "clock_format", "--no-reload"])
+        with mock.patch.object(bar.subprocess, "run", return_value=mock.Mock(stdout='a"b\n')) as run:
+            bar.main(["ask", "clock_format", "--no-reload"])  # a bad format is shown in a dialog, not lost
+        self.assertIn("--error", run.call_args.args[0])
+        self.assertEqual(bar.load()["clock_format"], "%a %H:%M:%S")
 
     def test_clock_fonts_list(self):
         import io
@@ -144,6 +146,7 @@ class WriteTest(unittest.TestCase):
         lines = out.getvalue().splitlines()
         self.assertEqual(len(lines), 3)
         self.assertIn("mbwl-bar set clock_font='Digital-7'", lines[1])
+        self.assertTrue(lines[0].startswith("◉ Bar font") and lines[1].startswith("○ Digital-7"))
         self.assertTrue(all(l.count(",") == 2 for l in lines))  # a comma would split the menu line
 
     def test_pager_label_restarts_waybar(self):

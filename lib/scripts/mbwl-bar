@@ -4,6 +4,8 @@
 usage: mbwl-bar status
        mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|music|capture|updates|task_text|task_group|floating on|off|toggle
        mbwl-bar set KEY=VALUE...
+       mbwl-bar ask clock_format   ask for the clock format in a dialog
+       mbwl-bar --fonts            the fonts for the clock as csv lines for the settings panel
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar restart    rebuild the bar and start waybar anew (workspace buttons, icons)
        mbwl-bar reset
@@ -209,7 +211,7 @@ def check(key: str, val: str) -> str:
         if not re.fullmatch(r"[A-Za-z0-9 _.+-]{0,40}", val):
             sys.exit("mbwl-bar: clock_font must be a font family name, e.g. Digital-7, or empty for the bar font")
     elif key == "clock_size":
-        if val and not (val.isdigit() and 8 <= int(val) <= 40):
+        if val and not (re.fullmatch(r"[0-9]{1,2}", val) and 8 <= int(val) <= 40):
             sys.exit("mbwl-bar: clock_size must be a whole number from 8 to 40 (pixels), or empty")
     elif key == "clock_command":
         if not re.fullmatch(r"[^\n\r]{1,100}", val):
@@ -293,7 +295,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         right["custom/music"] = {"exec": "mbwl-music status", "interval": 5, "tooltip": False, "escape": True, "on-click": "mbwl-music toggle",
                                  "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-music menu'",
                                  "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
-    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%A %d %B %Y}", "on-click": cfg["clock_command"]}
+    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%A %x}", "on-click": cfg["clock_command"]}
     if cfg["power"] == "true":
         if glyph:
             right["custom/power"] = glyph_module("power", **{"on-click": "mbwl-exit"})
@@ -370,16 +372,20 @@ def main(argv: list[str]) -> None:
     if cmd == "status":
         print("".join(f"{k}={v}\n" for k, v in cfg.items()), end="")
     elif cmd == "--fonts":
-        print('Bar font,mbwl-settings --do "mbwl-bar set clock_font=" --tag barclock,edit-undo')
-        print("".join(f'{n},mbwl-settings --do "mbwl-bar set clock_font=\'{n}\'" --tag barclock,preferences-desktop-font\n' for n in mbwl_conf.font_families()), end="")
-    elif cmd == "ask" and len(args) == 2 and args[1] in ("clock_format", "clock_command"):
-        text = "Format of the clock (strftime): %H hour, %M minute, %S second, %a weekday, %A weekday long, %d day, %b month, %B month long, %Y year" if args[1] == "clock_format" else "Command that runs when the clock is clicked:"
+        mark = lambda on: "◉" if on else "○"  # noqa: E731
+        print(f'{mark(not cfg["clock_font"])} Bar font,mbwl-settings --do "mbwl-bar set clock_font=" --tag barclock,edit-undo')
+        print("".join(f'{mark(cfg["clock_font"] == n)} {n},mbwl-settings --do "mbwl-bar set clock_font=\'{n}\'" --tag barclock,preferences-desktop-font\n' for n in mbwl_conf.font_families()), end="")
+    elif cmd == "ask" and args[1:] == ["clock_format"]:
+        text = "Format of the clock (strftime): %H hour, %M minute, %S second, %a weekday, %A weekday long, %d day, %b month, %B month long, %Y year"
         try:
-            out = subprocess.run(["yad", "--entry", "--title=Clock", f"--text={text}", f"--entry-text={cfg[args[1]]}"], capture_output=True, text=True, check=False).stdout.strip()
+            out = subprocess.run(["yad", "--entry", "--title=Clock", f"--text={text}", f"--entry-text={cfg['clock_format']}"], capture_output=True, text=True, check=False).stdout.strip()
         except OSError:
             sys.exit("mbwl-bar: yad is not installed")
         if out:
-            main(["set", f"{args[1]}={out}", *(["--no-reload"] if not reload else [])])
+            try:
+                main(["set", f"clock_format={out}", *(["--no-reload"] if not reload else [])])
+            except SystemExit as exc:
+                subprocess.run(["yad", "--error", "--title=Clock", f"--text={exc.code}"], check=False)
     elif cmd == "restore":
         write(cfg, False)
     elif cmd == "reload":
