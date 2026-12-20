@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Add clock settings: format dialog, font, size and what a click opens; right click on the clock opens them. The hover shows the date.
+- Keep the calendar popup on its screen at the right edge.
+- Move Clock and Border to Settings → Bar → Appearance.
+- Search the menu by submenu and section name as well as item name.
 - Open the system update terminal at 100x28 characters.
 - Give a conky color profile three accent tones.
 - Choose how wallpaper colors are made: Calm, Vibrant, Muted or Monochrome (Settings → Colors).
