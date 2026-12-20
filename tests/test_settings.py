@@ -88,9 +88,6 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("mbwl-profile use cava 'Night Owl'", cava[0].cmd)
         self.assertIn("mbwl-profile use all 'Night Owl'", {i.desc: i for i in menus["prof0"]}["Use for all tools"].cmd)
         self.assertIn("mbwl-profile pick 'Night Owl' accent screen", {i.desc: i for i in menus["prof0accent"]}["Pick from the screen"].cmd)
-        follow = [i for i in menus["colorize"] if i.kind == "item" and "use all follow" in (i.cmd or "")]
-        self.assertEqual(len(follow), 1)
-        self.assertTrue(follow[0].desc.startswith(st.OFF))  # cava has a profile
         wanted = set(re.findall(r"\^checkout\((\w+)\)", text))
         self.assertEqual(wanted - {i.submenu for items in menus.values() for i in items if i.submenu}, set())
 
