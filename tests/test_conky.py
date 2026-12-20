@@ -231,6 +231,19 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_y")], ["bottom_left", str(1440 - 190 + 12)])
             self.assertFalse(ck.place_next_to(self.cfg, "gone", "right"))
 
+    def test_pin_puts_the_conky_on_the_output(self):
+        xr = " 0: +DP-1 1920/1x1080/1+2560+180  DP-1\n 1: +HDMI-A-2 2560/1x1440/1+0+0  HDMI-A-2\n"
+        conf = {("conky", "output"): "", ("bar", "output"): "HDMI-A-2"}
+        with mock.patch.object(ck, "run", lambda *a: xr), mock.patch.object(ck.mbwl_conf, "get", lambda s, k, d: conf.get((s, k), d)):
+            ck.pin_head(self.cfg)
+            self.assertEqual(ck.conf_get(self.cfg, "xinerama_head"), "1")
+            conf[("conky", "output")] = "DP-1"
+            ck.pin_head(self.cfg)
+            self.assertEqual(ck.conf_get(self.cfg, "xinerama_head"), "0")
+            conf[("conky", "output")] = "gone"
+            ck.pin_head(self.cfg)
+            self.assertEqual(ck.conf_get(self.cfg, "xinerama_head"), "0")
+
     def test_border_width_sets_the_margins(self):
         ck.set_border_width(self.cfg, 6)
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("border_width", "border_outer_margin", "border_inner_margin")], ["6", "3", "7"])
