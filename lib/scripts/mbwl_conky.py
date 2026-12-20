@@ -156,15 +156,30 @@ def border_offset(path: str) -> int:
     return sum(int(conf_get(path, k) or 0) for k in ("border_inner_margin", "border_outer_margin", "border_width"))
 
 
+def head_of(path: str) -> tuple[int, int, int, int]:
+    """X, Y, width and height of the monitor the conky is placed on (xinerama_head, default the first)."""
+    heads = re.findall(r"^\s*\d+:\s+\S+\s+(\d+)/\d+x(\d+)/\d+\+(-?\d+)\+(-?\d+)\s", run("xrandr", "--listmonitors"), re.M)
+    if not heads:
+        return (0, 0, 0, 0)
+    w, h, x, y = map(int, heads[min(int(conf_get(path, "xinerama_head") or 0), len(heads) - 1)])
+    return (x, y, w, h)
+
+
 def place_next_to(path: str, other: str, side: str) -> bool:
+    """Right or left of the other conky; the same top as a conky at the top, the same bottom as one at the bottom."""
     mine, theirs = window_of(path), window_of(other)
-    if not mine or not theirs:
+    hx, hy, hw, hh = head_of(path)
+    if not mine or not theirs or not hh:
         return False
     x = theirs["X"] + theirs["WIDTH"] + NEXT_GAP if side == "right" else theirs["X"] - mine["WIDTH"] - NEXT_GAP
     off = border_offset(path)
-    conf_set(path, "alignment", "top_left", quote=True)
-    conf_set(path, "gap_x", str(max(x, 0) + off))
-    conf_set(path, "gap_y", str(theirs["Y"] + off))
+    conf_set(path, "gap_x", str(max(x - hx, 0) + off))
+    if conf_get(other, "alignment").startswith("bottom"):
+        conf_set(path, "alignment", "bottom_left", quote=True)
+        conf_set(path, "gap_y", str(hy + hh - (theirs["Y"] + theirs["HEIGHT"]) + off))
+    else:
+        conf_set(path, "alignment", "top_left", quote=True)
+        conf_set(path, "gap_y", str(theirs["Y"] - hy + off))
     return True
 
 

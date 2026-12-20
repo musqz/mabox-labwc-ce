@@ -215,12 +215,19 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(ck.conf_get(self.cfg, "gap_y"), "60")
 
     def test_next_to_another_conky(self):
-        wins = {self.cfg: {"X": 18, "Y": 500, "WIDTH": 240, "HEIGHT": 400}, "other": {"X": 300, "Y": 90, "WIDTH": 200, "HEIGHT": 100}}
-        with mock.patch.object(ck, "window_of", lambda p: wins.get(p, {})):
-            self.assertTrue(ck.place_next_to(self.cfg, "other", "right"))
+        other = os.path.join(os.path.dirname(self.cfg), "other.conkyrc")
+        with open(other, "w") as f:
+            f.write("conky.config = {\n\talignment = 'top_left',\n};\n")
+        wins = {self.cfg: {"X": 18, "Y": 500, "WIDTH": 240, "HEIGHT": 400}, other: {"X": 300, "Y": 90, "WIDTH": 200, "HEIGHT": 100}}
+        xr = " 0: +HDMI-A-2 2560/600x1440/340+0+0  HDMI-A-2\n"
+        with mock.patch.object(ck, "window_of", lambda p: wins.get(p, {})), mock.patch.object(ck, "run", lambda *a: xr):
+            self.assertTrue(ck.place_next_to(self.cfg, other, "right"))
             self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["top_left", "522", "102"])
-            self.assertTrue(ck.place_next_to(self.cfg, "other", "left"))
+            self.assertTrue(ck.place_next_to(self.cfg, other, "left"))
             self.assertEqual([ck.conf_get(self.cfg, k) for k in ("gap_x", "gap_y")], ["62", "102"])
+            ck.conf_set(other, "alignment", "bottom_left", quote=True)
+            self.assertTrue(ck.place_next_to(self.cfg, other, "right"))
+            self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_y")], ["bottom_left", str(1440 - 190 + 12)])
             self.assertFalse(ck.place_next_to(self.cfg, "gone", "right"))
 
     def test_border_width_sets_the_margins(self):
