@@ -15,6 +15,7 @@
 - Depend on `xorg-xwininfo` and `xorg-xrandr`.
 - Keep the conkies on one monitor with `mbwl-conky pin` (`output` in `[conky]` of `mbwl.conf`, default the bar output); run `mbwl-reset-wl autostart` to pin at login.
 - Show the wallpaper in use as the header of the wallpaper menu; `header_wallpaper=off` in `[menu]` of `mbwl.conf` turns it off.
+- Add clock, logo and network submenus to the conky right click menu: time and date format, seconds, size and fonts of a clock, image and size of a logo, device of a network conky.
 
 ## 0.2.0beta2 - 2026-12-19
 - Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
