@@ -260,7 +260,7 @@ def thumbnails(names: list[str]) -> dict[str, str]:
     out, jobs, tmps = {}, [], []
     for name in names:
         cfg = with_profile(cur, read_profile(name))
-        key = hashlib.sha1((repr(sorted(cfg.items())) + stamp).encode()).hexdigest()[:12]
+        key = hashlib.sha1((repr(sorted((k, v) for k, v in cfg.items() if k != "profile")) + stamp).encode()).hexdigest()[:12]
         out[name] = os.path.join(CACHE, f"{name}-{key}.png")
         if os.path.exists(out[name]):
             continue
