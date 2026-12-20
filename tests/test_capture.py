@@ -40,7 +40,7 @@ class CaptureTest(unittest.TestCase):
 
     def menu(self, *view):
         r = self.cap("menu", *view)
-        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.returncode, 0, (view, r.stderr))
         return parse(r.stdout, warn=lambda m: self.fail(m))[ROOT]
 
     def test_menus_parse(self):
