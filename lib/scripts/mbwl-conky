@@ -1,0 +1,7 @@
+#!/bin/sh
+# Every left press on every window comes here: leave early unless the pointer is over a conky.
+if [ "$1" = click ]; then
+    w=$(xdotool getmouselocation --shell 2>/dev/null | sed -n 's/^WINDOW=//p')
+    [ -n "$w" ] && xprop -id "$w" WM_COMMAND 2>/dev/null | grep -q '"conky"' || exit 0
+fi
+exec python3 "$(dirname "$(readlink -f "$0")")/mbwl_conky.py" "$@"

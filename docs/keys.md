@@ -79,6 +79,7 @@ Generated from `lists/keys.csv`. `W` = Super, `A` = Alt, `C` = Ctrl, `S` = Shift
 | `W-A-k` | Fittsmon zone commands on each monitor |
 | `W-x` | Session menu (logout, reboot, shutdown) |
 | `W-p` | Places menu |
+| `W-c` | Conky: stop or start |
 | `W-s` | Control center |
 | `W-A-i` | System info and report |
 | `W-n` | Notes |

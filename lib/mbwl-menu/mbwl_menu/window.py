@@ -28,6 +28,24 @@ THUMB_WIDTHS: dict[tuple[str, int], int] = {}
 PIXBUFS: dict = {}
 
 
+def label_text(text: str) -> str:
+    """The text of a label without its Pango markup; a label that is not valid markup stays as it is."""
+    if "<" in text:
+        try:
+            return Pango.parse_markup(text, -1, "\0")[2]
+        except GLib.Error:
+            pass
+    return text
+
+
+def set_label(label: Gtk.Label, text: str) -> None:
+    """Labels like <span bgcolor=...>keys</span> are shown as markup, anything else as plain text."""
+    if label_text(text) != text:
+        label.set_markup(text)
+    else:
+        label.set_text(text)
+
+
 class Column:
     """One list of a menu level. The first column also holds the search entry."""
 
@@ -238,7 +256,7 @@ class MenuWindow(Gtk.Window):
             elif it.desc:  # also a thumbnail whose image is missing: it shows its name
                 plain = True
                 extra = (icon + 8 if icon else 0) + (20 if it.submenu else 0)
-                need = max(need, self.text_width(it.desc, family, size, False) + extra + chrome)
+                need = max(need, self.text_width(label_text(it.desc), family, size, False) + extra + chrome)
         if thumb and not plain:  # a list of thumbnails is as wide as its widest image
             return min(max(need, thumb), max(base, MAX_GROW))
         return min(max(base, need, thumb), max(base, MAX_GROW))
@@ -268,7 +286,7 @@ class MenuWindow(Gtk.Window):
                 if tag in self.searches:
                     continue
                 for it in self.menus[tag]:
-                    if it.kind == "item" and it.cmd and query in it.desc.lower() and (it.desc, it.cmd) not in seen:
+                    if it.kind == "item" and it.cmd and query in label_text(it.desc).lower() and (it.desc, it.cmd) not in seen:
                         seen.add((it.desc, it.cmd))
                         rows.append(it)
             rows += self.search_rows(query)
@@ -303,7 +321,7 @@ class MenuWindow(Gtk.Window):
             for it in items:
                 if tag not in self.searches and it.search and it.search not in seen:
                     seen.add(it.search)
-                    rows.append(Item(desc=f"{it.desc}: {query}", icon=it.icon, search=it.search))
+                    rows.append(Item(desc=f"{it.desc}: {GLib.markup_escape_text(query) if label_text(it.desc) != it.desc else query}", icon=it.icon, search=it.search))
         return rows
 
     @staticmethod
@@ -487,7 +505,9 @@ class MenuWindow(Gtk.Window):
             row.get_style_context().add_class("sep")
             row.set_selectable(False)
             row.set_activatable(False)
-            row.add(Gtk.Label(label=it.desc, xalign=0))
+            sep = Gtk.Label(xalign=0)
+            set_label(sep, it.desc)
+            row.add(sep)
             return row
         box = Gtk.Box(spacing=8)
         size = num(self.cfg, "icon_size")
@@ -500,9 +520,10 @@ class MenuWindow(Gtk.Window):
             if icon is None:
                 box.get_children()[0].set_size_request(size, size)
         if self.is_thumb(it) and icon is not None:
-            row.set_tooltip_text(it.desc)  # the name is still searchable
+            row.set_tooltip_text(label_text(it.desc))  # the name is still searchable
         else:
-            label = Gtk.Label(label=it.desc, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
+            label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
+            set_label(label, it.desc)
             box.pack_start(label, True, True, 0)
         if it.submenu:
             box.pack_end(Gtk.Label(label="▸"), False, False, 0)
