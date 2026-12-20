@@ -3,6 +3,7 @@
 
 usage: mbwl-conky click left      what a left click on the conky under the pointer does
        mbwl-conky which           print the config of the conky under the pointer
+       mbwl-conky toggle          stop the conkies, or start the ones in ~/.config/conky/conky-sessionfile (W-c)
 
 Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
 NAME is the config file name up to "_mb". A program called NAME in PATH runs first, with "left".
@@ -68,11 +69,21 @@ def left_click(config: str) -> None:
             subprocess.Popen(["mbwl-menu", "--at-pointer", "--csv", csv], start_new_session=True)
 
 
+def toggle() -> None:
+    session = os.path.join(CONKY_DIR, "conky-sessionfile")
+    if subprocess.run(["pgrep", "-x", "conky"], capture_output=True, check=False).returncode == 0:
+        subprocess.run(["pkill", "-x", "conky"], check=False)
+    elif os.path.isfile(session):
+        subprocess.Popen(["sh", session], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def main(argv: list[str]) -> None:
     if argv[:2] == ["click", "left"]:
         config = config_under_pointer()
         if config:
             left_click(config)
+    elif argv[:1] == ["toggle"]:
+        toggle()
     elif argv[:1] == ["which"]:
         print(config_under_pointer())
     else:

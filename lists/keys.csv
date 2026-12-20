@@ -55,6 +55,7 @@ F2,Apps,0,Double Commander: focus or start
 C-A-v,Apps,0,Cava: show or hide
 W-A-v,Apps,0,Cava settings
 W-p,Panels,1,Places menu
+W-c,Desktop,0,Conky: stop or start
 C-S-1,Media,0,Play the URL on the clipboard
 C-S-2,Media,0,Add the playing track to Favourites
 W-slash,Apps,0,File search (fsearch)

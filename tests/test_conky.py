@@ -101,6 +101,25 @@ class ConkyTest(unittest.TestCase):
             ck.left_click(self.cfg)
         self.assertEqual(calls, [])
 
+    def test_toggle_stops_running_conkies(self):
+        calls = []
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd[0])
+            return mock.Mock(returncode=0)
+        with mock.patch.object(ck.subprocess, "run", fake_run):
+            ck.toggle()
+        self.assertEqual(calls, ["pgrep", "pkill"])
+
+    def test_toggle_starts_the_session(self):
+        session = os.path.join(ck.CONKY_DIR, "conky-sessionfile")
+        open(session, "w").close()
+        self.addCleanup(os.remove, session)
+        calls = []
+        with popen(calls), mock.patch.object(ck.subprocess, "run", lambda cmd, **kw: mock.Mock(returncode=1)):
+            ck.toggle()
+        self.assertEqual(calls, [["sh", session]])
+
 
 if __name__ == "__main__":
     unittest.main()
