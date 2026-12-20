@@ -255,7 +255,7 @@ def thumbnails(names: list[str]) -> dict[str, str]:
     """A picture of the login screen per profile with the current wallpaper, cached until the profile or the wallpaper changes."""
     cur = settings()
     wall = cur["wallpaper"] or desktop().get("wallpaper", "")
-    stamp = f"{wall}{os.path.getmtime(wall) if os.path.isfile(wall) else 0}"
+    stamp = f"{wall}{os.path.getmtime(wall) if os.path.isfile(wall) else 0}{sorted(desktop().items())}"
     os.makedirs(CACHE, exist_ok=True)
     out, jobs, tmps = {}, [], []
     for name in names:
