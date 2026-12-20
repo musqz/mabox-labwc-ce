@@ -248,7 +248,9 @@ class MenuWindow(Gtk.Window):
             if it.kind == "back" or (tag == self.tag0 and self.is_header(it)):
                 continue
             if it.kind == "sep":
-                need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome)
+                # a line next to the title: 8 px minimum and 6 px spacing, on both sides when centered
+                room = 0 if not (it.desc and num(self.cfg, "sep_thickness")) else 14 * (2 if self.cfg.get("sep_halign") == "center" else 1)
+                need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome + room)
                 continue
             tw = self.thumb_width(it) if self.is_thumb(it) else 0
             if tw:
@@ -520,9 +522,10 @@ class MenuWindow(Gtk.Window):
             if lines and align != "left":
                 line()
             if it.desc:
-                title = Gtk.Label(xalign=0)
+                # without lines the title itself takes the row and moves
+                title = Gtk.Label(xalign=0 if lines else {"left": 0, "center": 0.5, "right": 1}[align])
                 set_label(title, it.desc)
-                box.pack_start(title, False, False, 0)
+                box.pack_start(title, not lines, not lines, 0)
             if lines and align != "right":
                 line()
             row.add(box)
