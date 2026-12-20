@@ -5,6 +5,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
 from mbwl_menu.csvparse import parse  # noqa: E402
@@ -23,6 +24,13 @@ class WallpaperTest(unittest.TestCase):
         for f in (wp.FAV, os.path.join(wp.CFG, "wallpaper-dirs"), wp.autotheme_file()):
             if os.path.exists(f):
                 os.remove(f)
+
+    def test_menus_start_with_the_header_row(self):
+        for out in (wp.menu_csv(), wp.csv()):
+            self.assertTrue(out.startswith(",,") and out.splitlines()[0].endswith("banner=1 header=1"), out[:80])
+            self.assertNotIn("^sep(Wallpaper)", out)
+        with mock.patch.object(wp.mbwl_header, "row", lambda name: ""):
+            self.assertTrue(wp.csv().startswith("^sep(Wallpaper)"))
 
     def test_favorites_roundtrip(self):
         wp.fav_add("/a/one.jpg")

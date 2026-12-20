@@ -32,6 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
+import mbwl_header  # noqa: E402
 
 HOME = os.path.expanduser("~")
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox-labwc-ce")
@@ -244,8 +245,19 @@ def list_csv(i: int, page: int | None) -> str:
     return "".join(entry(os.path.splitext(os.path.basename(p))[0], p, t) + "\n" for p, t in zip(imgs, thumbs(imgs)))
 
 
+def banner() -> str:
+    """The header row with the wallpaper in use; empty when headers are off (header_wallpaper in [menu])."""
+    row = mbwl_header.row("wallpaper")
+    return row + "\n" if row else ""
+
+
+def title() -> str:
+    """The banner already names the menu; without it a separator does."""
+    return "" if banner() else "^sep(Wallpaper)\n"
+
+
 def csv() -> str:
-    return f"^sep(Wallpaper)\nRandom,{me()} random,view-refresh\n" + pick_csv()
+    return banner() + title() + f"Random,{me()} random,view-refresh\n" + pick_csv()
 
 
 def menu_csv() -> str:
@@ -253,7 +265,7 @@ def menu_csv() -> str:
     cur = current()
     on = autotheme_on()
     lines = [
-        "^sep(Wallpaper)",
+        *(banner() + title()).splitlines(),
         f"Random,{me()} random,view-refresh",
         f"Pick,^pipe({me()} --pick),preferences-desktop-wallpaper",
         "Favorites,^checkout(fav),emblem-favorite",
