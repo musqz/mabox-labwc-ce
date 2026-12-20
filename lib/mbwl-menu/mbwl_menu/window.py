@@ -72,6 +72,32 @@ class Column:
         self.box.pack_start(self.scroll, True, True, 0)
 
 
+def search_hits(menus: dict[str, list[Item]], query: str, skip=()) -> list[Item]:
+    """Items whose label has the query, or (from 3 characters) whose submenu entry or section title has it: "clock" finds the clock settings.
+
+    Only the entry one level up counts, not the whole path."""
+    context = len(query) >= 3
+
+    parents = {}
+    for items in menus.values():
+        for it in items:
+            if it.submenu or it.pipe:
+                parents.setdefault(it.submenu or "pipe:" + it.pipe, label_text(it.desc).lower())
+    seen, rows = set(), []
+    for tag, items in menus.items():
+        if tag in skip:
+            continue
+        section = ""
+        for it in items:
+            if it.kind == "sep":
+                section = label_text(it.desc).lower()
+            elif it.kind == "item" and it.cmd and (it.desc, it.cmd) not in seen \
+                    and (query in label_text(it.desc).lower() or (context and (query in parents.get(tag, "") or query in section))):
+                seen.add((it.desc, it.cmd))
+                rows.append(it)
+    return rows
+
+
 def locate_pointer(timeout_ms: int = 400):
     """Wayland has no pointer query. Map a transparent surface over the output under the pointer
     and read where the compositor reports the pointer entering it. Returns (x, y, monitor) or None."""
@@ -286,15 +312,7 @@ class MenuWindow(Gtk.Window):
             for it in self.menus.get(col.tag, []):
                 if it.pipe:  # searchable like a listed menu: run the pipes of the first column, not nested ones
                     self.load("pipe:" + it.pipe)
-            seen, rows = set(), []
-            for tag in list(self.menus):
-                if tag in self.searches:
-                    continue
-                for it in self.menus[tag]:
-                    if it.kind == "item" and it.cmd and query in label_text(it.desc).lower() and (it.desc, it.cmd) not in seen:
-                        seen.add((it.desc, it.cmd))
-                        rows.append(it)
-            rows += self.search_rows(query)
+            rows = search_hits(self.menus, query, self.searches) + self.search_rows(query)
         else:
             rows = [i for i in self.items(col.tag) if i.kind != "back" and not (col.tag == self.tag0 and self.is_header(i))]
         col.rows = rows
