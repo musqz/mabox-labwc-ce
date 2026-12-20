@@ -217,6 +217,7 @@ def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
     write_all(c, source, wall)
     if reload and os.environ.get("WAYLAND_DISPLAY"):
         subprocess.run(["labwc", "-r"], check=False)
+        subprocess.run(["pkill", "-USR1", "-x", "conky"], check=False)  # labwc -r shrinks the conky windows; a reload restores them
         subprocess.run(["makoctl", "reload"], check=False, stderr=subprocess.DEVNULL)
         restart_bar()
         if shutil.which("mbwl-volume"):
