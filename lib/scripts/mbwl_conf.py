@@ -6,6 +6,7 @@ import configparser
 import os
 import subprocess
 import sys
+import time
 
 LEGACY = {"bar": "bar.conf", "wallpaper": "wallpaper.conf"}
 
@@ -73,4 +74,9 @@ def restart_conky() -> None:
     if subprocess.run(["pgrep", "-x", "conky"], capture_output=True, check=False).returncode or not os.path.isfile(session):
         return
     subprocess.run(["pkill", "-x", "conky"], check=False)
+    for _ in range(30):
+        if subprocess.run(["pgrep", "-x", "conky"], capture_output=True, check=False).returncode:
+            break
+        time.sleep(0.1)
+    time.sleep(1)  # new conkies started right after the old ones or a reconfigure stay unpainted
     subprocess.Popen(["sh", session], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
