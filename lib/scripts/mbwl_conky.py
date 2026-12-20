@@ -217,6 +217,11 @@ def load_scheme(name: str) -> dict[str, str]:
         return dict(line.strip().split("=", 1) for line in fh if "=" in line)
 
 
+def pick_point() -> str:
+    """Wait for a click on the screen; run() would stop slurp after 5 s."""
+    return subprocess.run(["slurp", "-p", "-f", "%x %y"], capture_output=True, text=True, check=False).stdout
+
+
 def swatch(color: str, text: str = "      ") -> str:
     """Pango markup: text on a background of that color, in black or white."""
     r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
@@ -283,24 +288,22 @@ def radio(on: bool) -> str:
     return "\u25c9  " if on else "\u25cb  "
 
 
-def menu_csv(path: str, view: str = "", at: str = "") -> str:
+def menu_csv(path: str, view: str = "") -> str:
     """The settings menu of one conky as menu csv; submenus are ^pipe() calls of this same function."""
     me = ["mbwl-conky"]
 
     def act(label: str, *args: str) -> str:
         return menu_item(label, *me, *args)
 
-    def sub(label: str, name: str, *extra: str) -> str:
-        return f"{label},^pipe(mbwl-conky menu {shlex.quote(path)} {name} {' '.join(extra)})".rstrip()
+    def sub(label: str, name: str) -> str:
+        return f"{label},^pipe(mbwl-conky menu {shlex.quote(path)} {name})"
 
     name = name_of(path)
     title = name.replace("_", " ")
     out: list[str] = []
     if view == "position":
         cur = conf_get(path, "alignment")
-        out.append("^sep(Position)")
-        if re.fullmatch(r"\d+x\d+", at):
-            out += [act("Where the menu was opened", "pos", path, "at", *at.split("x")), "^sep()"]
+        out += ["^sep(Position)", act("Click where it should go...", "pos", path, "click"), "^sep()"]
         out += [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
     elif view == "borders":
         on = conf_get(path, "draw_borders") == "true"
@@ -339,8 +342,7 @@ def menu_csv(path: str, view: str = "", at: str = "") -> str:
         out.append(f"^sep({title.capitalize()})")
         out.append(act("Edit the left click menu", "edit-menu", name))
         out.append("^sep()")
-        m = re.search(r"^X=(\d+)$.*?^Y=(\d+)$", run("xdotool", "getmouselocation", "--shell"), re.M | re.S)
-        out.append(sub("Position", "position", *([f"{m.group(1)}x{m.group(2)}"] if m else [])))
+        out.append(sub("Position", "position"))
         trans = conf_get(path, "own_window_transparent") == "true"
         out.append(act(mark(trans) + "Transparent", "set", path, "own_window_transparent", "false" if trans else "true"))
         out.append(sub("Borders", "borders"))
@@ -367,10 +369,13 @@ def apply_action(argv: list[str]) -> None:
         return stop_one(path)
     if cmd == "reload":
         return restart_one(path)
-    if cmd == "pos" and argv[2] == "at":
+    if cmd == "pos" and argv[2] == "click":
+        m = re.fullmatch(r"(\d+) (\d+)", pick_point().strip())
+        if not m:
+            return
         conf_set(path, "alignment", "top_left", quote=True)
-        conf_set(path, "gap_x", argv[3])
-        conf_set(path, "gap_y", argv[4])
+        conf_set(path, "gap_x", m.group(1))
+        conf_set(path, "gap_y", m.group(2))
     elif cmd == "pos":
         set_position(path, argv[2])
     elif cmd == "set":
@@ -443,7 +448,7 @@ def main(argv: list[str]) -> None:
         if config:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
-        sys.stdout.write(menu_csv(argv[1], *argv[2:4]))
+        sys.stdout.write(menu_csv(argv[1], argv[2] if len(argv) > 2 else ""))
     elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:

@@ -188,12 +188,16 @@ class SettingsTest(unittest.TestCase):
         ck.set_position(self.cfg, "top_left")
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("gap_x", "gap_y")], ["30", "60"])
 
-    def test_position_at_the_pointer(self):
-        with mock.patch.object(ck, "restart_one"):
-            ck.apply_action(["pos", self.cfg, "at", "120", "340"])
+    def test_position_by_click(self):
+        with mock.patch.object(ck, "restart_one"), mock.patch.object(ck, "pick_point", lambda: "120 340\n"):
+            ck.apply_action(["pos", self.cfg, "click"])
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["top_left", "120", "340"])
-        self.assertIn("pos %s at 120 340" % self.cfg, ck.menu_csv(self.cfg, "position", "120x340"))
-        self.assertNotIn(" at ", ck.menu_csv(self.cfg, "position"))
+
+    def test_position_click_cancelled(self):
+        with mock.patch.object(ck, "restart_one") as r, mock.patch.object(ck, "pick_point", lambda: ""):
+            ck.apply_action(["pos", self.cfg, "click"])
+        self.assertEqual(ck.conf_get(self.cfg, "alignment"), "top_right")
+        r.assert_not_called()
 
     def test_border_width_sets_the_margins(self):
         ck.set_border_width(self.cfg, 6)
@@ -241,9 +245,8 @@ class SettingsTest(unittest.TestCase):
             self.assertTrue(items, view)
             self.assertEqual(warnings, [], view)
         root = ck.menu_csv(self.cfg)
-        with mock.patch.object(ck, "run", lambda *c: "X=10\nY=20\nWINDOW=1\n"):
-            pos = [i for i in parse(ck.menu_csv(self.cfg), warn=lambda w: None)[ROOT] if i.desc == "Position"][0]
-        self.assertTrue(pos.pipe.endswith("position 10x20"), pos)
+        pos = [i for i in parse(root, warn=lambda w: None)[ROOT] if i.desc == "Position"][0]
+        self.assertTrue(pos.pipe.endswith("position"), pos)
         self.assertIn("^pipe(mbwl-conky menu", root)
         self.assertIn("\u2610  Transparent", root)
 
