@@ -8,6 +8,11 @@
 - Restart the conkies after the wallpaper, colors or workspace names change; they no longer shrink or lose their text.
 - Fix the system report menu entry and keep `<superuser required>` and serial numbers on one line.
 - Make the selected dot in the menus clearer.
+- Right click on a conky opens its settings menu: left click menu editor, position, transparency, borders, shadow, outline, font, colors, edit, reload and stop.
+- Place a conky at a bar-clearing edge position, with a click on the screen, or right or left of another conky.
+- Color a conky from the desktop colors, a palette, the wallpaper, an own saved scheme or single colors with swatches.
+- Keep the conky windows below other windows; run `mbwl-reset-wl rc` to get the window rule.
+- Depend on `xorg-xwininfo` and `xorg-xrandr`.
 
 ## 0.2.0beta2 - 2026-12-19
 - Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
