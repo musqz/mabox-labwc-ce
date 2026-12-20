@@ -45,5 +45,24 @@ class WpthumbFailureTest(unittest.TestCase):
         self.assertEqual([f for f in os.listdir(d) if f != "wpthumb.png"], [])
 
 
+class LogosTest(unittest.TestCase):
+    def test_logos_get_the_accent_and_text_colors(self):
+        c = {"accent": "#46b975", "fg": "#c9cacf"}
+        with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/mabox-logo"), mock.patch.object(mc.subprocess, "run") as run:
+            mc.write_logos(c)
+        self.assertEqual(run.call_args.args[0], ["mabox-logo", "colors", "#46b975", "#c9cacf"])
+        with mock.patch.object(mc.shutil, "which", return_value=None), mock.patch.object(mc.subprocess, "run") as run:
+            mc.write_logos(c)
+        run.assert_not_called()
+
+    def test_apply_writes_the_logos_only_in_a_wayland_session(self):
+        c = {"accent": "#1", "fg": "#2"}
+        for display, calls in (("wayland-1", 1), ("", 0)):
+            with mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": display}), mock.patch.object(mc, "write_all"), mock.patch.object(mc, "write_logos") as logos, \
+                    mock.patch.object(mc.subprocess, "run"), mock.patch.object(mc, "restart_bar"), mock.patch.object(mc.mbwl_conf, "restart_conky"):
+                mc.apply(c, "wallpaper", "/w.png", True)
+            self.assertEqual(logos.call_count, calls)
+
+
 if __name__ == "__main__":
     unittest.main()

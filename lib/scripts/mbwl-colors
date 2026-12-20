@@ -190,6 +190,16 @@ def write_lock(c: dict[str, str]) -> None:
         fh.write("".join(f"{k}={v[1:]}\n" for k, v in keys.items()))
 
 
+def write_logos(c: dict[str, str]) -> None:
+    """The Mabox logos in ~/.icons (conky, menus) take the accent and text colors, like mabox-logo does for w2theme."""
+    if not shutil.which("mabox-logo"):
+        return
+    try:
+        subprocess.run(["mabox-logo", "colors", c["accent"], c["fg"]], check=False, capture_output=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def write_all(c: dict[str, str], source: str, wall: str) -> None:
     os.makedirs(CFG, exist_ok=True)
     with open(os.path.join(CFG, "colors.conf"), "w", encoding="utf-8") as fh:
@@ -216,6 +226,7 @@ def write_all(c: dict[str, str], source: str, wall: str) -> None:
 def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
     write_all(c, source, wall)
     if reload and os.environ.get("WAYLAND_DISPLAY"):
+        write_logos(c)
         subprocess.run(["labwc", "-r"], check=False)
         subprocess.run([os.path.join(HERE, "mbwl-conky"), "recolor"], check=False)
         mbwl_conf.restart_conky()
