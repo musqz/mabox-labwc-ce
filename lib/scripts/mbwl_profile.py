@@ -101,7 +101,8 @@ def use(tool: str, name: str) -> None:
 
 
 def use_all(name: str) -> None:
-    load(name)
+    if name != "follow":
+        load(name)
     mbwl_conf.save("colorize", {t: name for t in TOOLS})
 
 

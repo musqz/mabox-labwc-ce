@@ -592,10 +592,6 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("\u2610  Transparent", root)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ConkyProfileTest(unittest.TestCase):
     def setUp(self):
         patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": os.path.join(tmp, "config")})
@@ -609,3 +605,7 @@ class ConkyProfileTest(unittest.TestCase):
         scheme = ck.desktop_scheme()
         self.assertEqual((scheme["own_window_colour"], scheme["color0"], scheme["default_color"]), ("#010203", "#fafbfc", "#050607"))
         self.assertEqual(ck.desktop_colors()[-1], "#aa0000")
+
+
+if __name__ == "__main__":
+    unittest.main()

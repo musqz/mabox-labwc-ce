@@ -93,10 +93,13 @@ def main(argv: list[str]) -> None:
             print("".join(f"{k}={v}\n" for k, v in P.load(a[0]).items()), end="")
         elif cmd == "save" and len(a) == 1:
             P.save(a[0], P.desktop())
+            apply(users(a[0]))
         elif cmd == "from-pal" and len(a) == 2:
             P.save(a[0], P.from_palette(a[1]))
+            apply(users(a[0]))
         elif cmd == "from-wall" and len(a) in (1, 2):
             P.save(a[0], P.from_wall(a[1] if len(a) > 1 else ""))
+            apply(users(a[0]))
         elif cmd == "set" and len(a) > 1 and all("=" in x for x in a[1:]):
             for x in a[1:]:
                 P.set_role(a[0], *x.split("=", 1))
