@@ -3,17 +3,22 @@
 
 usage: mbwl-greeter status
        mbwl-greeter set KEY=VALUE...
+       mbwl-greeter profile list|use NAME|save NAME|ask-save|delete NAME|menu
        mbwl-greeter pick            choose the login wallpaper with a file dialog
        mbwl-greeter preview         show the login screen in a window (password: preview, Esc closes)
        mbwl-greeter apply           copy the settings, colors and wallpaper to /var/lib/mbwl-greeter (asks for the admin password)
        mbwl-greeter switch          make this the login screen of greetd
        mbwl-greeter restore         put back the greetd config from before switch
-Keys: wallpaper (image path, empty = the desktop wallpaper), fill crop|fit|stretch|center, clock true|false,
+Keys: style frame|tui|line|side|bar, colors desktop|NAME (a color profile of mbwl-profile), font (family, empty = Sans), wallpaper (image path, empty = the desktop wallpaper), fill crop|fit|stretch|center, clock true|false,
       clock_position top-left|top-center|top-right|bottom-left|bottom-center, font_size 8-30, width 200-600, monitor (connector, empty = first).
+Profiles: NAME.conf files with the keys above (and bg, bg_alt, fg, accent, accent_fg, border); shipped ones in /usr/share/mabox-labwc-ce/greeter-profiles,
+own ones in ~/.config/mabox-labwc-ce/greeter-profiles. A profile never changes the wallpaper or the monitor.
 Settings: [greeter] in ~/.config/mabox-labwc-ce/mbwl.conf. They reach the login screen after apply.
 """
+import hashlib
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -21,18 +26,24 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
+import mbwl_profile  # noqa: E402
 
 TARGET = "/var/lib/mbwl-greeter"
 GREETD = "/etc/greetd/config.toml"
 SESSION = "/usr/lib/mabox-labwc-ce/mbwl-greeter-session"
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "mabox-labwc-ce", "greeter-previous")
-DEFAULTS = {"wallpaper": "", "fill": "crop", "clock": "true", "clock_position": "top-right", "font_size": "13", "width": "320", "monitor": ""}
-CHOICES = {"fill": ("crop", "fit", "stretch", "center"), "clock": ("true", "false"),
+DEFAULTS = {"wallpaper": "", "style": "frame", "profile": "", "font": "", "fill": "crop", "clock": "true", "clock_position": "top-right", "font_size": "13", "width": "320", "monitor": ""}
+CHOICES = {"style": ("frame", "tui", "line", "side", "bar"), "fill": ("crop", "fit", "stretch", "center"), "clock": ("true", "false"),
            "clock_position": ("top-left", "top-center", "top-right", "bottom-left", "bottom-center")}
 RANGES = {"font_size": (8, 30), "width": (200, 600)}
 COLORS = ("bg", "bg_alt", "fg", "accent", "accent_fg", "border")
 IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 ALLOWED = set(DEFAULTS) | set(COLORS)
+LOOK = ("style", "font", "clock", "clock_position", "font_size", "width")
+HEX = re.compile(r"#[0-9a-fA-F]{6}")
+PNAME = re.compile(r"[\w-]{1,30}")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "greeter-thumbs")
+SHARED = ("/usr/share/mabox-labwc-ce/greeter-profiles", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lists", "greeter-profiles"))
 
 
 def settings() -> dict[str, str]:
@@ -50,6 +61,14 @@ def check(key: str, val: str) -> str:
         raise ValueError("monitor: a connector name like HDMI-A-1")
     if key == "wallpaper" and val and not os.path.isfile(os.path.expanduser(val)):
         raise ValueError(f"wallpaper: {val} is not a file")
+    if key == "font" and not re.fullmatch(r"[A-Za-z0-9 _-]*", val):
+        raise ValueError("font: a family name")
+    if key == "profile" and val and not PNAME.fullmatch(val):
+        raise ValueError("profile: letters, digits, _ and -")
+    if key in COLORS:
+        if val and not HEX.fullmatch(val):
+            raise ValueError(f"{key}: use #rrggbb")
+        return val
     if key not in DEFAULTS:
         raise ValueError(f"unknown key {key}")
     return os.path.expanduser(val) if key == "wallpaper" else val
@@ -78,12 +97,13 @@ def image(src: str, tmp: str) -> str:
     return dest
 
 
-def conf_text(tmp: str) -> str:
-    """The lines the login screen reads: settings, desktop colors and the wallpaper."""
-    cfg, colors = settings(), desktop()
-    wall = cfg.pop("wallpaper") or colors.get("wallpaper", "")
-    lines = [f"{k}={v}" for k, v in cfg.items() if v]
-    lines += [f"{k}={colors[k]}" for k in COLORS if re.fullmatch(r"#[0-9a-fA-F]{6}", colors.get(k, ""))]
+def conf_text(tmp: str, cfg: dict[str, str] | None = None) -> str:
+    """The lines the login screen reads: settings, desktop colors (or the profile's own) and the wallpaper."""
+    cfg = dict(settings() if cfg is None else cfg)
+    colors = {**desktop(), **{k: cfg[k] for k in COLORS if cfg.get(k)}}
+    wall = cfg.pop("wallpaper", "") or colors.get("wallpaper", "")
+    lines = [f"{k}={v}" for k, v in cfg.items() if v and k not in COLORS and k != "profile"]
+    lines += [f"{k}={colors[k]}" for k in COLORS if HEX.fullmatch(colors.get(k, ""))]
     if wall and os.path.isfile(wall):
         lines.append(f"wallpaper={image(wall, tmp)}")
     return "\n".join(lines) + "\n"
@@ -172,10 +192,140 @@ def pick() -> None:
         save({"wallpaper": check("wallpaper", path)})
 
 
+def colors_of(name: str) -> dict[str, str]:
+    """The role colors of a color profile; desktop clears them so the desktop colors are used."""
+    if name == "desktop":
+        return {k: "" for k in COLORS}
+    if name not in mbwl_profile.names():
+        raise ValueError(f"no color profile {name}")
+    loaded = mbwl_profile.load(name)
+    return {k: loaded[k] for k in COLORS if k in loaded}
+
+
 def save(changes: dict[str, str]) -> None:
     cfg = mbwl_conf.section("greeter")
     cfg.update(changes)
-    mbwl_conf.save("greeter", {k: v for k, v in cfg.items() if k in DEFAULTS})
+    mbwl_conf.save("greeter", {k: v for k, v in cfg.items() if k in ALLOWED and v != ""})
+
+
+def profile_files() -> dict[str, tuple[str, bool]]:
+    """name -> (path, is_own); an own profile hides a shipped one of the same name."""
+    out: dict[str, tuple[str, bool]] = {}
+    for folder, own in ((SHARED[1], False), (SHARED[0], False), (os.path.join(mbwl_conf.cfg_dir(), "greeter-profiles"), True)):
+        try:
+            for f in sorted(os.listdir(folder)):
+                if f.endswith(".conf") and PNAME.fullmatch(f[:-5]):
+                    out[f[:-5]] = (os.path.join(folder, f), own)
+        except OSError:
+            pass
+    return out
+
+
+def read_profile(name: str) -> dict[str, str]:
+    files = profile_files()
+    if name not in files:
+        sys.exit(f"mbwl-greeter: no profile {name}")
+    prof = {}
+    for line in open(files[name][0], encoding="utf-8"):
+        k, sep, v = line.strip().partition("=")
+        if sep and k in ALLOWED and k not in ("wallpaper", "profile", "monitor"):
+            try:
+                prof[k] = check(k, v)
+            except ValueError:
+                pass
+    return prof
+
+
+def with_profile(cfg: dict[str, str], prof: dict[str, str]) -> dict[str, str]:
+    """cfg with the look keys and colors replaced by the profile; wallpaper, fit and monitor stay."""
+    out = {k: v for k, v in cfg.items() if k not in COLORS and k not in LOOK}
+    out.update(prof)
+    return out
+
+
+def thumbnails(names: list[str]) -> dict[str, str]:
+    """A picture of the login screen per profile with the current wallpaper, cached until the profile or the wallpaper changes."""
+    cur = settings()
+    wall = cur["wallpaper"] or desktop().get("wallpaper", "")
+    stamp = f"{wall}{os.path.getmtime(wall) if os.path.isfile(wall) else 0}"
+    os.makedirs(CACHE, exist_ok=True)
+    out, jobs, tmps = {}, [], []
+    for name in names:
+        cfg = with_profile(cur, read_profile(name))
+        key = hashlib.sha1((repr(sorted(cfg.items())) + stamp).encode()).hexdigest()[:12]
+        out[name] = os.path.join(CACHE, f"{name}-{key}.png")
+        if os.path.exists(out[name]):
+            continue
+        tmp = tempfile.mkdtemp(prefix="mbwl-greeter.", dir=os.environ.get("XDG_RUNTIME_DIR"))
+        tmps.append(tmp)
+        path = os.path.join(tmp, "greeter.conf")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(conf_text(tmp, cfg))
+        ui = os.path.join(os.path.dirname(os.path.realpath(__file__)), "mbwl-greeter-ui")
+        jobs.append(subprocess.Popen([ui, "--conf", path, "--shot", out[name]], stderr=subprocess.DEVNULL))
+    for j in jobs:
+        j.wait()
+    for t in tmps:
+        shutil.rmtree(t, ignore_errors=True)
+    keep = set(out.values())
+    for f in os.listdir(CACHE):
+        if os.path.join(CACHE, f) not in keep:
+            os.remove(os.path.join(CACHE, f))
+    return {n: p for n, p in out.items() if os.path.exists(p)}
+
+
+def profile_menu() -> str:
+    """csv for the settings panel: a thumbnail per profile, then save and delete."""
+    files = profile_files()
+    thumbs = thumbnails(sorted(files))
+    now = settings()["profile"]
+    back = 'mbwl-settings --do "mbwl-greeter profile {}" --tag greeterprofiles'
+    out = f"^tag(greeterprofiles)\n^sep(Profile: {now or 'custom'})\n"
+    for name in sorted(files):
+        out += f"{name},{back.format('use ' + name)},{thumbs.get(name, 'preferences-desktop-theme')},,size=192\n"
+    out += f"Save current as...,{back.format('ask-save')},document-save\n"
+    own = [n for n in sorted(files) if files[n][1]]
+    if own:
+        out += "Delete a profile,^checkout(greeterdel),edit-delete\n"
+        out += "^tag(greeterdel)\n^sep(Delete a profile)\n"
+        out += "".join(f"{n},mbwl-settings --do \"mbwl-greeter profile delete {n}\" --tag greeterprofiles,edit-delete\n" for n in own)
+    return out
+
+
+def profile(args: list[str]) -> None:
+    cmd, name = (args + ["", ""])[:2]
+    own = os.path.join(mbwl_conf.cfg_dir(), "greeter-profiles")
+    if cmd == "list":
+        print("\n".join(f"{n}\t{'own' if o else 'shipped'}" for n, (_p, o) in sorted(profile_files().items())))
+    elif cmd == "menu":
+        sys.stdout.write(profile_menu())
+    elif cmd == "use":
+        cfg = with_profile(mbwl_conf.section("greeter"), read_profile(name))
+        cfg["profile"] = name
+        mbwl_conf.save("greeter", {k: v for k, v in cfg.items() if k in ALLOWED})
+    elif cmd == "ask-save":
+        r = subprocess.run(["yad", "--entry", "--title=Save login profile", "--text=Name of the profile:"], capture_output=True, text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            profile(["save", r.stdout.strip().replace(" ", "-")])
+    elif cmd == "save":
+        if not PNAME.fullmatch(name):
+            sys.exit("mbwl-greeter: a name of letters, digits, _ and -")
+        cfg = settings()
+        colors = {k: v for k, v in cfg.items() if k in COLORS and v}
+        keys = [k for k in DEFAULTS if k not in ("wallpaper", "profile", "monitor")]
+        os.makedirs(own, exist_ok=True)
+        with open(os.path.join(own, name + ".conf"), "w", encoding="utf-8") as fh:
+            fh.write("".join(f"{k}={cfg[k]}\n" for k in keys if cfg.get(k)) + "".join(f"{k}={v}\n" for k, v in colors.items()))
+        save({"profile": name})
+    elif cmd == "delete":
+        files = profile_files()
+        if name not in files or not files[name][1]:
+            sys.exit("mbwl-greeter: only your own profiles can be deleted")
+        os.remove(files[name][0])
+        if settings()["profile"] == name:
+            save({"profile": ""})
+    else:
+        sys.exit(__doc__)
 
 
 def sudo(*cmd: str) -> None:
@@ -237,10 +387,16 @@ def main(argv: list[str]) -> None:
             if not sep:
                 sys.exit("mbwl-greeter: use KEY=VALUE")
             try:
-                changes[k] = check(k, v)
+                if k == "colors":
+                    changes.update(colors_of(v))
+                else:
+                    changes[k] = check(k, v)
             except ValueError as e:
                 sys.exit(f"mbwl-greeter: {e}")
+        changes.setdefault("profile", "")
         save(changes)
+    elif cmd == "profile":
+        profile(argv[1:])
     elif cmd == "pick":
         pick()
     elif cmd == "preview":

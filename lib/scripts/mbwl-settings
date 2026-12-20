@@ -61,6 +61,10 @@ def render(header_on: bool = True, only: str = "") -> str:
 
     if "{updates_menu}\n" in text:  # before the dots: the entries have {updates:...} keys
         text = text.replace("{updates_menu}\n", output("mbwl-updates", "--menu"))
+    if "{greeter_profiles}\n" in text:
+        text = text.replace("{greeter_profiles}\n", output("mbwl-greeter", "profile", "menu"))
+    if "{greeter_colors}\n" in text:
+        text = text.replace("{greeter_colors}\n", greeter_colors())
     if "{cava_follow}\n" in text:
         text = text.replace("{cava_follow}\n", cava_follow())
     if "{colors_styles}\n" in text:
@@ -108,6 +112,15 @@ def workspace_icons() -> str:
         out += "".join(f'{ON if have == g else OFF} {g}  {label},mbwl-settings --do "mbwl-workspaces icon {i} {g}" --tag wsicons,\n' for g, label in ICON_CHOICES)
         known = any(have == g for g, _ in ICON_CHOICES)
         out += f'{OFF if known else ON} Default,mbwl-settings --do "mbwl-workspaces icon {i}" --tag wsicons,edit-undo\n'
+    return out
+
+
+def greeter_colors() -> str:
+    """Submenu: the desktop colors or one of the color profiles for the login screen."""
+    out = "^tag(greetercolors)\n^sep(Login colors)\n"
+    out += 'Desktop colors,mbwl-settings --do "mbwl-greeter set colors=desktop" --tag greetercolors,preferences-desktop-wallpaper\n'
+    out += "".join(f'{n.replace(",", " ")},mbwl-settings --do "mbwl-greeter set colors={shlex.quote(n)}" --tag greetercolors,preferences-desktop-theme\n'
+                   for n in mbwl_profile.names() if "," not in n)
     return out
 
 

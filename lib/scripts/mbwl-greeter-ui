@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Login screen for greetd: a wallpaper and one plain frame for user and password.
 
-usage: mbwl-greeter-ui [--conf FILE] [--preview]
+usage: mbwl-greeter-ui [--conf FILE] [--preview] [--shot FILE]
 --preview opens a window and accepts the password "preview" without greetd.
+--shot FILE renders the screen offscreen to a 192x108 png and exits.
 FILE is key=value lines written by `mbwl-greeter apply` (default /var/lib/mbwl-greeter/greeter.conf).
 """
 import configparser
@@ -25,8 +26,9 @@ import mbwl_greetd  # noqa: E402
 
 STATE = "/var/lib/mbwl-greeter"
 DEFAULTS = {"bg": "#1f2e33", "bg_alt": "#2c4249", "fg": "#d1dbe6", "accent": "#5581e8", "accent_fg": "#1f2e33", "border": "#3c5963",
-            "fill": "crop", "clock": "true", "clock_position": "top-right", "font": "Sans", "font_size": "13", "width": "320",
+            "style": "frame", "fill": "crop", "clock": "true", "clock_position": "top-right", "font": "Sans", "font_size": "13", "width": "320",
             "command": "mabox-labwc-ce"}
+STYLES = ("frame", "tui", "line", "side", "bar")
 CORNERS = {"top-left": (Gtk.Align.START, Gtk.Align.START), "top-center": (Gtk.Align.CENTER, Gtk.Align.START),
            "top-right": (Gtk.Align.END, Gtk.Align.START), "bottom-left": (Gtk.Align.START, Gtk.Align.END),
            "bottom-center": (Gtk.Align.CENTER, Gtk.Align.END)}
@@ -84,6 +86,19 @@ button {{ background: transparent; color: {c['fg']}; border: 1px solid {c['borde
   background-image: none; text-shadow: none; padding: 5px 12px; }}
 button:hover {{ background: {c['bg_alt']}; border-color: {c['accent']}; }}
 .clock {{ font-size: {number(c, 'font_size') * 3}px; }}
+.title {{ font-size: {number(c, 'font_size') + 5}px; }}
+window.s-tui frame > border {{ border-color: {c['accent']}; }}
+window.s-tui frame, window.s-tui .hint {{ background: {c['bg']}; }}
+window.s-tui frame > label {{ color: {c['accent']}; }}
+window.s-tui entry {{ background: transparent; border: none; padding: 2px 4px; }}
+window.s-tui .clock {{ font-size: {number(c, 'font_size') * 2}px; }}
+window.s-line .login {{ background: none; padding: 0; }}
+window.s-line label, window.s-line entry {{ text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }}
+window.s-line .title {{ font-size: {number(c, 'font_size') * 2}px; margin-bottom: 14px; }}
+window.s-line entry {{ background: transparent; border: none; border-bottom: 1px solid {c['border']}; padding: 8px 2px; }}
+window.s-line entry:focus {{ border-bottom-color: {c['accent']}; }}
+window.s-side .login {{ background: alpha({c['bg']}, 0.92); border-right: 1px solid {c['border']}; padding: 0 34px; }}
+window.s-bar .login {{ background: alpha({c['bg']}, 0.92); border-top: 1px solid {c['border']}; padding: 16px 28px; }}
 """.encode()
 
 
@@ -127,16 +142,20 @@ class Background(Gtk.DrawingArea):
         return True
 
 
-class Greeter(Gtk.Window):
-    def __init__(self, cfg: dict, backend, preview: bool) -> None:
+class Greeter(Gtk.OffscreenWindow if "--shot" in sys.argv else Gtk.Window):
+    def __init__(self, cfg: dict, backend, preview: bool, shot: bool = False) -> None:
         super().__init__()
         self.cfg, self.backend, self.preview = cfg, backend, preview
+        self.style = cfg["style"] if cfg["style"] in STYLES else "frame"
+        self.get_style_context().add_class("s-" + self.style)
         self.busy = False
         screen = Gdk.Screen.get_default()
         prov = Gtk.CssProvider()
         prov.load_from_data(css(cfg))
         Gtk.StyleContext.add_provider_for_screen(screen, prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
-        if preview:
+        if shot:
+            self.set_size_request(1152, 648)
+        elif preview:
             self.set_default_size(1100, 650)
         else:
             self.fullscreen_on(screen, cfg.get("monitor", ""))
@@ -175,14 +194,7 @@ class Greeter(Gtk.Window):
                 idx = i
         self.fullscreen_on_monitor(screen, idx)
 
-    def build_frame(self) -> Gtk.Widget:
-        frame = Gtk.Frame(label=f"Authenticate into {GLib.get_host_name()}")
-        frame.set_label_align(0.05, 0.5)
-        frame.set_halign(Gtk.Align.CENTER)
-        frame.set_valign(Gtk.Align.CENTER)
-        frame.set_size_request(number(self.cfg, "width"), -1)
-        grid = Gtk.Grid(row_spacing=8, column_spacing=10)
-        frame.add(grid)
+    def build_fields(self) -> None:
         self.user = Gtk.Entry(hexpand=True)
         self.password = Gtk.Entry(hexpand=True, visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD)
         try:
@@ -193,11 +205,52 @@ class Greeter(Gtk.Window):
         self.password.connect("activate", lambda _e: self.start_login())
         self.msg = Gtk.Label(label="", xalign=0, wrap=True)
         self.msg.get_style_context().add_class("err")
-        for row, (text, entry) in enumerate((("Username:", self.user), ("Password:", self.password))):
-            grid.attach(Gtk.Label(label=text, xalign=0), 0, row, 1, 1)
-            grid.attach(entry, 1, row, 1, 1)
-        grid.attach(self.msg, 0, 2, 2, 1)
-        return frame
+
+    def build_frame(self) -> Gtk.Widget:
+        self.build_fields()
+        host = GLib.get_host_name()
+        width = number(self.cfg, "width")
+        if self.style in ("frame", "tui"):
+            frame = Gtk.Frame(label=f"Authenticate into {host}")
+            frame.set_label_align(0.05, 0.5)
+            frame.set_halign(Gtk.Align.CENTER)
+            frame.set_valign(Gtk.Align.CENTER)
+            frame.set_size_request(width, -1)
+            grid = Gtk.Grid(row_spacing=8, column_spacing=10)
+            frame.add(grid)
+            for row, (text, entry) in enumerate((("Username:", self.user), ("Password:", self.password))):
+                grid.attach(Gtk.Label(label=text, xalign=0), 0, row, 1, 1)
+                grid.attach(entry, 1, row, 1, 1)
+            grid.attach(self.msg, 0, 2, 2, 1)
+            return frame
+        self.user.set_placeholder_text("username")
+        self.password.set_placeholder_text("password")
+        title = Gtk.Label(label=host, xalign=0)
+        title.get_style_context().add_class("title")
+        if self.style == "bar":
+            box = Gtk.Box(spacing=14)
+            box.set_halign(Gtk.Align.FILL)
+            box.set_valign(Gtk.Align.END)
+            box.set_margin_bottom(32)
+            for w in (title, self.user, self.password, self.msg):
+                box.pack_start(w, w in (self.user, self.password), True, 0)
+            box.get_style_context().add_class("login")
+            return box
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        outer.get_style_context().add_class("login")
+        outer.set_size_request(width, -1)
+        inner = outer
+        if self.style == "side":
+            outer.set_halign(Gtk.Align.START)
+            outer.set_valign(Gtk.Align.FILL)
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, valign=Gtk.Align.CENTER, vexpand=True)
+            outer.pack_start(inner, True, True, 0)
+        else:
+            outer.set_halign(Gtk.Align.CENTER)
+            outer.set_valign(Gtk.Align.CENTER)
+        for w in (title, self.user, self.password, self.msg):
+            inner.pack_start(w, False, False, 0)
+        return outer
 
     def build_clock(self) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -299,7 +352,14 @@ def main() -> None:
     preview = "--preview" in args
     conf = args[args.index("--conf") + 1] if "--conf" in args else os.path.join(STATE, "greeter.conf")
     cfg = read_conf(conf)
-    Greeter(cfg, FakeGreetd() if preview else mbwl_greetd.Greetd(), preview)
+    shot = args[args.index("--shot") + 1] if "--shot" in args else ""
+    win = Greeter(cfg, FakeGreetd() if preview or shot else mbwl_greetd.Greetd(), preview, bool(shot))
+    if shot:
+        def save() -> bool:
+            win.get_pixbuf().scale_simple(192, 108, GdkPixbuf.InterpType.BILINEAR).savev(shot, "png", [], [])
+            Gtk.main_quit()
+            return False
+        GLib.timeout_add(500, save)
     Gtk.main()
 
 

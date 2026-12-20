@@ -56,6 +56,7 @@ package() {
   install -Dm644 "$root/configs/pipewire/eq.conf" -t "$share/pipewire"
   install -Dm644 "$root"/configs/eq-presets/*.json -t "$share/eq-presets"
   install -Dm644 "$root/configs/greeter/rc.xml" -t "$share/greeter"
+  install -Dm644 "$root"/lists/greeter-profiles/*.conf -t "$share/greeter-profiles"
   install -dm755 "$share/config"
   cp -r "$root/configs/mabox-labwc-ce/." "$share/config/"
   chmod 755 "$share/config/autostart"

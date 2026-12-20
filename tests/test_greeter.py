@@ -99,3 +99,40 @@ class Protocol(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Profiles(unittest.TestCase):
+    def test_use_replaces_the_look_and_keeps_the_wallpaper(self):
+        cur = {"wallpaper": "/a.png", "monitor": "DP-1", "fill": "fit", "style": "tui", "font": "Monospace", "bg": "#000000", "width": "400"}
+        out = gr.with_profile(cur, {"style": "line", "width": "300"})
+        self.assertEqual(out, {"wallpaper": "/a.png", "monitor": "DP-1", "fill": "fit", "style": "line", "width": "300"})
+
+    def test_profile_colors_beat_the_desktop(self):
+        cfg = {**gr.DEFAULTS, "bg": "#000000"}
+        with tempfile.TemporaryDirectory() as home:
+            old = os.environ.get("XDG_CONFIG_HOME")
+            os.environ["XDG_CONFIG_HOME"] = home
+            try:
+                lines = gr.conf_text(home, cfg).splitlines()
+            finally:
+                os.environ.pop("XDG_CONFIG_HOME") if old is None else os.environ.update(XDG_CONFIG_HOME=old)
+        self.assertEqual(lines.count("bg=#000000"), 1)
+        self.assertNotIn("profile=", "\n".join(lines))
+
+    def test_style_font_and_color_keys(self):
+        self.assertEqual(gr.check("style", "tui"), "tui")
+        self.assertEqual(gr.check("font", "DejaVu Sans Mono"), "DejaVu Sans Mono")
+        self.assertEqual(gr.check("accent", "#33ff66"), "#33ff66")
+        for key, val in (("style", "fancy"), ("font", "a;b"), ("accent", "green")):
+            with self.assertRaises(ValueError):
+                gr.check(key, val)
+
+    def test_shipped_profiles_are_valid(self):
+        folder = os.path.join(SCRIPTS, "..", "..", "lists", "greeter-profiles")
+        names = [f for f in os.listdir(folder) if f.endswith(".conf")]
+        self.assertGreaterEqual(len(names), 5)
+        for f in names:
+            for line in open(os.path.join(folder, f)):
+                k, _, v = line.strip().partition("=")
+                self.assertIn(k, gr.ALLOWED, f)
+                gr.check(k, v)

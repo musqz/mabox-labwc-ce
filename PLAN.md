@@ -321,7 +321,8 @@ Doel: een eigen greetd-greeter in de stijl van onze menu's (vlak kader voor gebr
 - [x] 18c `mbwl-greeter` (status, set, pick, apply, switch, restore) en de kaart in het paneel.
 - [x] 18d getest in een geneste labwc met een nep-greetd (start en verbindt).
 - [ ] 18e getest op de echte login (door de gebruiker: `mbwl-greeter switch`, reboot).
-- [ ] 18f F4 achtergrond wisselen op het loginscherm.
+- [x] 18f stijlen `frame`, `tui`, `line`, `side`, `bar` en profielen (`lists/greeter-profiles`, eigen in `greeter-profiles/`), thumbnails per profiel (`mbwl-greeter-ui --shot`, cache in `~/.cache`), kaart Profiles/Style/Colors in het paneel.
+- [ ] 18g F4 achtergrond wisselen op het loginscherm.
 
 **Klaar als:** inloggen met de eigen greeter werkt, instellingen en wallpaper uit het paneel komen op het loginscherm, en `mbwl-greeter restore` zet de oude greeter terug.
 
