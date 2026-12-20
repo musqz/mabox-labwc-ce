@@ -10,7 +10,7 @@ usage: mbwl-conky click left|right   left: the conky's menu; right: its settings
 Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
 NAME is the config file name without .conkyrc, up to "_mb".
 Right click: edit the left click menu, position, transparency, borders, shadow, font, colors, edit or reload the config, stop.
-leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. colors = desktop|wallpaper|off there sets where the *_mbcolor.conkyrc colors come from (default desktop; wallpaper uses the wallpaper even when a palette is set). `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
+leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. colors = desktop|off there lets the *_mbcolor.conkyrc follow the desktop colors (default) or keeps their own. `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
 """
 import glob
 import os
@@ -309,33 +309,28 @@ def desktop_colors() -> list[str]:
     return [mod.conf_color(k) for k in ("bg", "bg_alt", "border", "fg", "accent")]
 
 
-COLOR_MODES = (("desktop", "Like the desktop"), ("wallpaper", "From the wallpaper"), ("off", "Off"))
-
-
-def follow_scheme(mode: str = "desktop") -> dict[str, str]:
-    """A conky scheme with accents from the wallpaper or palette the desktop colors came from; mode wallpaper always uses the wallpaper."""
+def follow_scheme() -> dict[str, str]:
+    """A conky scheme with accents from the wallpaper or palette the desktop colors came from."""
     mod = colors_module()
     source = mod.conf_color("source")
     try:
-        if source.startswith("palette:") and mode != "wallpaper":
+        if source.startswith("palette:"):
             return scheme_from(mod.pal_colors(mod.find_pal(source[8:])), False)
-        if (source == "wallpaper" or mode == "wallpaper") and os.path.isfile(mod.saved_wall()):
+        if source == "wallpaper" and os.path.isfile(mod.saved_wall()):
             return scheme_from(mod.wall_colors(mod.saved_wall()), True)
     except (SystemExit, OSError, subprocess.SubprocessError):
         pass
     return desktop_scheme()
 
 
-def color_mode() -> str:
-    mode = mbwl_conf.get("conky", "colors", "desktop")
-    return mode if mode in ("desktop", "wallpaper", "off") else "desktop"
+def follow_on() -> bool:
+    return mbwl_conf.get("conky", "colors", "desktop") != "off"
 
 
 def recolor_all() -> None:
-    mode = color_mode()
-    if mode == "off":
+    if not follow_on():
         return
-    scheme = follow_scheme(mode)
+    scheme = follow_scheme()
     for path in glob.glob(os.path.join(CONKY_DIR, "*_mbcolor.conkyrc")):
         apply_scheme(path, scheme)
 
@@ -545,9 +540,9 @@ def manager_csv() -> str:
     for path in sorted(glob.glob(os.path.join(CONKY_DIR, "*.conkyrc")), key=str.lower):
         on = os.path.realpath(path) in running
         out.append(menu_item(mark(on) + name_of(path).replace("_", " ").replace(",", " "), "mbwl-conky", "manage", "stop" if on else "start", path))
-    mode = color_mode()
-    out += ["^sep(Conky colors)"] + [menu_item(radio(mode == m) + label, "mbwl-conky", "manage", "colors", m) for m, label in COLOR_MODES]
-    out += ["^sep(Session)", menu_item("Start the session", "mbwl-conky", "manage", "start-all"),
+    on = follow_on()
+    out += ["^sep(Colors)", menu_item(mark(on) + "Follow the desktop", "mbwl-conky", "manage", "colors", "off" if on else "desktop"),
+            "^sep(Session)", menu_item("Start the session", "mbwl-conky", "manage", "start-all"),
             menu_item("Reload all", "mbwl-conky", "manage", "reload-all"), menu_item("Stop all", "mbwl-conky", "manage", "stop-all"),
             "^sep()", menu_item("Open the folder", "mbwl-conky", "manage", "folder")]
     return "\n".join(out) + "\n"
@@ -572,7 +567,7 @@ def manage(argv: list[str]) -> None:
     elif cmd == "reload-all":
         for path in running_configs():
             restart_one(path)
-    elif cmd == "colors" and len(argv) > 1 and argv[1] in ("desktop", "wallpaper", "off"):
+    elif cmd == "colors" and len(argv) > 1 and argv[1] in ("desktop", "off"):
         values = dict(mbwl_conf.section("conky"))
         values["colors"] = argv[1]
         mbwl_conf.save("conky", values)

@@ -430,7 +430,7 @@ class SettingsTest(unittest.TestCase):
                 fh.write(SAMPLE)
         scheme = {"default_color": "#111111", "color1": "#222222", "own_window_colour": "#333333"}
         conf = {}
-        with mock.patch.object(ck, "follow_scheme", lambda mode: scheme), mock.patch.object(ck.mbwl_conf, "get", lambda s, k, d: conf.get(k, d)):
+        with mock.patch.object(ck, "follow_scheme", lambda: scheme), mock.patch.object(ck.mbwl_conf, "get", lambda s, k, d: conf.get(k, d)):
             ck.recolor_all()
             self.assertEqual([ck.conf_get(mine, k) for k in ("default_color", "color1", "own_window_colour")], ["#111111", "#222222", "#333333"])
             self.assertEqual(ck.conf_get(other, "default_color"), "#f8f8ff")
@@ -439,20 +439,12 @@ class SettingsTest(unittest.TestCase):
             ck.recolor_all()
         self.assertEqual(ck.conf_get(mine, "default_color"), "#111111")
 
-    def test_wallpaper_mode_ignores_the_palette(self):
-        mod = ck.colors_module()
-        with mock.patch.object(mod, "conf_color", lambda k: "palette:nord" if k == "source" else "#000000"), \
-                mock.patch.object(mod, "saved_wall", lambda: "/wall.png"), mock.patch.object(mod, "wall_colors", lambda img: ["#101010", "#f0f0f0", "#cc3333"]), \
-                mock.patch.object(ck.os.path, "isfile", lambda p, real=os.path.isfile: p == "/wall.png" or real(p)), mock.patch.object(ck, "colors_module", lambda: mod):
-            self.assertEqual(ck.follow_scheme("wallpaper")["own_window_colour"], "#141414")
-            self.assertEqual(ck.follow_scheme("desktop")["own_window_colour"], "#2e3440")
-
     def test_color_mode_choice_is_saved_and_applied(self):
         saved = {}
         with mock.patch.object(ck.mbwl_conf, "save", lambda n, v: saved.update({n: v})), mock.patch.object(ck, "recolor_all") as rc, \
                 mock.patch.object(ck, "running_configs", lambda: []), popen([]):
-            ck.manage(["colors", "wallpaper"])
-        self.assertEqual(saved["conky"]["colors"], "wallpaper")
+            ck.manage(["colors", "off"])
+        self.assertEqual(saved["conky"]["colors"], "off")
         rc.assert_called_once()
 
     def test_follow_scheme_uses_the_palette_of_the_desktop(self):
