@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Fix the wallpaper button in the bar: a click changes the wallpaper every time, not only the colors.
+- Restart the conkies after the wallpaper, colors or workspace names change; they no longer shrink or lose their text.
+- Fix the system report menu entry and keep `<superuser required>` and serial numbers on one line.
+- Make the selected dot in the menus clearer.
 
 ## 0.2.0beta2 - 2026-12-19
 - Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
