@@ -2,7 +2,7 @@
 # Pending updates (pacman, AUR, Flatpak, Snap, npm, pipx): count, notify, and upgrade in a terminal.
 #   mbwl-updates check | offline     count; offline reuses the synced db (after a pacman run)
 #   mbwl-updates daemon              check 30 s after start, then on the interval and after each pacman run
-#   mbwl-updates interval [minutes]  show or set the time between checks (60 to 1440, default 360)
+#   mbwl-updates interval [minutes]  show or set the time between checks (60 to 1440, default 180)
 #   mbwl-updates upgrade [all|repo|aur|flatpak|snap|npm|pipx]
 #   mbwl-updates list                show the pending updates in a terminal
 #   mbwl-updates info                explain the update checker in a terminal
@@ -141,9 +141,9 @@ do_check() {
 }
 
 minutes() {
-    local n=360
+    local n=180
     [[ -f $interval_file ]] && n=$(< "$interval_file")
-    [[ $n =~ ^[0-9]{1,4}$ ]] && (( 10#$n >= 60 && 10#$n <= 1440 )) || n=360
+    [[ $n =~ ^[0-9]{1,4}$ ]] && (( 10#$n >= 60 && 10#$n <= 1440 )) || n=180
     echo $((10#$n))
 }
 

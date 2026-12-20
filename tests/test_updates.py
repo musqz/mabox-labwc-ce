@@ -39,12 +39,11 @@ class UpdatesTest(unittest.TestCase):
         self.assertIn('"text": "3"', self.run_script("bar"))
 
     def test_interval(self):
-        self.assertIn("interval=360", self.run_script("status"))
-        self.run_script("interval", "180")
         self.assertIn("interval=180", self.run_script("status"))
+        self.run_script("interval", "720")
+        self.assertIn("interval=720", self.run_script("status"))
         subprocess.run([SCRIPT, "interval", "5"], env=self.env, capture_output=True)
-        self.assertIn("interval=180", self.run_script("status"))
-
+        self.assertIn("interval=720", self.run_script("status"))
 
 if __name__ == "__main__":
     unittest.main()
