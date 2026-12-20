@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Choose how wallpaper colors are made: Calm, Vibrant, Muted or Monochrome (Settings → Colors).
+- Add an Autotheming switch to Settings → Colors and Follow wallpaper to Colorize.
 - Color by color and Edit all colors open one dialog with Save and Close.
 - Open the settings panel faster.
 - Add Colorize (Settings → Colors): color profiles from the wallpaper, a palette, the current colors or color by color, chosen per tool for the menu, bar, cava, conky and PyRadio; `mbwl-profile`.
