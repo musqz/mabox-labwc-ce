@@ -4,7 +4,8 @@
 usage: mbwl-menucfg status
        mbwl-menucfg set KEY=VALUE...
        mbwl-menucfg toggle search|apps_in_submenu|grow
-       mbwl-menucfg profile NAME|follow   own color profile (a palette name), or follow the desktop colors
+       mbwl-menucfg profile NAME|follow   color profile of the menu (mbwl-profile list), or follow the desktop colors
+       mbwl-menucfg apply                 write the colors of the menu profile again (after the profile changed)
        mbwl-menucfg --fonts | --title-fonts | --icon-themes   print the choices as csv for the settings panel
        mbwl-menucfg reset
 Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no frame), menu_radius 0-30, item_radius 0-20,
@@ -16,8 +17,6 @@ Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no fr
       profile and pc_* are written by the profile command only.
 Settings: [menu] in ~/.config/mabox-labwc-ce/mbwl.conf. The next menu start uses them; mbwl-menurc holds the rest.
 """
-import importlib.machinery
-import importlib.util
 import os
 import re
 import shutil
@@ -26,6 +25,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
+import mbwl_profile  # noqa: E402
 
 DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radius": "0", "item_radius": "0",
             "menu_width": "220", "item_height": "20", "sep_thickness": "1", "sep_halign": "left", "font": "", "title_font": "", "title_size": "0", "search": "true",
@@ -60,9 +60,12 @@ def check(key: str, val: str) -> str:
     elif key in ("search", "apps_in_submenu", "grow"):
         if val not in ("true", "false"):
             sys.exit(f"mbwl-menucfg: {key} must be true or false")
-    elif key in ("icon_theme", "profile"):
+    elif key == "icon_theme":
         if not re.fullmatch(r"[A-Za-z0-9_.+-]{0,40}", val):
             sys.exit(f"mbwl-menucfg: {key} must be a plain name")
+    elif key == "profile":
+        if val and not mbwl_profile.NAME.fullmatch(val):
+            sys.exit("mbwl-menucfg: profile must be a profile name")
     elif key.startswith("pc_") and key[3:] in PROFILE_KEYS:
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", val):
             sys.exit(f"mbwl-menucfg: {key} must be #rrggbb")
@@ -126,21 +129,27 @@ def choices(key: str, names: list[str], icon: str, tag: str) -> str:
     return "".join(f'{n},mbwl-settings --do "mbwl-menucfg set {key}=\'{n}\'" --tag {tag},{icon}\n' for n in names)
 
 
-def profile(name: str) -> None:
-    check("profile", name)
+def apply_profile() -> None:
+    """Write the colors of the menu profile into [menu] as pc_*; follow removes them."""
     cfg = {k: v for k, v in stored().items() if k != "profile" and not k.startswith("pc_")}
+    name = mbwl_profile.assigned("menu")
+    try:
+        mbwl_profile.load(name)
+    except mbwl_profile.ProfileError:
+        name = "follow"
     if name != "follow":
-        path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "mbwl-colors")
-        spec = importlib.util.spec_from_loader("mbwl_colors", importlib.machinery.SourceFileLoader("mbwl_colors", path))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        pal = mod.pal_colors(mod.find_pal(name))
-        if not pal:
-            sys.exit(f"mbwl-menucfg: palette {name} has no colors")
-        colors = mod.derive(pal, False)
-        cfg["profile"] = check("profile", name)
+        colors = mbwl_profile.colors_for("menu")
+        cfg["profile"] = name
         cfg.update({f"pc_{k}": colors[k] for k in PROFILE_KEYS})
     mbwl_conf.save("menu", cfg)
+
+
+def profile(name: str) -> None:
+    try:
+        mbwl_profile.use("menu", name)
+    except mbwl_profile.ProfileError as exc:
+        sys.exit(f"mbwl-menucfg: {exc}")
+    apply_profile()
 
 
 def main(argv: list[str]) -> None:
@@ -162,6 +171,8 @@ def main(argv: list[str]) -> None:
         mbwl_conf.save("menu", cfg)
     elif cmd == "profile" and len(argv) == 2:
         profile(argv[1])
+    elif cmd == "apply":
+        apply_profile()
     elif cmd == "reset":
         mbwl_conf.save("menu", {})
     elif cmd == "set" and len(argv) > 1 and all("=" in a for a in argv[1:]):
