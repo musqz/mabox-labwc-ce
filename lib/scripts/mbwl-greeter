@@ -371,7 +371,12 @@ def switch() -> None:
     if not os.path.exists(SESSION):
         sys.exit(f"mbwl-greeter: {SESSION} not found; install mabox-labwc-ce first")
     if "mbwl-greeter-session" in (open(GREETD).read() if os.path.exists(GREETD) else ""):
-        print("This login screen is already set.")
+        # a run that stopped after writing the config: only the enable step is left, and the state file stays as it is
+        if os.path.basename(os.path.realpath(DM_LINK)) == "greetd.service":
+            print("This login screen is already set.")
+        elif input("The config is set but greetd is not enabled. Enable it? [y/N] ").lower() == "y":
+            sudo("systemctl", "enable", "--force", "greetd.service")
+            print("Done. Reboot to use it; logging out is not enough.")
         return
     if input(f"Write {GREETD} (backup first) and enable greetd. Continue? [y/N] ").lower() != "y":
         return
