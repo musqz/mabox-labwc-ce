@@ -75,5 +75,5 @@ def restart_conky() -> None:
     session = os.path.expanduser("~/.config/conky/conky-sessionfile")
     if subprocess.run(["pgrep", "-x", "conky"], capture_output=True, check=False).returncode or not os.path.isfile(session):
         return
-    script = 'pkill -x conky; for _ in $(seq 30); do pgrep -x conky >/dev/null || break; sleep 0.1; done; pkill -9 -x conky; sleep 1; exec sh "$1"'
+    script = 'pkill -x conky; for _ in $(seq 30); do pgrep -x conky >/dev/null || break; sleep 0.1; done; pkill -9 -x conky; sleep 1; mbwl-conky pin; exec sh "$1"'
     subprocess.Popen(["sh", "-c", script, "sh", session], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

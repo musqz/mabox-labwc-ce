@@ -3,11 +3,12 @@
 usage: mbwl-conky click left|right   left: the conky's menu; right: its settings menu
        mbwl-conky which           print the config of the conky under the pointer
        mbwl-conky toggle          stop the conkies, or start the ones in ~/.config/conky/conky-sessionfile (W-c)
+       mbwl-conky pin             put the conkies of the session file on the monitor of `output` in [conky] of mbwl.conf (default: the bar output)
 
 Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
 NAME is the config file name without .conkyrc, up to "_mb".
 Right click: edit the left click menu, position, transparency, borders, shadow, font, colors, edit or reload the config, stop.
-leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. A click on anything but a conky does nothing.
+leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
 """
 import os
 import re
@@ -112,6 +113,32 @@ def conf_set(path: str, key: str, value: str, quote: bool = False) -> None:
     os.replace(tmp, path)
 
 
+def monitor_names() -> list[str]:
+    """Monitor names in the order Xwayland numbers them; that order can change from one login to the next."""
+    return re.findall(r"^\s*\d+:\s+\S+\s+\S+\s+(\S+)$", run("xrandr", "--listmonitors"), re.M)
+
+
+def pin_head(path: str) -> None:
+    """Set xinerama_head to the monitor the conkies belong on; nothing when no output is set or it is not there."""
+    want = mbwl_conf.get("conky", "output", "")
+    if not want:
+        want = mbwl_conf.get("bar", "output", "*")
+    names = monitor_names()
+    if want in names and (conf_get(path, "xinerama_head") or "0") != str(names.index(want)):
+        conf_set(path, "xinerama_head", str(names.index(want)))
+
+
+def pin_session() -> None:
+    try:
+        with open(os.path.join(CONKY_DIR, "conky-sessionfile"), encoding="utf-8") as fh:
+            found = re.findall(r"conky (?:\S+ )*?(?:-c|--config) ['\"]?([^\s'\"&;]+)", fh.read())
+    except OSError:
+        return
+    for path in (os.path.expanduser(os.path.expandvars(f)) for f in found):
+        if os.path.isfile(path):
+            pin_head(path)
+
+
 def bar_reserve(path: str, align: str) -> int:
     """Pixels the bar takes at the edge this alignment sits at, 0 when there is no bar there.
 
@@ -124,7 +151,7 @@ def bar_reserve(path: str, align: str) -> int:
         return 0
     output = mbwl_conf.get("bar", "output", "*")
     head = int(conf_get(path, "xinerama_head") or 0)
-    names = re.findall(r"^\s*\d+:\s+\S+\s+\S+\s+(\S+)$", run("xrandr", "--listmonitors"), re.M)
+    names = monitor_names()
     if output != "*" and names and output != names[min(head, len(names) - 1)]:
         return 0
     margin = int(mbwl_conf.get("bar", "margin", "4")) if mbwl_conf.get("bar", "floating", "true") == "true" else 0
@@ -326,6 +353,7 @@ def pick_color(path: str, key: str) -> None:
 
 def restart_one(path: str) -> None:
     """Start the conky again; it is not painted when it starts right after the old one."""
+    pin_head(path)
     script = ('pkill -f -x "conky -c $2"; for _ in $(seq 30); do pgrep -f -x "conky -c $2" >/dev/null || break; sleep 0.1; done; '
               'pkill -9 -f -x "conky -c $2"; sleep 1; exec conky -c "$1"')
     subprocess.Popen(["sh", "-c", script, "sh", path, re.escape(path)], start_new_session=True, stdin=subprocess.DEVNULL,
@@ -453,6 +481,8 @@ def apply_action(argv: list[str]) -> None:
         return stop_one(path)
     if cmd == "reload":
         return restart_one(path)
+    if cmd == "pos":
+        pin_head(path)
     if cmd == "pos" and argv[2] == "click":
         m = re.fullmatch(r"(\d+) (\d+)", pick_point().strip())
         if not m:
@@ -526,6 +556,7 @@ def toggle() -> None:
     if subprocess.run(["pgrep", "-x", "conky"], capture_output=True, check=False).returncode == 0:
         subprocess.run(["pkill", "-x", "conky"], check=False)
     elif os.path.isfile(session):
+        pin_session()
         subprocess.Popen(["sh", session], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         subprocess.run(["notify-send", "Conky", "No " + session], check=False)
@@ -542,6 +573,8 @@ def main(argv: list[str]) -> None:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:
         toggle()
+    elif argv[:1] == ["pin"]:
+        pin_session()
     elif argv[:1] == ["which"]:
         print(config_under_pointer())
     else:

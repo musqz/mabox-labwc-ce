@@ -38,6 +38,7 @@ EOP
     if command -v nm-applet >/dev/null && mbwl-bar status | grep -qx 'tray=true'; then
         nm-applet --indicator >/dev/null 2>&1 &
     fi
+    mbwl-conky pin
     [ -f "$HOME/.config/conky/conky-sessionfile" ] && sh "$HOME/.config/conky/conky-sessionfile" >/dev/null 2>&1
 } &
 
