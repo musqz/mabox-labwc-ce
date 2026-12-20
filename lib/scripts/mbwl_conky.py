@@ -1,15 +1,17 @@
 """Clicks on a conky.
 
-usage: mbwl-conky click left      what a left click on the conky under the pointer does
+usage: mbwl-conky click left|right   left: the conky's menu; right: its settings menu
        mbwl-conky which           print the config of the conky under the pointer
        mbwl-conky toggle          stop the conkies, or start the ones in ~/.config/conky/conky-sessionfile (W-c)
 
 Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
 NAME is the config file name without .conkyrc, up to "_mb".
-leftclick=off in [conky] of mbwl.conf turns it off. A click on anything but a conky does nothing.
+Right click: edit the left click menu, position, transparency, borders, shadow, font, edit or reload the config, stop.
+leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. A click on anything but a conky does nothing.
 """
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -66,6 +68,212 @@ def left_click(config: str) -> None:
         else:
             subprocess.Popen(["mbwl-menu", "--at-pointer", "--csv", csv], start_new_session=True)
 
+ALIGNMENTS = [("top_left", "Top left"), ("top_middle", "Top"), ("top_right", "Top right"), ("middle_left", "Left"),
+              ("middle_middle", "Center"), ("middle_right", "Right"), ("bottom_left", "Bottom left"),
+              ("bottom_middle", "Bottom"), ("bottom_right", "Bottom right")]
+GAPS = {"top_left": (30, 60), "top_right": (30, 60), "bottom_left": (30, 60), "bottom_right": (30, 60),
+        "top_middle": (0, 60), "bottom_middle": (0, 60), "middle_left": (30, 0), "middle_right": (30, 0),
+        "middle_middle": (0, 0)}
+MENU_TEMPLATE = """# Add your commands here
+# Syntax is simple: Label,command
+# examples:
+
+#The Gimp,gimp
+#Firefox,firefox --new-window https://maboxlinux.org
+#Btop,kitty btop
+
+# If only one command is uncommented it will run, if more commands are available a menu will be shown
+"""
+
+
+def conf_get(path: str, key: str) -> str:
+    """The value of a conky.config line, without the comma or quotes; "" when the key is not set."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            m = re.search(rf"^\s*{re.escape(key)}\s*=\s*(.*?),?\s*$", fh.read(), re.M)
+    except OSError:
+        return ""
+    return m.group(1).strip("'\"") if m else ""
+
+
+def conf_set(path: str, key: str, value: str, quote: bool = False) -> None:
+    """Set a key in conky.config; a key that is not there is added at the top of the section."""
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    line = f"{key} = '{value}'," if quote else f"{key} = {value},"
+    pat = re.compile(rf"^(\s*){re.escape(key)}\s*=.*$", re.M)
+    if pat.search(text):
+        text = pat.sub(lambda m: m.group(1) + line, text, count=1)
+    else:
+        text = re.sub(r"^(conky\.config\s*=\s*\{)[ \t]*$", lambda m: m.group(1) + "\n\t" + line, text, count=1, flags=re.M)
+    tmp = path + ".new"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+
+
+def set_position(path: str, align: str) -> None:
+    gx, gy = GAPS[align]
+    conf_set(path, "alignment", align, quote=True)
+    conf_set(path, "gap_x", str(gx))
+    conf_set(path, "gap_y", str(gy))
+
+
+def set_border_width(path: str, width: int) -> None:
+    outer = 7 if width == 1 else width // 2
+    conf_set(path, "border_width", str(width))
+    conf_set(path, "border_outer_margin", str(outer))
+    conf_set(path, "border_inner_margin", str(8 if width == 1 else 10 - outer))
+    conf_set(path, "draw_borders", "true")
+
+
+def set_shades(path: str, mode: str) -> None:
+    conf_set(path, "draw_shades", "true" if mode == "shadow" else "false")
+    conf_set(path, "draw_outline", "true" if mode == "outline" else "false")
+
+
+def font_of(path: str) -> tuple[str, int]:
+    m = re.match(r"([^:]*)(?::.*?size=(\d+))?", conf_get(path, "font"))
+    return (m.group(1), int(m.group(2) or 0)) if m else ("", 0)
+
+
+def set_font(path: str, family: str = "", size: int = 0) -> None:
+    cur_family, cur_size = font_of(path)
+    rest = re.sub(r"^[^:]*:?", "", conf_get(path, "font"))
+    rest = re.sub(r"size=\d+", f"size={size or cur_size}", rest) if "size=" in rest else f"size={size or cur_size}"
+    conf_set(path, "font", f"{family or cur_family}:{rest}", quote=True)
+
+
+def restart_one(path: str) -> None:
+    """Start the conky again; it is not painted when it starts right after the old one."""
+    script = ('pkill -f -x "conky -c $1"; for _ in $(seq 30); do pgrep -f -x "conky -c $1" >/dev/null || break; sleep 0.1; done; '
+              'pkill -9 -f -x "conky -c $1"; sleep 1; exec conky -c "$1"')
+    subprocess.Popen(["sh", "-c", script, "sh", path], start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def edit_menu(name: str) -> None:
+    csv = os.path.join(CONKY_DIR, "menuscripts", name + ".csv")
+    if not (os.path.exists(csv) and os.path.getsize(csv)):
+        os.makedirs(os.path.dirname(csv), exist_ok=True)
+        with open(csv, "w", encoding="utf-8") as fh:
+            fh.write(MENU_TEMPLATE)
+    subprocess.Popen(["geany", csv], start_new_session=True)
+
+
+def stop_one(path: str) -> None:
+    subprocess.run(["pkill", "-f", "-x", f"conky -c {path}"], check=False)
+    session = os.path.join(CONKY_DIR, "conky-sessionfile")
+    try:
+        with open(session, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return
+    base = os.path.basename(path)
+    with open(session, "w", encoding="utf-8") as fh:
+        fh.write("".join(line + "\n" for line in lines if base not in line))
+
+
+def menu_item(label: str, *cmd: str) -> str:
+    return f"{label},{' '.join(shlex.quote(c) if i else c for i, c in enumerate(cmd))}"
+
+
+def mark(on: bool) -> str:
+    return "\u2611  " if on else "\u2610  "
+
+
+def radio(on: bool) -> str:
+    return "\u25c9  " if on else "\u25cb  "
+
+
+def menu_csv(path: str, view: str = "") -> str:
+    """The settings menu of one conky as menu csv; submenus are ^pipe() calls of this same function."""
+    me = ["mbwl-conky"]
+
+    def act(label: str, *args: str) -> str:
+        return menu_item(label, *me, *args)
+
+    def sub(label: str, name: str) -> str:
+        return f"{label},^pipe(mbwl-conky menu {shlex.quote(path)} {name})"
+
+    name = name_of(path)
+    title = name.replace("_", " ")
+    out: list[str] = []
+    if view == "position":
+        cur = conf_get(path, "alignment")
+        out += ["^sep(Position)"] + [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
+    elif view == "borders":
+        on = conf_get(path, "draw_borders") == "true"
+        out += ["^sep(Borders)", act(mark(on) + "Draw borders", "set", path, "draw_borders", "false" if on else "true"), "^sep(Width)"]
+        width = conf_get(path, "border_width")
+        out += [act(radio(width == str(w)) + f"{w} px", "border-width", path, str(w)) for w in (1, 2, 4, 6, 8, 10)]
+        out.append("^sep(Dashes)")
+        dash = conf_get(path, "stippled_borders")
+        out += [act(radio(dash == str(d)) + ("solid" if d == 0 else f"{d} px"), "set", path, "stippled_borders", str(d)) for d in range(5)]
+    elif view == "font":
+        family, size = font_of(path)
+        out += [f"^sep(Font: {family} {size})", act("Choose font...", "font", path, "pick"),
+                act(f"Bigger ({size + 1} px)", "font", path, "size", str(size + 1)),
+                act(f"Smaller ({max(size - 1, 1)} px)", "font", path, "size", str(max(size - 1, 1))), "^sep(Size)"]
+        out += [act(radio(size == n) + f"{n} px", "font", path, "size", str(n)) for n in (14, 12, 11, 10, 9, 8)]
+    else:
+        out.append(f"^sep({title.capitalize()})")
+        out.append(act("Edit the left click menu", "edit-menu", name))
+        out.append("^sep()")
+        out.append(sub("Position", "position"))
+        trans = conf_get(path, "own_window_transparent") == "true"
+        out.append(act(mark(trans) + "Transparent", "set", path, "own_window_transparent", "false" if trans else "true"))
+        out.append(sub("Borders", "borders"))
+        shade = "shadow" if conf_get(path, "draw_shades") == "true" else "outline" if conf_get(path, "draw_outline") == "true" else "no"
+        out.append(act(mark(shade == "shadow") + "Shadow", "shades", path, "no" if shade == "shadow" else "shadow"))
+        out.append(act(mark(shade == "outline") + "Outline", "shades", path, "no" if shade == "outline" else "outline"))
+        if conf_get(path, "font"):
+            out.append(sub("Font", "font"))
+        out += ["^sep(Actions)", act("Edit " + title, "edit", path), act("Reload " + title, "reload", path),
+                act("Stop " + title, "stop", path)]
+    return "\n".join(out) + "\n"
+
+
+def apply_action(argv: list[str]) -> None:
+    """The commands the menu items run; each one changes a config and starts that conky again."""
+    cmd, path = argv[0], argv[1] if len(argv) > 1 else ""
+    if cmd == "edit-menu":
+        return edit_menu(path)
+    if cmd == "edit":
+        subprocess.Popen(["xdg-open", path], start_new_session=True)
+        return
+    if cmd == "stop":
+        return stop_one(path)
+    if cmd == "reload":
+        return restart_one(path)
+    if cmd == "pos":
+        set_position(path, argv[2])
+    elif cmd == "set":
+        conf_set(path, argv[2], argv[3])
+    elif cmd == "border-width":
+        set_border_width(path, int(argv[2]))
+    elif cmd == "shades":
+        set_shades(path, argv[2])
+    elif cmd == "font" and argv[2] == "size":
+        set_font(path, size=int(argv[3]))
+    elif cmd == "font" and argv[2] == "pick":
+        family, size = font_of(path)
+        out = subprocess.run(["yad", "--font", f"--fontname={family} {size}"], capture_output=True, text=True, check=False).stdout.strip()
+        m = re.fullmatch(r"(.+?)\s+(\d+)", out)
+        if not m:
+            return
+        family = re.sub(r"(\s+(Bold|Italic|Oblique|Light|Regular|Medium|Heavy|Thin|Book|Semi-Bold|Semi-Light|Condensed))+$", "", m.group(1))
+        set_font(path, family=family, size=int(m.group(2)))
+    else:
+        return
+    restart_one(path)
+
+
+def right_click(config: str) -> None:
+    if mbwl_conf.get("conky", "rightclick", "on") == "off":
+        return
+    subprocess.Popen(["mbwl-menu", "--at-pointer", "--csv-cmd", f"mbwl-conky menu {shlex.quote(config)}"], start_new_session=True)
+
 
 def toggle() -> None:
     session = os.path.join(CONKY_DIR, "conky-sessionfile")
@@ -78,10 +286,14 @@ def toggle() -> None:
 
 
 def main(argv: list[str]) -> None:
-    if argv[:2] == ["click", "left"]:
+    if argv[:2] in (["click", "left"], ["click", "right"]):
         config = config_under_pointer()
         if config:
-            left_click(config)
+            (left_click if argv[1] == "left" else right_click)(config)
+    elif argv[:1] == ["menu"] and len(argv) > 1:
+        sys.stdout.write(menu_csv(argv[1], argv[2] if len(argv) > 2 else ""))
+    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
+        apply_action(argv)
     elif argv[:1] == ["toggle"]:
         toggle()
     elif argv[:1] == ["which"]:
