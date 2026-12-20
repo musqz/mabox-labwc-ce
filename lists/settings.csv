@@ -139,6 +139,8 @@ Border,^checkout(barborder),object-flip-horizontal
 {hwmon:io} Disk,mbwl-settings --do "mbwl-hwmon toggle-graph io" --tag hwmon,drive-harddisk
 
 ^tag(colors)
+^sep(Colors from the wallpaper)
+{colors_styles}
 ^sep(Colorize)
 Colorize,^checkout(colorize),preferences-desktop-color
 ^sep(Color profile)

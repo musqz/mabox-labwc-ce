@@ -116,3 +116,64 @@ class ProfileColorsTest(unittest.TestCase):
         self.assertEqual(bar.call_args.args[0]["accent"], "#ff0000")
         self.assertEqual(pyr.call_args.args[0]["accent"], "#00ff00")
         self.assertEqual(term.call_args.args[0]["accent"], "#00ff00")
+
+
+class StyleTest(unittest.TestCase):
+    COLORS = ["#101820", "#f2e9d8", "#d94f30", "#2f6f8f", "#c9a227"]
+
+    def test_labels_have_no_comma(self):
+        self.assertFalse([n for n, v in mc.STYLES.items() if "," in v["label"]])  # a comma splits the menu csv line
+
+    def test_calm_is_the_old_behaviour(self):
+        self.assertEqual(mc.derive(self.COLORS, True), mc.derive(self.COLORS, True, "calm"))
+
+    def test_styles_change_the_saturation_of_the_accent(self):
+        sat = {s: mc.hsl(mc.derive(self.COLORS, True, s)["accent"])[1] for s in mc.STYLES}
+        self.assertGreater(sat["vibrant"], sat["calm"])
+        self.assertLess(sat["muted"], sat["calm"])
+        self.assertLessEqual(sat["muted"], 0.41)
+
+    def test_monochrome_has_one_hue(self):
+        c = mc.derive(self.COLORS, True, "monochrome")
+        hues = [mc.hsl(c[k])[0] for k in ("bg", "fg", "accent")]
+        self.assertLess(max(hues) - min(hues), 0.02)
+
+    def test_palettes_ignore_the_style(self):
+        self.assertEqual(mc.derive(self.COLORS, False, "vibrant"), mc.derive(self.COLORS, False))
+
+    def test_unknown_style_falls_back_to_calm(self):
+        self.assertEqual(mc.derive(self.COLORS, True, "nope"), mc.derive(self.COLORS, True))
+
+    def test_every_style_stays_readable(self):
+        for s in mc.STYLES:
+            c = mc.derive(self.COLORS, True, s)
+            self.assertGreater(mc.contrast(c["bg"], c["fg"]), 7, s)
+
+
+class StyleCommandTest(unittest.TestCase):
+    def setUp(self):
+        patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": os.path.join(tmp, "config")})
+        patch.start()
+        self.addCleanup(patch.stop)
+        os.makedirs(mc.CFG, exist_ok=True)
+        self.addCleanup(lambda: os.path.exists(os.path.join(mc.CFG, "mbwl.conf")) and os.remove(os.path.join(mc.CFG, "mbwl.conf")))
+
+    def conf(self, source):
+        open(os.path.join(mc.CFG, "colors.conf"), "w").write(f"source={source}\nwallpaper={os.path.join(tmp, 'gone.png')}\n")
+
+    def test_a_palette_keeps_its_colors_but_the_style_is_saved(self):
+        self.conf("palette:nord")
+        with mock.patch.object(mc, "apply") as apply:
+            mc.main(["style", "vibrant", "--no-reload"])
+        apply.assert_not_called()
+        self.assertEqual(mc.current_style(), "vibrant")
+
+    def test_a_missing_wallpaper_is_reported(self):
+        self.conf("wallpaper")
+        with mock.patch.object(mc, "autotheme_on", return_value=True), self.assertRaises(SystemExit):
+            mc.main(["style", "muted", "--no-reload"])
+
+    def test_gray_wallpaper_stays_gray(self):
+        for style in mc.STYLES:
+            c = mc.derive(["#101010", "#808080", "#f0f0f0"], True, style)
+            self.assertTrue(all(mc.hsl(c[k])[1] < 0.02 for k in ("bg", "fg", "accent")), style)

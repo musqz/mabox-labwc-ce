@@ -88,8 +88,28 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("mbwl-profile use cava 'Night Owl'", cava[0].cmd)
         self.assertIn("mbwl-profile use all 'Night Owl'", {i.desc: i for i in menus["prof0"]}["Use for all tools"].cmd)
         self.assertIn("mbwl-profile pick 'Night Owl' accent screen", {i.desc: i for i in menus["prof0accent"]}["Pick from the screen"].cmd)
+        follow = [i for i in menus["colorize"] if i.kind == "item" and "use all follow" in (i.cmd or "")]
+        self.assertEqual(len(follow), 1)
+        self.assertTrue(follow[0].desc.startswith(st.OFF))  # cava has a profile
         wanted = set(re.findall(r"\^checkout\((\w+)\)", text))
         self.assertEqual(wanted - {i.submenu for items in menus.values() for i in items if i.submenu}, set())
+
+    def test_wallpaper_styles_mark_the_current_one(self):
+        import tempfile
+        from unittest import mock
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp})
+        patch.start()
+        self.addCleanup(patch.stop)
+        st.mbwl_conf.save("colors", {"style": "vibrant"})
+        self.render({})
+        items = {i.desc: i for i in parse(st.render())["colors"] if i.kind == "item"}
+        on = [d for d in items if d.startswith(st.ON) and "mbwl-colors style" in items[d].cmd]
+        self.assertEqual([items[d].cmd.count("style vibrant") for d in on], [1])
+        auto = [d for d in items if "autotheme toggle" in items[d].cmd]
+        self.assertEqual(len(auto), 1)
+        self.assertTrue(auto[0].startswith(st.ON))
 
     def test_workspace_icon_menu(self):
         outputs = {("mbwl-workspaces", "list"): "1\nWeb\n", ("mbwl-workspaces", "icons"): '{"1": "❶", "Web": "⊕"}'}
