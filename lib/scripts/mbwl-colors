@@ -225,7 +225,25 @@ def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
             subprocess.run(["mbwl-volume", "restart"], check=False)  # wob takes its colors at start
 
 
+def write_wpthumb(img: str) -> None:
+    """Mabox conkies (mabox info) show ~/.config/mabox/wpthumb.png."""
+    out = os.path.expanduser("~/.config/mabox/wpthumb.png")
+    if not os.path.isdir(os.path.dirname(out)):
+        return
+    tmp = f"{out}.{os.getpid()}.png"
+    try:
+        r = subprocess.run(["magick", "-define", "jpeg:size=540x300", f"{img}[0]", "-thumbnail", "270x150^", "-gravity", "center", "-extent", "270x150", tmp],
+                           capture_output=True, check=False, timeout=20)
+        if r.returncode == 0:
+            os.replace(tmp, out)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if os.path.exists(tmp):
+        os.remove(tmp)
+
+
 def set_wall(img: str) -> None:
+    write_wpthumb(img)
     subprocess.run(["pkill", "-x", "swaybg"], check=False)
     try:
         subprocess.Popen(["swaybg", "-i", img, "-m", "fill"], start_new_session=True,
