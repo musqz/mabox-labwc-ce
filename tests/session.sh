@@ -76,7 +76,7 @@ printf 'Toucher: b\nToucher: b2\n' > "$MB_WINDOWS"
 "$ms" save more --new-only 2>/dev/null || fail "new-only: extra window of a known app"
 
 # every window is saved: two windows of one app give two lines; a quake terminal window is left out
-printf 'firefox: a\nfirefox: b\nfirefox: q-term-left\n' > "$MB_WINDOWS"
+printf 'firefox: a\nfirefox: b\nq-term-left: firefox\n' > "$MB_WINDOWS"
 "$ms" delete fresh; "$ms" delete more; "$ms" save multi 2>/dev/null || fail "save multi"
 [[ $("$ms" show multi | grep -c '^firefox') == 2 ]] || fail "one line per window: $("$ms" show multi)"
 # start launches only the missing window

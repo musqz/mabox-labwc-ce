@@ -40,12 +40,16 @@ class CaptureTest(unittest.TestCase):
 
     def menu(self, *view):
         r = self.cap("menu", *view)
-        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.returncode, 0, (view, r.stderr))
         return parse(r.stdout, warn=lambda m: self.fail(m))[ROOT]
 
     def test_menus_parse(self):
         for view in (["shot"], ["rec"], ["timer"], ["format"], ["fps"], ["audio"], ["container"], ["iv"], ["gifsize"], ["recent", "shot"], ["folder", "shot_dir"]):
             self.assertTrue(self.menu(*view) or view[0] == "recent", view)
+
+    def test_menu_without_the_recording_folder(self):
+        self.write_conf("rec_dir=%s\n" % os.path.join(self.tmp, "missing"))
+        self.assertTrue(self.menu("rec"))
 
     def test_recent_is_five_newest_first(self):
         for n in range(7):
