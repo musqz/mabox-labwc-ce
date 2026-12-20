@@ -605,6 +605,7 @@ class ConkyProfileTest(unittest.TestCase):
         scheme = ck.desktop_scheme()
         self.assertEqual((scheme["own_window_colour"], scheme["color0"], scheme["default_color"]), ("#010203", "#fafbfc", "#050607"))
         self.assertEqual(ck.desktop_colors()[-1], "#aa0000")
+        self.assertEqual(len({scheme["color1"], scheme["color2"], scheme["color3"]}), 3)
 
 
 if __name__ == "__main__":
