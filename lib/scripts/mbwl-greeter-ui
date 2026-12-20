@@ -8,6 +8,7 @@ FILE is key=value lines written by `mbwl-greeter apply` (default /var/lib/mbwl-g
 """
 import configparser
 import glob
+import json
 import os
 import shlex
 import subprocess
@@ -187,11 +188,20 @@ class Greeter(Gtk.OffscreenWindow if "--shot" in sys.argv else Gtk.Window):
         self.show_hints()
 
     def fullscreen_on(self, screen, name: str) -> None:
+        """Gdk reports no connector name on Wayland, so match the position wlr-randr gives for it."""
         display = Gdk.Display.get_default()
         idx = 0
-        for i in range(display.get_n_monitors()):
-            if name and display.get_monitor(i).get_model() == name:
-                idx = i
+        try:
+            if not name:
+                raise KeyError(name)
+            outs = json.loads(subprocess.run(["wlr-randr", "--json"], capture_output=True, text=True, timeout=5).stdout)
+            pos = next(o["position"] for o in outs if o.get("name") == name)
+            for i in range(display.get_n_monitors()):
+                geo = display.get_monitor(i).get_geometry()
+                if (geo.x, geo.y) == (pos["x"], pos["y"]):
+                    idx = i
+        except (OSError, ValueError, KeyError, StopIteration, subprocess.SubprocessError):
+            pass
         self.fullscreen_on_monitor(screen, idx)
 
     def build_fields(self) -> None:
