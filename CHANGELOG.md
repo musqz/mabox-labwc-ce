@@ -29,6 +29,8 @@
 - Add `mbwl-updates`: count pacman, AUR, Flatpak, Snap, npm and pipx updates, notify on new updates, upgrade, remove orphans and update mirrors in kitty.
 - Add W-s → Updates with the check interval, the notification switch and an about screen, and an updates button with the count in the bar (W-s → Bar → Updates button); run `mbwl-bar reload` to get the button.
 - Depend on `pacman-contrib` for `checkupdates`.
+- Draw the capture, updates and power buttons of the bar as glyphs in the bar colors; W-s → Bar → Look → Buttons switches back to theme icons; needs `ttf-nerd-fonts-symbols`.
+- Show glyphs in the menu colors in every menu except the start menu and its apps; they keep the icon theme; needs `ttf-nerd-fonts-symbols`.
 
 ## 0.2.0beta2 - 2026-12-19
 - Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
