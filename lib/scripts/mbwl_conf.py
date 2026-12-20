@@ -4,6 +4,7 @@ A section falls back to the old per-tool file (bar.conf, wallpaper.conf) for key
 """
 import configparser
 import os
+import subprocess
 import sys
 
 LEGACY = {"bar": "bar.conf", "wallpaper": "wallpaper.conf"}
@@ -64,3 +65,12 @@ def save(name: str, values: dict[str, str]) -> None:
     with open(tmp, "w", encoding="utf-8") as fh:
         p.write(fh)
     os.replace(tmp, path)
+
+
+def restart_conky() -> None:
+    """labwc -r shrinks the conky windows and a conky reload loses their text, so start them again like the autostart does."""
+    session = os.path.expanduser("~/.config/conky/conky-sessionfile")
+    if subprocess.run(["pgrep", "-x", "conky"], capture_output=True, check=False).returncode or not os.path.isfile(session):
+        return
+    subprocess.run(["pkill", "-x", "conky"], check=False)
+    subprocess.Popen(["sh", session], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
