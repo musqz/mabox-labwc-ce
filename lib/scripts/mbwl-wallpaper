@@ -251,8 +251,13 @@ def banner() -> str:
     return row + "\n" if row else ""
 
 
+def title() -> str:
+    """The banner already names the menu; without it a separator does."""
+    return "" if banner() else "^sep(Wallpaper)\n"
+
+
 def csv() -> str:
-    return banner() + f"^sep(Wallpaper)\nRandom,{me()} random,view-refresh\n" + pick_csv()
+    return banner() + title() + f"Random,{me()} random,view-refresh\n" + pick_csv()
 
 
 def menu_csv() -> str:
@@ -260,8 +265,7 @@ def menu_csv() -> str:
     cur = current()
     on = autotheme_on()
     lines = [
-        *banner().splitlines(),
-        "^sep(Wallpaper)",
+        *(banner() + title()).splitlines(),
         f"Random,{me()} random,view-refresh",
         f"Pick,^pipe({me()} --pick),preferences-desktop-wallpaper",
         "Favorites,^checkout(fav),emblem-favorite",

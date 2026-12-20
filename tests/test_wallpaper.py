@@ -28,6 +28,7 @@ class WallpaperTest(unittest.TestCase):
     def test_menus_start_with_the_header_row(self):
         for out in (wp.menu_csv(), wp.csv()):
             self.assertTrue(out.startswith(",,") and out.splitlines()[0].endswith("banner=1 header=1"), out[:80])
+            self.assertNotIn("^sep(Wallpaper)", out)
         with mock.patch.object(wp.mbwl_header, "row", lambda name: ""):
             self.assertTrue(wp.csv().startswith("^sep(Wallpaper)"))
 
