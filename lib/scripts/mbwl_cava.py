@@ -26,7 +26,7 @@ SHADERS = os.path.join(os.path.dirname(CAVA_CFG), "shaders")
 RANGES = {"bar_width": (1, 20), "bar_spacing": (0, 10), "framerate": (30, 240), "noise_reduction": (0, 100),
           "reverse": (0, 1), "height": (50, 1000), "width": (20, 100), "follow_flip": (0, 1)}
 DEFAULTS = {"height": "200", "width": "60", "follow_style": "duo", "follow_flip": "0"}
-STYLES = ("mono", "duo", "full")
+STYLES = ("mono", "duo")
 LAYERS = ("normal", "top", "below")
 STYLE_KEYS = {"bars": (0, 0, 0), "waves": (0, 1, 1)}  # waveform, monstercat, waves; waveform flickers in a terminal
 ORIENTATIONS = ("bottom", "top", "horizontal")
@@ -96,7 +96,7 @@ def colors() -> dict[str, str]:
 
 
 def follow_stops(style: str = "", flip: str = "") -> list[str]:
-    """Desktop colors for the bars, bottom to top: mono = the accent, duo = accent and text, full = border, accent, text."""
+    """Desktop colors for the bars, bottom to top: mono = the accent, duo = accent and text."""
     c = colors()
     cfg = mbwl_conf.section("cava")
     style = style or cfg.get("follow_style", DEFAULTS["follow_style"])
@@ -104,7 +104,7 @@ def follow_stops(style: str = "", flip: str = "") -> list[str]:
     flip = (flip or cfg.get("follow_flip")) == "1"
     if style == "mono":
         return [fg, fg] if flip else [accent, accent]
-    stops = [c.get("border", accent), accent, fg] if style == "full" else [accent, fg]
+    stops = [accent, fg]
     return stops[::-1] if flip else stops
 
 
@@ -212,7 +212,7 @@ def check(key: str, val: str) -> str:
         if not (val.isdigit() and lo <= int(val) <= hi):
             raise ValueError("%s must be a whole number from %d to %d" % (key, lo, hi))
     elif key == "follow_style" and val not in STYLES:
-        raise ValueError("follow_style must be mono, duo or full")
+        raise ValueError("follow_style must be mono or duo")
     elif key == "layer" and val not in LAYERS:
         raise ValueError("layer must be normal, top or below")
     elif key == "style" and val not in STYLE_KEYS:
