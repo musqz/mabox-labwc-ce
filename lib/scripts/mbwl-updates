@@ -58,19 +58,22 @@ notify() {
     local body=$1
     if command -v notify-send.sh >/dev/null; then
         notify-send.sh -a Updates -d "mbwl-settings --tag updates" -o "Update:mbwl-settings --tag updates" \
-            -o "Never show:mbwl-updates notify off" "Updates available" "$body" >/dev/null 2>&1 &
+            -o "Never show:mbwl-updates notify off" "Updates available" "$body" >/dev/null 2>&1 9>&- 8>&- &
     else
         notify-send -a Updates "Updates available" "$body" || true
     fi
 }
 
+# The lock lives in a subshell: the daemon and a backgrounded notification must not keep it after the check.
 check() {
+    mkdir -p "$dir"
+    ( flock 9; do_check "$@" ) 9> "$dir/lock"
+}
+
+do_check() {
     local args=() rc=0 err h offline=0 n=0 s last=0 line name inst new
     [[ ${1:-} == offline && -d /tmp/checkup-db-$UID ]] && offline=1
     (( offline )) && args=(--nosync)
-    mkdir -p "$dir"
-    exec 9> "$dir/lock"
-    flock 9
 
     checkupdates "${args[@]}" > "$dir/repo.new" || rc=$?
     if (( rc == 1 )); then
@@ -156,6 +159,9 @@ set_interval() {
 
 daemon() {
     local every slept=0 stamp seen=0
+    mkdir -p "$dir"
+    exec 8> "$dir/daemon.lock"
+    flock -n 8 || exit 0
     sleep 30
     check || true
     while sleep 60; do
@@ -178,9 +184,6 @@ upgrade() {
     h=$(helper)
     case $what in
         repo) cmd='echo "==> Repo update (pacman)"; sudo pacman -Syu; ' ;;
-        snap) command -v snap >/dev/null && cmd='echo "==> Snap update"; sudo snap refresh; ' ;;
-        npm) cmd='echo "==> npm update"; npm update -g; ' ;;
-        pipx) cmd='echo "==> pipx update"; pipx upgrade-all; ' ;;
         aur) [[ -n $h ]] && cmd='echo "==> AUR only update"; '"$h"' -Sua; ' ;;
         all)
             if [[ -n $h ]]; then cmd='echo "==> Repo + AUR update"; '"$h"' -Syu; '
@@ -209,8 +212,9 @@ list() {
 
 orphans() {
     # shellcheck disable=SC2016
-    term "remove orphans" 'list=$(pacman -Qtdq) || { echo "no orphans"; exit; }
-        echo "$list"; echo; read -rp "Enter to remove all (Ctrl-C to cancel) " _; sudo pacman -Rns $list'
+    term "remove orphans" 'if list=$(pacman -Qtdq); then
+            echo "$list"; echo; read -rp "Enter to remove all (Ctrl-C to cancel) " _; sudo pacman -Rns $list
+        else echo "no orphans"; fi'
 }
 
 mirrors() {
@@ -266,12 +270,13 @@ toggle_notify() {
 }
 
 menu() {
-    local bar=${1:-} n=0 s orph mirrors_here
+    local bar=${1:-} n=0 s orph mirrors_here sum
     for s in "${SOURCES[@]}"; do n=$((n + $(count "$dir/$s"))); done
     orph=$(pacman -Qtdq 2>/dev/null | grep -c . || true)
     # in the settings panel a choice reopens the panel; the bar menu just runs it
     run() { if [[ $bar ]]; then echo "$1,$2,$3"; else echo "$1,mbwl-settings --do \"$2\" --tag updates,$3"; fi; }
-    if (( n )); then echo "^sep($n updates: $(summary))"; else echo "^sep(System up to date)"; fi
+    sum=$(summary)
+    if (( n )); then echo "^sep($n updates: ${sum//, / / })"; else echo "^sep(System up to date)"; fi
     (( n )) && echo "View updates ($n),mbwl-updates list,view-list-details"
     echo "Update all,mbwl-updates upgrade all,system-software-update"
     echo "Repo only (pacman),mbwl-updates upgrade repo,system-software-update"
