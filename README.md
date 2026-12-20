@@ -45,6 +45,7 @@ cd mabox-labwc-ce
   `mbwl-bar` rewrites `mbwl.conf` and drops comments.
   Folders: click a folder to make it the source of `random` (marked `*`), or *All folders* to use every folder. Same as `mbwl-wallpaper dir use [DIR]`.
 - Bar button with the wallpaper thumbnail: `mbwl-bar wallpaper on`. Left click, right click and scroll run `random`, `favorite`, `picker`, `menu` or `none`; set `bar_left`, `bar_right`, `bar_up`, `bar_down` under `[wallpaper]` in `mbwl.conf` (defaults: random, menu, none, none). The frame color is `bar_border` (default `white`); run `mbwl-wallpaper icon` after changing it.
+- Updates: `mbwl-updates` counts pacman, AUR, Flatpak, Snap, npm and pipx updates, notifies, and starts the upgrade and the mirror update in a terminal (W-s > Updates, bar button).
 - Colors: `mbwl-colors wall <image>` or `mbwl-colors pal <name>` recolors labwc, bar, menu, terminal (`mbwl-term`), notifications (swaync) and lock screen (`mbwl-lock`).
 - Screenshots: `mbwl-shot copy|save area|screen|output` (grim, slurp). Lock: `mbwl-lock` (swaylock). Wallpaper: `mbwl-wallpaper`.
 

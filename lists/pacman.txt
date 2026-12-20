@@ -2,6 +2,7 @@ labwc
 waybar
 conky
 swaync
+pacman-contrib
 swaybg
 swayidle
 swaylock

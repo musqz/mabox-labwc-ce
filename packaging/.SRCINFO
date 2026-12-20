@@ -19,6 +19,7 @@ pkgbase = mabox-labwc-ce
 	depends = waybar
 	depends = conky
 	depends = swaync
+	depends = pacman-contrib
 	depends = swaybg
 	depends = swayidle
 	depends = swaylock
