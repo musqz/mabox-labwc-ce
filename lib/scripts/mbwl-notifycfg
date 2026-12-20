@@ -11,6 +11,7 @@ Settings: ~/.config/mabox-labwc-ce/swaync/config.json. The colors come from mbwl
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -42,11 +43,14 @@ def client(*args: str) -> str:
     """Talk to a running swaync only: swaync-client would otherwise start one with the default config over D-Bus."""
     if subprocess.run(["pgrep", "-x", "swaync"], capture_output=True).returncode:
         return ""
-    return subprocess.run(["swaync-client", *args], capture_output=True, text=True).stdout.strip()
+    try:
+        return subprocess.run(["swaync-client", *args], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
 
 
 def number(val: str, lo: int, hi: int) -> int:
-    if not val.isdigit() or not lo <= int(val) <= hi:
+    if not (val.isascii() and val.isdigit()) or not lo <= int(val) <= hi:
         raise ValueError(f"use a number from {lo} to {hi}")
     return int(val)
 
@@ -90,8 +94,11 @@ def main(argv: list[str]) -> None:
         elif cmd == "clear":
             client("-C")
         elif cmd == "test":
-            subprocess.run(["notify-send.sh", "-a", "Notifications", "-o", "Open settings:mbwl-settings --tag notify",
-                            "Test notification", "Closes after the set time"], check=False)
+            if shutil.which("notify-send.sh"):
+                cmd = ["notify-send.sh", "-o", "Open settings:mbwl-settings --tag notify"]
+            else:
+                cmd = ["notify-send"]
+            subprocess.run([*cmd, "-a", "Notifications", "Test notification", "Closes after the set time"], check=False)
         elif cmd == "reload":
             client("-R")
             client("-rs")

@@ -66,3 +66,15 @@ class LogosTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NotifyStyleTest(unittest.TestCase):
+    def test_rgb(self):
+        self.assertEqual(mc.rgb("#192839"), "25, 40, 57")
+
+    def test_writes_swaync_css_from_the_colors(self):
+        c = {"bg": "#192839", "bg_alt": "#243952", "fg": "#c5cfd3", "accent": "#4681b9", "border": "#304d6e"}
+        mc.write_notify(c)
+        css = open(os.path.join(mc.CFG, "swaync", "style.css"), encoding="utf-8").read()
+        self.assertIn("--noti-bg: 25, 40, 57;", css)
+        self.assertIn("--border: 1px solid #4681b9;", css)
