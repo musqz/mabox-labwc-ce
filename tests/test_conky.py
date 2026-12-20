@@ -401,6 +401,18 @@ class SettingsTest(unittest.TestCase):
             ck.apply_action(["logo-size", path, "192"])
         self.assertEqual((ck.tpl_get(path, 1), ck.conf_get(path, "minimum_width"), ck.conf_get(path, "minimum_height")), ("192x192", "192", "192"))
 
+    def test_logo_colors_menu_and_action(self):
+        path = self.kind_cfg("conky.text = [[\n${image ${template0} -s ${template1}}\n]];\n")
+        with mock.patch.object(ck, "colors_module") as cm:
+            cm.return_value.logo_settings.return_value = ("follow", "#112233", True)
+            out = ck.menu_csv(path, "logo")
+        self.assertIn(ck.radio(True) + "Foreground: follow desktop colors,", out)
+        self.assertIn(ck.radio(True) + "Background: pick a color...,", out)
+        self.assertIn("Reverse,", out)
+        with mock.patch.object(ck.subprocess, "run") as run:
+            ck.apply_action(["logo-colors", path, "bg", "pick"])
+        self.assertEqual(run.call_args.args[0], ["mbwl-colors", "logo", "bg", "pick"])
+
     def test_missing_template_does_not_restart(self):
         path = self.kind_cfg("conky.config = {\n    template0 = [[%H]],\n};\nconky.text = [[\n${time ${template0}}\n]];\n")
         with mock.patch.object(ck, "restart_one") as r:

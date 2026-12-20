@@ -271,14 +271,61 @@ def write_lock(c: dict[str, str]) -> None:
         fh.write("".join(f"{k}={v[1:]}\n" for k, v in keys.items()))
 
 
+HEX = re.compile(r"#[0-9a-f]{6}", re.I)
+
+
+def logo_settings() -> tuple[str, str, bool]:
+    """Foreground and background of the logo: "follow" or a color, and whether they are swapped."""
+    sec = mbwl_conf.section("colors")
+    fg, bg = (sec.get(k, "follow").lower() for k in ("logo_fg", "logo_bg"))
+    return (fg if HEX.fullmatch(fg) else "follow"), (bg if HEX.fullmatch(bg) else "follow"), sec.get("logo_reverse", "false") == "true"
+
+
 def write_logos(c: dict[str, str]) -> None:
-    """The Mabox logos in ~/.icons (conky, menus) take the accent and text colors, like mabox-logo does for w2theme."""
+    """The Mabox logos in ~/.icons (conky, bar, menus) have two colors; they follow the accent and text colors unless set."""
     if not shutil.which("mabox-logo"):
         return
+    fg, bg, reverse = logo_settings()
+    inner, outer = (c["accent"] if fg == "follow" else fg), (c["fg"] if bg == "follow" else bg)
+    if reverse:
+        inner, outer = outer, inner
     try:
-        subprocess.run(["mabox-logo", "colors", c["accent"], c["fg"]], check=False, capture_output=True, timeout=20)
+        subprocess.run(["mabox-logo", "colors", inner, outer], check=False, capture_output=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         pass
+
+
+def set_logo(args: list[str]) -> None:
+    """logo fg|bg follow|pick|screen|#rrggbb, logo reverse; no arguments prints the settings."""
+    fg, bg, reverse = logo_settings()
+    if not args:
+        print(f"fg={fg} bg={bg} reverse={'true' if reverse else 'false'}")
+        return
+    sec = mbwl_conf.section("colors")
+    if args == ["reverse"]:
+        sec["logo_reverse"] = "false" if reverse else "true"
+    elif len(args) == 2 and args[0] in ("fg", "bg"):
+        how = args[1].lower()
+        if how in ("pick", "screen"):
+            import mbwl_cava
+            try:
+                how = mbwl_cava.choose(how, desktop_hex(args[0]))
+            except ValueError as exc:
+                sys.exit(f"mbwl-colors: {exc}")
+            if not how:
+                return
+        if how != "follow" and not HEX.fullmatch(how.lower()):
+            sys.exit("mbwl-colors: use follow, pick, screen or a color like #rrggbb")
+        sec["logo_" + args[0]] = how.lower()
+    else:
+        sys.exit("mbwl-colors: logo fg|bg follow|pick|screen|#rrggbb, or logo reverse")
+    mbwl_conf.save("colors", sec)
+    write_logos(mbwl_profile.desktop())
+    restart_bar()
+
+
+def desktop_hex(role: str) -> str:
+    return mbwl_profile.desktop()["accent" if role == "fg" else "fg"]
 
 
 def write_pyradio(c: dict[str, str]) -> None:
@@ -456,6 +503,8 @@ def main(argv: list[str]) -> None:
         apply(derive(wall_colors(wall), True, rest[0]), "wallpaper", wall, reload)
     elif cmd == "styles":
         print("\n".join(f"{n}\t{v['label']}" for n, v in STYLES.items()))
+    elif cmd == "logo":
+        set_logo(rest)
     elif cmd == "refresh":
         restore_files()
     elif cmd == "list":
