@@ -322,7 +322,7 @@ def click(button: str) -> None:
     me_ = os.path.realpath(__file__)
     if action in RUN:
         # not exec: a daemon started by the action (swayidle) would inherit the lock and block every later click
-        sys.exit(subprocess.run([me_, *RUN[action]], check=False).returncode)
+        sys.exit(subprocess.run([me_, *RUN[action]], check=False, start_new_session=True).returncode)
 
 
 def main(argv: list[str]) -> None:
