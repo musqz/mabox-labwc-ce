@@ -90,7 +90,7 @@ def conf_get(path: str, key: str) -> str:
     """The value of a conky.config line, without the comma or quotes; "" when the key is not set."""
     try:
         with open(path, encoding="utf-8") as fh:
-            m = re.search(rf"^\s*{re.escape(key)}\s*=\s*(.*?),?\s*$", fh.read(), re.M)
+            m = re.search(rf"^\s*{re.escape(key)}\s*=\s*(.*?),?\s*(?:--.*)?$", fh.read(), re.M)
     except OSError:
         return ""
     return m.group(1).strip("'\"") if m else ""
@@ -127,7 +127,8 @@ def bar_reserve(path: str, align: str) -> int:
     names = re.findall(r"^\s*\d+:\s+\S+\s+\S+\s+(\S+)$", run("xrandr", "--listmonitors"), re.M)
     if output != "*" and names and output != names[min(head, len(names) - 1)]:
         return 0
-    return int(mbwl_conf.get("bar", "thickness", "34")) + int(mbwl_conf.get("bar", "margin", "4"))
+    margin = int(mbwl_conf.get("bar", "margin", "4")) if mbwl_conf.get("bar", "floating", "true") == "true" else 0
+    return int(mbwl_conf.get("bar", "thickness", "34")) + margin
 
 
 NEXT_GAP = 10
@@ -172,8 +173,10 @@ def place_next_to(path: str, other: str, side: str) -> bool:
     if not mine or not theirs or not hh:
         return False
     x = theirs["X"] + theirs["WIDTH"] + NEXT_GAP if side == "right" else theirs["X"] - mine["WIDTH"] - NEXT_GAP
+    if x < hx:
+        return False
     off = border_offset(path)
-    conf_set(path, "gap_x", str(max(x - hx, 0) + off))
+    conf_set(path, "gap_x", str(x - hx + off))
     if conf_get(other, "alignment").startswith("bottom"):
         conf_set(path, "alignment", "bottom_left", quote=True)
         conf_set(path, "gap_y", str(hy + hh - (theirs["Y"] + theirs["HEIGHT"]) + off))
@@ -214,7 +217,8 @@ def font_of(path: str) -> tuple[str, int]:
 def set_font(path: str, family: str = "", size: int = 0) -> None:
     cur_family, cur_size = font_of(path)
     rest = re.sub(r"^[^:]*:?", "", conf_get(path, "font"))
-    rest = re.sub(r"size=\d+", f"size={size or cur_size}", rest) if "size=" in rest else f"size={size or cur_size}"
+    new = f"size={size or cur_size}"
+    rest = re.sub(r"size=\d+", new, rest) if "size=" in rest else f"{rest}:{new}" if rest else new
     conf_set(path, "font", f"{family or cur_family}:{rest}", quote=True)
 
 
@@ -322,9 +326,9 @@ def pick_color(path: str, key: str) -> None:
 
 def restart_one(path: str) -> None:
     """Start the conky again; it is not painted when it starts right after the old one."""
-    script = ('pkill -f -x "conky -c $1"; for _ in $(seq 30); do pgrep -f -x "conky -c $1" >/dev/null || break; sleep 0.1; done; '
-              'pkill -9 -f -x "conky -c $1"; sleep 1; exec conky -c "$1"')
-    subprocess.Popen(["sh", "-c", script, "sh", path], start_new_session=True, stdin=subprocess.DEVNULL,
+    script = ('pkill -f -x "conky -c $2"; for _ in $(seq 30); do pgrep -f -x "conky -c $2" >/dev/null || break; sleep 0.1; done; '
+              'pkill -9 -f -x "conky -c $2"; sleep 1; exec conky -c "$1"')
+    subprocess.Popen(["sh", "-c", script, "sh", path, re.escape(path)], start_new_session=True, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -338,16 +342,16 @@ def edit_menu(name: str) -> None:
 
 
 def stop_one(path: str) -> None:
-    subprocess.run(["pkill", "-f", "-x", f"conky -c {path}"], check=False)
+    subprocess.run(["pkill", "-f", "-x", f"conky -c {re.escape(path)}"], check=False)
     session = os.path.join(CONKY_DIR, "conky-sessionfile")
     try:
         with open(session, encoding="utf-8") as fh:
             lines = fh.read().splitlines()
     except OSError:
         return
-    base = os.path.basename(path)
+    mine = re.compile(r"(^|[/\s'\"])" + re.escape(os.path.basename(path)) + r"(?=[\s'\"&;]|$)")
     with open(session, "w", encoding="utf-8") as fh:
-        fh.write("".join(line + "\n" for line in lines if base not in line))
+        fh.write("".join(line + "\n" for line in lines if not mine.search(line)))
 
 
 def menu_item(label: str, *cmd: str) -> str:
@@ -453,9 +457,11 @@ def apply_action(argv: list[str]) -> None:
         m = re.fullmatch(r"(\d+) (\d+)", pick_point().strip())
         if not m:
             return
+        hx, hy, _, _ = head_of(path)
+        off = border_offset(path)
         conf_set(path, "alignment", "top_left", quote=True)
-        conf_set(path, "gap_x", m.group(1))
-        conf_set(path, "gap_y", m.group(2))
+        conf_set(path, "gap_x", str(max(int(m.group(1)) - hx, 0) + off))
+        conf_set(path, "gap_y", str(max(int(m.group(2)) - hy, 0) + off))
     elif cmd == "pos" and argv[2] == "next":
         if not place_next_to(path, argv[3], argv[4]):
             return

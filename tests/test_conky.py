@@ -190,9 +190,10 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("gap_x", "gap_y")], ["30", "60"])
 
     def test_position_by_click(self):
-        with mock.patch.object(ck, "restart_one"), mock.patch.object(ck, "pick_point", lambda: "120 340\n"):
+        with mock.patch.object(ck, "restart_one"), mock.patch.object(ck, "pick_point", lambda: "120 340\n"), \
+                mock.patch.object(ck, "run", lambda *a: " 0: +A 1920/1x1080/1+0+0  A\n"):
             ck.apply_action(["pos", self.cfg, "click"])
-        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["top_left", "120", "340"])
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["top_left", "132", "352"])
 
     def test_position_click_cancelled(self):
         with mock.patch.object(ck, "restart_one") as r, mock.patch.object(ck, "pick_point", lambda: ""):
@@ -266,6 +267,31 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(ck.load_scheme("myscheme")["color1"], "#309552")
             ck.save_scheme("  ", {})
             self.assertEqual(ck.saved_schemes(), ["myscheme"])
+
+    def test_font_size_keeps_other_attributes(self):
+        ck.conf_set(self.cfg, "font", "Ubuntu:bold", quote=True)
+        ck.set_font(self.cfg, size=11)
+        self.assertEqual(ck.conf_get(self.cfg, "font"), "Ubuntu:bold:size=11")
+
+    def test_get_ignores_a_trailing_comment(self):
+        ck.conf_set(self.cfg, "draw_borders", "true, -- show")
+        self.assertEqual(ck.conf_get(self.cfg, "draw_borders"), "true")
+
+    def test_position_click_uses_the_monitor_origin(self):
+        with mock.patch.object(ck, "restart_one"), mock.patch.object(ck, "pick_point", lambda: "2700 100\n"), \
+                mock.patch.object(ck, "run", lambda *a: " 0: +A 1920/1x1080/1+0+0  A\n 1: +B 1920/1x1080/1+2560+0  B\n"):
+            ck.conf_set(self.cfg, "xinerama_head", "1")
+            ck.apply_action(["pos", self.cfg, "click"])
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("gap_x", "gap_y")], ["152", "112"])
+
+    def test_stop_removes_only_its_session_line(self):
+        session = os.path.join(ck.CONKY_DIR, "conky-sessionfile")
+        with open(session, "w") as f:
+            f.write("conky -c ~/.config/conky/demo_mbcolor.conkyrc & sleep .5\nconky -c ~/.config/conky/mydemo_mbcolor.conkyrc & sleep .5\n")
+        self.addCleanup(os.remove, session)
+        with mock.patch.object(ck.subprocess, "run"):
+            ck.stop_one(os.path.join(ck.CONKY_DIR, "demo_mbcolor.conkyrc"))
+        self.assertEqual(open(session).read(), "conky -c ~/.config/conky/mydemo_mbcolor.conkyrc & sleep .5\n")
 
     def test_menus_parse(self):
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
