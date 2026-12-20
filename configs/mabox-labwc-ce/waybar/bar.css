@@ -28,6 +28,10 @@ tooltip {
 }
 
 #image:hover,
+#custom-captureicon:hover,
+#custom-updatesicon:hover,
+#custom-updates:hover,
+#custom-power:hover,
 #custom-wsedit:hover,
 #wireplumber:hover,
 #custom-music:hover,
@@ -37,12 +41,27 @@ tooltip {
   background-color: alpha(@mb_accent, 0.35);
 }
 
+/* buttons drawn as glyphs (mbwl-bar icons=glyph) */
+#custom-captureicon,
+#custom-updatesicon,
+#custom-power {
+  font-family: "Symbols Nerd Font Mono", "Symbols Nerd Font", "Noto Sans", Sans;
+  font-size: @mb_glyph;
+  padding: 0 8px;
+  background-color: transparent;
+}
+
+#custom-updates {
+  padding: 0 8px 0 0;
+}
+
 #image.startmenu {
   border-top-left-radius: @mb_radius;
   border-bottom-left-radius: @mb_radius;
 }
 
-#image.power {
+#image.power,
+#custom-power {
   border-top-right-radius: @mb_radius;
   border-bottom-right-radius: @mb_radius;
 }

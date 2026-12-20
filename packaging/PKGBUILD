@@ -10,7 +10,8 @@ depends=('python' 'python-gobject' 'python-pywayland' 'python-cairo' 'glib2' 'gd
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'kitty' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
          'wtype' 'wlrctl' 'wl-clipboard' 'yad' 'libnotify' 'mpv' 'playerctl' 'imagemagick' 'geany' 'gmrun'
          'xdotool' 'xorg-xprop' 'xorg-xwininfo' 'xorg-xrandr')
-optdepends=('notify-send.sh: action buttons in notifications'
+optdepends=('ttf-nerd-fonts-symbols: glyph buttons in the bar'
+            'notify-send.sh: action buttons in notifications'
             'mabox-i18n-files: the conky widgets and their menus'
             'mabox-tools: logos in the bar and conky that follow the desktop colors'
             'firefox: browser entries'

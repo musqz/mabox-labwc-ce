@@ -193,6 +193,25 @@ class WriteTest(unittest.TestCase):
         self.assertIn("mbwl-updates --menu bar", u["on-click"])
         self.assertNotIn("custom/updates", self.bars(updates="false")[0])
 
+    def test_glyph_buttons(self):
+        with mock.patch.object(bar, "glyphs_available", return_value=True):
+            b = self.bars()[0]
+        for name in ("custom/captureicon", "custom/updatesicon", "custom/power"):
+            self.assertIn(name, b["modules-right"])
+        for name in ("image#capture", "image#updates", "image#power"):
+            self.assertNotIn(name, b)
+        self.assertEqual(b["custom/power"]["format"], "\U000F0425")
+        self.assertEqual(b["custom/power"]["on-click"], "mbwl-exit")
+        self.assertIn("mbwl-capture menu shot", b["custom/captureicon"]["on-click"])
+
+    def test_theme_buttons_and_missing_font(self):
+        with mock.patch.object(bar, "glyphs_available", return_value=True):
+            b = self.bars(icons="theme")[0]
+        self.assertNotIn("custom/power", b)
+        with mock.patch.object(bar, "glyphs_available", return_value=False):
+            b2 = self.bars()[0]
+        self.assertNotIn("custom/captureicon", b2)
+
     def test_tray_icon_size(self):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
 

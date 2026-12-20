@@ -124,7 +124,7 @@ def bar_tokens() -> dict[str, str]:
             v[k] = d  # a hand-edited bad number must not stop the color refresh
     # at 1.0 GTK marks the whole window opaque, which turns rounded corners black
     sc, fs = float(v["scale"]), float(v["font_scale"])
-    return {"thickness": f"{int(float(v['thickness']))}px", "font": f"{round(12 * fs)}px", "graphfont": f"{round(17 * fs)}px", "radius": f"{int(float(v['radius']))}px",
+    return {"thickness": f"{int(float(v['thickness']))}px", "font": f"{round(12 * fs)}px", "graphfont": f"{round(17 * fs)}px", "glyph": f"{round(17 * sc)}px", "radius": f"{int(float(v['radius']))}px",
             "taskwidth": f"{round(int(float(v['task_width'])) * sc)}px" if v["task_text"] == "true" else "0px",
             "borderwidth": f"{int(float(v['border_width']))}px", "spacing": f"{int(float(v['widget_spacing']))}px",
             "opacity": f"{max(0.0, min(float(v['opacity']), 0.99 if int(float(v['radius'])) > 0 else 1.0)):g}"}
