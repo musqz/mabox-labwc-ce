@@ -306,7 +306,7 @@ Doel: links- en rechtsklik op een conky doen wat ze in Mabox Openbox doen, zonde
 | Licentie | GPL-2.0 / GPL-3.0 | GPL-3.0-or-later |
 | Bar (tint2-vervanger) | sfwbar / waybar | waybar (sfwbar 1.0_beta17 stuurt verouderde menu-ids naar tray-apps: Vorta Quit werkt niet, iconen staan bovenaan) |
 | Mabox-pakketten behouden | `mabox-labwc-files`, `mabox-scripts-labwc`, `mabox-ce-common` | Nee, alles zelf leveren |
-| Notificaties | mako (nu) / swaync | |
+| Notificaties | swaync, vierkant en in de kleuren van colors.conf; notify-send.sh voor knoppen | |
 | Lockscreen | swaylock (nu) / gtklock | |
 | Menu-taal | Python+GTK3 (advies) / Rust / Go | Python+GTK3 |
 | Wallpaper, screenshots | `swaybg` + `grim`/`slurp` lokaal / Mabox-pakketten behouden | |

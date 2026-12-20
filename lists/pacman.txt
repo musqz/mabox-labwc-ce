@@ -1,7 +1,7 @@
 labwc
 waybar
 conky
-mako
+swaync
 swaybg
 swayidle
 swaylock

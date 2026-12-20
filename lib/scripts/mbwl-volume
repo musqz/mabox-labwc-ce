@@ -6,7 +6,7 @@ usage: mbwl-volume up|down|mute   change the default output and show the level
        mbwl-volume restart        restart a running wob, to pick up new colors
        mbwl-volume position top|center|bottom|top-left|top-right|bottom-left|bottom-right   where the bar shows (default bottom)
        mbwl-volume status         position=...
-Without a running wob the level goes to a notification (notify-send, mako).
+Without a running wob the level goes to a notification (notify-send).
 """
 import os
 import re

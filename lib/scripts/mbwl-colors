@@ -172,11 +172,37 @@ def write_terminal(c: dict[str, str]) -> None:
         fh.write("\n".join(lines) + "\n")
 
 
+def rgb(h: str) -> str:
+    return ", ".join(str(int(h[i:i + 2], 16)) for i in (1, 3, 5))
+
+
 def write_notify(c: dict[str, str]) -> None:
-    body = (f"background-color={c['bg']}f2\ntext-color={c['fg']}\nborder-color={c['accent']}\n"
-            f"progress-color=over {c['accent']}\nborder-size=2\nfont=Noto Sans 10\n"
-            "\n[mode=do-not-disturb]\ninvisible=1\n")
-    with open(os.path.join(CFG, "mako.conf"), "w", encoding="utf-8") as fh:
+    body = f"""@import url("file:///etc/xdg/swaync/style.css");
+:root {{
+  --noti-bg: {rgb(c['bg'])};
+  --noti-bg-alpha: 0.95;
+  --noti-bg-darker: {c['bg']};
+  --noti-bg-hover: {c['bg_alt']};
+  --noti-bg-focus: {c['border']};
+  --noti-close-bg: {c['bg_alt']};
+  --noti-close-bg-hover: {c['border']};
+  --noti-border-color: {c['accent']};
+  --cc-bg: {c['bg']};
+  --text-color: {c['fg']};
+  --text-color-disabled: {c['border']};
+  --bg-selected: {c['accent']};
+  --border-radius: 0px;
+  --border: 1px solid {c['accent']};
+  --font-size-summary: 13px;
+  --font-size-body: 12px;
+  --notification-icon-size: 40px;
+}}
+.close-button {{ border-radius: 0; min-width: 18px; min-height: 18px; margin: 4px; }}
+.notification-row .notification-background {{ padding: 3px 6px; }}
+.notification-row .notification-background .notification .notification-default-action .notification-content .image {{ border-radius: 0; }}
+"""
+    os.makedirs(os.path.join(CFG, "swaync"), exist_ok=True)
+    with open(os.path.join(CFG, "swaync", "style.css"), "w", encoding="utf-8") as fh:
         fh.write(body)
 
 
@@ -230,7 +256,7 @@ def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
         subprocess.run(["labwc", "-r"], check=False)
         subprocess.run([os.path.join(HERE, "mbwl-conky"), "recolor"], check=False)
         mbwl_conf.restart_conky()
-        subprocess.run(["makoctl", "reload"], check=False, stderr=subprocess.DEVNULL)
+        subprocess.run([os.path.join(HERE, "mbwl-notifycfg"), "reload"], check=False, stderr=subprocess.DEVNULL)
         restart_bar()
         if shutil.which("mbwl-volume"):
             subprocess.run(["mbwl-volume", "restart"], check=False)  # wob takes its colors at start

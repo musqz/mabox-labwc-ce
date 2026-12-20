@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Notification settings (swaync).
+
+usage: mbwl-notifycfg status
+       mbwl-notifycfg set KEY=VALUE...
+       mbwl-notifycfg dnd [toggle|on|off]
+       mbwl-notifycfg center | clear | test
+       mbwl-notifycfg init | reset | reload   reload reloads the config and the colors of a running swaync
+Keys: timeout 0-300 (seconds, 0 = until closed), position top|center|bottom-left|center|right (e.g. top-right), width 200-800 (px).
+Settings: ~/.config/mabox-labwc-ce/swaync/config.json. The colors come from mbwl-colors (swaync/style.css).
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce", "swaync")
+FILE = os.path.join(CFG, "config.json")
+DEFAULT = {"ignore-gtk-theme": True, "cssPriority": "user", "positionX": "right", "positionY": "top",
+           "timeout": 8, "timeout-low": 4, "timeout-critical": 0, "notification-window-width": 400}
+EDGES = {"top", "center", "bottom"}
+SIDES = {"left", "center", "right"}
+
+
+def load() -> dict:
+    try:
+        with open(FILE, encoding="utf-8") as fh:
+            return {**DEFAULT, **json.load(fh)}
+    except (OSError, ValueError):
+        return dict(DEFAULT)
+
+
+def save(cfg: dict) -> None:
+    os.makedirs(CFG, exist_ok=True)
+    with open(FILE, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=2)
+        fh.write("\n")
+    client("-R")
+
+
+def client(*args: str) -> str:
+    """Talk to a running swaync only: swaync-client would otherwise start one with the default config over D-Bus."""
+    if subprocess.run(["pgrep", "-x", "swaync"], capture_output=True).returncode:
+        return ""
+    try:
+        return subprocess.run(["swaync-client", *args], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def number(val: str, lo: int, hi: int) -> int:
+    if not (val.isascii() and val.isdigit()) or not lo <= int(val) <= hi:
+        raise ValueError(f"use a number from {lo} to {hi}")
+    return int(val)
+
+
+def set_value(cfg: dict, key: str, val: str) -> None:
+    if key == "timeout":
+        cfg["timeout"] = number(val, 0, 300)
+        cfg["timeout-low"] = cfg["timeout"] // 2
+    elif key == "width":
+        cfg["notification-window-width"] = number(val, 200, 800)
+    elif key == "position":
+        y, _, x = val.partition("-")
+        if y not in EDGES or x not in SIDES:
+            raise ValueError("use top|center|bottom-left|center|right, e.g. top-right")
+        cfg["positionY"], cfg["positionX"] = y, x
+    else:
+        raise ValueError(f"unknown key {key}")
+
+
+def main(argv: list[str]) -> None:
+    if not argv:
+        sys.exit(__doc__)
+    cmd, rest = argv[0], argv[1:]
+    try:
+        if cmd == "status":
+            cfg = load()
+            print(f"timeout={cfg['timeout']}\nposition={cfg['positionY']}-{cfg['positionX']}\n"
+                  f"width={cfg['notification-window-width']}\ndnd={client('-D')}")
+        elif cmd == "set" and rest:
+            cfg = load()
+            for item in rest:
+                key, sep, val = item.partition("=")
+                if not sep:
+                    sys.exit("mbwl-notifycfg: use KEY=VALUE")
+                set_value(cfg, key, val)
+            save(cfg)
+        elif cmd == "dnd" and (not rest or rest[0] in ("toggle", "on", "off")):
+            client({"on": "-dn", "off": "-df"}.get(rest[0] if rest else "", "-d"))
+        elif cmd == "center":
+            client("-t")
+        elif cmd == "clear":
+            client("-C")
+        elif cmd == "test":
+            if shutil.which("notify-send.sh"):
+                cmd = ["notify-send.sh", "-o", "Open settings:mbwl-settings --tag notify"]
+            else:
+                cmd = ["notify-send"]
+            subprocess.run([*cmd, "-a", "Notifications", "Test notification", "Closes after the set time"], check=False)
+        elif cmd == "reload":
+            client("-R")
+            client("-rs")
+        elif cmd == "init":
+            if not os.path.isfile(FILE):
+                save(dict(DEFAULT))
+        elif cmd == "reset":
+            save(dict(DEFAULT))
+        else:
+            sys.exit(__doc__)
+    except ValueError as exc:
+        sys.exit(f"mbwl-notifycfg: {exc}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
