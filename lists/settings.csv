@@ -1,4 +1,4 @@
-# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, eq:, notify: or updates: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, eq:, notify:, updates: or colorize: key in curly braces becomes a filled or empty dot.
 # {bar:key} is filled when the key is true, {bar:key=value} when it has that value.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {header}
@@ -139,6 +139,8 @@ Border,^checkout(barborder),object-flip-horizontal
 {hwmon:io} Disk,mbwl-settings --do "mbwl-hwmon toggle-graph io" --tag hwmon,drive-harddisk
 
 ^tag(colors)
+^sep(Colorize)
+Colorize,^checkout(colorize),preferences-desktop-color
 ^sep(Color profile)
 Profiles,^pipe(mbwl-settings --palettes),preferences-desktop-theme
 ^sep(Wallpaper)
@@ -230,8 +232,7 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 {cava:reverse=1} On,mbwl-settings --do "mbwl-cavacfg set reverse=1" --tag cavagen,view-list-details
 ^tag(menus)
 ^sep(Colors)
-{menu:profile=} Follow desktop colors,mbwl-settings --do "mbwl-menucfg profile follow" --tag menus,preferences-desktop-theme
-Own color profile,^pipe(mbwl-settings --menu-palettes),preferences-desktop-theme
+Color profiles (Colorize),^checkout(colorize),preferences-desktop-color
 ^sep(Fonts)
 Item font and size,^checkout(menufont),preferences-desktop-font
 Title font and size,^checkout(menutitle),preferences-desktop-font
@@ -414,3 +415,4 @@ Save screen layout,mbwl-displays save,document-save
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder
 {workspace_icons}
+{colorize_panel}

@@ -65,6 +65,26 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("◉ Dots", items)
         self.assertIn("○ Icons", items)
 
+    def test_colorize_panel(self):
+        def output(*cmd):
+            if cmd[:2] == ("mbwl-profile", "list"):
+                return "Night Owl\t#000000 #111111 #222222 #eeeeee #ff0000\nred\t#000000 #111111 #222222 #eeeeee #00ff00\n"
+            if cmd[:2] == ("mbwl-profile", "show"):
+                return "".join(f"{k}=#123456\n" for k in ("bg", "bg_alt", "fg", "accent", "accent_fg", "border"))
+            return ""
+        self.render({})
+        st.output = output
+        st.status = lambda tool: {"cava": "Night Owl"} if tool == "mbwl-profile" else {}
+        text = st.render()
+        menus = parse(text)
+        cava = [i for i in menus["tool_cava"] if i.kind == "item" and "Night Owl" in i.desc]
+        self.assertTrue(cava[0].desc.startswith(st.ON))
+        self.assertIn("mbwl-profile use cava 'Night Owl'", cava[0].cmd)
+        self.assertIn("mbwl-profile use all 'Night Owl'", {i.desc: i for i in menus["prof0"]}["Use for all tools"].cmd)
+        self.assertIn("mbwl-profile pick 'Night Owl' accent screen", {i.desc: i for i in menus["prof0accent"]}["Pick from the screen"].cmd)
+        wanted = set(re.findall(r"\^checkout\((\w+)\)", text))
+        self.assertEqual(wanted - {i.submenu for items in menus.values() for i in items if i.submenu}, set())
+
     def test_workspace_icon_menu(self):
         outputs = {("mbwl-workspaces", "list"): "1\nWeb\n", ("mbwl-workspaces", "icons"): '{"1": "❶", "Web": "⊕"}'}
         st.LISTS = [os.path.join(root, "lists", "settings.csv")]

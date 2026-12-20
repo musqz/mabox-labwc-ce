@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Color profiles for the tools of the desktop.
 
-usage: mbwl-profile list [--colors]          profiles, with --colors each name followed by its colors
+usage: mbwl-profile list [--colors]          profiles, with --colors each name, a tab and its colors
        mbwl-profile show NAME
        mbwl-profile save NAME                the current desktop colors
        mbwl-profile from-pal NAME PALETTE    colors of a palette (mbwl-colors list)
        mbwl-profile from-wall NAME [IMAGE]   colors of a wallpaper (default: the current one)
        mbwl-profile set NAME ROLE=#rrggbb...
        mbwl-profile pick NAME ROLE|all [screen]   choose a color in a dialog, or by a click on the screen
-       mbwl-profile rename OLD NEW | delete NAME
+       mbwl-profile new wall [IMAGE] | pal PALETTE | current | color   ask for a name, then make the profile (color = current colors, then pick each)
+       mbwl-profile rename OLD [NEW] | delete NAME   rename asks for the new name when it is not given
        mbwl-profile use TOOL NAME|follow     TOOL is menu, bar, cava, conky or pyradio; follow = the desktop colors
        mbwl-profile use all NAME
        mbwl-profile colors TOOL              the colors TOOL uses now
@@ -40,6 +41,34 @@ def users(name: str) -> tuple[str, ...]:
     return tuple(t for t in P.TOOLS if P.assigned(t) == name)
 
 
+def ask(title: str, text: str, start: str = "") -> str:
+    """A name from a dialog; empty when cancelled."""
+    try:
+        out = subprocess.run(["yad", "--entry", f"--title={title}", f"--text={text}", f"--entry-text={start}"], capture_output=True, text=True, check=False).stdout
+    except OSError as exc:
+        raise P.ProfileError(f"{exc.filename} is not installed") from exc
+    return out.strip()
+
+
+def new(kind: str, arg: str) -> None:
+    name = ask("New color profile", "Name of the profile:")
+    if not name:
+        return
+    if name in P.names():
+        raise P.ProfileError(f"{name} exists")
+    if kind == "wall":
+        colors = P.from_wall(arg)
+    elif kind == "pal":
+        colors = P.from_palette(arg)
+    elif kind in ("current", "color"):
+        colors = P.desktop()
+    else:
+        raise P.ProfileError("new needs wall, pal, current or color")
+    P.save(name, colors)
+    if kind == "color":
+        pick(name, "all", "pick")
+
+
 def pick(name: str, role: str, how: str) -> None:
     colors = P.load(name)
     for r in (P.ROLES if role == "all" else (role,)):
@@ -59,7 +88,7 @@ def main(argv: list[str]) -> None:
     try:
         if cmd == "list":
             for n in P.names():
-                print(n + (" " + " ".join(P.load(n)[r] for r in ("bg", "bg_alt", "border", "fg", "accent")) if "--colors" in a else ""))
+                print(n + ("\t" + " ".join(P.load(n)[r] for r in ("bg", "bg_alt", "border", "fg", "accent")) if "--colors" in a else ""))
         elif cmd == "show" and len(a) == 1:
             print("".join(f"{k}={v}\n" for k, v in P.load(a[0]).items()), end="")
         elif cmd == "save" and len(a) == 1:
@@ -75,8 +104,12 @@ def main(argv: list[str]) -> None:
         elif cmd == "pick" and len(a) in (2, 3):
             pick(a[0], a[1], a[2] if len(a) > 2 else "pick")
             apply(users(a[0]))
-        elif cmd == "rename" and len(a) == 2:
-            P.rename(*a)
+        elif cmd == "new" and len(a) in (1, 2):
+            new(a[0], a[1] if len(a) > 1 else "")
+        elif cmd == "rename" and len(a) in (1, 2):
+            to = a[1] if len(a) > 1 else ask("Rename profile", "New name:", a[0])
+            if to and to != a[0]:
+                P.rename(a[0], to)
         elif cmd == "delete" and len(a) == 1:
             gone = users(a[0])
             P.delete(a[0])
