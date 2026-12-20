@@ -74,6 +74,15 @@ class CavaTest(unittest.TestCase):
         self.assertFalse(mbwl_cava.following())
         self.assertEqual(mbwl_cava.stops(), ["#e01e5a", "#fb8d24"])
 
+    def test_theme_background_is_dropped(self):
+        path = os.path.join(mbwl_cava.THEMES, "dark")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("[color]\nbackground = '#001e26'\ngradient = 1\ngradient_color_1 = '#c45161'\n")
+        mbwl_cava.set_theme("dark")
+        text = open(path, encoding="utf-8").read()
+        self.assertNotIn("background", text)
+        self.assertIn("gradient_color_1", text)
+
     def test_theme_without_gradient_count(self):
         with open(os.path.join(mbwl_cava.THEMES, "pink"), "w", encoding="utf-8") as f:
             f.write("[color]\nhorizontal_gradient = 1\nhorizontal_gradient_color_1 = '#c45161'\nhorizontal_gradient_color_2 = '#434279'\n")

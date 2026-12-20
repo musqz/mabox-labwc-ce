@@ -157,6 +157,10 @@ def set_follow(on: bool) -> None:
 def set_theme(name: str) -> None:
     if name not in themes():
         raise ValueError("no cava theme named %s" % name)
+    path = os.path.join(THEMES, name)
+    text = pathlib.Path(path).read_text(encoding="utf-8")
+    if re.search(r"^\s*background\s*=", text, re.M):  # a theme background makes the transparent window opaque
+        pathlib.Path(path).write_text(re.sub(r"^\s*background\s*=.*\n?", "", text, flags=re.M), encoding="utf-8")
     set_key("theme", "'%s'" % name)
     reload()
 
