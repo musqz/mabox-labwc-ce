@@ -103,9 +103,6 @@ window.s-bar .login {{ background: alpha({c['bg']}, 0.92); border-top: 1px solid
 
 
 class FakeGreetd:
-    def command(self) -> str:
-        return self.sessions[self.session][1] if self.sessions else self.cfg["command"]
-
     def login(self, user, password, cmd, env=None):
         time.sleep(0.4)
         return password == "preview", "Wrong password (preview: type \"preview\")"
@@ -175,6 +172,9 @@ class Greeter(Gtk.OffscreenWindow if "--shot" in sys.argv else Gtk.Window):
         self.pick_session()
         self.show_all()
         (self.password if self.user.get_text() else self.user).grab_focus()
+
+    def command(self) -> str:
+        return self.sessions[self.session][1] if self.sessions else self.cfg["command"]
 
     def pick_session(self) -> None:
         try:
@@ -325,7 +325,7 @@ class Greeter(Gtk.OffscreenWindow if "--shot" in sys.argv else Gtk.Window):
     def login(self, user: str, password: str) -> None:
         try:
             ok, err = self.backend.login(user, password, shlex.split(self.command()))
-        except (OSError, ConnectionError, KeyError) as e:
+        except Exception as e:  # any failure must reach done(), or the password field stays locked
             ok, err = False, str(e)
         GLib.idle_add(self.done, user, ok, err)
 
