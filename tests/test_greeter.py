@@ -96,9 +96,16 @@ class Protocol(unittest.TestCase):
         t.join()
         self.assertEqual(seen[-1], {"type": "cancel_session"})
 
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_failed_start_cancels_the_session(self):
+        g, server = self.client()
+        seen = []
+        t = self.serve(server, [{"type": "auth_message", "auth_message_type": "secret", "auth_message": "Password:"},
+                                {"type": "success"},
+                                {"type": "error", "error_type": "error", "description": "no such command"},
+                                {"type": "success"}], seen)
+        self.assertEqual(g.login("vogel", "pw", ["nope"]), (False, "no such command"))
+        t.join()
+        self.assertEqual(seen[-1], {"type": "cancel_session"})
 
 
 class Profiles(unittest.TestCase):
@@ -136,3 +143,55 @@ class Profiles(unittest.TestCase):
                 k, _, v = line.strip().partition("=")
                 self.assertIn(k, gr.ALLOWED, f)
                 gr.check(k, v)
+
+
+class ApplyRoot(unittest.TestCase):
+    def run_apply(self, target, stdin_text):
+        import io
+        import pwd
+        import subprocess
+        from unittest import mock
+        real = subprocess.run
+
+        def run(cmd, **kw):  # dropping the uid needs root
+            for k in ("user", "group", "extra_groups"):
+                kw.pop(k, None)
+            return real(cmd, **kw)
+
+        me = pwd.getpwuid(os.getuid())
+        with mock.patch.object(gr, "TARGET", target), mock.patch("os.chown"), mock.patch("os.fchown"), \
+                mock.patch.dict(os.environ, {"PKEXEC_UID": str(me.pw_uid)}), mock.patch.object(gr.subprocess, "run", run), \
+                mock.patch("pwd.getpwnam", return_value=me), mock.patch("grp.getgrnam", return_value=mock.Mock(gr_gid=me.pw_gid)), \
+                mock.patch("sys.stdin", io.StringIO(stdin_text)):
+            gr.apply_root()
+
+    def test_writes_conf_and_wallpaper(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "a.png")
+            open(src, "wb").write(b"img")
+            target = os.path.join(d, "t")
+            self.run_apply(target, f"style=tui\nwallpaper={src}\n")
+            self.assertEqual(open(os.path.join(target, "wallpaper.png"), "rb").read(), b"img")
+            self.assertEqual(open(os.path.join(target, "greeter.conf")).read(), f"style=tui\nwallpaper={target}/wallpaper.png\n")
+            self.assertEqual(oct(os.stat(os.path.join(target, "greeter.conf")).st_mode & 0o777), "0o644")
+
+    def test_planted_links_are_replaced_not_followed(self):
+        with tempfile.TemporaryDirectory() as d:
+            victim = os.path.join(d, "victim")
+            open(victim, "w").write("keep")
+            target = os.path.join(d, "t")
+            os.makedirs(target)
+            os.symlink(victim, os.path.join(target, "greeter.conf"))
+            self.run_apply(target, "style=tui\n")
+            self.assertEqual(open(victim).read(), "keep")
+            self.assertFalse(os.path.islink(os.path.join(target, "greeter.conf")))
+            self.assertEqual(open(os.path.join(target, "greeter.conf")).read(), "style=tui\n")
+
+    def test_rejects_unknown_keys(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit):
+                self.run_apply(os.path.join(d, "t"), "evil=1\n")
+
+
+if __name__ == "__main__":
+    unittest.main()
