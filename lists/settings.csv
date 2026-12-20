@@ -40,6 +40,9 @@ Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
 {bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 Look,^checkout(barlook),object-select
+Border,^checkout(barborder),object-flip-horizontal
+^sep(Clock)
+Clock,^checkout(barclock),appointment-soon
 ^sep(More)
 More bar settings,^checkout(barmore),preferences-other
 Monitor graphs,^checkout(hwmon),utilities-system-monitor
@@ -124,9 +127,6 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 Workspace icons,^checkout(wsicons),face-smile
 Add a workspace,mbwl-settings --do "mbwl-workspaces add" --tag barmore,list-add
 Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barmore,list-remove
-^sep(Clock and border)
-Clock,^checkout(barclock),appointment-soon
-Border,^checkout(barborder),object-flip-horizontal
 ^sep(Layer)
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barmore,go-top
 {bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barmore,go-bottom

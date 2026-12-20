@@ -295,7 +295,8 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         right["custom/music"] = {"exec": "mbwl-music status", "interval": 5, "tooltip": False, "escape": True, "on-click": "mbwl-music toggle",
                                  "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-music menu'",
                                  "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
-    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%A %x}", "on-click": cfg["clock_command"]}
+    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%A %x}", "on-click": cfg["clock_command"],
+                      "on-click-right": "mbwl-settings --menu barclock"}
     if cfg["power"] == "true":
         if glyph:
             right["custom/power"] = glyph_module("power", **{"on-click": "mbwl-exit"})

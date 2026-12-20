@@ -37,7 +37,8 @@ class SettingsTest(unittest.TestCase):
 
     def test_submenus_have_a_back_line(self):
         menus = parse(self.render({}))
-        self.assertEqual(self.items(self.render({}), "barclock")["<<< back"].cmd, "mbwl-settings --do true --tag barmore")
+        self.assertEqual(self.items(self.render({}), "barclock")["<<< back"].cmd, "mbwl-settings --do true --tag bar")
+        self.assertEqual(self.items(self.render({}), "barborder")["<<< back"].cmd, "mbwl-settings --do true --tag bar")
         self.assertEqual(self.items(self.render({}), "bar")["<<< back"].cmd, "mbwl-settings --do true --tag root")
         self.assertNotIn("<<< back", {i.desc for i in menus["root"]})
 
@@ -66,6 +67,15 @@ class SettingsTest(unittest.TestCase):
         items = self.items(self.render({"pager_label": "dot"}))
         self.assertIn("◉ Dots", items)
         self.assertIn("○ Icons", items)
+
+    def test_one_tag_for_a_context_menu(self):
+        self.render({})
+        menus = parse(st.render(only="barclock"))
+        self.assertEqual(set(menus) - {"root"}, {"barclock"})
+        descs = {i.desc for i in menus["barclock"]}
+        self.assertTrue(any("Weekday and time" in d for d in descs))
+        self.assertNotIn("<<< back", descs)  # no parent in a context menu
+        self.assertEqual(st.render(only="nonsense"), "")
 
     def test_colorize_panel(self):
         import tempfile
