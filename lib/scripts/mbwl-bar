@@ -114,9 +114,9 @@ def icon_is_current() -> bool:
 
 
 def logo_icon() -> str:
-    """The logo that mabox-logo colors with the theme; else the Mabox logo icon from mabox-tools, else the theme's start icon."""
+    """The logo mabox-logo colors with the theme, else the mabox-tools icon, else start-here."""
     themed = os.path.expanduser("~/.icons/mabox-logo-square.svg")
-    if os.path.isfile(themed):
+    if shutil.which("mabox-logo") and os.path.isfile(themed):
         return themed
     has = glob.glob("/usr/share/icons/*/*/apps/distributor-logo-mabox.*") or glob.glob("/usr/share/pixmaps/distributor-logo-mabox.*")
     return "distributor-logo-mabox" if has else "start-here"

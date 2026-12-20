@@ -55,6 +55,14 @@ class LogosTest(unittest.TestCase):
             mc.write_logos(c)
         run.assert_not_called()
 
+    def test_apply_writes_the_logos_only_in_a_wayland_session(self):
+        c = {"accent": "#1", "fg": "#2"}
+        for display, calls in (("wayland-1", 1), ("", 0)):
+            with mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": display}), mock.patch.object(mc, "write_all"), mock.patch.object(mc, "write_logos") as logos, \
+                    mock.patch.object(mc.subprocess, "run"), mock.patch.object(mc, "restart_bar"), mock.patch.object(mc.mbwl_conf, "restart_conky"):
+                mc.apply(c, "wallpaper", "/w.png", True)
+            self.assertEqual(logos.call_count, calls)
+
 
 if __name__ == "__main__":
     unittest.main()

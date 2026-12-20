@@ -11,6 +11,7 @@ depends=('python' 'python-gobject' 'python-pywayland' 'python-cairo' 'glib2' 'gd
          'wtype' 'wlrctl' 'wl-clipboard' 'yad' 'libnotify' 'mpv' 'playerctl' 'imagemagick' 'geany' 'gmrun'
          'xdotool' 'xorg-xprop' 'xorg-xwininfo' 'xorg-xrandr')
 optdepends=('mabox-i18n-files: the conky widgets and their menus'
+            'mabox-tools: logos in the bar and conky that follow the desktop colors'
             'firefox: browser entries'
             'pix: open screenshots from the notification and C-Insert'
             'pcmanfm-qt: file manager entries'

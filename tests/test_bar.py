@@ -90,12 +90,14 @@ class LogoTest(unittest.TestCase):
     def test_the_start_button_uses_the_themed_logo_when_there_is_one(self):
         home = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, home)
-        with mock.patch.dict(os.environ, {"HOME": home}):
+        with mock.patch.dict(os.environ, {"HOME": home}), mock.patch.object(bar.shutil, "which", return_value="/usr/bin/mabox-logo"):
             self.assertNotIn(".icons", bar.logo_icon())
             os.makedirs(os.path.join(home, ".icons"))
             logo = os.path.join(home, ".icons", "mabox-logo-square.svg")
             open(logo, "w").close()
             self.assertEqual(bar.logo_icon(), logo)
+            with mock.patch.object(bar.shutil, "which", return_value=None):
+                self.assertNotEqual(bar.logo_icon(), logo)
 
 
 class WriteTest(unittest.TestCase):

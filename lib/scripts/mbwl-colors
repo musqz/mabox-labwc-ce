@@ -225,8 +225,8 @@ def write_all(c: dict[str, str], source: str, wall: str) -> None:
 
 def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
     write_all(c, source, wall)
-    write_logos(c)
     if reload and os.environ.get("WAYLAND_DISPLAY"):
+        write_logos(c)
         subprocess.run(["labwc", "-r"], check=False)
         subprocess.run([os.path.join(HERE, "mbwl-conky"), "recolor"], check=False)
         mbwl_conf.restart_conky()
