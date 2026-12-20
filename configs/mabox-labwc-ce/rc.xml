@@ -1006,6 +1006,7 @@
       <mousebind button="Right" action="Press">
         <action name="Focus"/>
         <action name="Raise"/>
+        <action name="Execute" command="mbwl-conky click right"/>
       </mousebind>
     </context>
     <context name="Root">
@@ -1204,6 +1205,12 @@
       <action name="ToggleAlwaysOnTop"/>
     </windowRule>
     <windowRule title="cavatransparent-below">
+      <action name="ToggleAlwaysOnBottom"/>
+    </windowRule>
+    <windowRule identifier="Conky">
+      <action name="ToggleAlwaysOnBottom"/>
+    </windowRule>
+    <windowRule identifier="Conky-nobg">
       <action name="ToggleAlwaysOnBottom"/>
     </windowRule>
   </windowRules>

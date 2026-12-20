@@ -288,8 +288,8 @@ Doel: links- en rechtsklik op een conky doen wat ze in Mabox Openbox doen, zonde
 
 **Taken**
 - [x] 16a `mbwl-conky click`: herkennen, linksklik (menuscripts: executable, `NAAM.csv`, een regel = uitvoeren) en scrollen (quoter, menuscripts met `up`/`down`), `rc.xml`-binding, testen in een geneste labwc.
-- [ ] 16b rechtsklikmenu, basis: conky stoppen, opnieuw laden, config bewerken, positie (9 uitlijningen, `gap_x`/`gap_y`), doorzichtig, rand (breedte, streepjes), schaduw/omtrek, lettertype en -grootte. Wijzigt het `*.conkyrc` en start alleen die conky opnieuw (wacht tot de oude weg is, anders blijft het venster leeg).
-- [ ] 16c kleuren: systeemschema's, eigen schema's (opslaan, verwijderen), kleuren uit de wallpaper, achtergrond- en tekstkleuren met `yad --color`.
+- [x] 16b rechtsklikmenu, basis: conky stoppen, opnieuw laden, config bewerken, positie (9 uitlijningen, `gap_x`/`gap_y`), doorzichtig, rand (breedte, streepjes), schaduw/omtrek, lettertype en -grootte. Wijzigt het `*.conkyrc` en start alleen die conky opnieuw (wacht tot de oude weg is, anders blijft het venster leeg).
+- [x] 16c kleuren: submenu Colors met desktopkleuren (`colors.conf`), paletten (`lists/palettes`), kleuren uit de wallpaper, eigen schema's (opslaan en verwijderen in `~/.local/share/mabox-labwc-ce/conky-schemes`) en losse kleuren (tekst, color0-3, achtergrond, schaduw, omtrek) met `yad --color`. Een schema zet alleen de kleuren die de conky al heeft.
 - [ ] 16d per soort conky: klok (tijd- en datumformaat, seconden, lettertypen), quoter (lettergroottes, lettertype), logo (type, grootte, kleuren, doorzichtigheid), netwerk (apparaat).
 - [ ] 16e alle conkies verplaatsen (Alt-slepen in labwc, daarna posities opslaan in `alignment`/`gap_x`/`gap_y`), conkies kleuren met W-Links, uitzetten van links- of rechtsklik in `mbwl.conf`.
 

@@ -2,6 +2,7 @@ import importlib.machinery
 import importlib.util
 import os
 import stat
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -133,6 +134,178 @@ class ConkyTest(unittest.TestCase):
         with popen(calls), mock.patch.object(ck.subprocess, "run", lambda cmd, **kw: mock.Mock(returncode=1)):
             ck.toggle()
         self.assertEqual(calls, [["sh", session]])
+
+
+SAMPLE = """conky.config = {
+
+	own_window_transparent = false,
+	own_window_colour = '#142c2c',
+	default_color = '#f8f8ff',
+	color1 = '#309552',
+    alignment = 'top_right',
+	gap_x = 30,
+	gap_y = 60,
+	font = 'Droid Sans:size=11',
+	draw_shades = false,
+	draw_outline = false,
+	draw_borders = true,
+	stippled_borders = 0,
+	border_inner_margin = 9,
+	border_outer_margin = 1,
+	border_width = 2,
+};
+
+conky.text = [[
+font = 'Not this one',
+]]
+"""
+
+
+class SettingsTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = os.path.join(tempfile.mkdtemp(), "demo_mbcolor.conkyrc")
+        with open(self.cfg, "w") as f:
+            f.write(SAMPLE)
+
+    def test_get(self):
+        self.assertEqual(ck.conf_get(self.cfg, "alignment"), "top_right")
+        self.assertEqual(ck.conf_get(self.cfg, "gap_x"), "30")
+        self.assertEqual(ck.conf_get(self.cfg, "missing"), "")
+
+    def test_set_replaces_only_the_config_line(self):
+        ck.conf_set(self.cfg, "font", "Ubuntu:size=9", quote=True)
+        self.assertEqual(ck.conf_get(self.cfg, "font"), "Ubuntu:size=9")
+        self.assertIn("font = 'Not this one',", open(self.cfg).read())
+
+    def test_set_adds_a_missing_key(self):
+        ck.conf_set(self.cfg, "xinerama_head", "1")
+        self.assertEqual(ck.conf_get(self.cfg, "xinerama_head"), "1")
+        self.assertLess(open(self.cfg).read().index("xinerama_head"), open(self.cfg).read().index("alignment"))
+
+    @mock.patch.object(ck, "bar_reserve", lambda *a: 0)
+    def test_position_resets_the_gaps(self):
+        ck.set_position(self.cfg, "middle_middle")
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["middle_middle", "0", "0"])
+        ck.set_position(self.cfg, "top_left")
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("gap_x", "gap_y")], ["30", "60"])
+
+    def test_position_by_click(self):
+        with mock.patch.object(ck, "restart_one"), mock.patch.object(ck, "pick_point", lambda: "120 340\n"), \
+                mock.patch.object(ck, "run", lambda *a: " 0: +A 1920/1x1080/1+0+0  A\n"):
+            ck.apply_action(["pos", self.cfg, "click"])
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["top_left", "132", "352"])
+
+    def test_position_click_cancelled(self):
+        with mock.patch.object(ck, "restart_one") as r, mock.patch.object(ck, "pick_point", lambda: ""):
+            ck.apply_action(["pos", self.cfg, "click"])
+        self.assertEqual(ck.conf_get(self.cfg, "alignment"), "top_right")
+        r.assert_not_called()
+
+    def test_position_clears_the_bar(self):
+        xr = " 0: +HDMI-A-2 2560/600x1440/340+0+0  HDMI-A-2\n 1: +DP-1 1920/530x1080/300+2560+180  DP-1\n"
+        bar = {"edge": "top", "output": "HDMI-A-2", "thickness": "44", "margin": "4"}
+        up = mock.Mock(returncode=0)
+        with mock.patch.object(ck.subprocess, "run", lambda *a, **k: up), mock.patch.object(ck, "run", lambda *a: xr), \
+                mock.patch.object(ck.mbwl_conf, "get", lambda s, k, d: bar.get(k, d)):
+            ck.set_position(self.cfg, "top_right")
+            self.assertEqual(ck.conf_get(self.cfg, "gap_y"), "78")
+            ck.set_position(self.cfg, "bottom_right")
+            self.assertEqual(ck.conf_get(self.cfg, "gap_y"), "60")
+            bar["output"] = "DP-1"
+            ck.set_position(self.cfg, "top_right")
+            self.assertEqual(ck.conf_get(self.cfg, "gap_y"), "60")
+
+    def test_next_to_another_conky(self):
+        other = os.path.join(os.path.dirname(self.cfg), "other.conkyrc")
+        with open(other, "w") as f:
+            f.write("conky.config = {\n\talignment = 'top_left',\n};\n")
+        wins = {self.cfg: {"X": 18, "Y": 500, "WIDTH": 240, "HEIGHT": 400}, other: {"X": 300, "Y": 90, "WIDTH": 200, "HEIGHT": 100}}
+        xr = " 0: +HDMI-A-2 2560/600x1440/340+0+0  HDMI-A-2\n"
+        with mock.patch.object(ck, "window_of", lambda p: wins.get(p, {})), mock.patch.object(ck, "run", lambda *a: xr):
+            self.assertTrue(ck.place_next_to(self.cfg, other, "right"))
+            self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["top_left", "522", "102"])
+            self.assertTrue(ck.place_next_to(self.cfg, other, "left"))
+            self.assertEqual([ck.conf_get(self.cfg, k) for k in ("gap_x", "gap_y")], ["62", "102"])
+            ck.conf_set(other, "alignment", "bottom_left", quote=True)
+            self.assertTrue(ck.place_next_to(self.cfg, other, "right"))
+            self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_y")], ["bottom_left", str(1440 - 190 + 12)])
+            self.assertFalse(ck.place_next_to(self.cfg, "gone", "right"))
+
+    def test_border_width_sets_the_margins(self):
+        ck.set_border_width(self.cfg, 6)
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("border_width", "border_outer_margin", "border_inner_margin")], ["6", "3", "7"])
+        ck.set_border_width(self.cfg, 1)
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("border_outer_margin", "border_inner_margin")], ["7", "8"])
+
+    def test_shades(self):
+        ck.set_shades(self.cfg, "outline")
+        self.assertEqual((ck.conf_get(self.cfg, "draw_shades"), ck.conf_get(self.cfg, "draw_outline")), ("false", "true"))
+        ck.set_shades(self.cfg, "no")
+        self.assertEqual((ck.conf_get(self.cfg, "draw_shades"), ck.conf_get(self.cfg, "draw_outline")), ("false", "false"))
+
+    def test_font_size_and_family(self):
+        self.assertEqual(ck.font_of(self.cfg), ("Droid Sans", 11))
+        ck.set_font(self.cfg, size=9)
+        self.assertEqual(ck.conf_get(self.cfg, "font"), "Droid Sans:size=9")
+        ck.set_font(self.cfg, family="Ubuntu Mono", size=12)
+        self.assertEqual(ck.conf_get(self.cfg, "font"), "Ubuntu Mono:size=12")
+
+    def test_scheme_sets_only_keys_the_conky_has(self):
+        ck.apply_scheme(self.cfg, {"default_color": "#111111", "color1": "#222222", "color2": "#333333", "own_window_colour": "#444444"})
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("default_color", "color1", "color2", "own_window_colour")],
+                         ["#111111", "#222222", "", "#444444"])
+
+    def test_scheme_from_colors(self):
+        s = ck.scheme_from(["#101010", "#f0f0f0", "#cc3333", "#33cc33", "#3333cc"], False)
+        self.assertEqual((s["own_window_colour"], s["default_color"]), ("#101010", "#f0f0f0"))
+        self.assertEqual({s["color1"], s["color2"], s["color3"]}, {"#cc3333", "#33cc33", "#3333cc"})
+
+    def test_saved_schemes(self):
+        with mock.patch.object(ck, "SCHEME_DIR", os.path.join(tempfile.mkdtemp(), "schemes")):
+            ck.save_scheme("my/scheme", ck.current_scheme(self.cfg))
+            self.assertEqual(ck.saved_schemes(), ["myscheme"])
+            self.assertEqual(ck.load_scheme("myscheme")["color1"], "#309552")
+            ck.save_scheme("  ", {})
+            self.assertEqual(ck.saved_schemes(), ["myscheme"])
+
+    def test_font_size_keeps_other_attributes(self):
+        ck.conf_set(self.cfg, "font", "Ubuntu:bold", quote=True)
+        ck.set_font(self.cfg, size=11)
+        self.assertEqual(ck.conf_get(self.cfg, "font"), "Ubuntu:bold:size=11")
+
+    def test_get_ignores_a_trailing_comment(self):
+        ck.conf_set(self.cfg, "draw_borders", "true, -- show")
+        self.assertEqual(ck.conf_get(self.cfg, "draw_borders"), "true")
+
+    def test_position_click_uses_the_monitor_origin(self):
+        with mock.patch.object(ck, "restart_one"), mock.patch.object(ck, "pick_point", lambda: "2700 100\n"), \
+                mock.patch.object(ck, "run", lambda *a: " 0: +A 1920/1x1080/1+0+0  A\n 1: +B 1920/1x1080/1+2560+0  B\n"):
+            ck.conf_set(self.cfg, "xinerama_head", "1")
+            ck.apply_action(["pos", self.cfg, "click"])
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("gap_x", "gap_y")], ["152", "112"])
+
+    def test_stop_removes_only_its_session_line(self):
+        session = os.path.join(ck.CONKY_DIR, "conky-sessionfile")
+        with open(session, "w") as f:
+            f.write("conky -c ~/.config/conky/demo_mbcolor.conkyrc & sleep .5\nconky -c ~/.config/conky/mydemo_mbcolor.conkyrc & sleep .5\n")
+        self.addCleanup(os.remove, session)
+        with mock.patch.object(ck.subprocess, "run"):
+            ck.stop_one(os.path.join(ck.CONKY_DIR, "demo_mbcolor.conkyrc"))
+        self.assertEqual(open(session).read(), "conky -c ~/.config/conky/mydemo_mbcolor.conkyrc & sleep .5\n")
+
+    def test_menus_parse(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
+        from mbwl_menu.csvparse import ROOT, parse
+        for view in ("", "position", "borders", "font", "colors", "schemes"):
+            warnings = []
+            items = parse(ck.menu_csv(self.cfg, view), warn=warnings.append)[ROOT]
+            self.assertTrue(items, view)
+            self.assertEqual(warnings, [], view)
+        root = ck.menu_csv(self.cfg)
+        pos = [i for i in parse(root, warn=lambda w: None)[ROOT] if i.desc == "Position"][0]
+        self.assertTrue(pos.pipe.endswith("position"), pos)
+        self.assertIn("^pipe(mbwl-conky menu", root)
+        self.assertIn("\u2610  Transparent", root)
 
 
 if __name__ == "__main__":
