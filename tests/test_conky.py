@@ -505,12 +505,15 @@ class SettingsTest(unittest.TestCase):
 
     def test_session_line_quotes_a_path_with_spaces(self):
         d = tempfile.mkdtemp()
-        with mock.patch.object(ck, "SESSION", os.path.join(d, "session")), mock.patch.object(ck, "pin_head"):
+        self.addCleanup(shutil.rmtree, d)
+        calls = []
+        with mock.patch.object(ck, "SESSION", os.path.join(d, "session")), mock.patch.object(ck, "pin_head"), popen(calls):
             ck.start_one("/x/a b/c.conkyrc")
             ck.start_one(os.path.expanduser("~/.config/conky/d.conkyrc"))
             lines = open(os.path.join(d, "session")).read().splitlines()
         self.assertEqual(lines[0], "conky -c '/x/a b/c.conkyrc' & sleep .5")
         self.assertEqual(lines[1], "conky -c ~/.config/conky/d.conkyrc & sleep .5")
+        self.assertEqual(calls, [["conky", "-c", "/x/a b/c.conkyrc"], ["conky", "-c", os.path.expanduser("~/.config/conky/d.conkyrc")]])
 
     def test_border_width_sets_the_margins(self):
         ck.set_border_width(self.cfg, 6)
