@@ -78,6 +78,11 @@ if args.csv_cmd:
 else:
     csvs = args.csv or default_csvs()
     menus = read_csv(csvs)
+if any(i.submenu == "settings" for items in menus.values() for i in items) and "settings" not in menus:
+    # the settings panel as a submenu of the start menu
+    sub = parse(subprocess.run(["mbwl-settings", "--csv", "--no-header"], capture_output=True, text=True).stdout)
+    for tag, items in sub.items():
+        menus["settings" if tag == ROOT else tag] = [i for i in items if not i.desc.startswith("<<<")]
 if "lx-apps" in menus or any(i.submenu == "lx-apps" for items in menus.values() for i in items):
     xdgapps.build(menus)
 if args.dump:

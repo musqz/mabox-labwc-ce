@@ -5,18 +5,20 @@ usage: mbwl-settings [--tag TAG] [--side left|right]   open the panel, centered 
        mbwl-settings --do CMD [--tag TAG]   run CMD, then reopen the panel
        mbwl-settings --csv             print the csv (used by the menu)
        mbwl-settings --palettes        print the color profiles as csv
-       mbwl-settings --menu-palettes   the same, for the menu color profile
 A copy of settings.csv in ~/.config/mabox-labwc-ce/ replaces the shipped list.
 """
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
 
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, HERE)
+from mbwl_conky import strip  # noqa: E402
 LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/mabox-labwc-ce/settings.csv",
          os.path.join(HERE, "..", "..", "lists", "settings.csv")]
 ON, OFF = "◉", "○"
@@ -34,12 +36,12 @@ def status(tool: str) -> dict[str, str]:
     return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
 
 
-def render() -> str:
+def render(header_on: bool = True) -> str:
     path = next((p for p in LISTS if os.path.isfile(p)), None)
     if not path:
         sys.exit("mbwl-settings: settings.csv not found")
     eq = output("mbwl-eq", "status").split()
-    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"), "menu": status("mbwl-menucfg"), "notify": status("mbwl-notifycfg"), "updates": status("mbwl-updates"), "volume": status("mbwl-volume"), "cava": status("mbwl-cavacfg"),
+    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"), "menu": status("mbwl-menucfg"), "notify": status("mbwl-notifycfg"), "updates": status("mbwl-updates"), "volume": status("mbwl-volume"), "cava": status("mbwl-cavacfg"), "colorize": status("mbwl-profile"),
              "eq": {"on": "true" if "default" in eq else "false"}}
 
     def mark(m: re.Match) -> str:
@@ -49,12 +51,16 @@ def render() -> str:
     text = open(path, encoding="utf-8").read()
     if "{updates_menu}\n" in text:  # before the dots: the entries have {updates:...} keys
         text = text.replace("{updates_menu}\n", output("mbwl-updates", "--menu"))
+    if "{cava_follow}\n" in text:
+        text = text.replace("{cava_follow}\n", cava_follow())
+    if "{colorize_panel}\n" in text:
+        text = text.replace("{colorize_panel}\n", colorize())
     if "{cava_colors}\n" in text:  # before the dots, the generated entries have {cava:...} keys too
         text = text.replace("{cava_colors}\n", cava_colors())
-    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|eq|notify|updates):(\w+)(?:=([^}]*))?\}", mark, text)
+    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|eq|notify|updates|colorize):(\w+)(?:=([^}]*))?\}", mark, text)
     if "{workspace_icons}\n" in text:
         text = text.replace("{workspace_icons}\n", workspace_icons())
-    return add_back(text.replace("{header}\n", "" if state["menu"].get("header") == "off" else header()))
+    return add_back(text.replace("{header}\n", "" if not header_on or state["menu"].get("header") == "off" else header()))
 
 
 def add_back(text: str) -> str:
@@ -88,6 +94,21 @@ def workspace_icons() -> str:
         out += "".join(f'{ON if have == g else OFF} {g}  {label},mbwl-settings --do "mbwl-workspaces icon {i} {g}" --tag wsicons,\n' for g, label in ICON_CHOICES)
         known = any(have == g for g, _ in ICON_CHOICES)
         out += f'{OFF if known else ON} Default,mbwl-settings --do "mbwl-workspaces icon {i}" --tag wsicons,edit-undo\n'
+    return out
+
+
+def cava_follow() -> str:
+    """The follow styles and directions, each with the desktop colors it gives."""
+    def row(key: str, value: str, label: str, icon: str, *args: str) -> str:
+        colors = output("mbwl-cavacfg", "stops", *args).split()
+        return f'{{cava:{key}={value}}} {strip(colors)}  {label},mbwl-settings --do "mbwl-cavacfg set {key}={value}" --tag cavafollow,{icon}\n'
+    out = "^sep(Follow style)\n"
+    for style, label in (("mono", "Mono: accent"), ("duo", "Duo: accent and text")):
+        out += row("follow_style", style, label, "preferences-desktop-theme", style)
+    style = status("mbwl-cavacfg").get("follow_style", "duo")
+    out += "^sep(Direction)\n"
+    out += row("follow_flip", "0", "Normal", "object-flip-vertical", style, "0")
+    out += row("follow_flip", "1", "Reverse colors", "object-flip-vertical", style, "1")
     return out
 
 
@@ -136,14 +157,71 @@ def header() -> str:
     return out
 
 
+def palette_rows(command: str, icon: str = "preferences-desktop-theme") -> str:
+    """One row per palette: its colors as a strip, then the name; command gets the name in place of {}."""
+    rows = []
+    for line in output("mbwl-colors", "list", "--colors").splitlines():
+        name, *colors = line.split()
+        if len(colors) > 8:  # a long palette would make the row wider than the menu
+            colors = [colors[i * len(colors) // 8] for i in range(8)]
+        rows.append(f"{strip(colors)}  {name},{command.format(name)},{icon}\n")
+    return "".join(rows)
+
+
 def palettes() -> str:
-    names = output("mbwl-colors", "list").split()
-    return "".join(f"{n},mbwl-colors pal {n},preferences-desktop-theme\n" for n in names)
+    return palette_rows("mbwl-colors pal {}")
 
 
-def menu_palettes() -> str:
-    names = output("mbwl-colors", "list").split()
-    return "".join(f'{n},mbwl-settings --do "mbwl-menucfg profile {n}" --tag menus,preferences-desktop-theme\n' for n in names)
+ROLE_LABELS = (("bg", "Background"), ("bg_alt", "Background alt"), ("fg", "Text"), ("accent", "Accent"), ("accent_fg", "Text on accent"), ("border", "Border"))
+COLORIZE_TOOLS = (("menu", "Menu"), ("bar", "Bar"), ("cava", "Cava"), ("conky", "Conky"), ("pyradio", "PyRadio"))
+
+
+def colorize() -> str:
+    """The Colorize panel: shared color profiles, how to make them and which tool uses which."""
+    profiles = {}
+    for line in output("mbwl-profile", "list", "--colors").splitlines():
+        name, _, colors = line.partition("\t")
+        profiles[name] = colors.split()
+    back = 'mbwl-settings --do "{}" --tag colorize'
+    q = shlex.quote
+    out = "^tag(colorize)\n^sep(Profiles)\n"
+    out += "".join(f"{strip(c)}  {n},^checkout(prof{i}),preferences-desktop-theme\n" for i, (n, c) in enumerate(profiles.items()))
+    out += "^sep(New profile)\n"
+    out += "From wallpaper," + back.format("mbwl-profile new wall") + ",preferences-desktop-wallpaper\n"
+    out += "From palette,^checkout(colnewpal),preferences-desktop-theme\n"
+    out += "Save current colors," + back.format("mbwl-profile new current") + ",document-save\n"
+    out += "Color by color," + back.format("mbwl-profile new color") + ",preferences-desktop-color\n"
+    out += "^sep(Tools)\n"
+    out += "".join(f"{label},^checkout(tool_{t}),preferences-desktop\n" for t, label in COLORIZE_TOOLS)
+    out += "^tag(colnewpal)\n^sep(From palette)\n"
+    out += palette_rows('mbwl-settings --do "mbwl-profile new pal {}" --tag colorize')
+    for t, label in COLORIZE_TOOLS:
+        tag = f"tool_{t}"
+        out += f"^tag({tag})\n^sep({label})\n"
+        out += f'{{colorize:{t}=follow}} Follow desktop colors,mbwl-settings --do "mbwl-profile use {t} follow" --tag {tag},preferences-desktop-theme\n'
+        for n, c in profiles.items():
+            out += f'{{colorize:{t}={n}}} {strip(c)}  {n},mbwl-settings --do "mbwl-profile use {t} {q(n)}" --tag {tag},preferences-desktop-theme\n'
+    for i, (n, c) in enumerate(profiles.items()):
+        tag, qn = f"prof{i}", q(n)
+        out += f"^tag({tag})\n^sep({n})\n,,,,swatch={','.join(c)}\n"
+        out += f'Use for all tools,mbwl-settings --do "mbwl-profile use all {qn}" --tag {tag},preferences-desktop-theme\n'
+        out += f"Edit colors,^checkout({tag}edit),preferences-desktop-color\n"
+        out += f'Rename,mbwl-settings --do "mbwl-profile rename {qn}" --tag colorize,accessories-text-editor\n'
+        out += f'Delete,mbwl-settings --do "mbwl-profile delete {qn}" --tag colorize,edit-delete\n'
+        out += f"^tag({tag}edit)\n^sep(Edit {n})\n"
+        for (role, label), color in zip(ROLE_LABELS, mbwl_profile_colors(n)):
+            out += f"{strip([color])}  {label},^checkout({tag}{role}),preferences-desktop-color\n"
+        for role, label in ROLE_LABELS:
+            out += f"^tag({tag}{role})\n^sep({label} of {n})\n"
+            out += "Pick a color...," + back.format(f"mbwl-profile pick {qn} {role}").replace("--tag colorize", f"--tag {tag}edit") + ",preferences-desktop-color\n"
+            out += "Pick from the screen," + back.format(f"mbwl-profile pick {qn} {role} screen").replace("--tag colorize", f"--tag {tag}edit") + ",color-picker\n"
+    return out
+
+
+def mbwl_profile_colors(name: str) -> list[str]:
+    """The six colors of a profile in ROLE_LABELS order."""
+    cols = dict(line.split("=", 1) for line in output("mbwl-profile", "show", name).splitlines() if "=" in line)
+    return [cols.get(role, "#000000") for role, _ in ROLE_LABELS]
 
 
 def open_panel(tag: str, side: str = "") -> None:
@@ -161,9 +239,7 @@ def main(argv: list[str]) -> None:
     if side not in ("left", "right"):
         side = ""
     if "--csv" in argv:
-        sys.stdout.write(render())
-    elif "--menu-palettes" in argv:
-        sys.stdout.write(menu_palettes())
+        sys.stdout.write(render("--no-header" not in argv))
     elif "--palettes" in argv:
         sys.stdout.write(palettes())
     elif "--do" in argv:

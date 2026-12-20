@@ -21,6 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
+import mbwl_profile  # noqa: E402
 
 CONKY_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "conky")
 
@@ -314,14 +315,13 @@ def scheme_from(colors: list[str], fit: bool, light: bool = False) -> dict[str, 
 
 
 def desktop_scheme() -> dict[str, str]:
-    mod = colors_module()
-    cur = {k: mod.conf_color(k) for k in ("bg", "fg", "accent", "border")}
+    cur = mbwl_profile.colors_for("conky")
     return scheme_of(cur["bg"], cur["fg"], [cur["accent"]], cur["border"])
 
 
 def desktop_colors() -> list[str]:
-    mod = colors_module()
-    return [mod.conf_color(k) for k in ("bg", "bg_alt", "border", "fg", "accent")]
+    cur = mbwl_profile.colors_for("conky")
+    return [cur[k] for k in ("bg", "bg_alt", "border", "fg", "accent")]
 
 
 def follow_key(path: str) -> str:

@@ -10,6 +10,7 @@ import subprocess
 import zlib
 
 import mbwl_conf
+import mbwl_profile
 
 HOME = os.path.expanduser("~")
 CAVA_CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "cava", "config")
@@ -26,7 +27,7 @@ SHADERS = os.path.join(os.path.dirname(CAVA_CFG), "shaders")
 RANGES = {"bar_width": (1, 20), "bar_spacing": (0, 10), "framerate": (30, 240), "noise_reduction": (0, 100),
           "reverse": (0, 1), "height": (50, 1000), "width": (20, 100), "follow_flip": (0, 1)}
 DEFAULTS = {"height": "200", "width": "60", "follow_style": "duo", "follow_flip": "0"}
-STYLES = ("mono", "duo", "full")
+STYLES = ("mono", "duo")
 LAYERS = ("normal", "top", "below")
 STYLE_KEYS = {"bars": (0, 0, 0), "waves": (0, 1, 1)}  # waveform, monstercat, waves; waveform flickers in a terminal
 ORIENTATIONS = ("bottom", "top", "horizontal")
@@ -84,27 +85,19 @@ def reload() -> None:
 
 
 def colors() -> dict[str, str]:
-    out = {}
-    try:
-        for line in open(os.path.join(mbwl_conf.cfg_dir(), "colors.conf"), encoding="utf-8"):
-            k, sep, v = line.strip().partition("=")
-            if sep and v:
-                out[k] = v
-    except OSError:
-        pass
-    return out
+    return mbwl_profile.colors_for("cava")
 
 
-def follow_stops() -> list[str]:
-    """Desktop colors for the bars, bottom to top: mono = the accent, duo = accent and text, full = border, accent, text."""
+def follow_stops(style: str = "", flip: str = "") -> list[str]:
+    """Desktop colors for the bars, bottom to top: mono = the accent, duo = accent and text."""
     c = colors()
     cfg = mbwl_conf.section("cava")
-    style = cfg.get("follow_style", DEFAULTS["follow_style"])
+    style = style or cfg.get("follow_style", DEFAULTS["follow_style"])
     accent, fg = c.get("accent", "#f5c400"), c.get("fg", "#cdcbcb")
-    flip = cfg.get("follow_flip") == "1"
+    flip = (flip or cfg.get("follow_flip")) == "1"
     if style == "mono":
         return [fg, fg] if flip else [accent, accent]
-    stops = [c.get("border", accent), accent, fg] if style == "full" else [accent, fg]
+    stops = [accent, fg]
     return stops[::-1] if flip else stops
 
 
@@ -137,6 +130,14 @@ def themes() -> list[str]:
         return []
 
 
+def theme_colors(name: str) -> list[str]:
+    try:
+        text = pathlib.Path(THEMES, name).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    return re.findall(r"^\s*(?:\w+_)?color_\d+\s*=\s*['\"]?(#[0-9A-Fa-f]{6})", text, re.M)
+
+
 def set_follow(on: bool) -> None:
     if on:
         write_theme()
@@ -149,6 +150,10 @@ def set_follow(on: bool) -> None:
 def set_theme(name: str) -> None:
     if name not in themes():
         raise ValueError("no cava theme named %s" % name)
+    path = os.path.join(THEMES, name)
+    text = pathlib.Path(path).read_text(encoding="utf-8")
+    if re.search(r"^\s*background\s*=", text, re.M):  # a theme background makes the transparent window opaque
+        pathlib.Path(path).write_text(re.sub(r"^\s*background\s*=.*\n?", "", text, flags=re.M), encoding="utf-8")
     set_key("theme", "'%s'" % name)
     reload()
 
@@ -204,7 +209,7 @@ def check(key: str, val: str) -> str:
         if not (val.isdigit() and lo <= int(val) <= hi):
             raise ValueError("%s must be a whole number from %d to %d" % (key, lo, hi))
     elif key == "follow_style" and val not in STYLES:
-        raise ValueError("follow_style must be mono, duo or full")
+        raise ValueError("follow_style must be mono or duo")
     elif key == "layer" and val not in LAYERS:
         raise ValueError("layer must be normal, top or below")
     elif key == "style" and val not in STYLE_KEYS:

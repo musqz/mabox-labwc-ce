@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "scripts"))
 import mbwl_cava  # noqa: E402
+import mbwl_profile  # noqa: E402
 
 CONFIG = """[general]
 bar_width = 6
@@ -64,16 +65,33 @@ class CavaTest(unittest.TestCase):
     def test_manual_gradient_stops(self):
         self.assertEqual(mbwl_cava.stops(), ["#e01e5a", "#fb8d24"])
 
+    def test_follow_uses_the_profile_of_cava(self):
+        mbwl_profile.save("blue", {"bg": "#000011", "bg_alt": "#000022", "fg": "#eeeeff", "accent": "#0000ff", "accent_fg": "#000000", "border": "#000044"})
+        mbwl_profile.use("cava", "blue")
+        mbwl_cava.set_follow(True)
+        self.assertEqual(mbwl_cava.stops(), ["#0000ff", "#eeeeff"])
+        mbwl_profile.use("cava", "follow")
+        mbwl_cava.refresh()
+        self.assertEqual(mbwl_cava.stops(), ["#eb1417", "#cdcbcb"])
+
     def test_follow_uses_the_desktop_colors(self):
         mbwl_cava.set_follow(True)
         self.assertTrue(mbwl_cava.following())
         self.assertEqual(mbwl_cava.stops(), ["#eb1417", "#cdcbcb"])
-        mbwl_cava.set_value("follow_style", "full")
         mbwl_cava.set_value("follow_flip", "1")
-        self.assertEqual(mbwl_cava.stops(), ["#cdcbcb", "#eb1417", "#591d31"])
+        self.assertEqual(mbwl_cava.stops(), ["#cdcbcb", "#eb1417"])
         mbwl_cava.set_follow(False)
         self.assertFalse(mbwl_cava.following())
         self.assertEqual(mbwl_cava.stops(), ["#e01e5a", "#fb8d24"])
+
+    def test_theme_background_is_dropped(self):
+        path = os.path.join(mbwl_cava.THEMES, "dark")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("[color]\nbackground = '#001e26'\ngradient = 1\ngradient_color_1 = '#c45161'\n")
+        mbwl_cava.set_theme("dark")
+        text = open(path, encoding="utf-8").read()
+        self.assertNotIn("background", text)
+        self.assertIn("gradient_color_1", text)
 
     def test_theme_without_gradient_count(self):
         with open(os.path.join(mbwl_cava.THEMES, "pink"), "w", encoding="utf-8") as f:

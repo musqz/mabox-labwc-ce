@@ -7,7 +7,7 @@ usage: mbwl-cavacfg status
        mbwl-cavacfg follow on|off|toggle   colors from the desktop colors (theme mbwl) or the manual colors
        mbwl-cavacfg theme NAME         use a theme from ~/.config/cava/themes
        mbwl-cavacfg --themes           print the themes as csv for the settings panel
-       mbwl-cavacfg stops              the bar colors, bottom to top
+       mbwl-cavacfg stops [STYLE [0|1]]   the bar colors, bottom to top; the desktop colors of a follow style and direction
        mbwl-cavacfg colors             the own gradient, one line per color: #rrggbb and the path of a swatch image
        mbwl-cavacfg color N HEX|pick|screen|remove   change color N of the own gradient (pick = dialog, screen = click a pixel)
        mbwl-cavacfg color add|reverse
@@ -17,7 +17,7 @@ usage: mbwl-cavacfg status
        mbwl-cavacfg window             print the width and height of the window in pixels (used by mbwl-cava)
        mbwl-cavacfg refresh | reset
 Keys: bar_width 1-20, bar_spacing 0-10, framerate 30-240, noise_reduction 0-100, reverse 0|1 (cava config);
-      layer normal|top|below, height 50-1000 (px), width 20-100 (% of the output), follow_style mono|duo|full, follow_flip 0|1;
+      layer normal|top|below, height 50-1000 (px), width 20-100 (% of the output), follow_style mono|duo, follow_flip 0|1;
       style bars|waves, orientation bottom|top|horizontal (cava config).
 Settings: ~/.config/cava/config and [cava] in ~/.config/mabox-labwc-ce/mbwl.conf. Layer, height and width apply when the window opens.
 """
@@ -26,6 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_cava  # noqa: E402
+from mbwl_conky import strip  # noqa: E402
 
 
 def main(argv: list[str]) -> None:
@@ -50,9 +51,9 @@ def main(argv: list[str]) -> None:
         elif cmd == "--themes":
             now = mbwl_cava.read().get("theme")
             for name in mbwl_cava.themes():
-                print(f'{"◉" if name == now else "○"} {name},mbwl-settings --do "mbwl-cavacfg theme {name}" --tag cava,preferences-desktop-theme')
+                print(f'{"◉" if name == now else "○"} {strip(mbwl_cava.theme_colors(name))}  {name},mbwl-settings --do "mbwl-cavacfg theme {name}" --tag cava,preferences-desktop-theme')
         elif cmd == "stops":
-            print("\n".join(mbwl_cava.stops()))
+            print("\n".join(mbwl_cava.follow_stops(*rest) if rest else mbwl_cava.stops()))
         elif cmd == "colors":
             print("\n".join(f"{c} {mbwl_cava.swatch(c)}" for c in mbwl_cava.manual()))
         elif cmd == "color" and len(rest) in (1, 2):

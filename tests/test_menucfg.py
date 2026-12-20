@@ -153,6 +153,7 @@ class MenuCfgTest(unittest.TestCase):
 
     def test_profile_overrides_desktop_colors(self):
         mc.main(["set", "font_size=14"])
+        mc.mbwl_profile.save("nord", mc.mbwl_profile.from_palette("nord"))
         mc.main(["profile", "nord"])
         cfg = config.load(None)
         config.apply_conf(cfg, CONF)
@@ -164,6 +165,16 @@ class MenuCfgTest(unittest.TestCase):
         cfg = config.load(None)
         config.apply_conf(cfg, CONF)
         self.assertNotIn("profile", cfg)
+
+    def test_unknown_profile_is_refused_and_a_deleted_one_drops_its_colors(self):
+        with self.assertRaises(SystemExit):
+            mc.main(["profile", "nope"])
+        mc.mbwl_profile.save("tmpred", mc.mbwl_profile.from_palette("nord"))
+        mc.main(["profile", "tmpred"])
+        self.assertEqual(mc.load()["profile"], "tmpred")
+        mc.mbwl_profile.delete("tmpred")
+        mc.main(["apply"])
+        self.assertEqual(mc.load()["profile"], "")
 
     def test_reset(self):
         mc.main(["set", "icon_size=0"])

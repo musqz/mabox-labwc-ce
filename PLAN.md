@@ -295,8 +295,21 @@ Doel: links- en rechtsklik op een conky doen wat ze in Mabox Openbox doen, zonde
 
 **Klaar als:** per conky links- en rechtsklik de Mabox-menu's tonen en elke keuze de conky aanpast en hem zichtbaar en leesbaar achterlaat.
 
-## Volgorde fases 8–16
-8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
+## Fase 17 — Colorize (gedeelde kleurprofielen)
+Doel: één lijst kleurprofielen waaruit elke tool kiest, in plaats van aparte opslag per tool.
+
+**Hoe:** een profiel is `~/.config/mabox-labwc-ce/profiles/NAAM.profile` met de zes rollen van `colors.conf` (bg, bg_alt, fg, accent, accent_fg, border). `[colorize]` in `mbwl.conf` zegt per tool (`menu`, `bar`, `cava`, `conky`, `pyradio`) welk profiel geldt, of `follow` (= `colors.conf`). `mbwl_profile.colors_for(tool)` is de enige plek die profielen leest. CLI: `mbwl-profile`. Paneel: Settings → Colors → Colorize.
+
+**Taken**
+- [x] 17a `mbwl_profile` + `mbwl-profile` + tests.
+- [x] 17b menu, cava, bar, conky en PyRadio (`mbcolors.pyradio-theme`) lezen hun profiel.
+- [x] 17c paneel: profielen met kleurstroken, nieuw (wallpaper, palet, huidige kleuren, kleur voor kleur), bewerken per rol, hernoemen, verwijderen, per tool kiezen.
+- [ ] 17d testen in een geneste labwc: rolmapping van conky en PyRadio bijstellen.
+
+**Klaar als:** een profiel maken, aan één tool koppelen en daar de kleuren zien, terwijl de andere tools de desktopkleuren houden.
+
+## Volgorde fases 8–17
+8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
 
 ---
 

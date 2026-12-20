@@ -1,6 +1,9 @@
 ^sep(Favorites)
 . favorites.csv
 ^sep()
+Settings,^checkout(settings),preferences-system
+Sessions,^pipe(mbwl-session csv),window
+^sep()
 Applications,^checkout(lx-apps),applications-other
 ^sep()
 Screenshot,^pipe(mbwl-capture menu shot),camera-photo

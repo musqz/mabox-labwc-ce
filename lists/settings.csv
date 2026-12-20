@@ -1,19 +1,15 @@
-# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, eq:, notify: or updates: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, eq:, notify:, updates: or colorize: key in curly braces becomes a filled or empty dot.
 # {bar:key} is filled when the key is true, {bar:key=value} when it has that value.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {header}
-^sep(Quick)
-{bar:taskbar} Running apps,mbwl-settings --do "mbwl-bar taskbar toggle",view-list-details
-{bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle",view-grid
-{hwmon:monitor} Monitor graphs,mbwl-settings --do "mbwl-hwmon toggle",utilities-system-monitor
-{eq:on} Equalizer,mbwl-settings --do "if mbwl-eq status | grep -qx default; then mbwl-eq off; else mbwl-eq on; fi",audio-card
-Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
-Conky manager,mbwl-conky manager,preferences-system
-{notify:dnd} Do not disturb,mbwl-settings --do "mbwl-notifycfg dnd toggle",notifications-disabled
 ^sep(Look)
 Bar,^checkout(bar),preferences-desktop
 Colors,^checkout(colors),preferences-desktop-theme
 Menu settings,^checkout(menus),applications-other
+^sep(Tools)
+{eq:on} Equalizer,mbwl-settings --do "if mbwl-eq status | grep -qx default; then mbwl-eq off; else mbwl-eq on; fi",audio-card
+Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
+Conky manager,mbwl-conky manager,preferences-system
 Cava,^checkout(cava),audio-x-generic
 ^sep(Session)
 Notifications,^checkout(notify),preferences-system-notifications
@@ -143,6 +139,8 @@ Border,^checkout(barborder),object-flip-horizontal
 {hwmon:io} Disk,mbwl-settings --do "mbwl-hwmon toggle-graph io" --tag hwmon,drive-harddisk
 
 ^tag(colors)
+^sep(Colorize)
+Colorize,^checkout(colorize),preferences-desktop-color
 ^sep(Color profile)
 Profiles,^pipe(mbwl-settings --palettes),preferences-desktop-theme
 ^sep(Wallpaper)
@@ -183,13 +181,7 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 
 {cava_colors}
 ^tag(cavafollow)
-^sep(Follow style)
-{cava:follow_style=mono} Mono: accent,mbwl-settings --do "mbwl-cavacfg set follow_style=mono" --tag cavafollow,preferences-desktop-theme
-{cava:follow_style=duo} Duo: accent and text,mbwl-settings --do "mbwl-cavacfg set follow_style=duo" --tag cavafollow,preferences-desktop-theme
-{cava:follow_style=full} Full: border, accent, text,mbwl-settings --do "mbwl-cavacfg set follow_style=full" --tag cavafollow,preferences-desktop-theme
-^sep(Direction)
-{cava:follow_flip=0} Normal,mbwl-settings --do "mbwl-cavacfg set follow_flip=0" --tag cavafollow,object-flip-vertical
-{cava:follow_flip=1} Reverse colors,mbwl-settings --do "mbwl-cavacfg set follow_flip=1" --tag cavafollow,object-flip-vertical
+{cava_follow}
 
 ^tag(cavasize)
 ^sep(Height)
@@ -240,8 +232,7 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 {cava:reverse=1} On,mbwl-settings --do "mbwl-cavacfg set reverse=1" --tag cavagen,view-list-details
 ^tag(menus)
 ^sep(Colors)
-{menu:profile=} Follow desktop colors,mbwl-settings --do "mbwl-menucfg profile follow" --tag menus,preferences-desktop-theme
-Own color profile,^pipe(mbwl-settings --menu-palettes),preferences-desktop-theme
+Color profiles (Colorize),^checkout(colorize),preferences-desktop-color
 ^sep(Fonts)
 Item font and size,^checkout(menufont),preferences-desktop-font
 Title font and size,^checkout(menutitle),preferences-desktop-font
@@ -424,3 +415,4 @@ Save screen layout,mbwl-displays save,document-save
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder
 {workspace_icons}
+{colorize_panel}
