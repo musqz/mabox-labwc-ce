@@ -121,6 +121,9 @@ class ProfileColorsTest(unittest.TestCase):
 class StyleTest(unittest.TestCase):
     COLORS = ["#101820", "#f2e9d8", "#d94f30", "#2f6f8f", "#c9a227"]
 
+    def test_labels_have_no_comma(self):
+        self.assertFalse([n for n, v in mc.STYLES.items() if "," in v["label"]])  # a comma splits the menu csv line
+
     def test_calm_is_the_old_behaviour(self):
         self.assertEqual(mc.derive(self.COLORS, True), mc.derive(self.COLORS, True, "calm"))
 
