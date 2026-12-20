@@ -248,7 +248,9 @@ class MenuWindow(Gtk.Window):
             if it.kind == "back" or (tag == self.tag0 and self.is_header(it)):
                 continue
             if it.kind == "sep":
-                need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome)
+                # a line next to the title: 8 px minimum and 6 px spacing, on both sides when centered
+                room = 0 if not (it.desc and num(self.cfg, "sep_thickness")) else 14 * (2 if self.cfg.get("sep_halign") == "center" else 1)
+                need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome + room)
                 continue
             tw = self.thumb_width(it) if self.is_thumb(it) else 0
             if tw:
@@ -508,9 +510,25 @@ class MenuWindow(Gtk.Window):
             row.get_style_context().add_class("sep")
             row.set_selectable(False)
             row.set_activatable(False)
-            sep = Gtk.Label(xalign=0)
-            set_label(sep, it.desc)
-            row.add(sep)
+            box = Gtk.Box(spacing=6)
+            align = self.cfg.get("sep_halign", "left") if it.desc else "left"
+
+            def line():
+                sep = Gtk.Separator(valign=Gtk.Align.CENTER)
+                sep.get_style_context().add_class("sepline")
+                box.pack_start(sep, True, True, 0)
+
+            lines = bool(num(self.cfg, "sep_thickness"))  # the line fills what the title leaves
+            if lines and align != "left":
+                line()
+            if it.desc:
+                # without lines the title itself takes the row and moves
+                title = Gtk.Label(xalign=0 if lines else {"left": 0, "center": 0.5, "right": 1}[align])
+                set_label(title, it.desc)
+                box.pack_start(title, not lines, not lines, 0)
+            if lines and align != "right":
+                line()
+            row.add(box)
             return row
         box = Gtk.Box(spacing=8)
         size = num(self.cfg, "icon_size")

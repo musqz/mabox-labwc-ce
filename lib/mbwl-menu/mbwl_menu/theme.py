@@ -31,5 +31,6 @@ window {{ background: transparent; }}
   color: {rgba(cfg['color_sel_fg'])};
 }}
 .menu list row:selected label {{ color: {rgba(cfg['color_sel_fg'])}; }}
+.menu list row.sep separator.sepline {{ background: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_thickness')}px; min-width: 8px; border: none; margin: 0; }}
 .menu list row.sep, .menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; {title} }}
 """
