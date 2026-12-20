@@ -17,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
+import mbwl_profile  # noqa: E402
 
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -256,11 +257,26 @@ def write_logos(c: dict[str, str]) -> None:
         pass
 
 
+def write_pyradio(c: dict[str, str]) -> None:
+    """PyRadio theme mbcolors; pick it in PyRadio (t) once, it is read again at every start."""
+    if not shutil.which("pyradio"):
+        return
+    d = os.path.join(os.path.dirname(CFG), "pyradio", "themes")
+    os.makedirs(d, exist_ok=True)
+    lines = [f"Stations    {c['fg']} {c['bg']}", f"Active Station    {c['accent']}", f"Status Bar    {c['bg']} {c['fg']}",
+             f"Normal Cursor    {c['fg']} {c['bg_alt']}", f"Active Cursor    {c['accent_fg']} {c['accent']}",
+             f"Edit Cursor    {c['accent_fg']} {c['accent']}", f"Extra Func   {c['accent']}", f"PyRadio URL   {c['accent']}",
+             f"Messages Border   {c['border']}", "transparency        0"]
+    with open(os.path.join(d, "mbcolors.pyradio-theme"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
 def write_all(c: dict[str, str], source: str, wall: str) -> None:
     os.makedirs(CFG, exist_ok=True)
     with open(os.path.join(CFG, "colors.conf"), "w", encoding="utf-8") as fh:
         fh.write(f"source={source}\nwallpaper={wall}\n" + "".join(f"{k}={v}\n" for k, v in c.items()))
-    write_bar_css(c)
+    write_bar_css(mbwl_profile.colors_for("bar"))
+    write_pyradio(mbwl_profile.colors_for("pyradio"))
     write_terminal(c)
     write_notify(c)
     write_lock(c)

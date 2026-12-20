@@ -78,3 +78,41 @@ class NotifyStyleTest(unittest.TestCase):
         css = open(os.path.join(mc.CFG, "swaync", "style.css"), encoding="utf-8").read()
         self.assertIn("--noti-bg: 25, 40, 57;", css)
         self.assertIn("--border: 1px solid #4681b9;", css)
+
+
+class ProfileColorsTest(unittest.TestCase):
+    C = {"bg": "#101010", "bg_alt": "#202020", "fg": "#eeeeee", "accent": "#ff0000", "accent_fg": "#000000", "border": "#303030"}
+
+    def setUp(self):
+        patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": os.path.join(tmp, "config")})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_pyradio_theme_from_the_colors(self):
+        with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/pyradio"):
+            mc.write_pyradio(self.C)
+        text = open(os.path.join(tmp, "config", "pyradio", "themes", "mbcolors.pyradio-theme"), encoding="utf-8").read()
+        self.assertIn("Stations    #eeeeee #101010\n", text)
+        self.assertIn("Active Cursor    #000000 #ff0000\n", text)
+        self.assertTrue(text.endswith("transparency        0\n"))
+
+    def test_no_pyradio_no_theme(self):
+        path = os.path.join(tmp, "config", "pyradio", "themes", "mbcolors.pyradio-theme")
+        if os.path.exists(path):
+            os.remove(path)
+        with mock.patch.object(mc.shutil, "which", return_value=None):
+            mc.write_pyradio(self.C)
+        self.assertFalse(os.path.exists(path))
+
+    def test_write_all_gives_bar_and_pyradio_their_own_profiles(self):
+        mc.mbwl_profile.save("loud", self.C)
+        mc.mbwl_profile.use("bar", "loud")
+        self.addCleanup(mc.mbwl_profile.delete, "loud")
+        desktop = {**self.C, "accent": "#00ff00"}
+        with mock.patch.object(mc, "write_bar_css") as bar, mock.patch.object(mc, "write_pyradio") as pyr, \
+                mock.patch.object(mc, "write_terminal") as term, mock.patch.object(mc, "write_notify"), mock.patch.object(mc, "write_lock"), \
+                mock.patch.object(mc, "write_block"), mock.patch.object(mc.subprocess, "run"):
+            mc.write_all(desktop, "palette:x", "")
+        self.assertEqual(bar.call_args.args[0]["accent"], "#ff0000")
+        self.assertEqual(pyr.call_args.args[0]["accent"], "#00ff00")
+        self.assertEqual(term.call_args.args[0]["accent"], "#00ff00")
