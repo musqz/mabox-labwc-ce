@@ -176,7 +176,8 @@ daemon() {
 
 term() {
     # $1 title, $2 shell command run in the session terminal
-    mbwl-term --title "$1" -o remember_window_size=no -o initial_window_width=100c -o initial_window_height=28c bash -c 'eval "$1"; echo; read -rp "Done. Press Enter to close. " _' _ "$2" || true
+    mbwl-term --title "$1" -o remember_window_size=no -o initial_window_width=100c -o initial_window_height=28c \
+        bash -c 'eval "$1"; echo; read -rp "Done. Press Enter to close. " _' _ "$2" || true
 }
 
 upgrade() {
