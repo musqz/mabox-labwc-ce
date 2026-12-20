@@ -73,12 +73,16 @@ class Column:
 
 
 def search_hits(menus: dict[str, list[Item]], query: str, skip=()) -> list[Item]:
-    """Items whose label has the query, or whose submenu entry or section title has it: searching "clock" finds the clock settings."""
+    """Items whose label has the query, or (from 3 characters) whose submenu entry or section title has it: "clock" finds the clock settings.
+
+    Only the entry one level up counts, not the whole path."""
+    context = len(query) >= 3
+
     parents = {}
     for items in menus.values():
         for it in items:
-            if it.submenu:
-                parents.setdefault(it.submenu, label_text(it.desc).lower())
+            if it.submenu or it.pipe:
+                parents.setdefault(it.submenu or "pipe:" + it.pipe, label_text(it.desc).lower())
     seen, rows = set(), []
     for tag, items in menus.items():
         if tag in skip:
@@ -88,7 +92,7 @@ def search_hits(menus: dict[str, list[Item]], query: str, skip=()) -> list[Item]
             if it.kind == "sep":
                 section = label_text(it.desc).lower()
             elif it.kind == "item" and it.cmd and (it.desc, it.cmd) not in seen \
-                    and (query in label_text(it.desc).lower() or query in parents.get(tag, "") or query in section):
+                    and (query in label_text(it.desc).lower() or (context and (query in parents.get(tag, "") or query in section))):
                 seen.add((it.desc, it.cmd))
                 rows.append(it)
     return rows

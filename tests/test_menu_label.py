@@ -48,6 +48,27 @@ Clock look,menucfg clock,x
     def test_a_section_title_matches(self):
         self.assertEqual(self.hits("font"), ["Digital", "Clock look"])
 
+    def test_short_queries_match_labels_only(self):
+        self.assertEqual(self.hits("fo"), [])  # "fo" is in the Format section title, not in a label
+
+    def test_pipe_entries_and_markup(self):
+        text = """^tag(root)
+<b>Recent</b> files,^pipe(list-recent),x
+^tag(other)
+^sep(<i>Fonts</i>)
+One,cmd one,x
+Two,cmd two,x
+"""
+        menus = parse(text)
+        menus["pipe:list-recent"] = parse("^tag(root)\nFile a,open a,x\n")["root"]
+        self.assertEqual([i.desc for i in search_hits(menus, "recent")], ["File a"])
+        self.assertEqual([i.desc for i in search_hits(menus, "fonts")], ["One", "Two"])
+
+    def test_a_tag_with_two_parents_is_found_by_the_first(self):
+        text = self.CSV + "^tag(extra)\nMore,^checkout(menus),x\n"
+        self.assertIn("Clock look", [i.desc for i in search_hits(parse(text), "clock")])
+        self.assertEqual([i.desc for i in search_hits(parse(text), "more")], [])
+
     def test_no_match(self):
         self.assertEqual(self.hits("zzz"), [])
 
