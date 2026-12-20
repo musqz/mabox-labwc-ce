@@ -213,7 +213,7 @@ def menu():
             out.append("Previous,mbwl-music prev,media-skip-backward")
         out.append("Stop,mbwl-music stop,media-playback-stop")
         out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
-        out.append("^sep()")
+    out.append("^sep(Play)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
     out.append("YouTube,^search(mbwl-music search yt \"$1\"),system-search")
     out.append("Radio stations,^search(mbwl-music search radio \"$1\"),system-search")
@@ -222,6 +222,8 @@ def menu():
     lists = playlist_files()
     recent = read_m3u(RECENT)
     fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
+    if fav is not None or recent or lists or tracks or stations:
+        out.append("^sep(Library)")
     if fav is not None:
         out.append("Favourites,^checkout(pl-%d),folder" % fav)
     if recent:
@@ -232,6 +234,7 @@ def menu():
         out.append("Categories,^checkout(cats),folder")
     if stations:
         out.append("Radio,^checkout(radio),folder")
+    out.append("^sep(More)")
     out.append("Tools,^checkout(tools),folder")
     left = sleep_left()
 

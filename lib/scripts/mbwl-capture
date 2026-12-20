@@ -171,6 +171,7 @@ folder_menu() {
 case $view in
     shot)
         header shot png jpg jpeg webp
+        echo '^sep(Screenshot)'
         if (( ${#outputs[@]} > 1 )); then
             item "All screens" "mbwl-shot save screen" video-display
             sub "One screen" "oneshot" video-display
@@ -178,7 +179,7 @@ case $view in
             item "Screen" "mbwl-shot save screen" video-display
         fi
         item "Select area" "mbwl-shot save area" transform-crop
-        echo '^sep()'
+        echo '^sep(Options)'
         sub "Timer" "timer" appointment-soon
         if [[ $(setting annotate off) == on ]]; then
             item "◉ Annotate screenshots" "mbwl-capture set annotate off" draw-freehand
@@ -186,18 +187,20 @@ case $view in
             item "○ Annotate screenshots" "mbwl-capture set annotate on" draw-freehand
         fi
         sub "Format ($(setting shot_format png))" format
+        echo '^sep(Files)'
         [[ -z $(find "$(mbwl-capture-dir shot)" -maxdepth 1 -type f -print -quit 2>/dev/null) ]] || sub "Recent" "recent shot"
         subfolder "Folder" shot_dir
-        echo '^sep()'
+        echo '^sep(Recording)'
         item "Screen recording..." "^pipe(mbwl-capture menu rec)" media-record ;;
     oneshot)
         for o in "${outputs[@]}"; do item "$o" "mbwl-shot save output $o"; done
         item "Click a screen" "mbwl-shot save output" ;;
     timer)
+        echo '^sep(Area)'
         for d in 3 5 10 30; do item "Select area in ${d}s" "mbwl-shot --delay $d save area"; done
-        echo '^sep()'
+        echo '^sep(Screen)'
         for d in 3 5 10 30; do item "Screen in ${d}s" "mbwl-shot --delay $d save screen"; done
-        echo '^sep()'
+        echo '^sep(Other)'
         item "Other: area..." "mbwl-capture timer 'save area'"
         item "Other: screen..." "mbwl-capture timer 'save screen'" ;;
     format) choice shot_format "$(setting shot_format png)" png:png jpg:jpg webp:webp ;;
@@ -235,6 +238,7 @@ case $view in
         subfolder "GIF folder" gif_dir ;;
     rec)
         header rec mp4 mkv
+        echo '^sep(Record)'
         if recording; then
             item "Stop recording" "screenrec-toggle --stop" media-playback-stop
             item "Pause / resume" "screenrec-toggle --pause" media-playback-pause
@@ -249,13 +253,14 @@ case $view in
             count=$(mbwl-shots-interval -n 2>/dev/null) || count=0
             item "Stop interval shots ($count)" "mbwl-shots-interval -s" media-playback-stop
         fi
-        echo '^sep()'
+        echo '^sep(Options)'
         sub "Video format ($(setting rec_container mp4))" container
         sub "Frame rate ($(setting rec_fps 30))" fps
         sub "Audio ($(setting rec_audio none))" audio
+        echo '^sep(Files)'
         sub "Recent recordings" "recent rec"
         subfolder "Recording folder" rec_dir
-        echo '^sep()'
+        echo '^sep(More)'
         sub "Interval and GIF" iv office-calendar
         sub "Screenshot..." shot camera-photo ;;
     *) echo "menu: unknown view $view" >&2; exit 2 ;;
