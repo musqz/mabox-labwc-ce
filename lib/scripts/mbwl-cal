@@ -105,6 +105,7 @@ def main() -> None:
     cal = Gtk.Calendar()
     cal.set_property("show-week-numbers", sec.get("week_numbers", "true").strip().lower() not in ("false", "no", "0", "off"))
     win.add(cal)
+    cal.show()  # a hidden widget reports a width of 0, which switches the edge clamp off
     width = cal.get_preferred_width()[1]
 
     # zone 0 keeps the popup out of the bar's exclusive zone; margins then count from the usable area
