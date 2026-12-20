@@ -343,7 +343,7 @@ Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 {notify:dnd} Do not disturb,mbwl-settings --do "mbwl-notifycfg dnd toggle" --tag notify,notifications-disabled
 Notification center,mbwl-notifycfg center,preferences-system-notifications
 Clear all,mbwl-settings --do "mbwl-notifycfg clear" --tag notify,edit-clear-all
-Send a test notification,mbwl-settings --do "mbwl-notifycfg test" --tag notify,dialog-information
+Test notification,mbwl-settings --do "mbwl-notifycfg test" --tag notify,dialog-information
 ^sep(Show for)
 {notify:timeout=3} 3 seconds,mbwl-settings --do "mbwl-notifycfg set timeout=3" --tag notify,appointment-soon
 {notify:timeout=5} 5 seconds,mbwl-settings --do "mbwl-notifycfg set timeout=5" --tag notify,appointment-soon
@@ -351,8 +351,8 @@ Send a test notification,mbwl-settings --do "mbwl-notifycfg test" --tag notify,d
 {notify:timeout=15} 15 seconds,mbwl-settings --do "mbwl-notifycfg set timeout=15" --tag notify,appointment-soon
 {notify:timeout=30} 30 seconds,mbwl-settings --do "mbwl-notifycfg set timeout=30" --tag notify,appointment-soon
 {notify:timeout=0} Until closed,mbwl-settings --do "mbwl-notifycfg set timeout=0" --tag notify,appointment-soon
-^sep(Position)
-Where on the screen,^checkout(notifypos),go-top
+^sep(Screen)
+Position,^checkout(notifypos),go-top
 ^sep(Width)
 {notify:width=300} Narrow,mbwl-settings --do "mbwl-notifycfg set width=300" --tag notify,zoom-out
 {notify:width=400} Normal,mbwl-settings --do "mbwl-notifycfg set width=400" --tag notify,zoom-original
@@ -361,7 +361,7 @@ Where on the screen,^checkout(notifypos),go-top
 Reset notifications,mbwl-settings --do "mbwl-notifycfg reset" --tag notify,edit-undo
 
 ^tag(notifypos)
-^sep(Notification position)
+^sep(Position)
 {notify:position=top-left} Top left,mbwl-settings --do "mbwl-notifycfg set position=top-left" --tag notifypos,go-top
 {notify:position=top-center} Top,mbwl-settings --do "mbwl-notifycfg set position=top-center" --tag notifypos,go-top
 {notify:position=top-right} Top right,mbwl-settings --do "mbwl-notifycfg set position=top-right" --tag notifypos,go-top
