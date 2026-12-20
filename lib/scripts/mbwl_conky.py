@@ -320,7 +320,7 @@ def menu_csv(path: str, view: str = "") -> str:
             value = conf_get(path, key)
             if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value) or (key == "color0" and value == conf_get(path, "default_color")):
                 continue
-            out.append(act(f"{swatch(value)}  {label}  {value}", "color", path, key))
+            out.append(act(f"{swatch(value)}  {label}", "color", path, key))
     elif view == "palettes":
         names = subprocess.run(["mbwl-colors", "list"], capture_output=True, text=True, check=False).stdout.split()
         mod = colors_module()
