@@ -322,6 +322,85 @@ def load_scheme(name: str) -> dict[str, str]:
         return dict(line.strip().split("=", 1) for line in fh if "=" in line)
 
 
+TIME_FORMATS = [("%H:%M", "24 hour"), ("%I:%M %p", "12 hour"), ("%I:%M", "12 hour without am/pm"), ("%H.%M", "24 hour with a dot")]
+DATE_FORMATS = [("%x", "Locale date"), ("%A %B %d", "Weekday month day"), ("%a %d %b", "Short"), ("%d-%m-%Y", "dd-mm-yyyy"), ("%Y-%m-%d", "yyyy-mm-dd")]
+TIME_SIZES, DATE_SIZES, LOGO_SIZES = (48, 64, 80, 96, 128), (12, 14, 16, 20, 24), (48, 64, 96, 128, 192)
+NET_WORDS = r"(?:downspeed|upspeed|downspeedgraph|upspeedgraph|totaldown|totalup|addr)"
+
+
+def text_of(path: str) -> str:
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+def kind_of(path: str) -> str:
+    """clock, logo or network, from what the conky shows; "" for any other conky."""
+    text = text_of(path)
+    if "${time ${template0}}" in text:
+        return "clock"
+    if "${image ${template0} -s ${template1}}" in text:
+        return "logo"
+    if re.search(rf"\$\{{{NET_WORDS} [^\s}}]+", text):
+        return "network"
+    return ""
+
+
+def tpl_get(path: str, n: int) -> str:
+    m = re.search(rf"^\s*template{n}\s*=\s*\[\[(.*?)\]\]", text_of(path), re.M)
+    return m.group(1) if m else ""
+
+
+def tpl_set(path: str, n: int, value: str) -> bool:
+    """False when the config has no such template."""
+    text = text_of(path)
+    new, hits = re.subn(rf"^(\s*template{n}\s*=\s*\[\[).*?(\]\])", lambda m: m.group(1) + value + m.group(2), text, count=1, flags=re.M)
+    if not hits:
+        return False
+    tmp = path + ".new"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(new)
+    os.replace(tmp, path)
+    return True
+
+
+def flag_file(name: str) -> str:
+    return os.path.join(CONKY_DIR, "menuscripts", "." + name)
+
+
+def toggle_flag(name: str) -> None:
+    f = flag_file(name)
+    if os.path.exists(f):
+        os.remove(f)
+    else:
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        open(f, "w").close()
+
+
+def net_device(path: str) -> str:
+    m = re.search(rf"\$\{{{NET_WORDS} ([^\s}}]+)", text_of(path))
+    return m.group(1) if m else ""
+
+
+def net_devices() -> list[str]:
+    return [d for d in re.findall(r"^\d+: ([^:@]+)", run("ip", "-o", "link"), re.M) if d != "lo"]
+
+
+def set_net_device(path: str, device: str) -> None:
+    old = net_device(path)
+    if not old:
+        return
+    text = text_of(path)
+    head, sep, body = text.partition("conky.text")
+    body = re.sub(rf"(?<![\w-]){re.escape(old)}(?![\w-])", device, body)
+    tmp = path + ".new"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(head + sep + body)
+    os.replace(tmp, path)
+
+
 def pick_point() -> str:
     """Wait for a click on the screen; run() would stop slurp after 5 s."""
     return subprocess.run(["slurp", "-p", "-f", "%x %y"], capture_output=True, text=True, check=False).stdout
@@ -417,6 +496,27 @@ def menu_csv(path: str, view: str = "") -> str:
             if other != path:
                 label = name_of(other).replace("_", " ")
                 out += [act("Right of " + label, "pos", path, "next", other, "right"), act("Left of " + label, "pos", path, "next", other, "left")]
+    elif view == "clock":
+        out += ["^sep(Clock)", act(mark(os.path.exists(flag_file("seconds"))) + "Show seconds", "toggle-file", path, "seconds"),
+                act(mark(os.path.exists(flag_file("date"))) + "Show the date", "toggle-file", path, "date"),
+                sub("Time format", "clock-time"), sub("Date format", "clock-date"), sub("Size", "clock-size"),
+                act("Time font...", "tpl-font", path, "2"), act("Date font...", "tpl-font", path, "3")]
+    elif view == "clock-time":
+        out += ["^sep(Time format)"] + [act(radio(tpl_get(path, 0) == f) + label, "tpl", path, "0", f) for f, label in TIME_FORMATS]
+    elif view == "clock-date":
+        out += ["^sep(Date format)"] + [act(radio(tpl_get(path, 1) == f) + label, "tpl", path, "1", f) for f, label in DATE_FORMATS]
+    elif view == "clock-size":
+        out.append("^sep(Time)")
+        out += [act(radio(tpl_get(path, 4) == str(n)) + f"{n} px", "clock-size", path, str(n)) for n in TIME_SIZES]
+        out.append("^sep(Date)")
+        out += [act(radio(tpl_get(path, 6) == str(n)) + f"{n} px", "tpl", path, "6", str(n)) for n in DATE_SIZES]
+    elif view == "logo":
+        size = tpl_get(path, 1)
+        out += ["^sep(Logo)", act("Choose image...", "logo-image", path), "^sep(Size)"]
+        out += [act(radio(size == f"{n}x{n}") + f"{n} px", "logo-size", path, str(n)) for n in LOGO_SIZES]
+    elif view == "network":
+        cur = net_device(path)
+        out += ["^sep(Device)"] + [act(radio(d == cur) + d, "net", path, d) for d in net_devices()]
     elif view == "borders":
         on = conf_get(path, "draw_borders") == "true"
         out += ["^sep(Borders)", act(mark(on) + "Draw borders", "set", path, "draw_borders", "false" if on else "true"), "^sep(Width)"]
@@ -464,6 +564,9 @@ def menu_csv(path: str, view: str = "") -> str:
         if conf_get(path, "font"):
             out.append(sub("Font", "font"))
         out.append(sub("Colors", "colors"))
+        kind = kind_of(path)
+        if kind:
+            out.append(sub(kind.capitalize(), kind))
         out += ["^sep(Actions)", act("Edit " + title, "edit", path), act("Reload " + title, "reload", path),
                 act("Stop " + title, "stop", path)]
     return "\n".join(out) + "\n"
@@ -505,6 +608,35 @@ def apply_action(argv: list[str]) -> None:
         set_shades(path, argv[2])
     elif cmd == "color":
         return pick_color(path, argv[2])
+    elif cmd == "tpl":
+        if not tpl_set(path, int(argv[2]), argv[3]):
+            return
+    elif cmd == "clock-size":
+        if not (tpl_set(path, 4, argv[2]) and tpl_set(path, 5, str(int(argv[2]) // 2))):
+            return
+    elif cmd == "logo-size":
+        if not tpl_set(path, 1, f"{argv[2]}x{argv[2]}"):
+            return
+        conf_set(path, "minimum_width", argv[2])
+        conf_set(path, "minimum_height", argv[2])
+    elif cmd == "toggle-file":
+        return toggle_flag(argv[2])  # the clock reads the flag at every update
+    elif cmd == "tpl-font":
+        out = subprocess.run(["yad", "--font", f"--fontname={tpl_get(path, int(argv[2]))} 12"], capture_output=True, text=True, check=False).stdout.strip()
+        m = re.fullmatch(r"(.+?)\s+\d+", out)
+        if not m:
+            return
+        if not tpl_set(path, int(argv[2]), re.sub(r"(\s+(Bold|Italic|Oblique|Light|Regular|Medium|Heavy|Thin|Book|Semi-Bold|Semi-Light|Condensed))+$", "", m.group(1))):
+            return
+    elif cmd == "logo-image":
+        out = subprocess.run(["yad", "--file", "--title=Choose an image", "--file-filter=Images | *.svg *.png *.jpg *.jpeg *.webp"],
+                             capture_output=True, text=True, check=False).stdout.strip()
+        if not os.path.isfile(out) or re.search(r"\s|\]\]|[}$]", out):
+            return
+        if not tpl_set(path, 0, out):
+            return
+    elif cmd == "net":
+        set_net_device(path, argv[2])
     elif cmd == "scheme":
         kind, arg = argv[2], argv[3] if len(argv) > 3 else ""
         if kind == "save":
@@ -569,7 +701,7 @@ def main(argv: list[str]) -> None:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
         sys.stdout.write(menu_csv(argv[1], argv[2] if len(argv) > 2 else ""))
-    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
+    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["tpl"], ["clock-size"], ["logo-size"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:
         toggle()
