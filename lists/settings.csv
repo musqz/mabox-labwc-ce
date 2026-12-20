@@ -6,15 +6,15 @@
 {bar:taskbar} Running apps,mbwl-settings --do "mbwl-bar taskbar toggle",view-list-details
 {bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle",view-grid
 {hwmon:monitor} Monitor graphs,mbwl-settings --do "mbwl-hwmon toggle",utilities-system-monitor
+^sep(Look)
+Bar,^checkout(bar),preferences-desktop
+Colors,^checkout(colors),preferences-desktop-theme
+Menu settings,^checkout(menus),applications-other
 ^sep(Tools)
 {eq:on} Equalizer,mbwl-settings --do "if mbwl-eq status | grep -qx default; then mbwl-eq off; else mbwl-eq on; fi",audio-card
 Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
 Conky manager,mbwl-conky manager,preferences-system
 Cava,^checkout(cava),audio-x-generic
-^sep(Look)
-Bar,^checkout(bar),preferences-desktop
-Colors,^checkout(colors),preferences-desktop-theme
-Menu settings,^checkout(menus),applications-other
 ^sep(Session)
 Notifications,^checkout(notify),preferences-system-notifications
 Updates,^checkout(updates),system-software-update
