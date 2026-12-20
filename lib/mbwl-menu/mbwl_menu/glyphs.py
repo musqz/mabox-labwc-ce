@@ -1,6 +1,7 @@
 """Menu icon names as glyphs of Symbols Nerd Font (Material Design). A name that is not here keeps its image."""
 
-FONT = "Symbols Nerd Font Mono"
+# ttf-nerd-fonts-symbols-mono has the first family, ttf-nerd-fonts-symbols the second
+FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
 
 GLYPHS = {
     "view-list-details": "\U000F0279",  # md-format_list_bulleted
@@ -91,4 +92,12 @@ GLYPHS = {
     "system-search": "\U000F0349",  # md-magnify
     "system-software-install": "\U000F01DA",  # md-download
     "user-trash": "\U000F09E7",  # md-delete_outline
+    "transform-crop": "\U000F019E",  # md-crop
+    "draw-freehand": "\U000F0F49",  # md-draw
+    "media-playback-pause": "\U000F03E4",  # md-pause
+    "office-calendar": "\U000F00ED",  # md-calendar
+    "emblem-favorite": "\U000F02D1",  # md-heart
+    "color-picker": "\U000F020B",  # md-eyedropper_variant
+    "help-about": "\U000F0625",  # md-help_circle_outline
+    "folder-open": "\U000F0770",  # md-folder_open
 }
