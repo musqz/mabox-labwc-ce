@@ -283,22 +283,25 @@ def radio(on: bool) -> str:
     return "\u25c9  " if on else "\u25cb  "
 
 
-def menu_csv(path: str, view: str = "") -> str:
+def menu_csv(path: str, view: str = "", at: str = "") -> str:
     """The settings menu of one conky as menu csv; submenus are ^pipe() calls of this same function."""
     me = ["mbwl-conky"]
 
     def act(label: str, *args: str) -> str:
         return menu_item(label, *me, *args)
 
-    def sub(label: str, name: str) -> str:
-        return f"{label},^pipe(mbwl-conky menu {shlex.quote(path)} {name})"
+    def sub(label: str, name: str, *extra: str) -> str:
+        return f"{label},^pipe(mbwl-conky menu {shlex.quote(path)} {name} {' '.join(extra)})".rstrip()
 
     name = name_of(path)
     title = name.replace("_", " ")
     out: list[str] = []
     if view == "position":
         cur = conf_get(path, "alignment")
-        out += ["^sep(Position)"] + [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
+        out.append("^sep(Position)")
+        if re.fullmatch(r"\d+,\d+", at):
+            out += [act("Where the menu was opened", "pos", path, "at", *at.split(",")), "^sep()"]
+        out += [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
     elif view == "borders":
         on = conf_get(path, "draw_borders") == "true"
         out += ["^sep(Borders)", act(mark(on) + "Draw borders", "set", path, "draw_borders", "false" if on else "true"), "^sep(Width)"]
@@ -336,7 +339,8 @@ def menu_csv(path: str, view: str = "") -> str:
         out.append(f"^sep({title.capitalize()})")
         out.append(act("Edit the left click menu", "edit-menu", name))
         out.append("^sep()")
-        out.append(sub("Position", "position"))
+        m = re.search(r"^X=(\d+)$.*?^Y=(\d+)$", run("xdotool", "getmouselocation", "--shell"), re.M | re.S)
+        out.append(sub("Position", "position", *([f"{m.group(1)},{m.group(2)}"] if m else [])))
         trans = conf_get(path, "own_window_transparent") == "true"
         out.append(act(mark(trans) + "Transparent", "set", path, "own_window_transparent", "false" if trans else "true"))
         out.append(sub("Borders", "borders"))
@@ -363,7 +367,11 @@ def apply_action(argv: list[str]) -> None:
         return stop_one(path)
     if cmd == "reload":
         return restart_one(path)
-    if cmd == "pos":
+    if cmd == "pos" and argv[2] == "at":
+        conf_set(path, "alignment", "top_left", quote=True)
+        conf_set(path, "gap_x", argv[3])
+        conf_set(path, "gap_y", argv[4])
+    elif cmd == "pos":
         set_position(path, argv[2])
     elif cmd == "set":
         conf_set(path, argv[2], argv[3])
@@ -435,7 +443,7 @@ def main(argv: list[str]) -> None:
         if config:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
-        sys.stdout.write(menu_csv(argv[1], argv[2] if len(argv) > 2 else ""))
+        sys.stdout.write(menu_csv(argv[1], *argv[2:4]))
     elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:

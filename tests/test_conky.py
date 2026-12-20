@@ -188,6 +188,13 @@ class SettingsTest(unittest.TestCase):
         ck.set_position(self.cfg, "top_left")
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("gap_x", "gap_y")], ["30", "60"])
 
+    def test_position_at_the_pointer(self):
+        with mock.patch.object(ck, "restart_one"):
+            ck.apply_action(["pos", self.cfg, "at", "120", "340"])
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["top_left", "120", "340"])
+        self.assertIn("pos %s at 120 340" % self.cfg, ck.menu_csv(self.cfg, "position", "120,340"))
+        self.assertNotIn(" at ", ck.menu_csv(self.cfg, "position"))
+
     def test_border_width_sets_the_margins(self):
         ck.set_border_width(self.cfg, 6)
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("border_width", "border_outer_margin", "border_inner_margin")], ["6", "3", "7"])
