@@ -5,6 +5,7 @@
 #   mbwl-updates interval [minutes]  show or set the time between checks (60 to 1440, default 360)
 #   mbwl-updates upgrade [all|repo|aur|flatpak|snap|npm|pipx]
 #   mbwl-updates list                show the pending updates in a terminal
+#   mbwl-updates info                explain the update checker in a terminal
 #   mbwl-updates orphans | mirrors [fasttrack|continent|all|reflector]
 #   mbwl-updates notify [on|off|toggle]   the notification when updates are found
 #   mbwl-updates status              key=value lines for the settings panel
@@ -222,6 +223,27 @@ mirrors() {
     esac
 }
 
+help_text() {
+    cat <<'TXT'
+Checking
+  Counts pacman, AUR, Flatpak, Snap, npm and pipx updates.
+  Runs 30 s after start, on the chosen interval and after each pacman change.
+  Check now runs it by hand.
+
+Updating
+  The update entries open a terminal and ask for your password.
+  Flatpak, Snap, npm and pipx entries show only when that source has updates.
+  Snap is skipped while snapd is off.
+TXT
+    if command -v pacman-mirrors >/dev/null; then
+        printf '\nMirrors\n  Fasttrack: fastest up-to-date mirrors.\n  Continent: mirrors near you.\n  Choose (all): pick mirrors from a list (takes a minute).\n'
+    elif command -v reflector >/dev/null; then
+        printf '\nMirrors\n  Reflector: fastest https mirrors, written to /etc/pacman.d/mirrorlist.\n'
+    fi
+}
+
+info() { term "update checker" "mbwl-updates help-text"; }
+
 # JSON for the bar button: the number of updates, a class for the color and a tooltip
 bar() {
     local n=0 s tip
@@ -273,6 +295,7 @@ menu() {
     if [[ -n $mirrors_here ]]; then
         if [[ $bar ]]; then echo "^sep(Mirrors)"; echo "$mirrors_here"; else echo "Mirrors,^checkout(updatesmirrors),network-wired"; fi
     fi
+    echo "About the update checker,mbwl-updates info,help-about"
     echo "^sep()"
     if [[ $bar ]]; then
         echo "Updates settings,mbwl-settings --tag updates,preferences-system"
@@ -291,9 +314,11 @@ case ${1:-check} in
     orphans) orphans ;;
     mirrors) mirrors "${2:-fasttrack}" ;;
     notify) toggle_notify "${2:-toggle}" ;;
+    info) info ;;
+    help-text) help_text ;;
     interval) set_interval "${2:-}" ;;
     bar) bar ;;
     status) [[ -f $off_flag ]] && echo notify=false || echo notify=true; echo "interval=$(minutes)" ;;
     --menu) menu "${2:-}" ;;
-    *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+    *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac
