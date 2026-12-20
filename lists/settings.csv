@@ -24,7 +24,7 @@ Keyboard,^checkout(keyboard),input-keyboard
 System,^checkout(system),computer
 
 ^tag(bar)
-^sep(Show)
+^sep(Bar)
 {bar:taskbar} Running apps,^checkout(tasks),view-list-details
 {bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle" --tag bar,view-grid
 ^sep(Buttons)
@@ -409,7 +409,7 @@ Edit hotkeys,geany $HOME/.config/mabox-labwc-ce/rc.xml,text-x-generic
 Reload labwc,labwc -r,view-refresh
 
 ^tag(system)
-^sep(Tools)
+^sep(System)
 Clipboard history,mbwl-clip,edit-paste
 System info,mbwl-sysinfo,dialog-information
 System report,mbwl-term -e sh -c 'mbwl-sysreport report --save; read -r',utilities-terminal

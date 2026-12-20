@@ -213,7 +213,7 @@ def menu():
             out.append("Previous,mbwl-music prev,media-skip-backward")
         out.append("Stop,mbwl-music stop,media-playback-stop")
         out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
-    out.append("^sep(Play)")
+    out.append("^sep(Listen)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
     out.append("YouTube,^search(mbwl-music search yt \"$1\"),system-search")
     out.append("Radio stations,^search(mbwl-music search radio \"$1\"),system-search")

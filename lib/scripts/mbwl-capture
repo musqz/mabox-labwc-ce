@@ -170,8 +170,8 @@ folder_menu() {
 
 case $view in
     shot)
-        header shot png jpg jpeg webp
-        echo '^sep(Screenshot)'
+        banner=$(header shot png jpg jpeg webp)
+        [[ -n $banner ]] && echo "$banner" || echo '^sep(Screenshot)'
         if (( ${#outputs[@]} > 1 )); then
             item "All screens" "mbwl-shot save screen" video-display
             sub "One screen" "oneshot" video-display
@@ -201,8 +201,8 @@ case $view in
         echo '^sep(Screen)'
         for d in 3 5 10 30; do item "Screen in ${d}s" "mbwl-shot --delay $d save screen"; done
         echo '^sep(Other)'
-        item "Other: area..." "mbwl-capture timer 'save area'"
-        item "Other: screen..." "mbwl-capture timer 'save screen'" ;;
+        item "Area..." "mbwl-capture timer 'save area'"
+        item "Screen..." "mbwl-capture timer 'save screen'" ;;
     format) choice shot_format "$(setting shot_format png)" png:png jpg:jpg webp:webp ;;
     recent)
         case $arg in
@@ -237,8 +237,8 @@ case $view in
         subfolder "Image folder" iv_dir
         subfolder "GIF folder" gif_dir ;;
     rec)
-        header rec mp4 mkv
-        echo '^sep(Record)'
+        banner=$(header rec mp4 mkv)
+        [[ -n $banner ]] && echo "$banner" || echo '^sep(Record)'
         if recording; then
             item "Stop recording" "screenrec-toggle --stop" media-playback-stop
             item "Pause / resume" "screenrec-toggle --pause" media-playback-pause
