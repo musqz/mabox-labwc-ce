@@ -1,4 +1,4 @@
-# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, eq:, notify:, updates: or colorize: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, notify:, updates: or colorize: key in curly braces becomes a filled or empty dot.
 # {bar:key} is filled when the key is true, {bar:key=value} when it has that value.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {header}
@@ -7,7 +7,6 @@ Bar,^checkout(bar),preferences-desktop
 Colors,^checkout(colors),preferences-desktop-theme
 Menu settings,^checkout(menus),applications-other
 ^sep(Tools)
-{eq:on} Equalizer,mbwl-settings --do "if mbwl-eq status | grep -qx default; then mbwl-eq off; else mbwl-eq on; fi",audio-card
 Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
 Conky manager,mbwl-conky manager,preferences-system
 Cava,^checkout(cava),audio-x-generic
