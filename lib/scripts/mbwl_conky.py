@@ -12,6 +12,7 @@ NAME is the config file name without .conkyrc, up to "_mb".
 Right click: edit the left click menu, position, transparency, borders, shadow, font, colors, edit or reload the config, stop.
 leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. [conky_colors] lists the conkies that follow the wallpaper (set in their Colors menu). `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
 """
+import functools
 import glob
 import os
 import re
@@ -278,6 +279,7 @@ SCHEME_FLAGS = ("own_window_transparent", "draw_shades", "draw_outline", "draw_b
 FOLLOW_MODES = (("", "Off"), ("dark", "Dark background"), ("light", "Light background"))
 
 
+@functools.cache
 def colors_module():
     """mbwl-colors has no .py name, so load it by path."""
     from importlib import machinery, util
@@ -295,6 +297,20 @@ def scheme_of(bg: str, fg: str, accents: list[str], border: str) -> dict[str, st
             "own_window_colour": bg, "default_shade_color": bg, "default_outline_color": bg}
 
 
+def spread(mod, accents: list[str]) -> list[str]:
+    """Three accents: a flat palette has one, but the bars and big text still need another tone."""
+    accents = list(accents)
+    for i, shift in ((1, 0.08), (2, -0.08)):
+        if len(accents) <= i or accents[i] in accents[:i]:
+            h, s_, l = mod.hsl(accents[0])
+            if s_ < 0.05:  # a gray has no hue to shift
+                step = 0.1 if l < 0.5 else -0.1
+                accents[i:i + 1] = [mod.hexc(h, s_, mod.clamp(l + step * i, 0, 1))]
+            else:
+                accents[i:i + 1] = [mod.hexc((h + shift) % 1.0, s_, l)]
+    return accents
+
+
 def scheme_from(colors: list[str], fit: bool, light: bool = False, style: str = "calm") -> dict[str, str]:
     """A scheme from palette or wallpaper colors; light swaps the dark background and light text."""
     mod = colors_module()
@@ -302,10 +318,7 @@ def scheme_from(colors: list[str], fit: bool, light: bool = False, style: str = 
     rest = sorted((c for c in set(colors) if c not in (d["bg"], d["fg"], d["accent"]) and 0.3 <= mod.hsl(c)[2] <= 0.85),
                   key=lambda c: -mod.hsl(c)[1])
     accents, bg, fg, border = [d["accent"]] + rest[:2], d["bg"], d["fg"], d["border"]
-    for i, shift in ((1, 0.08), (2, -0.08)):  # a flat wallpaper has one accent; the bars and big text still need another tone
-        if len(accents) <= i or accents[i] in accents[:i]:
-            h, s_, l = mod.hsl(accents[0])
-            accents[i:i + 1] = [mod.hexc((h + shift) % 1.0, s_, l)]
+    accents = spread(mod, accents)
     if light:
         bg, fg = fg, bg
         h, s_, l = mod.hsl(bg)
@@ -316,7 +329,7 @@ def scheme_from(colors: list[str], fit: bool, light: bool = False, style: str = 
 
 def desktop_scheme() -> dict[str, str]:
     cur = mbwl_profile.colors_for("conky")
-    return scheme_of(cur["bg"], cur["fg"], [cur["accent"]], cur["border"])
+    return scheme_of(cur["bg"], cur["fg"], spread(colors_module(), [cur["accent"]]), cur["border"])
 
 
 def desktop_colors() -> list[str]:

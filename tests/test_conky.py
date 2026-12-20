@@ -592,6 +592,18 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("\u2610  Transparent", root)
 
 
+class SpreadTest(unittest.TestCase):
+    def test_spread_keeps_the_first_accent_and_gives_three_tones(self):
+        mod = ck.colors_module()
+        for accents in (["#aa0000"], ["#aa0000", "#00aa00"], ["#aa0000", "#aa0000", "#aa0000"], ["#808080"], ["#000000"], ["#ffffff"]):
+            got = ck.spread(mod, accents)
+            self.assertEqual(got[0], accents[0])
+            self.assertEqual(len(set(got)), 3, accents)
+
+    def test_spread_leaves_distinct_accents_alone(self):
+        self.assertEqual(ck.spread(ck.colors_module(), ["#aa0000", "#00aa00", "#0000aa"]), ["#aa0000", "#00aa00", "#0000aa"])
+
+
 class ConkyProfileTest(unittest.TestCase):
     def setUp(self):
         patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": os.path.join(tmp, "config")})
@@ -605,6 +617,7 @@ class ConkyProfileTest(unittest.TestCase):
         scheme = ck.desktop_scheme()
         self.assertEqual((scheme["own_window_colour"], scheme["color0"], scheme["default_color"]), ("#010203", "#fafbfc", "#050607"))
         self.assertEqual(ck.desktop_colors()[-1], "#aa0000")
+        self.assertEqual(len({scheme["color1"], scheme["color2"], scheme["color3"]}), 3)
 
 
 if __name__ == "__main__":
