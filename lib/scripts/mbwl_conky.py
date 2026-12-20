@@ -10,7 +10,7 @@ usage: mbwl-conky click left|right   left: the conky's menu; right: its settings
 Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
 NAME is the config file name without .conkyrc, up to "_mb".
 Right click: edit the left click menu, position, transparency, borders, shadow, font, colors, edit or reload the config, stop.
-leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. follow_colors=off there stops the recoloring. `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
+leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. colors = desktop|wallpaper|off there sets where the *_mbcolor.conkyrc colors come from (default desktop; wallpaper uses the wallpaper even when a palette is set). `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
 """
 import glob
 import os
@@ -309,24 +309,33 @@ def desktop_colors() -> list[str]:
     return [mod.conf_color(k) for k in ("bg", "bg_alt", "border", "fg", "accent")]
 
 
-def follow_scheme() -> dict[str, str]:
-    """The colors of the desktop as a conky scheme, with accents from the wallpaper or palette the desktop colors came from."""
+COLOR_MODES = (("desktop", "Follow the desktop colors"), ("wallpaper", "Wallpaper colors only"), ("off", "Do not recolor"))
+
+
+def follow_scheme(mode: str = "desktop") -> dict[str, str]:
+    """A conky scheme with accents from the wallpaper or palette the desktop colors came from; mode wallpaper always uses the wallpaper."""
     mod = colors_module()
     source = mod.conf_color("source")
     try:
-        if source.startswith("palette:"):
+        if source.startswith("palette:") and mode != "wallpaper":
             return scheme_from(mod.pal_colors(mod.find_pal(source[8:])), False)
-        if source == "wallpaper" and os.path.isfile(mod.saved_wall()):
+        if (source == "wallpaper" or mode == "wallpaper") and os.path.isfile(mod.saved_wall()):
             return scheme_from(mod.wall_colors(mod.saved_wall()), True)
     except (SystemExit, OSError, subprocess.SubprocessError):
         pass
     return desktop_scheme()
 
 
+def color_mode() -> str:
+    mode = mbwl_conf.get("conky", "colors", "desktop")
+    return mode if mode in ("desktop", "wallpaper", "off") else "desktop"
+
+
 def recolor_all() -> None:
-    if mbwl_conf.get("conky", "follow_colors", "on") == "off":
+    mode = color_mode()
+    if mode == "off":
         return
-    scheme = follow_scheme()
+    scheme = follow_scheme(mode)
     for path in glob.glob(os.path.join(CONKY_DIR, "*_mbcolor.conkyrc")):
         apply_scheme(path, scheme)
 
@@ -536,6 +545,8 @@ def manager_csv() -> str:
     for path in sorted(glob.glob(os.path.join(CONKY_DIR, "*.conkyrc")), key=str.lower):
         on = os.path.realpath(path) in running
         out.append(menu_item(mark(on) + name_of(path).replace("_", " ").replace(",", " "), "mbwl-conky", "manage", "stop" if on else "start", path))
+    mode = color_mode()
+    out += ["^sep(Colors of the *_mbcolor conkies)"] + [menu_item(radio(mode == m) + label, "mbwl-conky", "manage", "colors", m) for m, label in COLOR_MODES]
     out += ["^sep(Session)", menu_item("Start the session", "mbwl-conky", "manage", "start-all"),
             menu_item("Reload all", "mbwl-conky", "manage", "reload-all"), menu_item("Stop all", "mbwl-conky", "manage", "stop-all"),
             "^sep()", menu_item("Open the folder", "mbwl-conky", "manage", "folder")]
@@ -559,6 +570,13 @@ def manage(argv: list[str]) -> None:
     elif cmd == "stop-all":
         subprocess.run(["pkill", "-x", "conky"], check=False)
     elif cmd == "reload-all":
+        for path in running_configs():
+            restart_one(path)
+    elif cmd == "colors" and len(argv) > 1 and argv[1] in ("desktop", "wallpaper", "off"):
+        values = dict(mbwl_conf.section("conky"))
+        values["colors"] = argv[1]
+        mbwl_conf.save("conky", values)
+        recolor_all()
         for path in running_configs():
             restart_one(path)
     else:
