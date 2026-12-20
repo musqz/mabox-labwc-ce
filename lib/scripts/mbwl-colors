@@ -56,18 +56,8 @@ def clamp(v: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, v))
 
 
-# how colors are made from a wallpaper: saturation range of the background and the text, saturation and lightness range of the accent
-STYLES = {
-    "calm": {"bg_s": (0, 0.5), "fg_s": (0, 0.3), "acc_s": (0.45, 0.85), "acc_l": (0.5, 0.65), "label": "Calm"},
-    "vibrant": {"bg_s": (0.25, 0.7), "fg_s": (0, 0.3), "acc_s": (0.75, 1.0), "acc_l": (0.5, 0.62), "label": "Vibrant"},
-    "muted": {"bg_s": (0, 0.2), "fg_s": (0, 0.15), "acc_s": (0.15, 0.4), "acc_l": (0.5, 0.65), "label": "Muted"},
-    "monochrome": {"bg_s": (0.12, 0.3), "fg_s": (0.08, 0.2), "acc_s": (0.3, 0.6), "acc_l": (0.5, 0.65), "label": "Monochrome", "mono": True},
-}
-
-
-def current_style() -> str:
-    style = mbwl_conf.get("colors", "style", "calm")
-    return style if style in STYLES else "calm"
+STYLES = mbwl_profile.STYLES
+current_style = mbwl_profile.current_style
 
 
 def derive(colors: list[str], fit: bool, style: str = "calm") -> dict[str, str]:
@@ -80,11 +70,15 @@ def derive(colors: list[str], fit: bool, style: str = "calm") -> dict[str, str]:
     acc = max(mid, key=lambda c: hsl(c)[1])
     ah, as_, al = hsl(acc)
     if fit:
-        acc = hexc(ah, clamp(as_, *st["acc_s"]), clamp(al, *st["acc_l"]))
+        def sat(s_: float, rng: tuple[float, float]) -> float:
+            return clamp(s_, 0 if s_ < 0.05 else rng[0], rng[1])  # a gray stays gray; hue 0 would make it red
+        acc = hexc(ah, sat(as_, st["acc_s"]), clamp(al, *st["acc_l"]))
         if st.get("mono"):
             dh = lh = ah
-        bg = hexc(dh, clamp(ds, *st["bg_s"]), clamp(dl, 0.08, 0.16))
-        fg = hexc(lh, clamp(ls, *st["fg_s"]), clamp(ll, 0.8, 0.9))
+            if as_ < 0.05:
+                ds = ls = 0
+        bg = hexc(dh, sat(ds, st["bg_s"]), clamp(dl, 0.08, 0.16))
+        fg = hexc(lh, sat(ls, st["fg_s"]), clamp(ll, 0.8, 0.9))
     else:
         bg, fg = cs[0], cs[-1]
     bh, bs, bl = hsl(bg)
@@ -353,6 +347,16 @@ def set_wall(img: str) -> None:
         sys.exit(f"mbwl-colors: swaybg failed: {exc}")
 
 
+def conf_value(key: str) -> str:
+    try:
+        for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
+            if line.startswith(key + "="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
 def conf_color(key: str) -> str:
     try:
         for line in open(os.path.join(CFG, "colors.conf"), encoding="utf-8"):
@@ -433,8 +437,11 @@ def main(argv: list[str]) -> None:
             sys.exit("mbwl-colors: style must be one of: " + ", ".join(STYLES))
         mbwl_conf.save("colors", {**mbwl_conf.section("colors"), "style": rest[0]})
         wall = saved_wall()
-        if os.path.isfile(wall):
-            apply(derive(wall_colors(wall), True, rest[0]), "wallpaper", wall, reload)
+        if conf_value("source") != "wallpaper" or not autotheme_on():
+            return  # palette colors and autotheming off stay as they are; the style is used by the next wallpaper
+        if not os.path.isfile(wall):
+            sys.exit(f"mbwl-colors: wallpaper not found: {wall}")
+        apply(derive(wall_colors(wall), True, rest[0]), "wallpaper", wall, reload)
     elif cmd == "styles":
         print("\n".join(f"{n}\t{v['label']}" for n, v in STYLES.items()))
     elif cmd == "refresh":

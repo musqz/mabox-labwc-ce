@@ -95,6 +95,20 @@ def colors_for(tool: str) -> dict[str, str]:
     return desktop()
 
 
+# how colors are made from a wallpaper: saturation range of the background and the text, saturation and lightness range of the accent
+STYLES = {
+    "calm": {"bg_s": (0, 0.5), "fg_s": (0, 0.3), "acc_s": (0.45, 0.85), "acc_l": (0.5, 0.65), "label": "Calm"},
+    "vibrant": {"bg_s": (0.25, 0.7), "fg_s": (0, 0.3), "acc_s": (0.75, 1.0), "acc_l": (0.5, 0.62), "label": "Vibrant"},
+    "muted": {"bg_s": (0, 0.2), "fg_s": (0, 0.15), "acc_s": (0.15, 0.4), "acc_l": (0.5, 0.65), "label": "Muted"},
+    "monochrome": {"bg_s": (0.12, 0.3), "fg_s": (0.08, 0.2), "acc_s": (0.3, 0.6), "acc_l": (0.5, 0.65), "label": "Monochrome", "mono": True},
+}
+
+
+def current_style() -> str:
+    style = mbwl_conf.get("colors", "style", "calm")
+    return style if style in STYLES else "calm"
+
+
 def use(tool: str, name: str) -> None:
     if tool not in TOOLS:
         raise ProfileError("tool must be one of: " + ", ".join(TOOLS))

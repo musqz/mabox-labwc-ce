@@ -148,3 +148,32 @@ class StyleTest(unittest.TestCase):
         for s in mc.STYLES:
             c = mc.derive(self.COLORS, True, s)
             self.assertGreater(mc.contrast(c["bg"], c["fg"]), 7, s)
+
+
+class StyleCommandTest(unittest.TestCase):
+    def setUp(self):
+        patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": os.path.join(tmp, "config")})
+        patch.start()
+        self.addCleanup(patch.stop)
+        os.makedirs(mc.CFG, exist_ok=True)
+        self.addCleanup(lambda: os.path.exists(os.path.join(mc.CFG, "mbwl.conf")) and os.remove(os.path.join(mc.CFG, "mbwl.conf")))
+
+    def conf(self, source):
+        open(os.path.join(mc.CFG, "colors.conf"), "w").write(f"source={source}\nwallpaper={os.path.join(tmp, 'gone.png')}\n")
+
+    def test_a_palette_keeps_its_colors_but_the_style_is_saved(self):
+        self.conf("palette:nord")
+        with mock.patch.object(mc, "apply") as apply:
+            mc.main(["style", "vibrant", "--no-reload"])
+        apply.assert_not_called()
+        self.assertEqual(mc.current_style(), "vibrant")
+
+    def test_a_missing_wallpaper_is_reported(self):
+        self.conf("wallpaper")
+        with mock.patch.object(mc, "autotheme_on", return_value=True), self.assertRaises(SystemExit):
+            mc.main(["style", "muted", "--no-reload"])
+
+    def test_gray_wallpaper_stays_gray(self):
+        for style in mc.STYLES:
+            c = mc.derive(["#101010", "#808080", "#f0f0f0"], True, style)
+            self.assertTrue(all(mc.hsl(c[k])[1] < 0.02 for k in ("bg", "fg", "accent")), style)
