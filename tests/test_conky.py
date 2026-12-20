@@ -481,6 +481,23 @@ class SettingsTest(unittest.TestCase):
         ck.apply_scheme(self.cfg, loaded)
         self.assertEqual(ck.conf_get(self.cfg, "border_width"), "2")
 
+    def test_default_color_is_the_text_when_the_conky_has_no_border_color(self):
+        scheme = {"default_color": "#111111", "color0": "#eeeeee", "color1": "#222222"}
+        plain = os.path.join(tempfile.mkdtemp(), "logo.conkyrc")
+        with open(plain, "w") as fh:
+            fh.write("conky.config = {\n    default_color = '#ffffff',\n}\n")
+        ck.apply_scheme(plain, scheme)
+        self.assertEqual(ck.conf_get(plain, "default_color"), "#eeeeee")
+
+    def test_session_line_quotes_a_path_with_spaces(self):
+        d = tempfile.mkdtemp()
+        with mock.patch.object(ck, "SESSION", os.path.join(d, "session")), mock.patch.object(ck, "pin_head"):
+            ck.start_one("/x/a b/c.conkyrc")
+            ck.start_one(os.path.expanduser("~/.config/conky/d.conkyrc"))
+            lines = open(os.path.join(d, "session")).read().splitlines()
+        self.assertEqual(lines[0], "conky -c '/x/a b/c.conkyrc' & sleep .5")
+        self.assertEqual(lines[1], "conky -c ~/.config/conky/d.conkyrc & sleep .5")
+
     def test_border_width_sets_the_margins(self):
         ck.set_border_width(self.cfg, 6)
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("border_width", "border_outer_margin", "border_inner_margin")], ["6", "3", "7"])

@@ -302,7 +302,7 @@ def scheme_from(colors: list[str], fit: bool, light: bool = False) -> dict[str, 
                   key=lambda c: -mod.hsl(c)[1])
     accents, bg, fg, border = [d["accent"]] + rest[:2], d["bg"], d["fg"], d["border"]
     for i, shift in ((1, 0.08), (2, -0.08)):  # a flat wallpaper has one accent; the bars and big text still need another tone
-        if len(accents) <= i or accents[i] == accents[0]:
+        if len(accents) <= i or accents[i] in accents[:i]:
             h, s_, l = mod.hsl(accents[0])
             accents[i:i + 1] = [mod.hexc((h + shift) % 1.0, s_, l)]
     if light:
@@ -369,7 +369,11 @@ def apply_scheme(path: str, scheme: dict[str, str]) -> None:
         if key in SCHEME_FLAGS:
             if conf_get(path, key):
                 conf_set(path, key, value)
-        elif key == "default_color" or conf_get(path, key):
+        elif key == "default_color":
+            # only a conky with borders and a color0 uses default_color as the border; otherwise it is the text
+            border = conf_get(path, "color0") and conf_get(path, "draw_borders") == "true"
+            conf_set(path, key, value if border or "color0" not in scheme else scheme["color0"], quote=True)
+        elif conf_get(path, key):
             conf_set(path, key, value, quote=True)
 
 
@@ -560,7 +564,7 @@ def start_one(path: str) -> None:
     if not any(in_line(path, line) for line in lines):
         home = os.path.expanduser("~")
         shown = "~" + path[len(home):] if path.startswith(home + os.sep) else path
-        write_session(lines + [f"conky -c {shown} & sleep .5"])
+        write_session(lines + [f"conky -c {shlex.quote(path) if re.search(r'[^\w~/.@%+=:,-]', shown) else shown} & sleep .5"])
     subprocess.Popen(["conky", "-c", path], start_new_session=True, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -590,8 +594,8 @@ def manage(argv: list[str]) -> None:
     elif cmd == "start-all":
         pin_session()
         if os.path.isfile(SESSION):
-            subprocess.run(["pkill", "-x", "conky"], check=False)
-            subprocess.Popen(["sh", SESSION], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            script = 'pkill -x conky; for _ in $(seq 30); do pgrep -x conky >/dev/null || break; sleep 0.1; done; sleep 1; exec sh "$1"'
+            subprocess.Popen(["sh", "-c", script, "sh", SESSION], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif cmd == "stop-all":
         subprocess.run(["pkill", "-x", "conky"], check=False)
     elif cmd == "reload-all":
@@ -599,12 +603,12 @@ def manage(argv: list[str]) -> None:
             restart_one(path)
     else:
         return
-    open_manager(delay=True)
+    open_manager(delay=True, delay_s=4 if cmd == "reload-all" else 1.5)
 
 
-def open_manager(delay: bool = False) -> None:
+def open_manager(delay: bool = False, delay_s: float = 1.5) -> None:
     """The menu is shown again after a choice so several conkies can be switched in one go."""
-    wait = "sleep 1.5; " if delay else ""
+    wait = f"sleep {delay_s}; " if delay else ""
     subprocess.Popen(["sh", "-c", wait + "exec mbwl-menu --center --csv-cmd 'mbwl-conky manager-csv'"], start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
