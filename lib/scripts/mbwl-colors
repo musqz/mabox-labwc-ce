@@ -3,7 +3,7 @@
 
 usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it (colors stay as they are when ~/.config/mabox-labwc-ce/autotheme says off)
        mbwl-colors pal NAME [--no-reload]     use a palette from lists/palettes
-       mbwl-colors list                       list palettes
+       mbwl-colors list [--colors]            list palettes, with --colors each name followed by its colors
        mbwl-colors restore                    rewrite the files and start the saved wallpaper (autostart)
        mbwl-colors refresh                    rewrite the files only
 """
@@ -395,7 +395,7 @@ def main(argv: list[str]) -> None:
         restore_files()
     elif cmd == "list":
         names = {f[:-4] for d in PAL_DIRS if os.path.isdir(d) for f in os.listdir(d) if f.endswith(".pal")}
-        print("\n".join(sorted(names)))
+        print("\n".join(f"{n} {' '.join(pal_colors(find_pal(n)))}" if "--colors" in rest else n for n in sorted(names)))
     elif cmd == "restore":
         restore_files()
         wall = saved_wall()

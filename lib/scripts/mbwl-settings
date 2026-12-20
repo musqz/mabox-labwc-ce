@@ -17,6 +17,8 @@ import time
 
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, HERE)
+from mbwl_conky import strip  # noqa: E402
 LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/mabox-labwc-ce/settings.csv",
          os.path.join(HERE, "..", "..", "lists", "settings.csv")]
 ON, OFF = "◉", "○"
@@ -136,14 +138,23 @@ def header() -> str:
     return out
 
 
+def palette_rows(command: str, icon: str = "preferences-desktop-theme") -> str:
+    """One row per palette: its colors as a strip, then the name; command gets the name in place of {}."""
+    rows = []
+    for line in output("mbwl-colors", "list", "--colors").splitlines():
+        name, *colors = line.split()
+        if len(colors) > 8:  # a long palette would make the row wider than the menu
+            colors = [colors[i * len(colors) // 8] for i in range(8)]
+        rows.append(f"{strip(colors)}  {name},{command.format(name)},{icon}\n")
+    return "".join(rows)
+
+
 def palettes() -> str:
-    names = output("mbwl-colors", "list").split()
-    return "".join(f"{n},mbwl-colors pal {n},preferences-desktop-theme\n" for n in names)
+    return palette_rows("mbwl-colors pal {}")
 
 
 def menu_palettes() -> str:
-    names = output("mbwl-colors", "list").split()
-    return "".join(f'{n},mbwl-settings --do "mbwl-menucfg profile {n}" --tag menus,preferences-desktop-theme\n' for n in names)
+    return palette_rows('mbwl-settings --do "mbwl-menucfg profile {}" --tag menus')
 
 
 def open_panel(tag: str, side: str = "") -> None:
