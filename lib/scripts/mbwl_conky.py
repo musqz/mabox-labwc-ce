@@ -594,7 +594,7 @@ def manage(argv: list[str]) -> None:
     elif cmd == "start-all":
         pin_session()
         if os.path.isfile(SESSION):
-            script = 'pkill -x conky; for _ in $(seq 30); do pgrep -x conky >/dev/null || break; sleep 0.1; done; sleep 1; exec sh "$1"'
+            script = 'pkill -x conky; for _ in $(seq 30); do pgrep -x conky >/dev/null || break; sleep 0.1; done; sleep 1; ' + mbwl_conf.START_SESSION
             subprocess.Popen(["sh", "-c", script, "sh", SESSION], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif cmd == "stop-all":
         subprocess.run(["pkill", "-x", "conky"], check=False)
@@ -852,7 +852,7 @@ def toggle() -> None:
         subprocess.run(["pkill", "-x", "conky"], check=False)
     elif os.path.isfile(session):
         pin_session()
-        subprocess.Popen(["sh", session], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["sh", "-c", mbwl_conf.START_SESSION, "sh", session], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
         subprocess.run(["notify-send", "Conky", "No " + session], check=False)
 

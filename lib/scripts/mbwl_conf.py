@@ -67,6 +67,10 @@ def save(name: str, values: dict[str, str]) -> None:
     os.replace(tmp, path)
 
 
+# the session file waits 0.5 s per conky; 0.1 s still paints them all
+START_SESSION = 'f=$(mktemp) && sed -E "s/sleep +[0-9.]+/sleep .1/g" "$1" > "$f" && sh "$f"; rm -f "$f"'
+
+
 def restart_conky() -> None:
     """labwc -r shrinks the conky windows and a conky reload loses their text, so start them again like the autostart does.
 
@@ -75,5 +79,5 @@ def restart_conky() -> None:
     session = os.path.expanduser("~/.config/conky/conky-sessionfile")
     if subprocess.run(["pgrep", "-x", "conky"], capture_output=True, check=False).returncode or not os.path.isfile(session):
         return
-    script = 'pkill -x conky; for _ in $(seq 30); do pgrep -x conky >/dev/null || break; sleep 0.1; done; pkill -9 -x conky; sleep 1; mbwl-conky pin; exec sh "$1"'
+    script = 'pkill -x conky; for _ in $(seq 30); do pgrep -x conky >/dev/null || break; sleep 0.1; done; pkill -9 -x conky; sleep 1; mbwl-conky pin; ' + START_SESSION
     subprocess.Popen(["sh", "-c", script, "sh", session], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
