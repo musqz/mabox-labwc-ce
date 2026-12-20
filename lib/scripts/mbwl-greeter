@@ -30,6 +30,7 @@ import mbwl_profile  # noqa: E402
 
 TARGET = "/var/lib/mbwl-greeter"
 GREETD = "/etc/greetd/config.toml"
+DM_LINK = "/etc/systemd/system/display-manager.service"
 SESSION = "/usr/lib/mabox-labwc-ce/mbwl-greeter-session"
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "mabox-labwc-ce", "greeter-previous")
 DEFAULTS = {"wallpaper": "", "style": "frame", "profile": "", "font": "", "fill": "crop", "clock": "true", "clock_position": "top-right", "font_size": "13", "width": "320", "monitor": ""}
@@ -354,8 +355,10 @@ def switch() -> None:
         backup = f"{GREETD}.bak-{subprocess.run(['date', '+%Y-%m-%d-%H%M%S'], capture_output=True, text=True).stdout.strip()}"
         sudo("cp", "-a", GREETD, backup)
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    # `enable --force greetd` replaces the link of the current display manager; restore needs its name
+    old_dm = os.path.basename(os.path.realpath(DM_LINK)) if os.path.islink(DM_LINK) else ""
     with open(STATE, "w", encoding="utf-8") as fh:
-        fh.write(backup + "\n")
+        fh.write(f"{backup}\n{'' if old_dm == 'greetd.service' else old_dm}\n")
     sudo("install", "-d", "-o", "greeter", "-g", "greeter", "-m", "755", TARGET)
     text = f'[terminal]\nvt = 1\n\n[default_session]\ncommand = "{SESSION}"\nuser = "greeter"\n'
     subprocess.run(["sudo", "tee", GREETD], input=text, text=True, stdout=subprocess.DEVNULL, check=True)
@@ -367,14 +370,20 @@ def switch() -> None:
 
 def restore() -> None:
     try:
-        backup = open(STATE, encoding="utf-8").read().strip()
+        backup, old_dm = (open(STATE, encoding="utf-8").read().split("\n") + ["", ""])[:2]
     except OSError:
         sys.exit("mbwl-greeter: no earlier greetd config is known")
-    if not backup or not os.path.exists(backup):
+    if backup and not os.path.exists(backup):
         sys.exit("mbwl-greeter: the backup of the old config is gone")
-    if input(f"Put back {backup}. Continue? [y/N] ").lower() != "y":
+    if not backup and not old_dm:
+        sys.exit("mbwl-greeter: nothing to put back")
+    what = ", ".join(x for x in (f"the config {backup}" if backup else "", f"the login manager {old_dm}" if old_dm else "") if x)
+    if input(f"Put back {what}. Continue? [y/N] ").lower() != "y":
         return
-    sudo("cp", "-a", backup, GREETD)
+    if backup:
+        sudo("cp", "-a", backup, GREETD)
+    if old_dm:
+        sudo("systemctl", "enable", "--force", old_dm)
     print("Done. Reboot to use it; logging out is not enough.")
 
 
