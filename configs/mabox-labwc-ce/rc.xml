@@ -357,6 +357,9 @@
     <keybind key="W-A-k">
       <action name="Execute" command="mbwl-fitts" />
     </keybind>
+    <keybind key="W-A-c">
+      <action name="Execute" command="mbwl-conky manager" />
+    </keybind>
     <keybind key="W-A-C-F1">
       <action name="GoToDesktop" to="1" />
     </keybind>

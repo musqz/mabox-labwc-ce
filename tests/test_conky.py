@@ -21,6 +21,55 @@ def popen(calls):
     return mock.patch.object(ck.subprocess, "Popen", lambda cmd, **kw: calls.append(cmd))
 
 
+class ManagerTest(unittest.TestCase):
+    def setUp(self):
+        os.makedirs(ck.CONKY_DIR, exist_ok=True)
+        self.files = [os.path.join(ck.CONKY_DIR, n + "_mbcolor.conkyrc") for n in ("Alpha", "Beta_two")]
+        for f in self.files:
+            open(f, "w").write("conky.config = {\n};\n")
+        open(ck.SESSION, "w").write("conky -c ~/.config/conky/Alpha_mbcolor.conkyrc & sleep .5\n")
+
+    def tearDown(self):
+        for f in self.files + [ck.SESSION]:
+            if os.path.exists(f):
+                os.remove(f)
+
+    def test_csv_marks_running_conkies(self):
+        with mock.patch.object(ck, "running_configs", lambda: [self.files[0]]):
+            out = ck.manager_csv().splitlines()
+        self.assertIn("\u2611  Alpha,mbwl-conky manage stop " + self.files[0], out)
+        self.assertIn("\u2610  Beta two,mbwl-conky manage start " + self.files[1], out)
+
+    def test_menu_parses(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
+        from mbwl_menu.csvparse import ROOT, parse
+        warnings = []
+        items = parse(ck.manager_csv(), warn=warnings.append)[ROOT]
+        self.assertEqual(warnings, [])
+        for it in items:
+            self.assertTrue(it.kind == "sep" or it.cmd.startswith("mbwl-conky manage"), it)
+
+    def test_start_adds_to_the_session_and_stop_removes(self):
+        calls = []
+        with mock.patch.object(ck, "pin_head"), popen(calls):
+            ck.start_one(self.files[1])
+            ck.start_one(self.files[1])
+        self.assertEqual(calls, [["conky", "-c", self.files[1]]] * 2)
+        lines = ck.session_lines()
+        self.assertEqual(len([l for l in lines if "Beta_two" in l]), 1)
+        self.assertEqual(len(lines), 2)
+        with mock.patch.object(ck.subprocess, "run"):
+            ck.stop_one(self.files[0])
+        self.assertEqual([l for l in ck.session_lines() if "Alpha" in l], [])
+
+    def test_a_choice_shows_the_menu_again(self):
+        calls = []
+        with mock.patch.object(ck, "pin_head"), popen(calls):
+            ck.manage(["start", self.files[1]])
+        self.assertEqual(calls[-1][:2], ["sh", "-c"])
+        self.assertIn("manager-csv", calls[-1][2])
+
+
 class ConkyTest(unittest.TestCase):
     def setUp(self):
         os.makedirs(MENUS, exist_ok=True)

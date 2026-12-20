@@ -3,6 +3,7 @@
 usage: mbwl-conky click left|right   left: the conky's menu; right: its settings menu
        mbwl-conky which           print the config of the conky under the pointer
        mbwl-conky toggle          stop the conkies, or start the ones in ~/.config/conky/conky-sessionfile (W-c)
+       mbwl-conky manager         menu with every conky: click to start or stop it (W-A-c)
        mbwl-conky pin             put the conkies of the session file on the monitor of `output` in [conky] of mbwl.conf (default: the bar output)
 
 Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
@@ -10,6 +11,7 @@ NAME is the config file name without .conkyrc, up to "_mb".
 Right click: edit the left click menu, position, transparency, borders, shadow, font, colors, edit or reload the config, stop.
 leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
 """
+import glob
 import os
 import re
 import shlex
@@ -448,17 +450,88 @@ def edit_menu(name: str) -> None:
     subprocess.Popen(["geany", csv], start_new_session=True)
 
 
+SESSION = os.path.join(CONKY_DIR, "conky-sessionfile")
+
+
+def session_lines() -> list[str]:
+    try:
+        with open(SESSION, encoding="utf-8") as fh:
+            return fh.read().splitlines()
+    except OSError:
+        return []
+
+
+def in_line(path: str, line: str) -> bool:
+    return bool(re.search(r"(^|[/\s'\"])" + re.escape(os.path.basename(path)) + r"(?=[\s'\"&;]|$)", line))
+
+
+def write_session(lines: list[str]) -> None:
+    os.makedirs(os.path.dirname(SESSION), exist_ok=True)
+    with open(SESSION, "w", encoding="utf-8") as fh:
+        fh.write("".join(line + "\n" for line in lines))
+
+
 def stop_one(path: str) -> None:
     subprocess.run(["pkill", "-f", "-x", f"conky -c {re.escape(path)}"], check=False)
-    session = os.path.join(CONKY_DIR, "conky-sessionfile")
-    try:
-        with open(session, encoding="utf-8") as fh:
-            lines = fh.read().splitlines()
-    except OSError:
+    lines = session_lines()
+    if lines:
+        write_session([line for line in lines if not in_line(path, line)])
+
+
+def start_one(path: str) -> None:
+    """Start a conky on the right monitor and keep it in the session file."""
+    pin_head(path)
+    lines = session_lines()
+    if not any(in_line(path, line) for line in lines):
+        home = os.path.expanduser("~")
+        shown = "~" + path[len(home):] if path.startswith(home + os.sep) else path
+        write_session(lines + [f"conky -c {shown} & sleep .5"])
+    subprocess.Popen(["conky", "-c", path], start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def manager_csv() -> str:
+    """Every conky in the conky folder, checked when it runs; a click starts or stops it."""
+    running = {os.path.realpath(p) for p in running_configs()}
+    out = ["^sep(Conkies)"]
+    for path in sorted(glob.glob(os.path.join(CONKY_DIR, "*.conkyrc")), key=str.lower):
+        on = os.path.realpath(path) in running
+        out.append(menu_item(mark(on) + name_of(path).replace("_", " ").replace(",", " "), "mbwl-conky", "manage", "stop" if on else "start", path))
+    out += ["^sep(Session)", menu_item("Start the session", "mbwl-conky", "manage", "start-all"),
+            menu_item("Reload all", "mbwl-conky", "manage", "reload-all"), menu_item("Stop all", "mbwl-conky", "manage", "stop-all"),
+            "^sep()", menu_item("Open the folder", "mbwl-conky", "manage", "folder")]
+    return "\n".join(out) + "\n"
+
+
+def manage(argv: list[str]) -> None:
+    cmd = argv[0]
+    if cmd == "folder":
+        subprocess.Popen(["xdg-open", CONKY_DIR], start_new_session=True)
         return
-    mine = re.compile(r"(^|[/\s'\"])" + re.escape(os.path.basename(path)) + r"(?=[\s'\"&;]|$)")
-    with open(session, "w", encoding="utf-8") as fh:
-        fh.write("".join(line + "\n" for line in lines if not mine.search(line)))
+    if cmd == "start" and len(argv) > 1:
+        start_one(argv[1])
+    elif cmd == "stop" and len(argv) > 1:
+        stop_one(argv[1])
+    elif cmd == "start-all":
+        pin_session()
+        if os.path.isfile(SESSION):
+            subprocess.run(["pkill", "-x", "conky"], check=False)
+            subprocess.Popen(["sh", SESSION], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif cmd == "stop-all":
+        subprocess.run(["pkill", "-x", "conky"], check=False)
+    elif cmd == "reload-all":
+        for path in running_configs():
+            restart_one(path)
+    else:
+        return
+    open_manager(delay=True)
+
+
+def open_manager(delay: bool = False) -> None:
+    """The menu is shown again after a choice so several conkies can be switched in one go."""
+    wait = "sleep 1.5; " if delay else ""
+    subprocess.Popen(["sh", "-c", wait + "exec mbwl-menu --center --csv-cmd 'mbwl-conky manager-csv'"], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def menu_item(label: str, *cmd: str) -> str:
@@ -707,6 +780,12 @@ def main(argv: list[str]) -> None:
         toggle()
     elif argv[:1] == ["pin"]:
         pin_session()
+    elif argv[:1] == ["manager"]:
+        open_manager()
+    elif argv[:1] == ["manager-csv"]:
+        sys.stdout.write(manager_csv())
+    elif argv[:1] == ["manage"] and len(argv) > 1:
+        manage(argv[1:])
     elif argv[:1] == ["which"]:
         print(config_under_pointer())
     else:
