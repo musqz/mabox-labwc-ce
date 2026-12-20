@@ -212,7 +212,7 @@ def colorize() -> str:
     out += "Color by color," + back.format("mbwl-profile new color") + ",preferences-desktop-color\n"
     out += "^sep(Tools)\n"
     every = all(mbwl_profile.assigned(t) == "follow" for t, _ in COLORIZE_TOOLS)
-    out += f'{ON if every else OFF} Follow desktop in all apps,' + back.format("mbwl-profile use all follow") + ",preferences-desktop-theme\n"
+    out += f'{ON if every else OFF} Follow the desktop on all apps,' + back.format("mbwl-profile use all follow") + ",preferences-desktop-theme\n"
     out += "".join(f"{label},^checkout(tool_{t}),preferences-desktop\n" for t, label in COLORIZE_TOOLS)
     out += "^tag(colnewpal)\n^sep(From palette)\n"
     out += palette_rows('mbwl-settings --do "mbwl-profile new pal {}" --tag colorize')
