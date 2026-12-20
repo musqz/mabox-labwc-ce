@@ -196,22 +196,38 @@ def head_of(path: str) -> tuple[int, int, int, int]:
 
 
 def place_next_to(path: str, other: str, side: str) -> bool:
-    """Right or left of the other conky; the same top as a conky at the top, the same bottom as one at the bottom."""
+    """Right, left, above or below the other conky.
+
+    Beside it the top (or the bottom, for a conky at the bottom) lines up; above or below it the left, right or middle line
+    follows the other conky's alignment. False when there is no room on the monitor.
+    """
     mine, theirs = window_of(path), window_of(other)
     hx, hy, hw, hh = head_of(path)
     if not mine or not theirs or not hh:
         return False
-    x = theirs["X"] + theirs["WIDTH"] + NEXT_GAP if side == "right" else theirs["X"] - mine["WIDTH"] - NEXT_GAP
-    if x < hx:
+    align = conf_get(other, "alignment")
+    bottom = align.startswith("bottom")
+    if side in ("right", "left"):
+        x = theirs["X"] + theirs["WIDTH"] + NEXT_GAP if side == "right" else theirs["X"] - mine["WIDTH"] - NEXT_GAP
+        y = theirs["Y"] + theirs["HEIGHT"] - mine["HEIGHT"] if bottom else theirs["Y"]
+    else:
+        if align.endswith("right"):
+            x = theirs["X"] + theirs["WIDTH"] - mine["WIDTH"]
+        elif align.endswith("middle"):
+            x = theirs["X"] + (theirs["WIDTH"] - mine["WIDTH"]) // 2
+        else:
+            x = theirs["X"]
+        y = theirs["Y"] - mine["HEIGHT"] - NEXT_GAP if side == "above" else theirs["Y"] + theirs["HEIGHT"] + NEXT_GAP
+    if x < hx or (side in ("above", "below") and (y < hy or y + mine["HEIGHT"] > hy + hh)):
         return False
     off = border_offset(path)
     conf_set(path, "gap_x", str(x - hx + off))
-    if conf_get(other, "alignment").startswith("bottom"):
+    if bottom:
         conf_set(path, "alignment", "bottom_left", quote=True)
-        conf_set(path, "gap_y", str(hy + hh - (theirs["Y"] + theirs["HEIGHT"]) + off))
+        conf_set(path, "gap_y", str(hy + hh - (y + mine["HEIGHT"]) + off))
     else:
         conf_set(path, "alignment", "top_left", quote=True)
-        conf_set(path, "gap_y", str(theirs["Y"] - hy + off))
+        conf_set(path, "gap_y", str(y - hy + off))
     return True
 
 
@@ -546,29 +562,35 @@ def radio(on: bool) -> str:
     return "\u25c9  " if on else "\u25cb  "
 
 
-def menu_csv(path: str, view: str = "") -> str:
+def menu_csv(path: str, view: str = "", arg: str = "") -> str:
     """The settings menu of one conky as menu csv; submenus are ^pipe() calls of this same function."""
     me = ["mbwl-conky"]
 
     def act(label: str, *args: str) -> str:
         return menu_item(label, *me, *args)
 
-    def sub(label: str, name: str) -> str:
-        return f"{label},^pipe(mbwl-conky menu {shlex.quote(path)} {name})"
+    def sub(label: str, name: str, *extra: str) -> str:
+        return f"{label},^pipe(mbwl-conky menu {' '.join(shlex.quote(a) for a in (path, name, *extra))})"
 
     name = name_of(path)
     title = name.replace("_", " ")
     out: list[str] = []
     if view == "position":
+        out += ["^sep(Position)", act("Click where it should go...", "pos", path, "click"), sub("Next to", "next"), sub("Screen corners and edges", "align")]
+    elif view == "align":
         cur = conf_get(path, "alignment")
-        out += ["^sep(Position)", act("Click where it should go...", "pos", path, "click"), sub("Next to...", "next"), "^sep()"]
-        out += [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
+        out += ["^sep(Screen)"] + [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
     elif view == "next":
         out.append("^sep(Next to)")
         for other in running_configs():
             if other != path:
-                label = name_of(other).replace("_", " ")
-                out += [act("Right of " + label, "pos", path, "next", other, "right"), act("Left of " + label, "pos", path, "next", other, "left")]
+                out.append(sub(name_of(other).replace("_", " ").replace(",", " "), "next-of", other))
+        if len(out) == 1:
+            out.append("No other conky is running,")
+    elif view == "next-of":
+        label = name_of(arg).replace("_", " ").replace(",", " ")
+        out.append(f"^sep({label})")
+        out += [act(label, "pos", path, "next", arg, side) for side, label in (("right", "To the right"), ("left", "To the left"), ("above", "Above"), ("below", "Below"))]
     elif view == "clock":
         out += ["^sep(Clock)", act(mark(os.path.exists(flag_file("seconds"))) + "Show seconds", "toggle-file", path, "seconds"),
                 act(mark(os.path.exists(flag_file("date"))) + "Show the date", "toggle-file", path, "date"),
@@ -773,7 +795,7 @@ def main(argv: list[str]) -> None:
         if config:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
-        sys.stdout.write(menu_csv(argv[1], argv[2] if len(argv) > 2 else ""))
+        sys.stdout.write(menu_csv(argv[1], *argv[2:4]))
     elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["tpl"], ["clock-size"], ["logo-size"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:

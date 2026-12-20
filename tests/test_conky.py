@@ -306,6 +306,20 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_y")], ["bottom_left", str(1440 - 190 + 12)])
             self.assertFalse(ck.place_next_to(self.cfg, "gone", "right"))
 
+    def test_above_and_below_another_conky(self):
+        other = os.path.join(os.path.dirname(self.cfg), "other2.conkyrc")
+        with open(other, "w") as f:
+            f.write("conky.config = {\n\talignment = 'top_right',\n};\n")
+        wins = {self.cfg: {"X": 18, "Y": 500, "WIDTH": 240, "HEIGHT": 100}, other: {"X": 300, "Y": 400, "WIDTH": 300, "HEIGHT": 200}}
+        xr = " 0: +HDMI-A-2 2560/600x1440/340+0+0  HDMI-A-2\n"
+        with mock.patch.object(ck, "window_of", lambda p: wins.get(p, {})), mock.patch.object(ck, "run", lambda *a: xr):
+            self.assertTrue(ck.place_next_to(self.cfg, other, "below"))
+            self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["top_left", str(300 + 300 - 240 + 12), str(610 + 12)])
+            self.assertTrue(ck.place_next_to(self.cfg, other, "above"))
+            self.assertEqual(ck.conf_get(self.cfg, "gap_y"), str(400 - 100 - 10 + 12))
+            wins[other]["Y"] = 50
+            self.assertFalse(ck.place_next_to(self.cfg, other, "above"))
+
     def test_pin_puts_the_conky_on_the_output(self):
         xr = " 0: +DP-1 1920/1x1080/1+2560+180  DP-1\n 1: +HDMI-A-2 2560/1x1440/1+0+0  HDMI-A-2\n"
         conf = {("conky", "output"): "", ("bar", "output"): "HDMI-A-2"}
@@ -471,7 +485,7 @@ class SettingsTest(unittest.TestCase):
     def test_menus_parse(self):
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
         from mbwl_menu.csvparse import ROOT, parse
-        for view in ("", "position", "borders", "font", "colors", "schemes"):
+        for view in ("", "position", "align", "next", "borders", "font", "colors", "schemes"):
             warnings = []
             items = parse(ck.menu_csv(self.cfg, view), warn=warnings.append)[ROOT]
             self.assertTrue(items, view)
