@@ -420,40 +420,66 @@ class SettingsTest(unittest.TestCase):
         root = parse(ck.menu_csv(self.kind_cfg(CLOCK)), warn=lambda w: None)[ROOT]
         self.assertIn("Clock", [i.desc for i in root])
 
-    def test_recolor_gives_mbcolor_conkies_the_scheme(self):
+    def test_follow_is_kept_per_conky(self):
+        saved = {}
+        with mock.patch.object(ck.mbwl_conf, "section", lambda n: dict(saved.get(n, {}))), \
+                mock.patch.object(ck.mbwl_conf, "save", lambda n, v: saved.update({n: v})):
+            self.assertEqual(ck.follow_of(self.cfg), "")
+            ck.set_follow(self.cfg, "light")
+            self.assertEqual(ck.follow_of(self.cfg), "light")
+            ck.set_follow(self.cfg, "")
+            self.assertEqual(ck.follow_of(self.cfg), "")
+            self.assertEqual(saved["conky_colors"], {})
+
+    def test_recolor_only_touches_the_conkies_that_follow(self):
         os.makedirs(ck.CONKY_DIR, exist_ok=True)
-        mine = os.path.join(ck.CONKY_DIR, "follow_mbcolor.conkyrc")
-        other = os.path.join(ck.CONKY_DIR, "plain.conkyrc")
-        for f in (mine, other):
+        follows = os.path.join(ck.CONKY_DIR, "follows.conkyrc")
+        own = os.path.join(ck.CONKY_DIR, "own.conkyrc")
+        for f in (follows, own):
             self.addCleanup(os.remove, f)
             with open(f, "w") as fh:
                 fh.write(SAMPLE)
         scheme = {"default_color": "#111111", "color1": "#222222", "own_window_colour": "#333333"}
-        conf = {}
-        with mock.patch.object(ck, "follow_scheme", lambda: scheme), mock.patch.object(ck.mbwl_conf, "get", lambda s, k, d: conf.get(k, d)):
+        modes = {"follows": "dark"}
+        with mock.patch.object(ck, "wall_scheme", lambda light: scheme), \
+                mock.patch.object(ck.mbwl_conf, "section", lambda n: dict(modes)):
             ck.recolor_all()
-            self.assertEqual([ck.conf_get(mine, k) for k in ("default_color", "color1", "own_window_colour")], ["#111111", "#222222", "#333333"])
-            self.assertEqual(ck.conf_get(other, "default_color"), "#f8f8ff")
-            scheme["default_color"] = "#999999"
-            conf["colors"] = "off"
-            ck.recolor_all()
-        self.assertEqual(ck.conf_get(mine, "default_color"), "#111111")
+        self.assertEqual([ck.conf_get(follows, k) for k in ("default_color", "color1", "own_window_colour")], ["#111111", "#222222", "#333333"])
+        self.assertEqual(ck.conf_get(own, "default_color"), "#f8f8ff")
 
-    def test_color_mode_choice_is_saved_and_applied(self):
+    def test_follow_action_applies_and_a_choice_stops_following(self):
         saved = {}
-        with mock.patch.object(ck.mbwl_conf, "save", lambda n, v: saved.update({n: v})), mock.patch.object(ck, "recolor_all") as rc, \
-                mock.patch.object(ck, "running_configs", lambda: []), popen([]):
-            ck.manage(["colors", "off"])
-        self.assertEqual(saved["conky"]["colors"], "off")
-        rc.assert_called_once()
+        scheme = {"default_color": "#111111", "color1": "#222222"}
+        with mock.patch.object(ck.mbwl_conf, "section", lambda n: dict(saved.get(n, {}))), mock.patch.object(ck.mbwl_conf, "save", lambda n, v: saved.update({n: v})), \
+                mock.patch.object(ck, "wall_scheme", lambda light: scheme), mock.patch.object(ck, "restart_one"):
+            ck.apply_action(["follow", self.cfg, "dark"])
+            self.assertEqual(saved["conky_colors"][ck.follow_key(self.cfg)], "dark")
+            self.assertEqual(ck.conf_get(self.cfg, "color1"), "#222222")
+            with mock.patch.object(ck, "desktop_scheme", lambda: scheme):
+                ck.apply_action(["scheme", self.cfg, "desktop"])
+            self.assertEqual(saved["conky_colors"], {})
+            ck.apply_action(["follow", self.cfg, "dark"])
+            with mock.patch.object(ck, "pick_point", lambda: ""), mock.patch.object(ck.subprocess, "run", lambda *a, **k: mock.Mock(stdout="#abcdef\n")):
+                ck.pick_color(self.cfg, "color1")
+            self.assertEqual(saved["conky_colors"], {})
+            self.assertEqual(ck.conf_get(self.cfg, "color1"), "#abcdef")
 
-    def test_follow_scheme_uses_the_palette_of_the_desktop(self):
+    def test_light_scheme_swaps_background_and_text(self):
+        colors = ["#101018", "#f0f0e8", "#cc3333", "#33aa55", "#3355cc"]
+        dark, light = ck.scheme_from(colors, True), ck.scheme_from(colors, True, light=True)
+        self.assertEqual((light["own_window_colour"], light["color0"]), (dark["color0"], dark["own_window_colour"]))
         mod = ck.colors_module()
-        with mock.patch.object(mod, "conf_color", lambda k: "palette:nord" if k == "source" else "#000000"):
-            with mock.patch.object(ck, "colors_module", lambda: mod):
-                scheme = ck.follow_scheme()
-        self.assertEqual(scheme["own_window_colour"], "#2e3440")
-        self.assertEqual(scheme["color8"], scheme["default_color"])
+        self.assertGreater(mod.hsl(light["own_window_colour"])[2], 0.5)
+        self.assertLessEqual(mod.hsl(light["color1"])[2], 0.41)
+
+    def test_saved_scheme_keeps_borders_and_shadow(self):
+        with mock.patch.object(ck, "SCHEME_DIR", os.path.join(tempfile.mkdtemp(), "schemes")):
+            ck.save_scheme("full", ck.current_scheme(self.cfg))
+            loaded = ck.load_scheme("full")
+        self.assertEqual((loaded["draw_borders"], loaded["border_width"]), ("true", "2"))
+        ck.conf_set(self.cfg, "border_width", "6")
+        ck.apply_scheme(self.cfg, loaded)
+        self.assertEqual(ck.conf_get(self.cfg, "border_width"), "2")
 
     def test_border_width_sets_the_margins(self):
         ck.set_border_width(self.cfg, 6)
@@ -481,7 +507,7 @@ class SettingsTest(unittest.TestCase):
 
     def test_scheme_from_colors(self):
         s = ck.scheme_from(["#101010", "#f0f0f0", "#cc3333", "#33cc33", "#3333cc"], False)
-        self.assertEqual((s["own_window_colour"], s["default_color"]), ("#101010", "#f0f0f0"))
+        self.assertEqual((s["own_window_colour"], s["color0"]), ("#101010", "#f0f0f0"))
         self.assertEqual({s["color1"], s["color2"], s["color3"]}, {"#cc3333", "#33cc33", "#3333cc"})
 
     def test_saved_schemes(self):
