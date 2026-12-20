@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Show a check circle or a package on the bar updates button, as in the Noctalia bar.
+- Add larger bar heights, text and icon sizes, clock sizes up to 96 px and tray icon sizes up to 96 px.
+- Add Transparent under Settings → Bar → Look.
+- Add Reload bar to Settings → Bar; Reset bar asks for confirmation.
+- Remove the One button per app option; waybar cannot list the hidden windows.
+- Add Use wallpaper colors now to Settings → Colors: turns autotheming on and lets every tool follow the wallpaper.
+- Make Muted and Monochrome differ more from Calm; add the Contrast style (an accent in another hue of the wallpaper).
 - Set the logo colors for conky, bar and menus: foreground and background follow the desktop colors or a picked color, plus reverse (conky right click → Logo).
 - Remove the Equalizer toggle from Settings; middle click on the volume mutes.
 - Add clock settings: format dialog, font, size and what a click opens; right click on the clock opens them. The hover shows the date.
