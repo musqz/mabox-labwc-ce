@@ -2,6 +2,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 import threading
 
 import cairo
@@ -11,10 +12,11 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("Pango", "1.0")
+gi.require_version("PangoCairo", "1.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
 
-from . import theme  # noqa: E402
+from . import glyphs, theme  # noqa: E402
 from .config import num  # noqa: E402
 from .csvparse import ROOT, Item, run_pipe  # noqa: E402
 
@@ -107,6 +109,7 @@ class MenuWindow(Gtk.Window):
     def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None):
         super().__init__()
         self.menus, self.cfg, self.at = menus, cfg, at
+        self.glyph_font = self._glyph_font() if cfg.get("glyph_icons") == "true" else ""
         self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "bottom")
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
         self.cols: list[Column] = []
@@ -514,7 +517,11 @@ class MenuWindow(Gtk.Window):
         m = re.search(r"\bsize=(\d+)", it.meta)
         if m:
             size = int(m.group(1))
-        icon = self._icon(it.icon, size) if it.icon and size else None
+        if self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
+            # a name without a glyph leaves an empty slot: only the start menu shows icon theme images
+            icon = self._glyph(glyphs.GLYPHS[it.icon], size) if it.icon in glyphs.GLYPHS else None
+        else:
+            icon = self._icon(it.icon, size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
@@ -545,6 +552,24 @@ class MenuWindow(Gtk.Window):
     def is_thumb(it: Item) -> bool:
         """An image file with its own size= is a thumbnail: the row shows the image only."""
         return os.path.isabs(it.icon) and bool(re.search(r"\bsize=[1-9]\d*", it.meta))
+
+    @staticmethod
+    def _glyph_font() -> str:
+        """The installed Symbols Nerd Font family, or "" with a hint: without it the menus fall back to the icon theme."""
+        families = {f.get_name() for f in PangoCairo.font_map_get_default().list_families()}
+        font = next((f for f in glyphs.FONTS if f in families), "")
+        if not font:
+            print("mbwl-menu: glyph icons need ttf-nerd-fonts-symbols; showing the icon theme", file=sys.stderr)
+        return font
+
+    def _glyph(self, glyph: str, size: int) -> Gtk.Label:
+        """A glyph in the menu text color. Pango sizes are in 1/1024 pt: px at the screen dpi, a bit smaller to sit in the icon box."""
+        dpi = Gdk.Screen.get_default().get_resolution()
+        pt = size * 72 / (dpi if dpi > 0 else 96)
+        label = Gtk.Label()
+        label.set_markup(f'<span font_family="{self.glyph_font}" size="{int(pt * 0.85 * 1024)}">{glyph}</span>')
+        label.set_size_request(size, size)
+        return label
 
     @staticmethod
     def _icon(name: str, size: int) -> Gtk.Image | None:
