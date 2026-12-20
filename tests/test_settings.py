@@ -104,6 +104,9 @@ class SettingsTest(unittest.TestCase):
         items = {i.desc: i for i in parse(st.render())["colors"] if i.kind == "item"}
         on = [d for d in items if d.startswith(st.ON) and "mbwl-colors style" in items[d].cmd]
         self.assertEqual([items[d].cmd.count("style vibrant") for d in on], [1])
+        auto = [d for d in items if "autotheme toggle" in items[d].cmd]
+        self.assertEqual(len(auto), 1)
+        self.assertTrue(auto[0].startswith(st.ON))
 
     def test_workspace_icon_menu(self):
         outputs = {("mbwl-workspaces", "list"): "1\nWeb\n", ("mbwl-workspaces", "icons"): '{"1": "❶", "Web": "⊕"}'}

@@ -176,7 +176,11 @@ def palette_rows(command: str, icon: str = "preferences-desktop-theme") -> str:
 def styles() -> str:
     """The ways to make colors from a wallpaper; the current one is marked."""
     cur = mbwl_conf.get("colors", "style", "calm")
-    out = ""
+    try:
+        auto = open(os.path.join(mbwl_conf.cfg_dir(), "autotheme"), encoding="utf-8").read().strip() != "off"
+    except OSError:
+        auto = True
+    out = f'{ON if auto else OFF} Autotheming: colors follow the wallpaper,mbwl-settings --do "mbwl-wallpaper autotheme toggle" --tag colors,preferences-desktop-wallpaper\n'
     for name, v in mbwl_profile.colors_script().STYLES.items():
         out += f'{ON if name == cur else OFF} {v["label"]},mbwl-settings --do "mbwl-colors style {name}" --tag colors,preferences-desktop-theme\n'
     return out
