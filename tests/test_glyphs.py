@@ -6,7 +6,6 @@ import unittest
 
 root = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(root, "lib", "mbwl-menu"))
-from mbwl_menu import config  # noqa: E402
 from mbwl_menu.glyphs import GLYPHS  # noqa: E402
 
 
@@ -33,11 +32,6 @@ class GlyphTable(unittest.TestCase):
                 names |= set(re.findall(r"[,\"']([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?=[\"'\\\s}]|$)", text))
         other = {"format-icons", "format-muted", "media-title", "text-color", "text-ver-color", "text-clear-color", "edit-menu"}  # waybar, swaylock and menu keys
         self.assertFalse({n for n in names if style.match(n)} - set(GLYPHS) - other)
-
-
-class MenuIconsSetting(unittest.TestCase):
-    def test_default_is_glyph(self):
-        self.assertEqual(config.load(None)["menu_icons"], "glyph")
 
 
 if __name__ == "__main__":

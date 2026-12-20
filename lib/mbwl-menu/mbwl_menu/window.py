@@ -517,9 +517,9 @@ class MenuWindow(Gtk.Window):
         m = re.search(r"\bsize=(\d+)", it.meta)
         if m:
             size = int(m.group(1))
-        glyph = glyphs.GLYPHS.get(it.icon, "") if self.glyph_font and it.icon and not os.path.isabs(it.icon) else ""
-        if glyph and size:
-            icon = self._glyph(glyph, size)
+        if self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
+            # a name without a glyph leaves an empty slot: only the start menu shows icon theme images
+            icon = self._glyph(glyphs.GLYPHS[it.icon], size) if it.icon in glyphs.GLYPHS else None
         else:
             icon = self._icon(it.icon, size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
@@ -555,7 +555,7 @@ class MenuWindow(Gtk.Window):
 
     @staticmethod
     def _glyph_font() -> str:
-        """The installed Symbols Nerd Font family, or "" with a hint: the menus then show the icon theme."""
+        """The installed Symbols Nerd Font family, or "" with a hint: without it the menus fall back to the icon theme."""
         families = {f.get_name() for f in PangoCairo.font_map_get_default().list_families()}
         font = next((f for f in glyphs.FONTS if f in families), "")
         if not font:
