@@ -252,7 +252,7 @@ class SettingsTest(unittest.TestCase):
             self.addCleanup(os.remove, f)
         open(rc, "w").close()
         with open(session, "w") as f:
-            f.write('conky -q -c "$XDG_CONFIG_HOME/conky/quoted_mbcolor.conkyrc" & sleep .5\n')
+            f.write('conky -q -c "%s" & sleep .5\n' % rc)
         seen = []
         with mock.patch.object(ck, "pin_head", seen.append):
             ck.pin_session()
