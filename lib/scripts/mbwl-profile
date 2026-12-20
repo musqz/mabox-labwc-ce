@@ -7,8 +7,9 @@ usage: mbwl-profile list [--colors]          profiles, with --colors each name, 
        mbwl-profile from-pal NAME PALETTE    colors of a palette (mbwl-colors list)
        mbwl-profile from-wall NAME [IMAGE]   colors of a wallpaper (default: the current one)
        mbwl-profile set NAME ROLE=#rrggbb...
+       mbwl-profile edit NAME                one dialog with all colors, Save / Close
        mbwl-profile pick NAME ROLE|all [screen]   choose a color in a dialog, or by a click on the screen
-       mbwl-profile new wall [IMAGE] | pal PALETTE | current | color   ask for a name, then make the profile (color = current colors, then pick each)
+       mbwl-profile new wall [IMAGE] | pal PALETTE | current | color   ask for a name, then make the profile (color = one dialog with all colors)
        mbwl-profile rename OLD [NEW] | delete NAME   rename asks for the new name when it is not given
        mbwl-profile use TOOL NAME|follow     TOOL is menu, bar, cava, conky or pyradio; follow = the desktop colors
        mbwl-profile use all NAME
@@ -17,6 +18,7 @@ usage: mbwl-profile list [--colors]          profiles, with --colors each name, 
 Roles: bg bg_alt fg accent accent_fg border.
 """
 import os
+import re
 import subprocess
 import sys
 
@@ -50,10 +52,42 @@ def ask(title: str, text: str, start: str = "") -> str:
     return out.strip()
 
 
+def to_hex(value: str) -> str:
+    """yad gives #rrggbb or rgb(r,g,b)."""
+    m = re.search(r"#[0-9a-fA-F]{6}", value)
+    if m:
+        return m.group(0).lower()
+    m = re.fullmatch(r"\s*rgba?\((\d+),\s*(\d+),\s*(\d+)[^)]*\)\s*", value)
+    return "#%02x%02x%02x" % tuple(min(int(g), 255) for g in m.groups()) if m else ""
+
+
+def form(name: str, colors: dict[str, str]) -> dict[str, str] | None:
+    """One dialog with a color button per role and Save / Close; None when closed."""
+    cmd = ["yad", "--form", f"--title=Colors of {name}", "--text=Click a color to change it, then Save.", "--separator=|",
+           "--button=Close:1", "--button=Save:0"]
+    cmd += [f"--field={label}:CLR" for _, label in P.ROLE_LABELS] + [colors[r] for r, _ in P.ROLE_LABELS]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    except OSError as exc:
+        raise P.ProfileError(f"{exc.filename} is not installed") from exc
+    got = [to_hex(v) for v in r.stdout.strip().split("|")]
+    if r.returncode != 0 or len(got) < len(P.ROLES) or not all(got[:len(P.ROLES)]):
+        return None
+    return dict(zip((r for r, _ in P.ROLE_LABELS), got))
+
+
+def edit(name: str) -> bool:
+    new_colors = form(name, P.load(name))
+    if new_colors:
+        P.save(name, new_colors)
+    return bool(new_colors)
+
+
 def new(kind: str, arg: str) -> None:
     name = ask("New color profile", "Name of the profile:")
     if not name:
         return
+    P.validate(name)
     if name in P.names():
         raise P.ProfileError(f"{name} exists")
     if kind == "wall":
@@ -64,9 +98,11 @@ def new(kind: str, arg: str) -> None:
         colors = P.desktop()
     else:
         raise P.ProfileError("new needs wall, pal, current or color")
-    P.save(name, colors)
     if kind == "color":
-        pick(name, "all", "pick")
+        colors = form(name, colors)
+        if not colors:
+            return
+    P.save(name, colors)
 
 
 def pick(name: str, role: str, how: str) -> None:
@@ -104,6 +140,9 @@ def main(argv: list[str]) -> None:
             for x in a[1:]:
                 P.set_role(a[0], *x.split("=", 1))
             apply(users(a[0]))
+        elif cmd == "edit" and len(a) == 1:
+            if edit(a[0]):
+                apply(users(a[0]))
         elif cmd == "pick" and len(a) in (2, 3):
             pick(a[0], a[1], a[2] if len(a) > 2 else "pick")
             apply(users(a[0]))

@@ -10,6 +10,7 @@ from importlib import machinery, util
 import mbwl_conf
 
 ROLES = ("bg", "bg_alt", "fg", "accent", "accent_fg", "border")
+ROLE_LABELS = (("bg", "Background"), ("bg_alt", "Background alt"), ("fg", "Text"), ("accent", "Accent"), ("accent_fg", "Text on accent"), ("border", "Border"))
 TOOLS = ("menu", "bar", "cava", "conky", "pyradio")
 HEX = re.compile(r"#[0-9a-f]{6}")
 NAME = re.compile(r"[\w. -]{1,40}")
@@ -28,6 +29,10 @@ def _path(name: str) -> str:
     if not NAME.fullmatch(name) or name.strip() != name or name == "follow":
         raise ProfileError("a profile name has letters, digits, space, dot, dash or underscore (max 40) and is not 'follow'")
     return os.path.join(profile_dir(), name + ".profile")
+
+
+def validate(name: str) -> None:
+    _path(name)
 
 
 def _read(path: str) -> dict[str, str]:
