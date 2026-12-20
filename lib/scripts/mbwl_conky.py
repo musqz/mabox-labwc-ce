@@ -6,7 +6,7 @@ usage: mbwl-conky click left|right   left: the conky's menu; right: its settings
 
 Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
 NAME is the config file name without .conkyrc, up to "_mb".
-Right click: edit the left click menu, position, transparency, borders, shadow, font, edit or reload the config, stop.
+Right click: edit the left click menu, position, transparency, borders, shadow, font, colors, edit or reload the config, stop.
 leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. A click on anything but a conky does nothing.
 """
 import os
@@ -144,6 +144,81 @@ def set_font(path: str, family: str = "", size: int = 0) -> None:
     conf_set(path, "font", f"{family or cur_family}:{rest}", quote=True)
 
 
+SCHEME_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "mabox-labwc-ce", "conky-schemes")
+COLOR_KEYS = [("default_color", "Text"), ("color0", "Color 0"), ("color1", "Color 1"), ("color2", "Color 2"), ("color3", "Color 3"),
+              ("own_window_colour", "Background"), ("default_shade_color", "Shadow"), ("default_outline_color", "Outline")]
+
+
+def colors_module():
+    """mbwl-colors has no .py name, so load it by path."""
+    from importlib import machinery, util
+    path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "mbwl-colors")
+    spec = util.spec_from_loader("mbwl_colors", machinery.SourceFileLoader("mbwl_colors", path))
+    mod = util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def scheme_of(bg: str, fg: str, accents: list[str]) -> dict[str, str]:
+    """Conky colors from a desktop scheme: color1..3 are accents, color0 and the text follow fg."""
+    a = (accents + [accents[-1]] * 3)[:3] if accents else [fg] * 3
+    return {"default_color": fg, "color0": fg, "color1": a[0], "color2": a[1], "color3": a[2], "own_window_colour": bg,
+            "default_shade_color": bg, "default_outline_color": bg}
+
+
+def scheme_from(colors: list[str], fit: bool) -> dict[str, str]:
+    mod = colors_module()
+    d = mod.derive(colors, fit)
+    rest = sorted((c for c in set(colors) if c not in (d["bg"], d["fg"], d["accent"]) and 0.3 <= mod.hsl(c)[2] <= 0.85),
+                  key=lambda c: -mod.hsl(c)[1])
+    return scheme_of(d["bg"], d["fg"], [d["accent"]] + rest[:2])
+
+
+def desktop_scheme() -> dict[str, str]:
+    mod = colors_module()
+    cur = {k: mod.conf_color(k) for k in ("bg", "fg", "accent")}
+    return scheme_of(cur["bg"], cur["fg"], [cur["accent"]])
+
+
+def apply_scheme(path: str, scheme: dict[str, str]) -> None:
+    """Set the scheme's colors; a conky only gets the keys it already uses, and always its text color."""
+    for key, value in scheme.items():
+        if key == "default_color" or conf_get(path, key):
+            conf_set(path, key, value, quote=True)
+
+
+def current_scheme(path: str) -> dict[str, str]:
+    return {k: v for k, _ in COLOR_KEYS if (v := conf_get(path, k))}
+
+
+def saved_schemes() -> list[str]:
+    try:
+        return sorted(f[:-7] for f in os.listdir(SCHEME_DIR) if f.endswith(".scheme"))
+    except OSError:
+        return []
+
+
+def save_scheme(name: str, scheme: dict[str, str]) -> None:
+    name = re.sub(r"[^\w. -]", "", name).strip()
+    if not name:
+        return
+    os.makedirs(SCHEME_DIR, exist_ok=True)
+    with open(os.path.join(SCHEME_DIR, name + ".scheme"), "w", encoding="utf-8") as fh:
+        fh.write("".join(f"{k}={v}\n" for k, v in scheme.items()))
+
+
+def load_scheme(name: str) -> dict[str, str]:
+    with open(os.path.join(SCHEME_DIR, name + ".scheme"), encoding="utf-8") as fh:
+        return dict(line.strip().split("=", 1) for line in fh if "=" in line)
+
+
+def pick_color(path: str, key: str) -> None:
+    out = subprocess.run(["yad", "--color", f"--init-color={conf_get(path, key) or '#ffffff'}"], capture_output=True, text=True, check=False).stdout.strip()
+    if re.fullmatch(r"#[0-9A-Fa-f]{6}", out):
+        conf_set(path, key, out.lower(), quote=True)
+        restart_one(path)
+
+
 def restart_one(path: str) -> None:
     """Start the conky again; it is not painted when it starts right after the old one."""
     script = ('pkill -f -x "conky -c $1"; for _ in $(seq 30); do pgrep -f -x "conky -c $1" >/dev/null || break; sleep 0.1; done; '
@@ -216,6 +291,19 @@ def menu_csv(path: str, view: str = "") -> str:
                 act(f"Bigger ({size + 1} px)", "font", path, "size", str(size + 1)),
                 act(f"Smaller ({max(size - 1, 1)} px)", "font", path, "size", str(max(size - 1, 1))), "^sep(Size)"]
         out += [act(radio(size == n) + f"{n} px", "font", path, "size", str(n)) for n in (14, 12, 11, 10, 9, 8)]
+    elif view == "colors":
+        out += ["^sep(Colors)", act("Desktop colors", "scheme", path, "desktop"), sub("Palettes", "palettes"),
+                act("From the wallpaper", "scheme", path, "wall"), sub("My schemes", "schemes"), "^sep(Pick a color)"]
+        out += [act(label, "color", path, key) for key, label in COLOR_KEYS if conf_get(path, key) or key == "default_color"]
+    elif view == "palettes":
+        names = subprocess.run(["mbwl-colors", "list"], capture_output=True, text=True, check=False).stdout.split()
+        out += ["^sep(Palettes)"] + [act(n, "scheme", path, "pal", n) for n in names]
+    elif view == "schemes":
+        out += ["^sep(My schemes)", act("Save these colors...", "scheme", path, "save")]
+        names = saved_schemes()
+        out += [act(n, "scheme", path, "saved", n) for n in names]
+        if names:
+            out += ["^sep(Delete)"] + [act(n, "scheme", path, "delete", n) for n in names]
     else:
         out.append(f"^sep({title.capitalize()})")
         out.append(act("Edit the left click menu", "edit-menu", name))
@@ -229,6 +317,7 @@ def menu_csv(path: str, view: str = "") -> str:
         out.append(act(mark(shade == "outline") + "Outline", "shades", path, "no" if shade == "outline" else "outline"))
         if conf_get(path, "font"):
             out.append(sub("Font", "font"))
+        out.append(sub("Colors", "colors"))
         out += ["^sep(Actions)", act("Edit " + title, "edit", path), act("Reload " + title, "reload", path),
                 act("Stop " + title, "stop", path)]
     return "\n".join(out) + "\n"
@@ -254,6 +343,33 @@ def apply_action(argv: list[str]) -> None:
         set_border_width(path, int(argv[2]))
     elif cmd == "shades":
         set_shades(path, argv[2])
+    elif cmd == "color":
+        return pick_color(path, argv[2])
+    elif cmd == "scheme":
+        kind, arg = argv[2], argv[3] if len(argv) > 3 else ""
+        if kind == "save":
+            out = subprocess.run(["yad", "--entry", "--title=Save colors", "--text=Name of the scheme:"], capture_output=True, text=True, check=False).stdout.strip()
+            return save_scheme(out, current_scheme(path))
+        if kind == "delete":
+            try:
+                os.remove(os.path.join(SCHEME_DIR, arg + ".scheme"))
+            except OSError:
+                pass
+            return
+        if kind == "desktop":
+            scheme = desktop_scheme()
+        elif kind == "pal":
+            scheme = scheme_from(colors_module().pal_colors(colors_module().find_pal(arg)), False)
+        elif kind == "wall":
+            wall = colors_module().saved_wall()
+            if not os.path.isfile(wall):
+                return
+            scheme = scheme_from(colors_module().wall_colors(wall), True)
+        elif kind == "saved":
+            scheme = load_scheme(arg)
+        else:
+            return
+        apply_scheme(path, scheme)
     elif cmd == "font" and argv[2] == "size":
         set_font(path, size=int(argv[3]))
     elif cmd == "font" and argv[2] == "pick":
@@ -292,7 +408,7 @@ def main(argv: list[str]) -> None:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
         sys.stdout.write(menu_csv(argv[1], argv[2] if len(argv) > 2 else ""))
-    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
+    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:
         toggle()

@@ -139,6 +139,9 @@ class ConkyTest(unittest.TestCase):
 SAMPLE = """conky.config = {
 
 	own_window_transparent = false,
+	own_window_colour = '#142c2c',
+	default_color = '#f8f8ff',
+	color1 = '#309552',
     alignment = 'top_right',
 	gap_x = 30,
 	gap_y = 60,
@@ -204,10 +207,28 @@ class SettingsTest(unittest.TestCase):
         ck.set_font(self.cfg, family="Ubuntu Mono", size=12)
         self.assertEqual(ck.conf_get(self.cfg, "font"), "Ubuntu Mono:size=12")
 
+    def test_scheme_sets_only_keys_the_conky_has(self):
+        ck.apply_scheme(self.cfg, {"default_color": "#111111", "color1": "#222222", "color2": "#333333", "own_window_colour": "#444444"})
+        self.assertEqual([ck.conf_get(self.cfg, k) for k in ("default_color", "color1", "color2", "own_window_colour")],
+                         ["#111111", "#222222", "", "#444444"])
+
+    def test_scheme_from_colors(self):
+        s = ck.scheme_from(["#101010", "#f0f0f0", "#cc3333", "#33cc33", "#3333cc"], False)
+        self.assertEqual((s["own_window_colour"], s["default_color"]), ("#101010", "#f0f0f0"))
+        self.assertEqual({s["color1"], s["color2"], s["color3"]}, {"#cc3333", "#33cc33", "#3333cc"})
+
+    def test_saved_schemes(self):
+        with mock.patch.object(ck, "SCHEME_DIR", os.path.join(tempfile.mkdtemp(), "schemes")):
+            ck.save_scheme("my/scheme", ck.current_scheme(self.cfg))
+            self.assertEqual(ck.saved_schemes(), ["myscheme"])
+            self.assertEqual(ck.load_scheme("myscheme")["color1"], "#309552")
+            ck.save_scheme("  ", {})
+            self.assertEqual(ck.saved_schemes(), ["myscheme"])
+
     def test_menus_parse(self):
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
         from mbwl_menu.csvparse import ROOT, parse
-        for view in ("", "position", "borders", "font"):
+        for view in ("", "position", "borders", "font", "colors", "schemes"):
             warnings = []
             items = parse(ck.menu_csv(self.cfg, view), warn=warnings.append)[ROOT]
             self.assertTrue(items, view)
