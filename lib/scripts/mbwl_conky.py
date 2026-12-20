@@ -4,12 +4,13 @@ usage: mbwl-conky click left|right   left: the conky's menu; right: its settings
        mbwl-conky which           print the config of the conky under the pointer
        mbwl-conky toggle          stop the conkies, or start the ones in ~/.config/conky/conky-sessionfile (W-c)
        mbwl-conky manager         menu with every conky: click to start or stop it (W-A-c)
+       mbwl-conky recolor         give the *_mbcolor.conkyrc conkies the colors of the wallpaper or palette (runs after every wallpaper change)
        mbwl-conky pin             put the conkies of the session file on the monitor of `output` in [conky] of mbwl.conf (default: the bar output)
 
 Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
 NAME is the config file name without .conkyrc, up to "_mb".
 Right click: edit the left click menu, position, transparency, borders, shadow, font, colors, edit or reload the config, stop.
-leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
+leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. follow_colors=off there stops the recoloring. `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
 """
 import glob
 import os
@@ -285,8 +286,8 @@ def colors_module():
 def scheme_of(bg: str, fg: str, accents: list[str]) -> dict[str, str]:
     """Conky colors from a desktop scheme: color1..3 are accents, color0 and the text follow fg."""
     a = (accents + [accents[-1]] * 3)[:3] if accents else [fg] * 3
-    return {"default_color": fg, "color0": fg, "color1": a[0], "color2": a[1], "color3": a[2], "own_window_colour": bg,
-            "default_shade_color": bg, "default_outline_color": bg}
+    return {"default_color": fg, "color0": fg, "color1": a[0], "color2": a[1], "color3": a[2], "color8": fg, "color9": a[0],
+            "own_window_colour": bg, "default_shade_color": bg, "default_outline_color": bg}
 
 
 def scheme_from(colors: list[str], fit: bool) -> dict[str, str]:
@@ -306,6 +307,28 @@ def desktop_scheme() -> dict[str, str]:
 def desktop_colors() -> list[str]:
     mod = colors_module()
     return [mod.conf_color(k) for k in ("bg", "bg_alt", "border", "fg", "accent")]
+
+
+def follow_scheme() -> dict[str, str]:
+    """The colors of the desktop as a conky scheme, with accents from the wallpaper or palette the desktop colors came from."""
+    mod = colors_module()
+    source = mod.conf_color("source")
+    try:
+        if source.startswith("palette:"):
+            return scheme_from(mod.pal_colors(mod.find_pal(source[8:])), False)
+        if source == "wallpaper" and os.path.isfile(mod.saved_wall()):
+            return scheme_from(mod.wall_colors(mod.saved_wall()), True)
+    except (SystemExit, OSError, subprocess.SubprocessError):
+        pass
+    return desktop_scheme()
+
+
+def recolor_all() -> None:
+    if mbwl_conf.get("conky", "follow_colors", "on") == "off":
+        return
+    scheme = follow_scheme()
+    for path in glob.glob(os.path.join(CONKY_DIR, "*_mbcolor.conkyrc")):
+        apply_scheme(path, scheme)
 
 
 def apply_scheme(path: str, scheme: dict[str, str]) -> None:
@@ -802,6 +825,8 @@ def main(argv: list[str]) -> None:
         toggle()
     elif argv[:1] == ["pin"]:
         pin_session()
+    elif argv[:1] == ["recolor"]:
+        recolor_all()
     elif argv[:1] == ["manager"]:
         open_manager()
     elif argv[:1] == ["manager-csv"]:

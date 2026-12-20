@@ -420,6 +420,33 @@ class SettingsTest(unittest.TestCase):
         root = parse(ck.menu_csv(self.kind_cfg(CLOCK)), warn=lambda w: None)[ROOT]
         self.assertIn("Clock", [i.desc for i in root])
 
+    def test_recolor_gives_mbcolor_conkies_the_scheme(self):
+        os.makedirs(ck.CONKY_DIR, exist_ok=True)
+        mine = os.path.join(ck.CONKY_DIR, "follow_mbcolor.conkyrc")
+        other = os.path.join(ck.CONKY_DIR, "plain.conkyrc")
+        for f in (mine, other):
+            self.addCleanup(os.remove, f)
+            with open(f, "w") as fh:
+                fh.write(SAMPLE)
+        scheme = {"default_color": "#111111", "color1": "#222222", "own_window_colour": "#333333"}
+        conf = {}
+        with mock.patch.object(ck, "follow_scheme", lambda: scheme), mock.patch.object(ck.mbwl_conf, "get", lambda s, k, d: conf.get(k, d)):
+            ck.recolor_all()
+            self.assertEqual([ck.conf_get(mine, k) for k in ("default_color", "color1", "own_window_colour")], ["#111111", "#222222", "#333333"])
+            self.assertEqual(ck.conf_get(other, "default_color"), "#f8f8ff")
+            scheme["default_color"] = "#999999"
+            conf["follow_colors"] = "off"
+            ck.recolor_all()
+        self.assertEqual(ck.conf_get(mine, "default_color"), "#111111")
+
+    def test_follow_scheme_uses_the_palette_of_the_desktop(self):
+        mod = ck.colors_module()
+        with mock.patch.object(mod, "conf_color", lambda k: "palette:nord" if k == "source" else "#000000"):
+            with mock.patch.object(ck, "colors_module", lambda: mod):
+                scheme = ck.follow_scheme()
+        self.assertEqual(scheme["own_window_colour"], "#2e3440")
+        self.assertEqual(scheme["color8"], scheme["default_color"])
+
     def test_border_width_sets_the_margins(self):
         ck.set_border_width(self.cfg, 6)
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("border_width", "border_outer_margin", "border_inner_margin")], ["6", "3", "7"])
