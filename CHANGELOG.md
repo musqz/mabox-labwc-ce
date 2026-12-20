@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Add Colorize (Settings → Colors): color profiles from the wallpaper, a palette, the current colors or color by color, chosen per tool for the menu, bar, cava, conky and PyRadio; `mbwl-profile`.
 - Left click on a conky opens its menu from `~/.config/conky/menuscripts`; run `mbwl-reset-wl rc` to get the binding.
 - Add `W-c` and `mbwl-conky toggle` to stop or start the conkies.
 - Show Pango markup in menu labels.
