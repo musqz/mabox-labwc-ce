@@ -1,6 +1,7 @@
 import importlib.machinery
 import importlib.util
 import os
+import shutil
 import stat
 import sys
 import tempfile
@@ -185,16 +186,17 @@ class ConkyTest(unittest.TestCase):
             ck.toggle()
         self.assertEqual(calls, [["sh", "-c", ck.mbwl_conf.START_SESSION, "sh", session]])
 
-    def test_session_start_shortens_the_pauses(self):
+    def test_session_start_shortens_only_the_generated_pauses(self):
         d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
         out = os.path.join(d, "out")
         session = os.path.join(d, "s")
         with open(session, "w") as fh:
-            fh.write(f"echo a >> {out} & sleep .5\necho b >> {out} & sleep 2\n")
+            fh.write(f"echo a >> {out} & sleep .5\necho b >> {out}; sleep 1.2\necho $0 >> {out}\n")
         t = time.time()
         ck.subprocess.run(["sh", "-c", ck.mbwl_conf.START_SESSION, "sh", session], check=True)
-        self.assertLess(time.time() - t, 1)
-        self.assertEqual(sorted(open(out).read().split()), ["a", "b"])
+        self.assertGreater(time.time() - t, 1.1)
+        self.assertEqual(open(out).read().split(), ["a", "b", session])
 
 
 SAMPLE = """conky.config = {

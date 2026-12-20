@@ -67,8 +67,8 @@ def save(name: str, values: dict[str, str]) -> None:
     os.replace(tmp, path)
 
 
-# the session file waits 0.5 s per conky; 0.1 s still paints them all
-START_SESSION = 'f=$(mktemp) && sed -E "s/sleep +[0-9.]+/sleep .1/g" "$1" > "$f" && sh "$f"; rm -f "$f"'
+# the generated session lines wait 0.5 s per conky; 0.1 s still paints them all. Other lines stay as they are.
+START_SESSION = r'''s=$(sed 's/& sleep \.5$/\& sleep .1/' "$1"); [ -n "$s" ] || exec sh "$1"; exec sh -c "$s" "$1"'''
 
 
 def restart_conky() -> None:
