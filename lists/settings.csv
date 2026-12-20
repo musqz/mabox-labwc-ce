@@ -32,6 +32,7 @@ System,^checkout(system),computer
 {bar:volume} Volume,mbwl-settings --do "mbwl-bar volume toggle" --tag bar,multimedia-volume-control
 {bar:music} Now playing,mbwl-settings --do "mbwl-bar music toggle" --tag bar,audio-x-generic
 {bar:capture} Capture button,mbwl-settings --do "mbwl-bar capture toggle" --tag bar,camera-photo
+{bar:updates} Updates button,mbwl-settings --do "mbwl-bar updates toggle" --tag bar,system-software-update
 ^sep(Position)
 Top,mbwl-settings --do "mbwl-bar set edge=top" --tag bar,go-top
 Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag bar,go-bottom
@@ -341,6 +342,14 @@ Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 
 ^tag(updates)
 {updates_menu}
+
+^tag(updatesint)
+^sep(Check every)
+{updates:interval=60} 1 hour,mbwl-settings --do "mbwl-updates interval 60" --tag updatesint,appointment-soon
+{updates:interval=180} 3 hours,mbwl-settings --do "mbwl-updates interval 180" --tag updatesint,appointment-soon
+{updates:interval=360} 6 hours,mbwl-settings --do "mbwl-updates interval 360" --tag updatesint,appointment-soon
+{updates:interval=720} 12 hours,mbwl-settings --do "mbwl-updates interval 720" --tag updatesint,appointment-soon
+{updates:interval=1440} 24 hours,mbwl-settings --do "mbwl-updates interval 1440" --tag updatesint,appointment-soon
 
 ^tag(notify)
 ^sep(Notifications)

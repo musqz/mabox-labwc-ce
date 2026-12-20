@@ -185,6 +185,14 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(c["on-click-middle"], "mbwl-shot save area")
         self.assertNotIn("custom/capture", self.bars(capture="false")[0])
 
+    def test_updates_button(self):
+        b = self.bars()[0]
+        self.assertIn("custom/updates", b["modules-right"])
+        u = b["custom/updates"]
+        self.assertEqual(u["exec"], "mbwl-updates bar")
+        self.assertIn("mbwl-updates --menu bar", u["on-click"])
+        self.assertNotIn("custom/updates", self.bars(updates="false")[0])
+
     def test_tray_icon_size(self):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
 
