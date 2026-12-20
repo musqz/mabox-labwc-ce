@@ -3,6 +3,8 @@
 
 usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it (colors stay as they are when ~/.config/mabox-labwc-ce/autotheme says off)
        mbwl-colors pal NAME [--no-reload]     use a palette from lists/palettes
+       mbwl-colors style [NAME]               how wallpaper colors are made (calm, vibrant, muted, monochrome); NAME also recolors from the current wallpaper
+       mbwl-colors styles                     the styles, one per line
        mbwl-colors list [--colors]            list palettes, with --colors each name followed by its colors
        mbwl-colors restore                    rewrite the files and start the saved wallpaper (autostart)
        mbwl-colors refresh                    rewrite the files only
@@ -54,21 +56,37 @@ def clamp(v: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, v))
 
 
-def derive(colors: list[str], fit: bool) -> dict[str, str]:
-    """fit=True forces readable lightness (wallpapers); False keeps palette colors as they are."""
+# how colors are made from a wallpaper: saturation range of the background and the text, saturation and lightness range of the accent
+STYLES = {
+    "calm": {"bg_s": (0, 0.5), "fg_s": (0, 0.3), "acc_s": (0.45, 0.85), "acc_l": (0.5, 0.65), "label": "Calm: balanced, the default"},
+    "vibrant": {"bg_s": (0.25, 0.7), "fg_s": (0, 0.3), "acc_s": (0.75, 1.0), "acc_l": (0.5, 0.62), "label": "Vibrant: saturated, bold accent"},
+    "muted": {"bg_s": (0, 0.2), "fg_s": (0, 0.15), "acc_s": (0.15, 0.4), "acc_l": (0.5, 0.65), "label": "Muted: soft, low saturation"},
+    "monochrome": {"bg_s": (0.12, 0.3), "fg_s": (0.08, 0.2), "acc_s": (0.3, 0.6), "acc_l": (0.5, 0.65), "label": "Monochrome: one hue", "mono": True},
+}
+
+
+def current_style() -> str:
+    style = mbwl_conf.get("colors", "style", "calm")
+    return style if style in STYLES else "calm"
+
+
+def derive(colors: list[str], fit: bool, style: str = "calm") -> dict[str, str]:
+    """fit=True forces readable lightness (wallpapers, shaped by style); False keeps palette colors as they are."""
+    st = STYLES.get(style, STYLES["calm"])
     cs = sorted(set(colors), key=lambda c: hsl(c)[2])
     dh, ds, dl = hsl(cs[0])
     lh, ls, ll = hsl(cs[-1])
-    if fit:
-        bg = hexc(dh, clamp(ds, 0, 0.5), clamp(dl, 0.08, 0.16))
-        fg = hexc(lh, clamp(ls, 0, 0.3), clamp(ll, 0.8, 0.9))
-    else:
-        bg, fg = cs[0], cs[-1]
     mid = [c for c in cs if 0.3 <= hsl(c)[2] <= 0.85] or cs
     acc = max(mid, key=lambda c: hsl(c)[1])
     ah, as_, al = hsl(acc)
     if fit:
-        acc = hexc(ah, clamp(as_, 0.45, 0.85), clamp(al, 0.5, 0.65))
+        acc = hexc(ah, clamp(as_, *st["acc_s"]), clamp(al, *st["acc_l"]))
+        if st.get("mono"):
+            dh = lh = ah
+        bg = hexc(dh, clamp(ds, *st["bg_s"]), clamp(dl, 0.08, 0.16))
+        fg = hexc(lh, clamp(ls, *st["fg_s"]), clamp(ll, 0.8, 0.9))
+    else:
+        bg, fg = cs[0], cs[-1]
     bh, bs, bl = hsl(bg)
     alt = hexc(bh, bs, clamp(bl + 0.07, 0, 1))
     border = hexc(bh, bs, clamp(bl + 0.15, 0, 1))
@@ -400,13 +418,25 @@ def main(argv: list[str]) -> None:
         if button:
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon", img], check=False)  # before the bar restarts
         if autotheme_on():
-            apply(derive(wall_colors(img), True), "wallpaper", img, reload)
+            apply(derive(wall_colors(img), True, current_style()), "wallpaper", img, reload)
         else:
             restore_files(img)
             if button and reload and os.environ.get("WAYLAND_DISPLAY"):
                 restart_bar()
     elif cmd == "pal" and rest:
         apply(derive(pal_colors(find_pal(rest[0])), False), "palette:" + rest[0], saved_wall(), reload)
+    elif cmd == "style" and len(rest) <= 1:
+        if not rest:
+            print(current_style())
+            return
+        if rest[0] not in STYLES:
+            sys.exit("mbwl-colors: style must be one of: " + ", ".join(STYLES))
+        mbwl_conf.save("colors", {**mbwl_conf.section("colors"), "style": rest[0]})
+        wall = saved_wall()
+        if os.path.isfile(wall):
+            apply(derive(wall_colors(wall), True, rest[0]), "wallpaper", wall, reload)
+    elif cmd == "styles":
+        print("\n".join(f"{n}\t{v['label']}" for n, v in STYLES.items()))
     elif cmd == "refresh":
         restore_files()
     elif cmd == "list":

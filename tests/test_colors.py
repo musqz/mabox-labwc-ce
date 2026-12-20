@@ -116,3 +116,32 @@ class ProfileColorsTest(unittest.TestCase):
         self.assertEqual(bar.call_args.args[0]["accent"], "#ff0000")
         self.assertEqual(pyr.call_args.args[0]["accent"], "#00ff00")
         self.assertEqual(term.call_args.args[0]["accent"], "#00ff00")
+
+
+class StyleTest(unittest.TestCase):
+    COLORS = ["#101820", "#f2e9d8", "#d94f30", "#2f6f8f", "#c9a227"]
+
+    def test_calm_is_the_old_behaviour(self):
+        self.assertEqual(mc.derive(self.COLORS, True), mc.derive(self.COLORS, True, "calm"))
+
+    def test_styles_change_the_saturation_of_the_accent(self):
+        sat = {s: mc.hsl(mc.derive(self.COLORS, True, s)["accent"])[1] for s in mc.STYLES}
+        self.assertGreater(sat["vibrant"], sat["calm"])
+        self.assertLess(sat["muted"], sat["calm"])
+        self.assertLessEqual(sat["muted"], 0.41)
+
+    def test_monochrome_has_one_hue(self):
+        c = mc.derive(self.COLORS, True, "monochrome")
+        hues = [mc.hsl(c[k])[0] for k in ("bg", "fg", "accent")]
+        self.assertLess(max(hues) - min(hues), 0.02)
+
+    def test_palettes_ignore_the_style(self):
+        self.assertEqual(mc.derive(self.COLORS, False, "vibrant"), mc.derive(self.COLORS, False))
+
+    def test_unknown_style_falls_back_to_calm(self):
+        self.assertEqual(mc.derive(self.COLORS, True, "nope"), mc.derive(self.COLORS, True))
+
+    def test_every_style_stays_readable(self):
+        for s in mc.STYLES:
+            c = mc.derive(self.COLORS, True, s)
+            self.assertGreater(mc.contrast(c["bg"], c["fg"]), 7, s)

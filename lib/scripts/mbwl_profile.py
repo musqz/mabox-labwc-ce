@@ -152,4 +152,4 @@ def from_wall(img: str = "") -> dict[str, str]:
     img = os.path.expanduser(img) if img else mod.saved_wall()
     if not os.path.isfile(img):
         raise ProfileError(f"no such file: {img}")
-    return mod.derive(mod.wall_colors(img), True)
+    return mod.derive(mod.wall_colors(img), True, mod.current_style())

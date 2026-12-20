@@ -47,6 +47,7 @@ cd mabox-labwc-ce
 - Bar button with the wallpaper thumbnail: `mbwl-bar wallpaper on`. Left click, right click and scroll run `random`, `favorite`, `picker`, `menu` or `none`; set `bar_left`, `bar_right`, `bar_up`, `bar_down` under `[wallpaper]` in `mbwl.conf` (defaults: random, menu, none, none). The frame color is `bar_border` (default `white`); run `mbwl-wallpaper icon` after changing it.
 - Updates: `mbwl-updates` counts pacman, AUR, Flatpak, Snap, npm and pipx updates, notifies, and starts the upgrade and the mirror update in a terminal (W-s > Updates, bar button).
 - Colorize (Settings → Colors → Colorize): color profiles shared by the tools. Make one from the wallpaper, a palette, the current colors or color by color, then pick per tool (menu, bar, cava, conky, PyRadio) a profile or the desktop colors. `mbwl-profile list|save|from-pal|from-wall|pick|use|colors`. PyRadio: pick the theme `mbcolors` once.
+- Wallpaper color style: Settings → Colors → Colors from the wallpaper (Calm, Vibrant, Muted, Monochrome) or `mbwl-colors style vibrant`; the style applies to every wallpaper after it.
 - Colors: `mbwl-colors wall <image>` or `mbwl-colors pal <name>` recolors labwc, bar, menu, terminal (`mbwl-term`), notifications (swaync) and lock screen (`mbwl-lock`).
 - Screenshots: `mbwl-shot copy|save area|screen|output` (grim, slurp). Lock: `mbwl-lock` (swaylock). Wallpaper: `mbwl-wallpaper`.
 

@@ -295,10 +295,10 @@ def scheme_of(bg: str, fg: str, accents: list[str], border: str) -> dict[str, st
             "own_window_colour": bg, "default_shade_color": bg, "default_outline_color": bg}
 
 
-def scheme_from(colors: list[str], fit: bool, light: bool = False) -> dict[str, str]:
+def scheme_from(colors: list[str], fit: bool, light: bool = False, style: str = "calm") -> dict[str, str]:
     """A scheme from palette or wallpaper colors; light swaps the dark background and light text."""
     mod = colors_module()
-    d = mod.derive(colors, fit)
+    d = mod.derive(colors, fit, style)
     rest = sorted((c for c in set(colors) if c not in (d["bg"], d["fg"], d["accent"]) and 0.3 <= mod.hsl(c)[2] <= 0.85),
                   key=lambda c: -mod.hsl(c)[1])
     accents, bg, fg, border = [d["accent"]] + rest[:2], d["bg"], d["fg"], d["border"]
@@ -347,7 +347,7 @@ def wall_scheme(light: bool) -> dict[str, str]:
     mod = colors_module()
     wall = mod.saved_wall()
     try:
-        return scheme_from(mod.wall_colors(wall), True, light) if os.path.isfile(wall) else {}
+        return scheme_from(mod.wall_colors(wall), True, light, mod.current_style()) if os.path.isfile(wall) else {}
     except (SystemExit, OSError, subprocess.SubprocessError):
         return {}
 

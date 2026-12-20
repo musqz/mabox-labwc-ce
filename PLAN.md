@@ -304,6 +304,7 @@ Doel: één lijst kleurprofielen waaruit elke tool kiest, in plaats van aparte o
 - [x] 17a `mbwl_profile` + `mbwl-profile` + tests.
 - [x] 17b menu, cava, bar, conky en PyRadio (`mbcolors.pyradio-theme`) lezen hun profiel.
 - [x] 17c paneel: profielen met kleurstroken, nieuw (wallpaper, palet, huidige kleuren, kleur voor kleur), bewerken per rol, hernoemen, verwijderen, per tool kiezen.
+- [x] 17e stijl voor wallpaperkleuren (calm, vibrant, muted, monochrome), gekozen onder Colors, zoals de scheme-keuze van Noctalia.
 - [ ] 17d testen in een geneste labwc: rolmapping van conky en PyRadio bijstellen.
 
 **Klaar als:** een profiel maken, aan één tool koppelen en daar de kleuren zien, terwijl de andere tools de desktopkleuren houden.
