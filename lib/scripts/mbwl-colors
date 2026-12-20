@@ -271,13 +271,13 @@ def write_lock(c: dict[str, str]) -> None:
         fh.write("".join(f"{k}={v[1:]}\n" for k, v in keys.items()))
 
 
-HEX = re.compile(r"#[0-9a-f]{6}")
+HEX = re.compile(r"#[0-9a-f]{6}", re.I)
 
 
 def logo_settings() -> tuple[str, str, bool]:
     """Foreground and background of the logo: "follow" or a color, and whether they are swapped."""
     sec = mbwl_conf.section("colors")
-    fg, bg = (sec.get(k, "follow") for k in ("logo_fg", "logo_bg"))
+    fg, bg = (sec.get(k, "follow").lower() for k in ("logo_fg", "logo_bg"))
     return (fg if HEX.fullmatch(fg) else "follow"), (bg if HEX.fullmatch(bg) else "follow"), sec.get("logo_reverse", "false") == "true"
 
 
@@ -308,12 +308,15 @@ def set_logo(args: list[str]) -> None:
         how = args[1].lower()
         if how in ("pick", "screen"):
             import mbwl_cava
-            how = mbwl_cava.choose(how, desktop_hex(args[0]))
+            try:
+                how = mbwl_cava.choose(how, desktop_hex(args[0]))
+            except ValueError as exc:
+                sys.exit(f"mbwl-colors: {exc}")
             if not how:
                 return
-        if how != "follow" and not HEX.fullmatch(how):
+        if how != "follow" and not HEX.fullmatch(how.lower()):
             sys.exit("mbwl-colors: use follow, pick, screen or a color like #rrggbb")
-        sec["logo_" + args[0]] = how
+        sec["logo_" + args[0]] = how.lower()
     else:
         sys.exit("mbwl-colors: logo fg|bg follow|pick|screen|#rrggbb, or logo reverse")
     mbwl_conf.save("colors", sec)
