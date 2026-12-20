@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Set the logo colors for conky, bar and menus: foreground and background follow the desktop colors or a picked color, plus reverse (conky right click → Logo).
+- Remove the Equalizer toggle from Settings; middle click on the volume mutes.
 - Add clock settings: format dialog, font, size and what a click opens; right click on the clock opens them. The hover shows the date.
 - Keep the calendar popup on its screen at the right edge.
 - Move Clock and Border to Settings → Bar → Appearance.
