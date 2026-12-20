@@ -45,5 +45,16 @@ class WpthumbFailureTest(unittest.TestCase):
         self.assertEqual([f for f in os.listdir(d) if f != "wpthumb.png"], [])
 
 
+class LogosTest(unittest.TestCase):
+    def test_logos_get_the_accent_and_text_colors(self):
+        c = {"accent": "#46b975", "fg": "#c9cacf"}
+        with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/mabox-logo"), mock.patch.object(mc.subprocess, "run") as run:
+            mc.write_logos(c)
+        self.assertEqual(run.call_args.args[0], ["mabox-logo", "colors", "#46b975", "#c9cacf"])
+        with mock.patch.object(mc.shutil, "which", return_value=None), mock.patch.object(mc.subprocess, "run") as run:
+            mc.write_logos(c)
+        run.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
