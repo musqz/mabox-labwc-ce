@@ -1,0 +1,19 @@
+#!/bin/sh
+# greetd session of the login screen: a bare labwc that runs mbwl-greeter-ui and ends with it.
+set -eu
+dir=$(dirname "$(readlink -f "$0")")
+cfg=/usr/share/mabox-labwc-ce/greeter
+[ -d "$cfg" ] || cfg="$dir/../../configs/greeter"
+# PAM may not give the greeter user a writable runtime dir
+if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
+    XDG_RUNTIME_DIR=/tmp/mbwl-greeter-runtime-$(id -u)
+    mkdir -p "$XDG_RUNTIME_DIR"
+    chmod 700 "$XDG_RUNTIME_DIR"
+    export XDG_RUNTIME_DIR
+fi
+unset WAYLAND_DISPLAY
+export XDG_SESSION_TYPE=wayland WLR_NO_HARDWARE_CURSORS=${WLR_NO_HARDWARE_CURSORS:-0}
+# dbus-run-session gives GTK a session bus
+log=/var/lib/mbwl-greeter/greeter.log
+[ -w /var/lib/mbwl-greeter ] || log=/dev/null
+exec dbus-run-session -- labwc -C "$cfg" -S "$dir/mbwl-greeter-ui" >"$log" 2>&1

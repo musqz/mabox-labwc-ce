@@ -310,8 +310,23 @@ Doel: één lijst kleurprofielen waaruit elke tool kiest, in plaats van aparte o
 
 **Klaar als:** een profiel maken, aan één tool koppelen en daar de kleuren zien, terwijl de andere tools de desktopkleuren houden.
 
-## Volgorde fases 8–17
-8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
+## Fase 18 — Loginscherm (mbwl-greeter)
+Doel: een eigen greetd-greeter in de stijl van onze menu's (vlak kader voor gebruiker en wachtwoord, dunne lijnen), met instellingen in het paneel. De noctalia-greeter laat zijn uiterlijk niet aanpassen.
+
+**Hoe:** `mbwl-greeter-ui` (Python + GTK3) draait in een kale labwc (`mbwl-greeter-session`, `configs/greeter`) als gebruiker `greeter` en praat met greetd via `$GREETD_SOCK` (`mbwl_greetd.py`). Instellingen staan onder `[greeter]` in `mbwl.conf`; `mbwl-greeter apply` kopieert ze met de kleuren en de wallpaper naar `/var/lib/mbwl-greeter/` (pkexec). Paneel: Settings → Login screen.
+
+**Taken**
+- [x] 18a greetd-IPC + tests met een socketpair.
+- [x] 18b greeter-UI met preview (`mbwl-greeter preview`), ESC reset, F3 sessie, F12 power.
+- [x] 18c `mbwl-greeter` (status, set, pick, apply, switch, restore) en de kaart in het paneel.
+- [x] 18d getest in een geneste labwc met een nep-greetd (start en verbindt).
+- [ ] 18e getest op de echte login (door de gebruiker: `mbwl-greeter switch`, reboot).
+- [ ] 18f F4 achtergrond wisselen op het loginscherm.
+
+**Klaar als:** inloggen met de eigen greeter werkt, instellingen en wallpaper uit het paneel komen op het loginscherm, en `mbwl-greeter restore` zet de oude greeter terug.
+
+## Volgorde fases 8–18
+8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
 
 ---
 

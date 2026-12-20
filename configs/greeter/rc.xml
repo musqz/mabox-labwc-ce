@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <theme>
+    <name></name>
+    <cornerRadius>0</cornerRadius>
+  </theme>
+  <keyboard>
+    <default />
+  </keyboard>
+</labwc_config>

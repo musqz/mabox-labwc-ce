@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Settings and setup of the login screen (greetd + mbwl-greeter-ui).
+
+usage: mbwl-greeter status
+       mbwl-greeter set KEY=VALUE...
+       mbwl-greeter pick            choose the login wallpaper with a file dialog
+       mbwl-greeter preview         show the login screen in a window (password: preview, Esc closes)
+       mbwl-greeter apply           copy the settings, colors and wallpaper to /var/lib/mbwl-greeter (asks for the admin password)
+       mbwl-greeter switch          make this the login screen of greetd
+       mbwl-greeter restore         put back the greetd config from before switch
+Keys: wallpaper (image path, empty = the desktop wallpaper), fill crop|fit|stretch|center, clock true|false,
+      clock_position top-left|top-center|top-right|bottom-left|bottom-center, font_size 8-30, width 200-600, monitor (connector, empty = first).
+Settings: [greeter] in ~/.config/mabox-labwc-ce/mbwl.conf. They reach the login screen after apply.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
+
+TARGET = "/var/lib/mbwl-greeter"
+GREETD = "/etc/greetd/config.toml"
+SESSION = "/usr/lib/mabox-labwc-ce/mbwl-greeter-session"
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "mabox-labwc-ce", "greeter-previous")
+DEFAULTS = {"wallpaper": "", "fill": "crop", "clock": "true", "clock_position": "top-right", "font_size": "13", "width": "320", "monitor": ""}
+CHOICES = {"fill": ("crop", "fit", "stretch", "center"), "clock": ("true", "false"),
+           "clock_position": ("top-left", "top-center", "top-right", "bottom-left", "bottom-center")}
+RANGES = {"font_size": (8, 30), "width": (200, 600)}
+COLORS = ("bg", "bg_alt", "fg", "accent", "accent_fg", "border")
+IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+ALLOWED = set(DEFAULTS) | set(COLORS)
+
+
+def settings() -> dict[str, str]:
+    return {**DEFAULTS, **mbwl_conf.section("greeter")}
+
+
+def check(key: str, val: str) -> str:
+    if key in CHOICES and val not in CHOICES[key]:
+        raise ValueError(f"{key}: use {'|'.join(CHOICES[key])}")
+    if key in RANGES:
+        lo, hi = RANGES[key]
+        if not (val.isascii() and val.isdigit()) or not lo <= int(val) <= hi:
+            raise ValueError(f"{key}: use a number from {lo} to {hi}")
+    if key == "monitor" and not re.fullmatch(r"[A-Za-z0-9_-]*", val):
+        raise ValueError("monitor: a connector name like HDMI-A-1")
+    if key == "wallpaper" and val and not os.path.isfile(os.path.expanduser(val)):
+        raise ValueError(f"wallpaper: {val} is not a file")
+    if key not in DEFAULTS:
+        raise ValueError(f"unknown key {key}")
+    return os.path.expanduser(val) if key == "wallpaper" else val
+
+
+def desktop() -> dict[str, str]:
+    """colors.conf of the desktop."""
+    out = {}
+    try:
+        for line in open(os.path.join(mbwl_conf.cfg_dir(), "colors.conf"), encoding="utf-8"):
+            k, sep, v = line.partition("=")
+            if sep:
+                out[k.strip()] = v.strip()
+    except OSError:
+        pass
+    return out
+
+
+def image(src: str, tmp: str) -> str:
+    """An image GdkPixbuf can read: AVIF and JXL become a PNG in tmp."""
+    if src.lower().endswith(IMAGES):
+        return src
+    dest = os.path.join(tmp, "wallpaper.png")
+    if subprocess.run(["magick", f"{src}[0]", "-depth", "8", dest], capture_output=True).returncode:
+        sys.exit(f"mbwl-greeter: cannot convert {src}")
+    return dest
+
+
+def conf_text(tmp: str) -> str:
+    """The lines the login screen reads: settings, desktop colors and the wallpaper."""
+    cfg, colors = settings(), desktop()
+    wall = cfg.pop("wallpaper") or colors.get("wallpaper", "")
+    lines = [f"{k}={v}" for k, v in cfg.items() if v]
+    lines += [f"{k}={colors[k]}" for k in COLORS if re.fullmatch(r"#[0-9a-fA-F]{6}", colors.get(k, ""))]
+    if wall and os.path.isfile(wall):
+        lines.append(f"wallpaper={image(wall, tmp)}")
+    return "\n".join(lines) + "\n"
+
+
+def apply_root() -> None:
+    """Runs as root through pkexec: validates the lines on stdin, copies the wallpaper, writes greeter.conf."""
+    import grp
+    import pwd
+    uid = int(os.environ.get("PKEXEC_UID", "0"))
+    try:
+        owner = (pwd.getpwnam("greeter").pw_uid, grp.getgrnam("greeter").gr_gid)
+    except KeyError:
+        sys.exit("mbwl-greeter: user 'greeter' not found")
+    want = {}
+    for line in sys.stdin:
+        k, sep, v = line.rstrip("\n").partition("=")
+        if not sep:
+            continue
+        if k not in ALLOWED:
+            sys.exit(f"mbwl-greeter: key not allowed: {k}")
+        if k in COLORS and not re.fullmatch(r"#[0-9a-fA-F]{6}", v):
+            sys.exit(f"mbwl-greeter: bad color for {k}")
+        if k not in COLORS and k != "wallpaper":
+            try:
+                check(k, v)
+            except ValueError as e:
+                sys.exit(f"mbwl-greeter: {e}")
+        want[k] = v
+    os.makedirs(TARGET, exist_ok=True)
+    os.chown(TARGET, *owner)
+    for old in os.listdir(TARGET):
+        if old.startswith("wallpaper."):
+            os.remove(os.path.join(TARGET, old))
+    src = want.pop("wallpaper", "")
+    if src:
+        ext = os.path.splitext(src)[1].lower()
+        if ext not in IMAGES:
+            sys.exit(f"mbwl-greeter: not an image type: {src}")
+        os.seteuid(uid)  # read as the user, so a link to a root-only file cannot be copied out
+        try:
+            with open(src, "rb") as fh:
+                data = fh.read()
+        except OSError as e:
+            sys.exit(f"mbwl-greeter: cannot read {src}: {e}")
+        finally:
+            os.seteuid(0)
+        dest = os.path.join(TARGET, "wallpaper" + ext)
+        with open(dest, "wb") as fh:
+            fh.write(data)
+        os.chmod(dest, 0o644)
+        os.chown(dest, *owner)
+        want["wallpaper"] = dest
+    path = os.path.join(TARGET, "greeter.conf")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("".join(f"{k}={v}\n" for k, v in want.items()))
+    os.chmod(path, 0o644)
+
+
+def apply() -> None:
+    tmp = tempfile.mkdtemp(prefix="mbwl-greeter.", dir=os.environ.get("XDG_RUNTIME_DIR"))
+    try:
+        text = conf_text(tmp)
+        sys.exit(subprocess.run(["pkexec", os.path.realpath(__file__), "--root"], input=text, text=True).returncode)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def preview() -> None:
+    tmp = tempfile.mkdtemp(prefix="mbwl-greeter.", dir=os.environ.get("XDG_RUNTIME_DIR"))
+    try:
+        path = os.path.join(tmp, "greeter.conf")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(conf_text(tmp))
+        subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "mbwl-greeter-ui"), "--conf", path, "--preview"])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def pick() -> None:
+    start = settings()["wallpaper"] or desktop().get("wallpaper", "")
+    r = subprocess.run(["yad", "--file", "--title=Login wallpaper", "--width=900", "--height=600", f"--filename={start}",
+                        "--file-filter=Images | *.jpg *.jpeg *.png *.webp *.bmp *.avif *.jxl"], capture_output=True, text=True)
+    path = r.stdout.strip().split("|")[0]
+    if r.returncode == 0 and path:
+        save({"wallpaper": check("wallpaper", path)})
+
+
+def save(changes: dict[str, str]) -> None:
+    cfg = mbwl_conf.section("greeter")
+    cfg.update(changes)
+    mbwl_conf.save("greeter", {k: v for k, v in cfg.items() if k in DEFAULTS})
+
+
+def sudo(*cmd: str) -> None:
+    subprocess.run(["sudo", *cmd], check=True)
+
+
+def switch() -> None:
+    if subprocess.run(["id", "greeter"], capture_output=True).returncode:
+        sys.exit("mbwl-greeter: user 'greeter' not found; install greetd first")
+    if not os.path.exists(SESSION):
+        sys.exit(f"mbwl-greeter: {SESSION} not found; install mabox-labwc-ce first")
+    if "mbwl-greeter-session" in (open(GREETD).read() if os.path.exists(GREETD) else ""):
+        print("This login screen is already set.")
+        return
+    if input(f"Write {GREETD} (backup first) and enable greetd. Continue? [y/N] ").lower() != "y":
+        return
+    backup = ""
+    if os.path.exists(GREETD):
+        backup = f"{GREETD}.bak-{subprocess.run(['date', '+%Y-%m-%d-%H%M%S'], capture_output=True, text=True).stdout.strip()}"
+        sudo("cp", "-a", GREETD, backup)
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE, "w", encoding="utf-8") as fh:
+        fh.write(backup + "\n")
+    sudo("install", "-d", "-o", "greeter", "-g", "greeter", "-m", "755", TARGET)
+    text = f'[terminal]\nvt = 1\n\n[default_session]\ncommand = "{SESSION}"\nuser = "greeter"\n'
+    subprocess.run(["sudo", "tee", GREETD], input=text, text=True, stdout=subprocess.DEVNULL, check=True)
+    apply_after = subprocess.run([os.path.realpath(__file__), "apply"]).returncode
+    sudo("systemctl", "enable", "--force", "greetd.service")
+    print("Done. Reboot to use it; logging out is not enough." + ("" if not apply_after else " The settings were not applied: run mbwl-greeter apply."))
+    print("If the login screen fails: press Ctrl+Alt+F3, log in and run mbwl-greeter restore.")
+
+
+def restore() -> None:
+    try:
+        backup = open(STATE, encoding="utf-8").read().strip()
+    except OSError:
+        sys.exit("mbwl-greeter: no earlier greetd config is known")
+    if not backup or not os.path.exists(backup):
+        sys.exit("mbwl-greeter: the backup of the old config is gone")
+    if input(f"Put back {backup}. Continue? [y/N] ").lower() != "y":
+        return
+    sudo("cp", "-a", backup, GREETD)
+    print("Done. Reboot to use it; logging out is not enough.")
+
+
+def main(argv: list[str]) -> None:
+    cmd = argv[0] if argv else ""
+    if cmd == "--root":
+        if os.geteuid():
+            sys.exit("mbwl-greeter: --root needs root")
+        apply_root()
+    elif cmd == "status":
+        print("\n".join(f"{k}={v}" for k, v in settings().items()))
+        print(f"installed={'true' if os.path.exists(GREETD) and 'mbwl-greeter-session' in open(GREETD).read() else 'false'}")
+    elif cmd == "set" and len(argv) > 1:
+        changes = {}
+        for arg in argv[1:]:
+            k, sep, v = arg.partition("=")
+            if not sep:
+                sys.exit("mbwl-greeter: use KEY=VALUE")
+            try:
+                changes[k] = check(k, v)
+            except ValueError as e:
+                sys.exit(f"mbwl-greeter: {e}")
+        save(changes)
+    elif cmd == "pick":
+        pick()
+    elif cmd == "preview":
+        preview()
+    elif cmd == "apply":
+        apply()
+    elif cmd == "switch":
+        switch()
+    elif cmd == "restore":
+        restore()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
