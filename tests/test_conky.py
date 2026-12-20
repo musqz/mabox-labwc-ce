@@ -443,7 +443,7 @@ class SettingsTest(unittest.TestCase):
         mod = ck.colors_module()
         with mock.patch.object(mod, "conf_color", lambda k: "palette:nord" if k == "source" else "#000000"), \
                 mock.patch.object(mod, "saved_wall", lambda: "/wall.png"), mock.patch.object(mod, "wall_colors", lambda img: ["#101010", "#f0f0f0", "#cc3333"]), \
-                mock.patch.object(ck.os.path, "isfile", lambda p: True), mock.patch.object(ck, "colors_module", lambda: mod):
+                mock.patch.object(ck.os.path, "isfile", lambda p, real=os.path.isfile: p == "/wall.png" or real(p)), mock.patch.object(ck, "colors_module", lambda: mod):
             self.assertEqual(ck.follow_scheme("wallpaper")["own_window_colour"], "#141414")
             self.assertEqual(ck.follow_scheme("desktop")["own_window_colour"], "#2e3440")
 
