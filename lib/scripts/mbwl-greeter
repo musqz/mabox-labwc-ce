@@ -206,7 +206,10 @@ def colors_of(name: str) -> dict[str, str]:
         return {k: "" for k in COLORS}
     if name not in mbwl_profile.names():
         raise ValueError(f"no color profile {name}")
-    loaded = mbwl_profile.load(name)
+    try:
+        loaded = mbwl_profile.load(name)
+    except mbwl_profile.ProfileError as e:
+        raise ValueError(str(e))
     return {k: loaded[k] for k in COLORS if k in loaded}
 
 
