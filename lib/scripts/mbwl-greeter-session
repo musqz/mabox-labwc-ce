@@ -6,9 +6,7 @@ cfg=/usr/share/mabox-labwc-ce/greeter
 [ -d "$cfg" ] || cfg="$dir/../../configs/greeter"
 # PAM may not give the greeter user a writable runtime dir
 if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
-    XDG_RUNTIME_DIR=/tmp/mbwl-greeter-runtime-$(id -u)
-    mkdir -p "$XDG_RUNTIME_DIR"
-    chmod 700 "$XDG_RUNTIME_DIR"
+    XDG_RUNTIME_DIR=$(mktemp -d /tmp/mbwl-greeter-runtime.XXXXXX)
     export XDG_RUNTIME_DIR
 fi
 unset WAYLAND_DISPLAY
