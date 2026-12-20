@@ -319,10 +319,10 @@ def click(button: str) -> None:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         return  # the previous click is still running: a fast wheel spin would start a change per notch
-    os.set_inheritable(lock, True)  # the lock lives as long as the exec'd command
     me_ = os.path.realpath(__file__)
     if action in RUN:
-        os.execvp(me_, [me_, *RUN[action]])
+        # not exec: a daemon started by the action (swayidle) would inherit the lock and block every later click
+        sys.exit(subprocess.run([me_, *RUN[action]], check=False, start_new_session=True).returncode)
 
 
 def main(argv: list[str]) -> None:

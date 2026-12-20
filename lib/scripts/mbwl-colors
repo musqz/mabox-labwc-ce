@@ -217,6 +217,7 @@ def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
     write_all(c, source, wall)
     if reload and os.environ.get("WAYLAND_DISPLAY"):
         subprocess.run(["labwc", "-r"], check=False)
+        mbwl_conf.restart_conky()
         subprocess.run(["makoctl", "reload"], check=False, stderr=subprocess.DEVNULL)
         restart_bar()
         if shutil.which("mbwl-volume"):
@@ -291,6 +292,8 @@ def main(argv: list[str]) -> None:
         img = os.path.abspath(os.path.expanduser(rest[0]))
         if not os.path.isfile(img):
             sys.exit(f"mbwl-colors: no such file: {img}")
+        if reload:
+            set_wall(img)  # first: the bar restart below can end a click started from the bar
         button = bar_button()
         if button:
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon", img], check=False)  # before the bar restarts
@@ -300,8 +303,6 @@ def main(argv: list[str]) -> None:
             restore_files(img)
             if button and reload and os.environ.get("WAYLAND_DISPLAY"):
                 restart_bar()
-        if reload:
-            set_wall(img)
     elif cmd == "pal" and rest:
         apply(derive(pal_colors(find_pal(rest[0])), False), "palette:" + rest[0], saved_wall(), reload)
     elif cmd == "refresh":

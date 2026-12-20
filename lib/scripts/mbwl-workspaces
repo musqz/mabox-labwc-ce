@@ -48,6 +48,7 @@ def apply(reconfigure: bool = True) -> None:
     if os.environ.get("WAYLAND_DISPLAY"):
         if reconfigure:
             subprocess.run(["labwc", "-r"], check=False)
+            mbwl_conf.restart_conky()
         subprocess.run([os.path.join(HERE, "mbwl-bar"), "restart"], check=False)
 
 
