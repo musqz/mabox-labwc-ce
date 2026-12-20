@@ -200,6 +200,27 @@ class ApplyRoot(unittest.TestCase):
             self.assertFalse(os.path.islink(os.path.join(target, "greeter.conf")))
             self.assertEqual(open(os.path.join(target, "greeter.conf")).read(), "style=tui\n")
 
+    def test_failed_apply_keeps_the_old_wallpaper_and_conf(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = os.path.join(d, "t")
+            os.makedirs(target)
+            open(os.path.join(target, "wallpaper.png"), "w").write("old")
+            open(os.path.join(target, "greeter.conf"), "w").write("style=tui\n")
+            with self.assertRaises(SystemExit):
+                self.run_apply(target, f"wallpaper={d}/missing.png\n")
+            self.assertEqual(open(os.path.join(target, "wallpaper.png")).read(), "old")
+            self.assertEqual(open(os.path.join(target, "greeter.conf")).read(), "style=tui\n")
+
+    def test_old_wallpaper_of_another_type_is_removed(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "a.jpg")
+            open(src, "wb").write(b"img")
+            target = os.path.join(d, "t")
+            os.makedirs(os.path.join(target, "wallpaper.x"))
+            open(os.path.join(target, "wallpaper.png"), "w").write("old")
+            self.run_apply(target, f"wallpaper={src}\n")
+            self.assertEqual(sorted(os.listdir(target)), ["greeter.conf", "wallpaper.jpg", "wallpaper.x"])
+
     def test_keyboard_layout_is_kept(self):
         with tempfile.TemporaryDirectory() as d:
             target = os.path.join(d, "t")

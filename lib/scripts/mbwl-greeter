@@ -159,10 +159,8 @@ def apply_root() -> None:
         want[k] = v
     os.makedirs(TARGET, exist_ok=True)
     os.chown(TARGET, *owner)
-    for old in os.listdir(TARGET):
-        if old.startswith("wallpaper."):
-            os.remove(os.path.join(TARGET, old))
     src = want.pop("wallpaper", "")
+    keep = ""
     if src:
         ext = os.path.splitext(src)[1].lower()
         if ext not in IMAGES:
@@ -171,8 +169,13 @@ def apply_root() -> None:
         r = subprocess.run(["cat", "--", src], capture_output=True, user=uid, group=gid, extra_groups=[])
         if r.returncode:
             sys.exit(f"mbwl-greeter: cannot read {src}")
-        want["wallpaper"] = put(os.path.join(TARGET, "wallpaper" + ext), r.stdout, owner)
+        keep = want["wallpaper"] = put(os.path.join(TARGET, "wallpaper" + ext), r.stdout, owner)
     put(os.path.join(TARGET, "greeter.conf"), "".join(f"{k}={v}\n" for k, v in want.items()).encode(), owner)
+    # last, so a failed apply leaves the old conf with its wallpaper
+    for old in os.listdir(TARGET):
+        path = os.path.join(TARGET, old)
+        if old.startswith("wallpaper.") and path != keep and (os.path.islink(path) or os.path.isfile(path)):
+            os.remove(path)
 
 
 def put(path: str, data: bytes, owner: tuple[int, int]) -> str:
