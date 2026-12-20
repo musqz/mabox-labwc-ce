@@ -20,7 +20,6 @@ Settings: [menu] in ~/.config/mabox-labwc-ce/mbwl.conf. The next menu start uses
 import os
 import re
 import shutil
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
@@ -91,11 +90,7 @@ def load() -> dict[str, str]:
 
 
 def families() -> list[str]:
-    try:
-        out = subprocess.run(["fc-list", "--format", "%{family[0]}\\n"], capture_output=True, text=True).stdout
-    except OSError:
-        return []
-    return sorted({f for f in out.splitlines() if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", f)}, key=str.lower)
+    return mbwl_conf.font_families()
 
 
 # the Mabox icon sets, the ones that cover almost every application, and their packages

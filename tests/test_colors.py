@@ -177,3 +177,18 @@ class StyleCommandTest(unittest.TestCase):
         for style in mc.STYLES:
             c = mc.derive(["#101010", "#808080", "#f0f0f0"], True, style)
             self.assertTrue(all(mc.hsl(c[k])[1] < 0.02 for k in ("bg", "fg", "accent")), style)
+
+
+class ClockCssTest(unittest.TestCase):
+    def css(self, **bar):
+        with mock.patch.object(mc.mbwl_conf, "section", lambda name: bar):
+            return mc.clock_css()
+
+    def test_no_font_no_rule(self):
+        self.assertEqual(self.css(), "")
+        self.assertEqual(self.css(clock_font="a;b", clock_size="x"), "")
+
+    def test_font_and_size(self):
+        css = self.css(clock_font="Digital-7", clock_size="22")
+        self.assertIn('#clock { font-family: "Digital-7", "Noto Sans", Sans; font-size: 22px; }', css)
+        self.assertEqual(self.css(clock_size="18").strip(), "#clock { font-size: 18px; }")

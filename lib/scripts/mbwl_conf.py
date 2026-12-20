@@ -4,6 +4,7 @@ A section falls back to the old per-tool file (bar.conf, wallpaper.conf) for key
 """
 import configparser
 import os
+import re
 import subprocess
 import sys
 
@@ -65,6 +66,15 @@ def save(name: str, values: dict[str, str]) -> None:
     with open(tmp, "w", encoding="utf-8") as fh:
         p.write(fh)
     os.replace(tmp, path)
+
+
+def font_families() -> list[str]:
+    """Installed font family names that are safe to put in menu lines, css and shell commands."""
+    try:
+        out = subprocess.run(["fc-list", "--format", "%{family[0]}\\n"], capture_output=True, text=True).stdout
+    except OSError:
+        return []
+    return sorted({f for f in out.splitlines() if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", f)}, key=str.lower)
 
 
 # the generated session lines wait 0.5 s per conky; 0.1 s still paints them all. Other lines stay as they are.
