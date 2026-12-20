@@ -130,6 +130,44 @@ def bar_reserve(path: str, align: str) -> int:
     return int(mbwl_conf.get("bar", "thickness", "34")) + int(mbwl_conf.get("bar", "margin", "4"))
 
 
+NEXT_GAP = 10
+
+
+def running_configs() -> list[str]:
+    """Config files of the running conkies, in the order they were started."""
+    found = re.findall(r"^\d+ conky -c (\S+)$", run("pgrep", "-af", "^conky -c"), re.M)
+    return [p for p in dict.fromkeys(found) if os.path.isfile(p)]
+
+
+def window_of(path: str) -> dict[str, int]:
+    """X, Y, WIDTH and HEIGHT of the window of a running conky, found by its own_window_title; empty when it is not there."""
+    title = conf_get(path, "own_window_title")
+    for line in run("xwininfo", "-root", "-tree").splitlines():
+        m = re.search(r'"([^"]*)": \(.*?\)\s+(\d+)x(\d+)\+(-?\d+)\+(-?\d+)\s', line + " ")
+        if title and m and m.group(1) == title:
+            return dict(zip(("WIDTH", "HEIGHT", "X", "Y"), map(int, m.groups()[1:])))
+    return {}
+
+
+def border_offset(path: str) -> int:
+    """Conky draws the window this far up and left of gap_x and gap_y when it has borders."""
+    if conf_get(path, "draw_borders") != "true":
+        return 0
+    return sum(int(conf_get(path, k) or 0) for k in ("border_inner_margin", "border_outer_margin", "border_width"))
+
+
+def place_next_to(path: str, other: str, side: str) -> bool:
+    mine, theirs = window_of(path), window_of(other)
+    if not mine or not theirs:
+        return False
+    x = theirs["X"] + theirs["WIDTH"] + NEXT_GAP if side == "right" else theirs["X"] - mine["WIDTH"] - NEXT_GAP
+    off = border_offset(path)
+    conf_set(path, "alignment", "top_left", quote=True)
+    conf_set(path, "gap_x", str(max(x, 0) + off))
+    conf_set(path, "gap_y", str(theirs["Y"] + off))
+    return True
+
+
 def set_position(path: str, align: str) -> None:
     gx, gy = GAPS[align]
     reserve = bar_reserve(path, align)
@@ -324,8 +362,14 @@ def menu_csv(path: str, view: str = "") -> str:
     out: list[str] = []
     if view == "position":
         cur = conf_get(path, "alignment")
-        out += ["^sep(Position)", act("Click where it should go...", "pos", path, "click"), "^sep()"]
+        out += ["^sep(Position)", act("Click where it should go...", "pos", path, "click"), sub("Next to...", "next"), "^sep()"]
         out += [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
+    elif view == "next":
+        out.append("^sep(Next to)")
+        for other in running_configs():
+            if other != path:
+                label = name_of(other).replace("_", " ")
+                out += [act("Right of " + label, "pos", path, "next", other, "right"), act("Left of " + label, "pos", path, "next", other, "left")]
     elif view == "borders":
         on = conf_get(path, "draw_borders") == "true"
         out += ["^sep(Borders)", act(mark(on) + "Draw borders", "set", path, "draw_borders", "false" if on else "true"), "^sep(Width)"]
@@ -397,6 +441,9 @@ def apply_action(argv: list[str]) -> None:
         conf_set(path, "alignment", "top_left", quote=True)
         conf_set(path, "gap_x", m.group(1))
         conf_set(path, "gap_y", m.group(2))
+    elif cmd == "pos" and argv[2] == "next":
+        if not place_next_to(path, argv[3], argv[4]):
+            return
     elif cmd == "pos":
         set_position(path, argv[2])
     elif cmd == "set":
