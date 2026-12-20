@@ -23,6 +23,12 @@
 - Write the wallpaper thumbnail for the mabox info conky on every wallpaper change.
 - Color the Mabox logos in `~/.icons` with the desktop colors after every wallpaper or palette change (needs `mabox-tools`); the bar start button uses the themed logo; run `mbwl-bar reload` once to get it.
 - Start the conkies after a wallpaper or color change, with Start the session and with `W-c` in 0.1 s steps instead of 0.5 s.
+- Replace mako with swaync: notifications get action buttons and a close button, in the style of the menus and the desktop colors; run `mbwl-reset-wl autostart` to switch; remove a personal `settings.csv` in `~/.config/mabox-labwc-ce` to get the new menus.
+- Add W-s → Notifications: do not disturb, notification center, show time, position and width, test notification.
+- Depend on `swaync`; `notify-send.sh` is optional and adds buttons to notifications.
+- Add `mbwl-updates`: count pacman, AUR, Flatpak, Snap, npm and pipx updates, notify on new updates, upgrade, remove orphans and update mirrors in kitty.
+- Add W-s → Updates with the check interval, the notification switch and an about screen, and an updates button with the count in the bar (W-s → Bar → Updates button); run `mbwl-bar reload` to get the button.
+- Depend on `pacman-contrib` for `checkupdates`.
 
 ## 0.2.0beta2 - 2026-12-19
 - Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
