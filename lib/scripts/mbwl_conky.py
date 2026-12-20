@@ -112,8 +112,29 @@ def conf_set(path: str, key: str, value: str, quote: bool = False) -> None:
     os.replace(tmp, path)
 
 
+def bar_reserve(path: str, align: str) -> int:
+    """Pixels the bar takes at the edge this alignment sits at, 0 when there is no bar there.
+
+    A conky without xinerama_head sits on the first monitor, so a bar on another output does not count.
+    """
+    if subprocess.run(["pgrep", "-x", "waybar"], capture_output=True, check=False).returncode:
+        return 0
+    edge = mbwl_conf.get("bar", "edge", "top")
+    if align.split("_")[0] != edge:
+        return 0
+    output = mbwl_conf.get("bar", "output", "*")
+    head = int(conf_get(path, "xinerama_head") or 0)
+    names = re.findall(r"^\s*\d+:\s+\S+\s+\S+\s+(\S+)$", run("xrandr", "--listmonitors"), re.M)
+    if output != "*" and names and output != names[min(head, len(names) - 1)]:
+        return 0
+    return int(mbwl_conf.get("bar", "thickness", "34")) + int(mbwl_conf.get("bar", "margin", "4"))
+
+
 def set_position(path: str, align: str) -> None:
     gx, gy = GAPS[align]
+    reserve = bar_reserve(path, align)
+    if reserve:
+        gy = reserve + 30
     conf_set(path, "alignment", align, quote=True)
     conf_set(path, "gap_x", str(gx))
     conf_set(path, "gap_y", str(gy))

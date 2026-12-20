@@ -182,6 +182,7 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(ck.conf_get(self.cfg, "xinerama_head"), "1")
         self.assertLess(open(self.cfg).read().index("xinerama_head"), open(self.cfg).read().index("alignment"))
 
+    @mock.patch.object(ck, "bar_reserve", lambda *a: 0)
     def test_position_resets_the_gaps(self):
         ck.set_position(self.cfg, "middle_middle")
         self.assertEqual([ck.conf_get(self.cfg, k) for k in ("alignment", "gap_x", "gap_y")], ["middle_middle", "0", "0"])
@@ -198,6 +199,20 @@ class SettingsTest(unittest.TestCase):
             ck.apply_action(["pos", self.cfg, "click"])
         self.assertEqual(ck.conf_get(self.cfg, "alignment"), "top_right")
         r.assert_not_called()
+
+    def test_position_clears_the_bar(self):
+        xr = " 0: +HDMI-A-2 2560/600x1440/340+0+0  HDMI-A-2\n 1: +DP-1 1920/530x1080/300+2560+180  DP-1\n"
+        bar = {"edge": "top", "output": "HDMI-A-2", "thickness": "44", "margin": "4"}
+        up = mock.Mock(returncode=0)
+        with mock.patch.object(ck.subprocess, "run", lambda *a, **k: up), mock.patch.object(ck, "run", lambda *a: xr), \
+                mock.patch.object(ck.mbwl_conf, "get", lambda s, k, d: bar.get(k, d)):
+            ck.set_position(self.cfg, "top_right")
+            self.assertEqual(ck.conf_get(self.cfg, "gap_y"), "78")
+            ck.set_position(self.cfg, "bottom_right")
+            self.assertEqual(ck.conf_get(self.cfg, "gap_y"), "60")
+            bar["output"] = "DP-1"
+            ck.set_position(self.cfg, "top_right")
+            self.assertEqual(ck.conf_get(self.cfg, "gap_y"), "60")
 
     def test_border_width_sets_the_margins(self):
         ck.set_border_width(self.cfg, 6)
