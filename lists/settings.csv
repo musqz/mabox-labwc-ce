@@ -44,17 +44,25 @@ Clock,^checkout(barclock),appointment-soon
 ^sep(More)
 More bar settings,^checkout(barmore),preferences-other
 Monitor graphs,^checkout(hwmon),utilities-system-monitor
-Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
+Reload bar,mbwl-settings --do "mbwl-bar restart" --tag bar,view-refresh
+^sep(Danger)
+Reset bar...,mbwl-settings --do "yad --question --title='Reset bar' --text='Reset all bar settings to the defaults?' --button=Cancel:1 --button=Reset:0 && mbwl-bar reset" --tag bar,edit-undo
 
 ^tag(barsize)
 ^sep(Height)
 {bar:thickness=26} Small,mbwl-settings --do "mbwl-bar set thickness=26" --tag barsize,zoom-out
 {bar:thickness=34} Normal,mbwl-settings --do "mbwl-bar set thickness=34" --tag barsize,zoom-original
 {bar:thickness=44} Large,mbwl-settings --do "mbwl-bar set thickness=44" --tag barsize,zoom-in
+{bar:thickness=56} Larger,mbwl-settings --do "mbwl-bar set thickness=56" --tag barsize,zoom-in
+{bar:thickness=72} Huge,mbwl-settings --do "mbwl-bar set thickness=72" --tag barsize,zoom-in
+{bar:thickness=96} Giant,mbwl-settings --do "mbwl-bar set thickness=96" --tag barsize,zoom-in
 ^sep(Text and icons)
 {bar:font_scale=0.9} Small,mbwl-settings --do "mbwl-bar set font_scale=0.9 scale=0.9" --tag barsize,format-text-bold
 {bar:font_scale=1.0} Normal,mbwl-settings --do "mbwl-bar set font_scale=1.0 scale=1.0" --tag barsize,format-text-bold
 {bar:font_scale=1.25} Large,mbwl-settings --do "mbwl-bar set font_scale=1.25 scale=1.25" --tag barsize,format-text-bold
+{bar:font_scale=1.5} Larger,mbwl-settings --do "mbwl-bar set font_scale=1.5 scale=1.5" --tag barsize,format-text-bold
+{bar:font_scale=2.0} Huge,mbwl-settings --do "mbwl-bar set font_scale=2.0 scale=2.0" --tag barsize,format-text-bold
+{bar:font_scale=2.5} Giant,mbwl-settings --do "mbwl-bar set font_scale=2.5 scale=2.5" --tag barsize,format-text-bold
 
 ^tag(barlook)
 ^sep(Buttons)
@@ -63,6 +71,7 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 ^sep(Look)
 {bar:opacity=1.0} Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag barlook,object-select
 {bar:opacity=0.7} Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag barlook,object-select
+{bar:opacity=0} Transparent,mbwl-settings --do "mbwl-bar set opacity=0" --tag barlook,object-select
 {bar:radius=10} Rounded,mbwl-settings --do "mbwl-bar set radius=10" --tag barlook,object-rotate-right
 {bar:radius=0} Square,mbwl-settings --do "mbwl-bar set radius=0" --tag barlook,object-flip-horizontal
 
@@ -81,6 +90,9 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 {bar:clock_size=18} 18 px,mbwl-settings --do "mbwl-bar set clock_size=18" --tag barclock,format-text-bold
 {bar:clock_size=22} 22 px,mbwl-settings --do "mbwl-bar set clock_size=22" --tag barclock,format-text-bold
 {bar:clock_size=28} 28 px,mbwl-settings --do "mbwl-bar set clock_size=28" --tag barclock,format-text-bold
+{bar:clock_size=36} 36 px,mbwl-settings --do "mbwl-bar set clock_size=36" --tag barclock,format-text-bold
+{bar:clock_size=48} 48 px,mbwl-settings --do "mbwl-bar set clock_size=48" --tag barclock,format-text-bold
+{bar:clock_size=64} 64 px,mbwl-settings --do "mbwl-bar set clock_size=64" --tag barclock,format-text-bold
 ^sep(Click opens)
 {bar:clock_command=mbwl-cal} Calendar popup,mbwl-settings --do "mbwl-bar set clock_command=mbwl-cal" --tag barclock,appointment-soon
 {bar:clock_command=rencal} rencal,mbwl-settings --do "mbwl-bar set clock_command=rencal" --tag barclock,appointment-soon
@@ -104,7 +116,6 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 ^tag(tasks)
 ^sep(Running apps)
 {bar:taskbar} Show running apps,mbwl-settings --do "mbwl-bar taskbar toggle" --tag tasks,view-list-details
-{bar:task_group} One button per app,mbwl-settings --do "mbwl-bar task_group toggle" --tag tasks,view-grid
 ^sep(View)
 {bar:task_text=false} Icons only,mbwl-settings --do "mbwl-bar set task_text=false" --tag tasks,view-list-icons
 {bar:task_text=true} Icons and titles,mbwl-settings --do "mbwl-bar set task_text=true" --tag tasks,view-list-details
@@ -133,6 +144,9 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barm
 {bar:tray_icon_size=16} Small,mbwl-settings --do "mbwl-bar set tray_icon_size=16" --tag barmore,zoom-original
 {bar:tray_icon_size=20} Normal,mbwl-settings --do "mbwl-bar set tray_icon_size=20" --tag barmore,zoom-original
 {bar:tray_icon_size=28} Large,mbwl-settings --do "mbwl-bar set tray_icon_size=28" --tag barmore,zoom-original
+{bar:tray_icon_size=40} Larger,mbwl-settings --do "mbwl-bar set tray_icon_size=40" --tag barmore,zoom-original
+{bar:tray_icon_size=56} Huge,mbwl-settings --do "mbwl-bar set tray_icon_size=56" --tag barmore,zoom-original
+{bar:tray_icon_size=72} Giant,mbwl-settings --do "mbwl-bar set tray_icon_size=72" --tag barmore,zoom-original
 ^sep(Wallpaper thumbnail)
 {bar:wallpaper_size=auto} Follow bar height,mbwl-settings --do "mbwl-bar set wallpaper_size=auto" --tag barmore,zoom-fit-best
 {bar:wallpaper_size=24} Small,mbwl-settings --do "mbwl-bar set wallpaper_size=24" --tag barmore,zoom-original
@@ -150,6 +164,7 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barm
 
 ^tag(colors)
 ^sep(Colors from the wallpaper)
+Use wallpaper colors now,mbwl-settings --do "mbwl-colors follow" --tag colors,preferences-desktop-wallpaper
 {colors_styles}
 ^sep(Colorize)
 Colorize,^checkout(colorize),preferences-desktop-color

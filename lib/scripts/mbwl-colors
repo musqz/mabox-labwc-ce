@@ -3,7 +3,8 @@
 
 usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it (colors stay as they are when ~/.config/mabox-labwc-ce/autotheme says off)
        mbwl-colors pal NAME [--no-reload]     use a palette from lists/palettes
-       mbwl-colors style [NAME]               how wallpaper colors are made (calm, vibrant, muted, monochrome); NAME also recolors from the current wallpaper
+       mbwl-colors style [NAME]               how wallpaper colors are made (calm, vibrant, muted, monochrome, contrast); NAME also recolors from the current wallpaper
+       mbwl-colors follow                     switch autotheming on and recolor everything from the current wallpaper (Colorize profiles are dropped)
        mbwl-colors styles                     the styles, one per line
        mbwl-colors list [--colors]            list palettes, with --colors each name followed by its colors
        mbwl-colors restore                    rewrite the files and start the saved wallpaper (autostart)
@@ -68,6 +69,10 @@ def derive(colors: list[str], fit: bool, style: str = "calm") -> dict[str, str]:
     lh, ls, ll = hsl(cs[-1])
     mid = [c for c in cs if 0.3 <= hsl(c)[2] <= 0.85] or cs
     acc = max(mid, key=lambda c: hsl(c)[1])
+    if st.get("other_hue"):
+        # the most saturated color whose hue is at least 30 degrees from the main one; the main one when there is none
+        far = [c for c in cs if min(abs(hsl(c)[0] - hsl(acc)[0]), 1 - abs(hsl(c)[0] - hsl(acc)[0])) >= 30 / 360 and hsl(c)[1] >= 0.25 and 0.15 <= hsl(c)[2] <= 0.9]
+        acc = max(far, key=lambda c: hsl(c)[1]) if far else acc
     ah, as_, al = hsl(acc)
     if fit:
         def sat(s_: float, rng: tuple[float, float]) -> float:
@@ -178,7 +183,7 @@ def clock_css() -> str:
     rules = []
     if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", font):
         rules.append(f'font-family: "{font}", "Noto Sans", Sans;')
-    if re.fullmatch(r"[0-9]{1,2}", size) and 8 <= int(size) <= 40:
+    if re.fullmatch(r"[0-9]{1,2}", size) and 8 <= int(size) <= 96:
         rules.append(f"font-size: {size}px;")
     return f"\n#clock {{ {' '.join(rules)} }}\n" if rules else ""
 
@@ -501,6 +506,14 @@ def main(argv: list[str]) -> None:
         if not os.path.isfile(wall):
             sys.exit(f"mbwl-colors: wallpaper not found: {wall}")
         apply(derive(wall_colors(wall), True, rest[0]), "wallpaper", wall, reload)
+    elif cmd == "follow" and not rest:
+        wall = saved_wall()
+        if not os.path.isfile(wall):
+            sys.exit(f"mbwl-colors: wallpaper not found: {wall}")
+        with open(os.path.join(CFG, "autotheme"), "w", encoding="utf-8") as fh:
+            fh.write("on\n")
+        mbwl_profile.use_all("follow")  # Colorize profiles pin menu, bar, cava, conky and pyradio; before apply() so one pass writes them all
+        apply(derive(wall_colors(wall), True, current_style()), "wallpaper", wall, reload)
     elif cmd == "styles":
         print("\n".join(f"{n}\t{v['label']}" for n, v in STYLES.items()))
     elif cmd == "logo":
