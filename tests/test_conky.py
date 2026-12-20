@@ -308,12 +308,27 @@ class SettingsTest(unittest.TestCase):
 
     def test_seconds_and_date_flags(self):
         os.makedirs(os.path.dirname(ck.flag_file("seconds")), exist_ok=True)
-        self.addCleanup(lambda: [os.remove(ck.flag_file(n)) for n in ("seconds",) if os.path.exists(ck.flag_file(n))])
-        self.assertFalse(os.path.exists(ck.flag_file("seconds")))
-        ck.toggle_flag("seconds")
-        self.assertTrue(os.path.exists(ck.flag_file("seconds")))
-        ck.toggle_flag("seconds")
-        self.assertFalse(os.path.exists(ck.flag_file("seconds")))
+        self.addCleanup(lambda: [os.remove(ck.flag_file(n)) for n in ("seconds", "date") if os.path.exists(ck.flag_file(n))])
+        for name in ("seconds", "date"):
+            self.assertFalse(os.path.exists(ck.flag_file(name)))
+            with mock.patch.object(ck, "restart_one") as r:
+                ck.apply_action(["toggle-file", self.cfg, name])
+            self.assertTrue(os.path.exists(ck.flag_file(name)))
+            r.assert_not_called()
+            ck.toggle_flag(name)
+            self.assertFalse(os.path.exists(ck.flag_file(name)))
+
+    def test_logo_size_changes_the_window(self):
+        path = self.kind_cfg("conky.config = {\n    template0 = [[a.png]],\n    template1 = [[96x96]],\n    minimum_width = 96,\n};\nconky.text = [[\n${image ${template0} -s ${template1}}\n]];\n")
+        with mock.patch.object(ck, "restart_one"):
+            ck.apply_action(["logo-size", path, "192"])
+        self.assertEqual((ck.tpl_get(path, 1), ck.conf_get(path, "minimum_width"), ck.conf_get(path, "minimum_height")), ("192x192", "192", "192"))
+
+    def test_missing_template_does_not_restart(self):
+        path = self.kind_cfg("conky.config = {\n    template0 = [[%H]],\n};\nconky.text = [[\n${time ${template0}}\n]];\n")
+        with mock.patch.object(ck, "restart_one") as r:
+            ck.apply_action(["clock-size", path, "96"])
+        r.assert_not_called()
 
     def test_network_device(self):
         path = self.kind_cfg(NETWORK)
@@ -338,6 +353,7 @@ class SettingsTest(unittest.TestCase):
                     self.assertEqual(warnings, [], view)
                     for it in items:
                         self.assertNotIn("^", it.cmd, view)
+                        self.assertTrue(it.kind == "sep" or it.pipe or it.cmd.startswith("mbwl-conky"), (view, it))
         root = parse(ck.menu_csv(self.kind_cfg(CLOCK)), warn=lambda w: None)[ROOT]
         self.assertIn("Clock", [i.desc for i in root])
 

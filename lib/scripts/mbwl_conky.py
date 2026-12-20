@@ -322,8 +322,8 @@ def load_scheme(name: str) -> dict[str, str]:
         return dict(line.strip().split("=", 1) for line in fh if "=" in line)
 
 
-TIME_FORMATS = [("%H:%M", "24 hour"), ("%I:%M %p", "12 hour"), ("%I:%M", "12 hour, no am/pm"), ("%H.%M", "24 hour with a dot")]
-DATE_FORMATS = [("%x", "Locale date"), ("%A %B %d", "Day, month and date"), ("%a %d %b", "Short"), ("%d-%m-%Y", "dd-mm-yyyy"), ("%Y-%m-%d", "yyyy-mm-dd")]
+TIME_FORMATS = [("%H:%M", "24 hour"), ("%I:%M %p", "12 hour"), ("%I:%M", "12 hour without am/pm"), ("%H.%M", "24 hour with a dot")]
+DATE_FORMATS = [("%x", "Locale date"), ("%A %B %d", "Weekday month day"), ("%a %d %b", "Short"), ("%d-%m-%Y", "dd-mm-yyyy"), ("%Y-%m-%d", "yyyy-mm-dd")]
 TIME_SIZES, DATE_SIZES, LOGO_SIZES = (48, 64, 80, 96, 128), (12, 14, 16, 20, 24), (48, 64, 96, 128, 192)
 NET_WORDS = r"(?:downspeed|upspeed|downspeedgraph|upspeedgraph|totaldown|totalup|addr)"
 
@@ -343,7 +343,7 @@ def kind_of(path: str) -> str:
         return "clock"
     if "${image ${template0} -s ${template1}}" in text:
         return "logo"
-    if re.search(rf"\$\{{{NET_WORDS} \S+", text):
+    if re.search(rf"\$\{{{NET_WORDS} [^\s}}]+", text):
         return "network"
     return ""
 
@@ -353,13 +353,17 @@ def tpl_get(path: str, n: int) -> str:
     return m.group(1) if m else ""
 
 
-def tpl_set(path: str, n: int, value: str) -> None:
+def tpl_set(path: str, n: int, value: str) -> bool:
+    """False when the config has no such template."""
     text = text_of(path)
-    new = re.sub(rf"^(\s*template{n}\s*=\s*\[\[).*?(\]\])", lambda m: m.group(1) + value + m.group(2), text, count=1, flags=re.M)
+    new, hits = re.subn(rf"^(\s*template{n}\s*=\s*\[\[).*?(\]\])", lambda m: m.group(1) + value + m.group(2), text, count=1, flags=re.M)
+    if not hits:
+        return False
     tmp = path + ".new"
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(new)
     os.replace(tmp, path)
+    return True
 
 
 def flag_file(name: str) -> str:
@@ -386,6 +390,8 @@ def net_devices() -> list[str]:
 
 def set_net_device(path: str, device: str) -> None:
     old = net_device(path)
+    if not old:
+        return
     text = text_of(path)
     head, sep, body = text.partition("conky.text")
     body = re.sub(rf"(?<![\w-]){re.escape(old)}(?![\w-])", device, body)
@@ -507,7 +513,7 @@ def menu_csv(path: str, view: str = "") -> str:
     elif view == "logo":
         size = tpl_get(path, 1)
         out += ["^sep(Logo)", act("Choose image...", "logo-image", path), "^sep(Size)"]
-        out += [act(radio(size == f"{n}x{n}") + f"{n} px", "tpl", path, "1", f"{n}x{n}") for n in LOGO_SIZES]
+        out += [act(radio(size == f"{n}x{n}") + f"{n} px", "logo-size", path, str(n)) for n in LOGO_SIZES]
     elif view == "network":
         cur = net_device(path)
         out += ["^sep(Device)"] + [act(radio(d == cur) + d, "net", path, d) for d in net_devices()]
@@ -603,24 +609,32 @@ def apply_action(argv: list[str]) -> None:
     elif cmd == "color":
         return pick_color(path, argv[2])
     elif cmd == "tpl":
-        tpl_set(path, int(argv[2]), argv[3])
+        if not tpl_set(path, int(argv[2]), argv[3]):
+            return
     elif cmd == "clock-size":
-        tpl_set(path, 4, argv[2])
-        tpl_set(path, 5, str(int(argv[2]) // 2))
+        if not (tpl_set(path, 4, argv[2]) and tpl_set(path, 5, str(int(argv[2]) // 2))):
+            return
+    elif cmd == "logo-size":
+        if not tpl_set(path, 1, f"{argv[2]}x{argv[2]}"):
+            return
+        conf_set(path, "minimum_width", argv[2])
+        conf_set(path, "minimum_height", argv[2])
     elif cmd == "toggle-file":
-        toggle_flag(argv[2])
+        return toggle_flag(argv[2])  # the clock reads the flag at every update
     elif cmd == "tpl-font":
         out = subprocess.run(["yad", "--font", f"--fontname={tpl_get(path, int(argv[2]))} 12"], capture_output=True, text=True, check=False).stdout.strip()
         m = re.fullmatch(r"(.+?)\s+\d+", out)
         if not m:
             return
-        tpl_set(path, int(argv[2]), re.sub(r"(\s+(Bold|Italic|Oblique|Light|Regular|Medium|Heavy|Thin|Book|Semi-Bold|Semi-Light|Condensed))+$", "", m.group(1)))
+        if not tpl_set(path, int(argv[2]), re.sub(r"(\s+(Bold|Italic|Oblique|Light|Regular|Medium|Heavy|Thin|Book|Semi-Bold|Semi-Light|Condensed))+$", "", m.group(1))):
+            return
     elif cmd == "logo-image":
         out = subprocess.run(["yad", "--file", "--title=Choose an image", "--file-filter=Images | *.svg *.png *.jpg *.jpeg *.webp"],
                              capture_output=True, text=True, check=False).stdout.strip()
-        if not os.path.isfile(out) or "]]" in out:
+        if not os.path.isfile(out) or re.search(r"\s|\]\]|[}$]", out):
             return
-        tpl_set(path, 0, out)
+        if not tpl_set(path, 0, out):
+            return
     elif cmd == "net":
         set_net_device(path, argv[2])
     elif cmd == "scheme":
@@ -687,7 +701,7 @@ def main(argv: list[str]) -> None:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
         sys.stdout.write(menu_csv(argv[1], argv[2] if len(argv) > 2 else ""))
-    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["tpl"], ["clock-size"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
+    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["tpl"], ["clock-size"], ["logo-size"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:
         toggle()
