@@ -68,9 +68,21 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 ^tag(barclock)
 ^sep(Clock)
 {bar:clock_format=%H:%M} Time,mbwl-settings --do "mbwl-bar set 'clock_format=%H:%M'" --tag barclock,appointment-soon
+{bar:clock_format=%H:%M:%S} Time with seconds,mbwl-settings --do "mbwl-bar set 'clock_format=%H:%M:%S'" --tag barclock,appointment-soon
 {bar:clock_format=%a %H:%M} Weekday and time,mbwl-settings --do "mbwl-bar set 'clock_format=%a %H:%M'" --tag barclock,appointment-soon
 {bar:clock_format=%a %d %b %H:%M} Date and time,mbwl-settings --do "mbwl-bar set 'clock_format=%a %d %b %H:%M'" --tag barclock,appointment-soon
 {bar:clock_format=%I:%M %p} 12-hour clock,mbwl-settings --do "mbwl-bar set 'clock_format=%I:%M %p'" --tag barclock,appointment-soon
+Own format...,mbwl-settings --do "mbwl-bar ask clock_format" --tag barclock,accessories-text-editor
+^sep(Font)
+Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
+{bar:clock_size=} Bar font size,mbwl-settings --do "mbwl-bar set clock_size=" --tag barclock,format-text-bold
+{bar:clock_size=14} 14 px,mbwl-settings --do "mbwl-bar set clock_size=14" --tag barclock,format-text-bold
+{bar:clock_size=18} 18 px,mbwl-settings --do "mbwl-bar set clock_size=18" --tag barclock,format-text-bold
+{bar:clock_size=22} 22 px,mbwl-settings --do "mbwl-bar set clock_size=22" --tag barclock,format-text-bold
+{bar:clock_size=28} 28 px,mbwl-settings --do "mbwl-bar set clock_size=28" --tag barclock,format-text-bold
+^sep(Click opens)
+{bar:clock_command=mbwl-cal} Calendar popup,mbwl-settings --do "mbwl-bar set clock_command=mbwl-cal" --tag barclock,appointment-soon
+{bar:clock_command=rencal} rencal,mbwl-settings --do "mbwl-bar set clock_command=rencal" --tag barclock,appointment-soon
 
 ^tag(barborder)
 ^sep(Border)
@@ -113,7 +125,7 @@ Workspace icons,^checkout(wsicons),face-smile
 Add a workspace,mbwl-settings --do "mbwl-workspaces add" --tag barmore,list-add
 Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barmore,list-remove
 ^sep(Clock and border)
-Clock format,^checkout(barclock),appointment-soon
+Clock,^checkout(barclock),appointment-soon
 Border,^checkout(barborder),object-flip-horizontal
 ^sep(Layer)
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barmore,go-top

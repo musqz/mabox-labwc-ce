@@ -171,6 +171,18 @@ GLYPH_CSS = """
 """
 
 
+def clock_css() -> str:
+    """The font and size of the clock; without them the clock has the bar font."""
+    bar = mbwl_conf.section("bar")
+    font, size = bar.get("clock_font", ""), bar.get("clock_size", "")
+    rules = []
+    if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", font):
+        rules.append(f'font-family: "{font}", "Noto Sans", Sans;')
+    if size.isdigit() and 8 <= int(size) <= 40:
+        rules.append(f"font-size: {size}px;")
+    return f"\n#clock {{ {' '.join(rules)} }}\n" if rules else ""
+
+
 def write_bar_css(c: dict[str, str]) -> None:
     """waybar reads style.css next to config.jsonc: the shipped bar.css with the colors filled in."""
     bar = os.path.join(CFG, "waybar")
@@ -182,7 +194,7 @@ def write_bar_css(c: dict[str, str]) -> None:
     os.makedirs(bar, exist_ok=True)
     tokens = {**c, **bar_tokens()}
     # the glyph rules are generated, so a bar.css copied by an older version still styles the glyph buttons
-    css = open(tpl, encoding="utf-8").read() + GLYPH_CSS
+    css = open(tpl, encoding="utf-8").read() + GLYPH_CSS + clock_css()
     with open(os.path.join(bar, "style.css"), "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), css))
 

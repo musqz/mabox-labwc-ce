@@ -10,7 +10,8 @@ usage: mbwl-bar status
 Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40 (the gap to the screen edge), floating true|false (false: no gap),
       thickness 20-80, scale 0.5-2 (icons), font_scale 0.5-2, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
-      task_text true|false (titles in the taskbar), task_group true|false (one button for all windows of an app), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"),
+      task_text true|false (titles in the taskbar), task_group true|false (one button for all windows of an app), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"; 1-40 characters),
+      clock_font (font family, empty = the bar font), clock_size 8-40 (pixels, empty = the bar font size),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       pager_label name|icon|dot (workspace buttons; names and icons: mbwl-workspaces),
       tray_icon_size 12-48 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar, ignores scale),
@@ -43,7 +44,7 @@ BAR = os.path.join(WAYBAR, "config.jsonc")
 DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "capture": "true", "updates": "true", "icons": "glyph", "tray_icon_size": "20", "wallpaper_size": "auto", "edge": "top", "width": "80", "margin": "4", "floating": "true",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_group": "false", "task_width": "120",
-            "clock_format": "%H:%M", "clock_command": "mbwl-cal", "pager_label": "icon"}
+            "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "icon"}
 CHOICES = {"edge": ("top", "bottom"), "icons": ("glyph", "theme"), "task_text": ("true", "false"), "task_group": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot"),
            "layer": ("top", "bottom", "background", "overlay")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 80), "scale": (0.5, 2.0),
@@ -202,8 +203,14 @@ def check(key: str, val: str) -> str:
         if val != "*" and not re.fullmatch(r"[A-Za-z0-9_.-]+", val):
             sys.exit("mbwl-bar: output must be * or a name from `wlr-randr`, e.g. HDMI-A-2")
     elif key == "clock_format":
-        if not re.fullmatch(r"[^\"\\\n{}]{1,30}", val):
-            sys.exit("mbwl-bar: clock_format must be 1-30 characters without quotes, braces or backslashes, e.g. %a %H:%M")
+        if not re.fullmatch(r"[^\"\\\n{}]{1,40}", val):
+            sys.exit("mbwl-bar: clock_format must be 1-40 characters without quotes, braces or backslashes, e.g. %a %H:%M")
+    elif key == "clock_font":
+        if not re.fullmatch(r"[A-Za-z0-9 _.+-]{0,40}", val):
+            sys.exit("mbwl-bar: clock_font must be a font family name, e.g. Digital-7, or empty for the bar font")
+    elif key == "clock_size":
+        if val and not (val.isdigit() and 8 <= int(val) <= 40):
+            sys.exit("mbwl-bar: clock_size must be a whole number from 8 to 40 (pixels), or empty")
     elif key == "clock_command":
         if not re.fullmatch(r"[^\n\r]{1,100}", val):
             sys.exit("mbwl-bar: clock_command must be 1-100 characters on one line, e.g. mbwl-cal")
@@ -286,10 +293,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         right["custom/music"] = {"exec": "mbwl-music status", "interval": 5, "tooltip": False, "escape": True, "on-click": "mbwl-music toggle",
                                  "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-music menu'",
                                  "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
-    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%x}\n<tt>{calendar}</tt>", "on-click": cfg["clock_command"],
-                      "calendar": {"mode": "month", "weeks-pos": "left", "format": {"months": "<b>{}</b>", "weeks": "<span alpha='50%'>{}</span>",
-                                                                                   "weekdays": "<b>{}</b>", "today": "<b><u>{}</u></b>"}},
-                      "actions": {"on-click-right": "mode", "on-scroll-up": "shift_up", "on-scroll-down": "shift_down"}}
+    right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%A %d %B %Y}", "on-click": cfg["clock_command"]}
     if cfg["power"] == "true":
         if glyph:
             right["custom/power"] = glyph_module("power", **{"on-click": "mbwl-exit"})
@@ -365,6 +369,17 @@ def main(argv: list[str]) -> None:
     cmd = args[0] if args else "status"
     if cmd == "status":
         print("".join(f"{k}={v}\n" for k, v in cfg.items()), end="")
+    elif cmd == "--fonts":
+        print('Bar font,mbwl-settings --do "mbwl-bar set clock_font=" --tag barclock,edit-undo')
+        print("".join(f'{n},mbwl-settings --do "mbwl-bar set clock_font=\'{n}\'" --tag barclock,preferences-desktop-font\n' for n in mbwl_conf.font_families()), end="")
+    elif cmd == "ask" and len(args) == 2 and args[1] in ("clock_format", "clock_command"):
+        text = "Format of the clock (strftime): %H hour, %M minute, %S second, %a weekday, %A weekday long, %d day, %b month, %B month long, %Y year" if args[1] == "clock_format" else "Command that runs when the clock is clicked:"
+        try:
+            out = subprocess.run(["yad", "--entry", "--title=Clock", f"--text={text}", f"--entry-text={cfg[args[1]]}"], capture_output=True, text=True, check=False).stdout.strip()
+        except OSError:
+            sys.exit("mbwl-bar: yad is not installed")
+        if out:
+            main(["set", f"{args[1]}={out}", *(["--no-reload"] if not reload else [])])
     elif cmd == "restore":
         write(cfg, False)
     elif cmd == "reload":

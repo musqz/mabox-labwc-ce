@@ -31,12 +31,12 @@ def tearDownModule():
 class CheckTest(unittest.TestCase):
     def test_accepts(self):
         for key, val in (("layer", "overlay"), ("task_text", "false"), ("task_group", "true"), ("task_width", "200"), ("border_width", "0"),
-                         ("widget_spacing", "8"), ("clock_format", "%a %d %H:%M"), ("clock_command", "rencal --small")):
+                         ("widget_spacing", "8"), ("clock_format", "%a %d %H:%M"), ("clock_command", "rencal --small"), ("clock_font", "Digital-7"), ("clock_font", ""), ("clock_size", "18"), ("clock_size", "")):
             self.assertEqual(bar.check(key, val), val)
 
     def test_rejects(self):
         for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_group", "yes"), ("task_width", "5"),
-                         ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", ""), ("clock_command", ""),
+                         ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", ""), ("clock_command", ""), ("clock_font", 'a"b'), ("clock_size", "7"), ("clock_size", "41"), ("clock_size", "big"),
                          ("autohide", "800"), ("nonsense", "1")):
             with self.assertRaises(SystemExit, msg=f"{key}={val}"):
                 bar.check(key, val)
@@ -112,11 +112,10 @@ class WriteTest(unittest.TestCase):
             self.assertIn(want, b["modules-left"] + b["modules-right"])
         self.assertEqual((b["layer"], b["position"], b["height"], b["margin"]), ("top", "top", 34, "4 0 0 0"))
         self.assertEqual(b["clock"]["format"], "{:%H:%M}")
-        self.assertIn("{calendar}", b["clock"]["tooltip-format"])
+        self.assertNotIn("calendar", b["clock"])  # the hover shows the date only; a click opens the calendar
+        self.assertEqual(b["clock"]["tooltip-format"], "{:%A %d %B %Y}")
         self.assertEqual(b["clock"]["on-click"], "mbwl-cal")
         self.assertEqual(self.bars(clock_command="rencal --small")[0]["clock"]["on-click"], "rencal --small")
-        self.assertEqual(b["clock"]["calendar"]["mode"], "month")
-        self.assertIn("on-scroll-up", b["clock"]["actions"])
         self.assertEqual(b["wlr/taskbar"]["format"], "{icon} {title}")
         self.assertTrue(b["wlr/taskbar"]["truncate"])
 
@@ -125,6 +124,27 @@ class WriteTest(unittest.TestCase):
         self.assertEqual((b["custom/wsedit"]["on-click"], b["custom/wsedit"]["on-click-right"]), ("mbwl-workspaces add", "mbwl-workspaces remove"))
         self.assertLess(b["modules-left"].index("ext/workspaces"), b["modules-left"].index("custom/wsedit"))
         self.assertNotIn("custom/wsedit", self.bars(pager="false")[0]["modules-left"])
+
+    def test_own_clock_format_from_the_dialog(self):
+        res = mock.Mock(stdout="%a %H:%M:%S\n")
+        with mock.patch.object(bar.subprocess, "run", return_value=res):
+            bar.main(["ask", "clock_format", "--no-reload"])
+        self.assertEqual(bar.load()["clock_format"], "%a %H:%M:%S")
+        with mock.patch.object(bar.subprocess, "run", return_value=mock.Mock(stdout="\n")):
+            bar.main(["ask", "clock_format", "--no-reload"])  # a closed dialog changes nothing
+        self.assertEqual(bar.load()["clock_format"], "%a %H:%M:%S")
+        with mock.patch.object(bar.subprocess, "run", return_value=mock.Mock(stdout='a"b\n')), self.assertRaises(SystemExit):
+            bar.main(["ask", "clock_format", "--no-reload"])
+
+    def test_clock_fonts_list(self):
+        import io
+        from contextlib import redirect_stdout
+        with mock.patch.object(bar.mbwl_conf, "font_families", return_value=["Digital-7", "Noto Sans"]), redirect_stdout(io.StringIO()) as out:
+            bar.main(["--fonts"])
+        lines = out.getvalue().splitlines()
+        self.assertEqual(len(lines), 3)
+        self.assertIn("mbwl-bar set clock_font='Digital-7'", lines[1])
+        self.assertTrue(all(l.count(",") == 2 for l in lines))  # a comma would split the menu line
 
     def test_pager_label_restarts_waybar(self):
         with mock.patch.object(bar, "restart") as restart, mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}):
