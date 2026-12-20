@@ -115,6 +115,10 @@ def apply_root() -> None:
     import pwd
     uid = int(os.environ.get("PKEXEC_UID", "0"))
     try:
+        gid = pwd.getpwuid(uid).pw_gid
+    except KeyError:
+        sys.exit("mbwl-greeter: unknown user")
+    try:
         owner = (pwd.getpwnam("greeter").pw_uid, grp.getgrnam("greeter").gr_gid)
     except KeyError:
         sys.exit("mbwl-greeter: user 'greeter' not found")
@@ -143,24 +147,27 @@ def apply_root() -> None:
         ext = os.path.splitext(src)[1].lower()
         if ext not in IMAGES:
             sys.exit(f"mbwl-greeter: not an image type: {src}")
-        os.seteuid(uid)  # read as the user, so a link to a root-only file cannot be copied out
-        try:
-            with open(src, "rb") as fh:
-                data = fh.read()
-        except OSError as e:
-            sys.exit(f"mbwl-greeter: cannot read {src}: {e}")
-        finally:
-            os.seteuid(0)
-        dest = os.path.join(TARGET, "wallpaper" + ext)
-        with open(dest, "wb") as fh:
+        # a child with the user's uid, gid and no extra groups: a link to a root-only file cannot be read
+        r = subprocess.run(["cat", "--", src], capture_output=True, user=uid, group=gid, extra_groups=[])
+        if r.returncode:
+            sys.exit(f"mbwl-greeter: cannot read {src}")
+        want["wallpaper"] = put(os.path.join(TARGET, "wallpaper" + ext), r.stdout, owner)
+    put(os.path.join(TARGET, "greeter.conf"), "".join(f"{k}={v}\n" for k, v in want.items()).encode(), owner)
+
+
+def put(path: str, data: bytes, owner: tuple[int, int]) -> str:
+    """Write path through a new file and a rename: TARGET belongs to the greeter, so a link planted there is replaced, never followed."""
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "wb") as fh:
             fh.write(data)
-        os.chmod(dest, 0o644)
-        os.chown(dest, *owner)
-        want["wallpaper"] = dest
-    path = os.path.join(TARGET, "greeter.conf")
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write("".join(f"{k}={v}\n" for k, v in want.items()))
-    os.chmod(path, 0o644)
+            os.fchmod(fh.fileno(), 0o644)
+            os.fchown(fh.fileno(), *owner)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+    return path
 
 
 def apply() -> None:
