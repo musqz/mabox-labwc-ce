@@ -109,3 +109,32 @@ class ProfileTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FormTest(unittest.TestCase):
+    def setUp(self):
+        import importlib.machinery
+        import importlib.util
+        from unittest import mock
+        path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl-profile")
+        spec = importlib.util.spec_from_loader("mbwl_profile_cli", importlib.machinery.SourceFileLoader("mbwl_profile_cli", path))
+        self.cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.cli)
+        self.mock = mock
+
+    def run_form(self, rc, out):
+        res = self.mock.Mock(returncode=rc, stdout=out)
+        with self.mock.patch.object(self.cli.subprocess, "run", return_value=res):
+            return self.cli.form("x", RED)
+
+    def test_to_hex(self):
+        self.assertEqual(self.cli.to_hex("#AABBCC"), "#aabbcc")
+        self.assertEqual(self.cli.to_hex("rgb(255,0,16)"), "#ff0010")
+        self.assertEqual(self.cli.to_hex(""), "")
+
+    def test_save_returns_the_colors_and_close_returns_none(self):
+        out = "|".join(["#111111", "#222222", "#333333", "#444444", "#555555", "rgb(1,2,3)"]) + "|\n"
+        got = self.run_form(0, out)
+        self.assertEqual((got["bg"], got["border"]), ("#111111", "#010203"))
+        self.assertIsNone(self.run_form(1, ""))
+        self.assertIsNone(self.run_form(0, "#111111|"))

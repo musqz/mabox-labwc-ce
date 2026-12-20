@@ -18,6 +18,7 @@ import time
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
+import mbwl_profile  # noqa: E402
 from mbwl_conky import strip  # noqa: E402
 LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/mabox-labwc-ce/settings.csv",
          os.path.join(HERE, "..", "..", "lists", "settings.csv")]
@@ -172,7 +173,7 @@ def palettes() -> str:
     return palette_rows("mbwl-colors pal {}")
 
 
-ROLE_LABELS = (("bg", "Background"), ("bg_alt", "Background alt"), ("fg", "Text"), ("accent", "Accent"), ("accent_fg", "Text on accent"), ("border", "Border"))
+ROLE_LABELS = mbwl_profile.ROLE_LABELS
 COLORIZE_TOOLS = (("menu", "Menu"), ("bar", "Bar"), ("cava", "Cava"), ("conky", "Conky"), ("pyradio", "PyRadio"))
 
 
@@ -209,6 +210,7 @@ def colorize() -> str:
         out += f'Rename,mbwl-settings --do "mbwl-profile rename {qn}" --tag colorize,accessories-text-editor\n'
         out += f'Delete,mbwl-settings --do "mbwl-profile delete {qn}" --tag colorize,edit-delete\n'
         out += f"^tag({tag}edit)\n^sep(Edit {n})\n"
+        out += "Edit all colors..." + f',mbwl-settings --do "mbwl-profile edit {qn}" --tag {tag}edit,preferences-desktop-color\n'
         for (role, label), color in zip(ROLE_LABELS, mbwl_profile_colors(n)):
             out += f"{strip([color])}  {label},^checkout({tag}{role}),preferences-desktop-color\n"
         for role, label in ROLE_LABELS:

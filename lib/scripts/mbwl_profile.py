@@ -10,6 +10,7 @@ from importlib import machinery, util
 import mbwl_conf
 
 ROLES = ("bg", "bg_alt", "fg", "accent", "accent_fg", "border")
+ROLE_LABELS = (("bg", "Background"), ("bg_alt", "Background alt"), ("fg", "Text"), ("accent", "Accent"), ("accent_fg", "Text on accent"), ("border", "Border"))
 TOOLS = ("menu", "bar", "cava", "conky", "pyradio")
 HEX = re.compile(r"#[0-9a-f]{6}")
 NAME = re.compile(r"[\w. -]{1,40}")
