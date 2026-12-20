@@ -7,7 +7,7 @@ usage: mbwl-cavacfg status
        mbwl-cavacfg follow on|off|toggle   colors from the desktop colors (theme mbwl) or the manual colors
        mbwl-cavacfg theme NAME         use a theme from ~/.config/cava/themes
        mbwl-cavacfg --themes           print the themes as csv for the settings panel
-       mbwl-cavacfg stops              the bar colors, bottom to top
+       mbwl-cavacfg stops [STYLE [0|1]]   the bar colors, bottom to top; the desktop colors of a follow style and direction
        mbwl-cavacfg colors             the own gradient, one line per color: #rrggbb and the path of a swatch image
        mbwl-cavacfg color N HEX|pick|screen|remove   change color N of the own gradient (pick = dialog, screen = click a pixel)
        mbwl-cavacfg color add|reverse
@@ -53,7 +53,7 @@ def main(argv: list[str]) -> None:
             for name in mbwl_cava.themes():
                 print(f'{"◉" if name == now else "○"} {strip(mbwl_cava.theme_colors(name))}  {name},mbwl-settings --do "mbwl-cavacfg theme {name}" --tag cava,preferences-desktop-theme')
         elif cmd == "stops":
-            print("\n".join(mbwl_cava.stops()))
+            print("\n".join(mbwl_cava.follow_stops(*rest) if rest else mbwl_cava.stops()))
         elif cmd == "colors":
             print("\n".join(f"{c} {mbwl_cava.swatch(c)}" for c in mbwl_cava.manual()))
         elif cmd == "color" and len(rest) in (1, 2):

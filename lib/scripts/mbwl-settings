@@ -51,6 +51,8 @@ def render(header_on: bool = True) -> str:
     text = open(path, encoding="utf-8").read()
     if "{updates_menu}\n" in text:  # before the dots: the entries have {updates:...} keys
         text = text.replace("{updates_menu}\n", output("mbwl-updates", "--menu"))
+    if "{cava_follow}\n" in text:
+        text = text.replace("{cava_follow}\n", cava_follow())
     if "{cava_colors}\n" in text:  # before the dots, the generated entries have {cava:...} keys too
         text = text.replace("{cava_colors}\n", cava_colors())
     text = re.sub(r"\{(bar|hwmon|menu|volume|cava|eq|notify|updates):(\w+)(?:=([^}]*))?\}", mark, text)
@@ -90,6 +92,21 @@ def workspace_icons() -> str:
         out += "".join(f'{ON if have == g else OFF} {g}  {label},mbwl-settings --do "mbwl-workspaces icon {i} {g}" --tag wsicons,\n' for g, label in ICON_CHOICES)
         known = any(have == g for g, _ in ICON_CHOICES)
         out += f'{OFF if known else ON} Default,mbwl-settings --do "mbwl-workspaces icon {i}" --tag wsicons,edit-undo\n'
+    return out
+
+
+def cava_follow() -> str:
+    """The follow styles and directions, each with the desktop colors it gives."""
+    def row(key: str, value: str, label: str, icon: str, *args: str) -> str:
+        colors = output("mbwl-cavacfg", "stops", *args).split()
+        return f'{{cava:{key}={value}}} {strip(colors)}  {label},mbwl-settings --do "mbwl-cavacfg set {key}={value}" --tag cavafollow,{icon}\n'
+    out = "^sep(Follow style)\n"
+    for style, label in (("mono", "Mono: accent"), ("duo", "Duo: accent and text"), ("full", "Full: border, accent, text")):
+        out += row("follow_style", style, label, "preferences-desktop-theme", style)
+    style = status("mbwl-cavacfg").get("follow_style", "full")
+    out += "^sep(Direction)\n"
+    out += row("follow_flip", "0", "Normal", "object-flip-vertical", style, "0")
+    out += row("follow_flip", "1", "Reverse colors", "object-flip-vertical", style, "1")
     return out
 
 

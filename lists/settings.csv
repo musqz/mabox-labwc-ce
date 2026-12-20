@@ -179,13 +179,7 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 
 {cava_colors}
 ^tag(cavafollow)
-^sep(Follow style)
-{cava:follow_style=mono} Mono: accent,mbwl-settings --do "mbwl-cavacfg set follow_style=mono" --tag cavafollow,preferences-desktop-theme
-{cava:follow_style=duo} Duo: accent and text,mbwl-settings --do "mbwl-cavacfg set follow_style=duo" --tag cavafollow,preferences-desktop-theme
-{cava:follow_style=full} Full: border, accent, text,mbwl-settings --do "mbwl-cavacfg set follow_style=full" --tag cavafollow,preferences-desktop-theme
-^sep(Direction)
-{cava:follow_flip=0} Normal,mbwl-settings --do "mbwl-cavacfg set follow_flip=0" --tag cavafollow,object-flip-vertical
-{cava:follow_flip=1} Reverse colors,mbwl-settings --do "mbwl-cavacfg set follow_flip=1" --tag cavafollow,object-flip-vertical
+{cava_follow}
 
 ^tag(cavasize)
 ^sep(Height)

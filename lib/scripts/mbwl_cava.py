@@ -95,13 +95,13 @@ def colors() -> dict[str, str]:
     return out
 
 
-def follow_stops() -> list[str]:
+def follow_stops(style: str = "", flip: str = "") -> list[str]:
     """Desktop colors for the bars, bottom to top: mono = the accent, duo = accent and text, full = border, accent, text."""
     c = colors()
     cfg = mbwl_conf.section("cava")
-    style = cfg.get("follow_style", DEFAULTS["follow_style"])
+    style = style or cfg.get("follow_style", DEFAULTS["follow_style"])
     accent, fg = c.get("accent", "#f5c400"), c.get("fg", "#cdcbcb")
-    flip = cfg.get("follow_flip") == "1"
+    flip = (flip or cfg.get("follow_flip")) == "1"
     if style == "mono":
         return [fg, fg] if flip else [accent, accent]
     stops = [c.get("border", accent), accent, fg] if style == "full" else [accent, fg]
