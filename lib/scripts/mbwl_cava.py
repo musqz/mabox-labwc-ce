@@ -10,6 +10,7 @@ import subprocess
 import zlib
 
 import mbwl_conf
+import mbwl_profile
 
 HOME = os.path.expanduser("~")
 CAVA_CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "cava", "config")
@@ -84,15 +85,7 @@ def reload() -> None:
 
 
 def colors() -> dict[str, str]:
-    out = {}
-    try:
-        for line in open(os.path.join(mbwl_conf.cfg_dir(), "colors.conf"), encoding="utf-8"):
-            k, sep, v = line.strip().partition("=")
-            if sep and v:
-                out[k] = v
-    except OSError:
-        pass
-    return out
+    return mbwl_profile.colors_for("cava")
 
 
 def follow_stops(style: str = "", flip: str = "") -> list[str]:
