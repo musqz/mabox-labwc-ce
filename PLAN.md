@@ -281,8 +281,22 @@ Doel: één balk op waybar met dezelfde `mbwl-bar`- en `mbwl-colors`-instellinge
 
 **Klaar als:** de balk na inloggen alle modules toont en de tray-menu's werken.
 
-## Volgorde fases 8–15
-8 → 9 → 10 → 11 → 12 → 13 → 14 → 15. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
+## Fase 16 — Conky-menu's (klik op een conky)
+Doel: links- en rechtsklik op een conky doen wat ze in Mabox Openbox doen, zonder `conkyctl`, `jgmenu`, `wmctrl` of Mabox-pakketten. Eén tool `mbwl-conky` (Python, alleen standaardbibliotheek), menu's via `mbwl-menu`, kleurkiezer `yad --color`.
+
+**Hoe:** labwc geeft een klik op een conky door als `Client`/`Frame`/`All`, niet als `Desktop` (getest in een geneste labwc). `rc.xml` krijgt in `Client` een `Execute mbwl-conky click left|right|up|down` naast `Focus` en `Raise`. `mbwl-conky` pakt het venster onder de pointer (`xdotool getmouselocation`), leest `WM_COMMAND` met `xprop` en stopt meteen als het geen conky is.
+
+**Taken**
+- [x] 16a `mbwl-conky click`: herkennen, linksklik (menuscripts: executable, `NAAM.csv`, een regel = uitvoeren) en scrollen (quoter, menuscripts met `up`/`down`), `rc.xml`-binding, testen in een geneste labwc.
+- [ ] 16b rechtsklikmenu, basis: conky stoppen, opnieuw laden, config bewerken, positie (9 uitlijningen, `gap_x`/`gap_y`), doorzichtig, rand (breedte, streepjes), schaduw/omtrek, lettertype en -grootte. Wijzigt het `*.conkyrc` en start alleen die conky opnieuw (wacht tot de oude weg is, anders blijft het venster leeg).
+- [ ] 16c kleuren: systeemschema's, eigen schema's (opslaan, verwijderen), kleuren uit de wallpaper, achtergrond- en tekstkleuren met `yad --color`.
+- [ ] 16d per soort conky: klok (tijd- en datumformaat, seconden, lettertypen), quoter (lettergroottes, lettertype), logo (type, grootte, kleuren, doorzichtigheid), netwerk (apparaat).
+- [ ] 16e alle conkies verplaatsen (Alt-slepen in labwc, daarna posities opslaan in `alignment`/`gap_x`/`gap_y`), conkies kleuren met W-Links, uitzetten van links- of rechtsklik in `mbwl.conf`.
+
+**Klaar als:** per conky links- en rechtsklik de Mabox-menu's tonen en elke keuze de conky aanpast en hem zichtbaar en leesbaar achterlaat.
+
+## Volgorde fases 8–16
+8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
 
 ---
 

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Clicks on a conky.
+
+usage: mbwl-conky click left      what a left click on the conky under the pointer does
+       mbwl-conky which           print the config of the conky under the pointer
+
+Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
+NAME is the config file name up to "_mb". A program called NAME in PATH runs first, with "left".
+leftclick=off in [conky] of mbwl.conf turns it off. A click on anything but a conky does nothing.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
+
+CONKY_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "conky")
+
+
+def run(*cmd: str) -> str:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=5, check=False).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def config_under_pointer() -> str:
+    """The -c file of the conky under the pointer, "" when the pointer is not over a conky."""
+    m = re.search(r"^WINDOW=(\d+)$", run("xdotool", "getmouselocation", "--shell"), re.M)
+    if not m:
+        return ""
+    args = re.findall(r'"([^"]*)"', run("xprop", "-id", m.group(1), "WM_COMMAND"))
+    if "conky" not in os.path.basename(args[0] if args else "") or "-c" not in args[:-1]:
+        return ""
+    path = os.path.expanduser(args[args.index("-c") + 1])
+    return path if os.path.isfile(path) else ""
+
+
+def name_of(config: str) -> str:
+    return os.path.basename(config).split("_mb")[0]
+
+
+def menu_lines(path: str) -> list[str]:
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return [line.rstrip("\r\n") for line in fh if line.strip() and not line.lstrip().startswith("#")]
+    except OSError:
+        return []
+
+
+def left_click(config: str) -> None:
+    name = name_of(config)
+    if mbwl_conf.get("conky", "leftclick", "on") == "off":
+        return
+    script = os.path.join(CONKY_DIR, "menuscripts", name)
+    csv = script + ".csv"
+    if shutil.which(name):
+        subprocess.Popen([name, "left"], start_new_session=True)
+    elif os.path.isfile(script) and os.access(script, os.X_OK):
+        subprocess.Popen([script, "left"], start_new_session=True)
+    elif (lines := menu_lines(csv)):
+        if len(lines) == 1:
+            subprocess.Popen(["sh", "-c", lines[0].partition(",")[2]], start_new_session=True)
+        else:
+            subprocess.Popen(["mbwl-menu", "--at-pointer", "--csv", csv], start_new_session=True)
+
+
+def main(argv: list[str]) -> None:
+    if argv[:2] == ["click", "left"]:
+        config = config_under_pointer()
+        if config:
+            left_click(config)
+    elif argv[:1] == ["which"]:
+        print(config_under_pointer())
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

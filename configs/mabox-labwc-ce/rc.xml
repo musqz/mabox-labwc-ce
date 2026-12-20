@@ -994,6 +994,7 @@
       <mousebind button="Left" action="Press">
         <action name="Focus"/>
         <action name="Raise"/>
+        <action name="Execute" command="mbwl-conky click left"/>
       </mousebind>
       <mousebind button="Middle" action="Press">
         <action name="Focus"/>
