@@ -51,10 +51,16 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 {bar:thickness=26} Small,mbwl-settings --do "mbwl-bar set thickness=26" --tag barsize,zoom-out
 {bar:thickness=34} Normal,mbwl-settings --do "mbwl-bar set thickness=34" --tag barsize,zoom-original
 {bar:thickness=44} Large,mbwl-settings --do "mbwl-bar set thickness=44" --tag barsize,zoom-in
+{bar:thickness=56} Larger,mbwl-settings --do "mbwl-bar set thickness=56" --tag barsize,zoom-in
+{bar:thickness=72} Huge,mbwl-settings --do "mbwl-bar set thickness=72" --tag barsize,zoom-in
+{bar:thickness=96} Giant,mbwl-settings --do "mbwl-bar set thickness=96" --tag barsize,zoom-in
 ^sep(Text and icons)
 {bar:font_scale=0.9} Small,mbwl-settings --do "mbwl-bar set font_scale=0.9 scale=0.9" --tag barsize,format-text-bold
 {bar:font_scale=1.0} Normal,mbwl-settings --do "mbwl-bar set font_scale=1.0 scale=1.0" --tag barsize,format-text-bold
 {bar:font_scale=1.25} Large,mbwl-settings --do "mbwl-bar set font_scale=1.25 scale=1.25" --tag barsize,format-text-bold
+{bar:font_scale=1.5} Larger,mbwl-settings --do "mbwl-bar set font_scale=1.5 scale=1.5" --tag barsize,format-text-bold
+{bar:font_scale=2.0} Huge,mbwl-settings --do "mbwl-bar set font_scale=2.0 scale=2.0" --tag barsize,format-text-bold
+{bar:font_scale=2.5} Giant,mbwl-settings --do "mbwl-bar set font_scale=2.5 scale=2.5" --tag barsize,format-text-bold
 
 ^tag(barlook)
 ^sep(Buttons)
@@ -63,6 +69,7 @@ Reset bar,mbwl-settings --do "mbwl-bar reset" --tag bar,edit-undo
 ^sep(Look)
 {bar:opacity=1.0} Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag barlook,object-select
 {bar:opacity=0.7} Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag barlook,object-select
+{bar:opacity=0} Transparent,mbwl-settings --do "mbwl-bar set opacity=0" --tag barlook,object-select
 {bar:radius=10} Rounded,mbwl-settings --do "mbwl-bar set radius=10" --tag barlook,object-rotate-right
 {bar:radius=0} Square,mbwl-settings --do "mbwl-bar set radius=0" --tag barlook,object-flip-horizontal
 
