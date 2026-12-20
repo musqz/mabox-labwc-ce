@@ -8,7 +8,7 @@ from unittest import mock
 
 tmp = tempfile.mkdtemp()
 os.environ["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
-path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl-conky")
+path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl_conky.py")
 spec = importlib.util.spec_from_loader("mbwl_conky", importlib.machinery.SourceFileLoader("mbwl_conky", path))
 ck = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ck)
@@ -41,7 +41,7 @@ class ConkyTest(unittest.TestCase):
 
     def test_name_stops_at_mb(self):
         self.assertEqual(ck.name_of("/x/Mabox_logo_SVG_mbcolor.conkyrc"), "Mabox_logo_SVG")
-        self.assertEqual(ck.name_of("/x/quoter.conkyrc"), "quoter.conkyrc")
+        self.assertEqual(ck.name_of("/x/quoter.conkyrc"), "quoter")
 
     def test_config_of_the_window_under_the_pointer(self):
         with self.pointer("X=1\nY=2\nWINDOW=42\n", 'WM_COMMAND(STRING) = { "conky", "-c", "%s" }\n' % self.cfg):
@@ -81,6 +81,20 @@ class ConkyTest(unittest.TestCase):
         with popen(calls):
             ck.left_click(self.cfg)
         self.assertEqual(calls, [["sh", "-c", "echo hi, there"]])
+
+    def test_left_one_line_without_a_command(self):
+        with open(os.path.join(MENUS, "demo.csv"), "w") as f:
+            f.write("^sep(Only a label)\n")
+        calls = []
+        with popen(calls):
+            ck.left_click(self.cfg)
+        self.assertEqual(calls, [])
+
+    def test_left_does_not_run_a_program_of_that_name(self):
+        calls = []
+        with popen(calls):
+            ck.left_click(os.path.join(ck.CONKY_DIR, "date_mbcolor.conkyrc"))
+        self.assertEqual(calls, [])
 
     def test_left_nothing_to_do(self):
         with open(os.path.join(MENUS, "demo.csv"), "w") as f:

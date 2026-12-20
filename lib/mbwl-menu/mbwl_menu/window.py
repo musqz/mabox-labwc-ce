@@ -321,7 +321,7 @@ class MenuWindow(Gtk.Window):
             for it in items:
                 if tag not in self.searches and it.search and it.search not in seen:
                     seen.add(it.search)
-                    rows.append(Item(desc=f"{it.desc}: {query}", icon=it.icon, search=it.search))
+                    rows.append(Item(desc=f"{it.desc}: {GLib.markup_escape_text(query) if label_text(it.desc) != it.desc else query}", icon=it.icon, search=it.search))
         return rows
 
     @staticmethod
@@ -520,7 +520,7 @@ class MenuWindow(Gtk.Window):
             if icon is None:
                 box.get_children()[0].set_size_request(size, size)
         if self.is_thumb(it) and icon is not None:
-            row.set_tooltip_text(it.desc)  # the name is still searchable
+            row.set_tooltip_text(label_text(it.desc))  # the name is still searchable
         else:
             label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
             set_label(label, it.desc)
