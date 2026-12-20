@@ -269,6 +269,8 @@ def main(argv: list[str]) -> None:
     if side not in ("left", "right"):
         side = ""
     if "--menu" in argv:  # one tag as a menu at the pointer; a choice runs and closes it
+        if not re.fullmatch(r"\w+", opt("--menu", "")):
+            sys.exit("mbwl-settings: --menu needs a tag name")
         os.environ["MBWL_ONESHOT"] = "1"
         os.execvp("mbwl-menu", ["mbwl-menu", "--at-pointer", "--csv-cmd", f"mbwl-settings --csv --only {opt('--menu', '')}", "--tag", opt("--menu", "")])
     elif "--csv" in argv:

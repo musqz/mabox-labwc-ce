@@ -205,8 +205,8 @@ def check(key: str, val: str) -> str:
         if val != "*" and not re.fullmatch(r"[A-Za-z0-9_.-]+", val):
             sys.exit("mbwl-bar: output must be * or a name from `wlr-randr`, e.g. HDMI-A-2")
     elif key == "clock_format":
-        if not re.fullmatch(r"[^\"\\\n{}]{1,40}", val):
-            sys.exit("mbwl-bar: clock_format must be 1-40 characters without quotes, braces or backslashes, e.g. %a %H:%M")
+        if not re.fullmatch(r"[^\"\\\n{}<>&]{1,40}", val):
+            sys.exit("mbwl-bar: clock_format must be 1-40 characters without quotes, braces, backslashes, < > or &, e.g. %a %H:%M")
     elif key == "clock_font":
         if not re.fullmatch(r"[A-Za-z0-9 _.+-]{0,40}", val):
             sys.exit("mbwl-bar: clock_font must be a font family name, e.g. Digital-7, or empty for the bar font")

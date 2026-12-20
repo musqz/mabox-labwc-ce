@@ -36,7 +36,7 @@ class CheckTest(unittest.TestCase):
 
     def test_rejects(self):
         for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_group", "yes"), ("task_width", "5"),
-                         ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", ""), ("clock_command", ""), ("clock_font", 'a"b'), ("clock_size", "7"), ("clock_size", "²"), ("clock_size", "41"), ("clock_size", "big"),
+                         ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", "<%H>"), ("clock_format", "%H & %M"), ("clock_format", ""), ("clock_command", ""), ("clock_font", 'a"b'), ("clock_size", "7"), ("clock_size", "²"), ("clock_size", "41"), ("clock_size", "big"),
                          ("autohide", "800"), ("nonsense", "1")):
             with self.assertRaises(SystemExit, msg=f"{key}={val}"):
                 bar.check(key, val)

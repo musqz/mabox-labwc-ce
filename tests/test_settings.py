@@ -76,6 +76,7 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(any("Weekday and time" in d for d in descs))
         self.assertNotIn("<<< back", descs)  # no parent in a context menu
         self.assertEqual(st.render(only="nonsense"), "")
+        self.assertNotIn("^checkout(", st.render(only="barclock"))  # a submenu is not in the output of a single tag
 
     def test_colorize_panel(self):
         import tempfile
