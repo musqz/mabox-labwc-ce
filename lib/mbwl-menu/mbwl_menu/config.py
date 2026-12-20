@@ -8,7 +8,7 @@ DEFAULTS = {
     "font": "Ubuntu 12px", "menu_padding_top": "4", "menu_padding_right": "2",
     "menu_padding_bottom": "4", "menu_padding_left": "2", "menu_radius": "0",
     "menu_border": "1", "item_margin_y": "2", "item_padding_x": "8", "item_radius": "0",
-    "sep_height": "5", "menu_margin_x": "4", "menu_margin_y": "32",
+    "sep_height": "5", "sep_thickness": "1", "sep_halign": "left", "menu_margin_x": "4", "menu_margin_y": "32",
     "menu_halign": "left", "menu_valign": "top", "position_mode": "fixed",
     "terminal_exec": "mbwl-term", "terminal_args": "-e",
     "color_menu_bg": "#2b303b 100", "color_menu_border": "#eeeeee 8",
@@ -30,7 +30,7 @@ def load(path: str | None) -> dict[str, str]:
 
 
 RANGES = {"icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
-          "menu_width": (120, 600), "item_height": (14, 60), "panel_width": (160, 600)}  # same limits as mbwl-menucfg
+          "menu_width": (120, 600), "item_height": (14, 60), "panel_width": (160, 600), "sep_thickness": (0, 4)}  # same limits as mbwl-menucfg
 
 
 def apply_conf(cfg: dict[str, str], path: str) -> None:
@@ -56,6 +56,8 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["title_size"] = m["title_size"]
     if m.get("frame_color") in ("accent", "fg"):
         cfg["frame_color"] = m["frame_color"]
+    if m.get("sep_halign") in ("left", "center", "right"):
+        cfg["sep_halign"] = m["sep_halign"]
     if m.get("panel_height") in ("full", "top", "bottom"):
         cfg["panel_height"] = m["panel_height"]
     for k in ("search", "apps_in_submenu", "grow"):

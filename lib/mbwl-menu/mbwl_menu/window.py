@@ -508,9 +508,24 @@ class MenuWindow(Gtk.Window):
             row.get_style_context().add_class("sep")
             row.set_selectable(False)
             row.set_activatable(False)
-            sep = Gtk.Label(xalign=0)
-            set_label(sep, it.desc)
-            row.add(sep)
+            box = Gtk.Box(spacing=6)
+            align = self.cfg.get("sep_halign", "left") if it.desc else "left"
+
+            def line():
+                sep = Gtk.Separator(valign=Gtk.Align.CENTER)
+                sep.get_style_context().add_class("sepline")
+                box.pack_start(sep, True, True, 0)
+
+            lines = bool(num(self.cfg, "sep_thickness"))  # the line fills what the title leaves
+            if lines and align != "left":
+                line()
+            if it.desc:
+                title = Gtk.Label(xalign=0)
+                set_label(title, it.desc)
+                box.pack_start(title, False, False, 0)
+            if lines and align != "right":
+                line()
+            row.add(box)
             return row
         box = Gtk.Box(spacing=8)
         size = num(self.cfg, "icon_size")
