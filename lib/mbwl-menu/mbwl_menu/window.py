@@ -12,9 +12,9 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("Pango", "1.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
 
-from . import theme  # noqa: E402
+from . import glyphs, theme  # noqa: E402
 from .config import num  # noqa: E402
 from .csvparse import ROOT, Item, run_pipe  # noqa: E402
 
@@ -107,6 +107,8 @@ class MenuWindow(Gtk.Window):
     def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None):
         super().__init__()
         self.menus, self.cfg, self.at = menus, cfg, at
+        families = {f.get_name() for f in PangoCairo.font_map_get_default().list_families()}
+        self.glyph_icons = cfg.get("glyph_icons") == "true" and glyphs.FONT in families
         self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "bottom")
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
         self.cols: list[Column] = []
@@ -514,7 +516,11 @@ class MenuWindow(Gtk.Window):
         m = re.search(r"\bsize=(\d+)", it.meta)
         if m:
             size = int(m.group(1))
-        icon = self._icon(it.icon, size) if it.icon and size else None
+        glyph = glyphs.GLYPHS.get(it.icon, "") if self.glyph_icons and it.icon and not os.path.isabs(it.icon) else ""
+        if glyph and size:
+            icon = self._glyph(glyph, size)
+        else:
+            icon = self._icon(it.icon, size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
@@ -545,6 +551,14 @@ class MenuWindow(Gtk.Window):
     def is_thumb(it: Item) -> bool:
         """An image file with its own size= is a thumbnail: the row shows the image only."""
         return os.path.isabs(it.icon) and bool(re.search(r"\bsize=[1-9]\d*", it.meta))
+
+    @staticmethod
+    def _glyph(glyph: str, size: int) -> Gtk.Label:
+        """A glyph in the menu text color; the size is in 1/1024 pt, so a px icon_size is scaled by 0.75 and a bit more to sit in its box."""
+        label = Gtk.Label()
+        label.set_markup(f'<span font_family="{glyphs.FONT}" size="{int(size * 0.75 * 0.85 * 1024)}">{glyph}</span>')
+        label.set_size_request(size, size)
+        return label
 
     @staticmethod
     def _icon(name: str, size: int) -> Gtk.Image | None:

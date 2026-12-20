@@ -103,6 +103,8 @@ try:
         cfg["menu_width"] = cfg["panel_width"]
     if args.max_height:
         cfg["menu_max_height"] = str(args.max_height)
+    if not start_menu and cfg["menu_icons"] == "glyph":  # the start menu and its apps keep the icon theme
+        cfg["glyph_icons"] = "true"
     if args.side:
         cfg["menu_side"] = args.side
     if args.center:

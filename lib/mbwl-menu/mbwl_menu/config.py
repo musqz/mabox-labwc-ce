@@ -14,6 +14,7 @@ DEFAULTS = {
     "color_menu_bg": "#2b303b 100", "color_menu_border": "#eeeeee 8",
     "color_norm_fg": "#8fa1b3 100", "color_sel_bg": "#8fa1b3 60",
     "color_sel_fg": "#2b303b 100", "color_sep_fg": "#8fa1b3 40",
+    "menu_icons": "glyph",
 }
 
 
@@ -56,6 +57,8 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["title_size"] = m["title_size"]
     if m.get("frame_color") in ("accent", "fg"):
         cfg["frame_color"] = m["frame_color"]
+    if m.get("menu_icons") in ("glyph", "theme"):
+        cfg["menu_icons"] = m["menu_icons"]
     if m.get("panel_height") in ("full", "top", "bottom"):
         cfg["panel_height"] = m["panel_height"]
     for k in ("search", "apps_in_submenu", "grow"):

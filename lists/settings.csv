@@ -245,6 +245,7 @@ Title font and size,^checkout(menutitle),preferences-desktop-font
 ^sep(Look)
 Shape and size,^checkout(menulook),applications-other
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
+Icons in other menus,^checkout(menuicons),applications-other
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
 Side panel size,^checkout(menupanel),view-restore
 Menu header (start menu and panels),^checkout(menuheader),image-x-generic
@@ -262,6 +263,11 @@ Reset main menu and favorites,mbwl-settings --do "mbwl-reset-wl prepend append f
 Reset right side panel,mbwl-settings --do "mbwl-reset-wl right" --tag menus,edit-undo
 Reset exit menu,mbwl-settings --do "mbwl-reset-wl exit" --tag menus,edit-undo
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
+
+^tag(menuicons)
+^sep(Icons in other menus)
+{menu:menu_icons=glyph} Glyph icons,mbwl-settings --do "mbwl-menucfg set menu_icons=glyph" --tag menuicons,format-text-bold
+{menu:menu_icons=theme} Theme icons,mbwl-settings --do "mbwl-menucfg set menu_icons=theme" --tag menuicons,applications-other
 
 ^tag(menuheader)
 ^sep(Image above a menu)
