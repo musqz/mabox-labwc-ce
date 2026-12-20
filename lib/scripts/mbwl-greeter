@@ -359,8 +359,11 @@ def profile(args: list[str]) -> None:
         mbwl_conf.save("greeter", {k: v for k, v in cfg.items() if k in ALLOWED})
     elif cmd == "ask-save":
         r = subprocess.run(["yad", "--entry", "--title=Save login profile", "--text=Name of the profile:"], capture_output=True, text=True)
-        if r.returncode == 0 and r.stdout.strip():
-            profile(["save", r.stdout.strip().replace(" ", "-")])
+        name = re.sub(r"[^\w-]", "", r.stdout.strip().replace(" ", "-"))[:30]
+        if r.returncode == 0 and r.stdout.strip() and not name:
+            subprocess.run(["yad", "--error", "--title=Save login profile", "--text=Use letters, digits, _ and - in the name."])
+        elif r.returncode == 0 and name:
+            profile(["save", name])
     elif cmd == "save":
         if not PNAME.fullmatch(name):
             sys.exit("mbwl-greeter: a name of letters, digits, _ and -")
