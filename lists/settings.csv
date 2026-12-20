@@ -8,6 +8,7 @@
 {hwmon:monitor} Monitor graphs,mbwl-settings --do "mbwl-hwmon toggle",utilities-system-monitor
 {eq:on} Equalizer,mbwl-settings --do "if mbwl-eq status | grep -qx default; then mbwl-eq off; else mbwl-eq on; fi",audio-card
 Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
+Conky manager,mbwl-conky manager,preferences-system
 {dnd:on} Do not disturb,mbwl-settings --do "makoctl mode -t do-not-disturb",notifications-disabled
 ^sep()
 Bar,^checkout(bar),preferences-desktop

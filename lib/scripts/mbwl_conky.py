@@ -3,13 +3,16 @@
 usage: mbwl-conky click left|right   left: the conky's menu; right: its settings menu
        mbwl-conky which           print the config of the conky under the pointer
        mbwl-conky toggle          stop the conkies, or start the ones in ~/.config/conky/conky-sessionfile (W-c)
+       mbwl-conky manager         menu with every conky: click to start or stop it (W-A-c)
+       mbwl-conky recolor         give the conkies that follow the wallpaper its colors again (runs after every wallpaper change)
        mbwl-conky pin             put the conkies of the session file on the monitor of `output` in [conky] of mbwl.conf (default: the bar output)
 
 Left click: ~/.config/conky/menuscripts/NAME (executable, gets "left"), else NAME.csv as a menu (one line = run it).
 NAME is the config file name without .conkyrc, up to "_mb".
 Right click: edit the left click menu, position, transparency, borders, shadow, font, colors, edit or reload the config, stop.
-leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
+leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. [conky_colors] lists the conkies that follow the wallpaper (set in their Colors menu). `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
 """
+import glob
 import os
 import re
 import shlex
@@ -194,22 +197,38 @@ def head_of(path: str) -> tuple[int, int, int, int]:
 
 
 def place_next_to(path: str, other: str, side: str) -> bool:
-    """Right or left of the other conky; the same top as a conky at the top, the same bottom as one at the bottom."""
+    """Right, left, above or below the other conky.
+
+    Beside it the top (or the bottom, for a conky at the bottom) lines up; above or below it the left, right or middle line
+    follows the other conky's alignment. False when there is no room on the monitor.
+    """
     mine, theirs = window_of(path), window_of(other)
     hx, hy, hw, hh = head_of(path)
     if not mine or not theirs or not hh:
         return False
-    x = theirs["X"] + theirs["WIDTH"] + NEXT_GAP if side == "right" else theirs["X"] - mine["WIDTH"] - NEXT_GAP
-    if x < hx:
+    align = conf_get(other, "alignment")
+    bottom = align.startswith("bottom")
+    if side in ("right", "left"):
+        x = theirs["X"] + theirs["WIDTH"] + NEXT_GAP if side == "right" else theirs["X"] - mine["WIDTH"] - NEXT_GAP
+        y = theirs["Y"] + theirs["HEIGHT"] - mine["HEIGHT"] if bottom else theirs["Y"]
+    else:
+        if align.endswith("right"):
+            x = theirs["X"] + theirs["WIDTH"] - mine["WIDTH"]
+        elif align.endswith("middle"):
+            x = theirs["X"] + (theirs["WIDTH"] - mine["WIDTH"]) // 2
+        else:
+            x = theirs["X"]
+        y = theirs["Y"] - mine["HEIGHT"] - NEXT_GAP if side == "above" else theirs["Y"] + theirs["HEIGHT"] + NEXT_GAP
+    if x < hx or (side in ("above", "below") and (y < hy or y + mine["HEIGHT"] > hy + hh)):
         return False
     off = border_offset(path)
     conf_set(path, "gap_x", str(x - hx + off))
-    if conf_get(other, "alignment").startswith("bottom"):
+    if bottom:
         conf_set(path, "alignment", "bottom_left", quote=True)
-        conf_set(path, "gap_y", str(hy + hh - (theirs["Y"] + theirs["HEIGHT"]) + off))
+        conf_set(path, "gap_y", str(hy + hh - (y + mine["HEIGHT"]) + off))
     else:
         conf_set(path, "alignment", "top_left", quote=True)
-        conf_set(path, "gap_y", str(theirs["Y"] - hy + off))
+        conf_set(path, "gap_y", str(y - hy + off))
     return True
 
 
@@ -250,8 +269,12 @@ def set_font(path: str, family: str = "", size: int = 0) -> None:
 
 
 SCHEME_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "mabox-labwc-ce", "conky-schemes")
-COLOR_KEYS = [("default_color", "Text"), ("color0", "Text 2"), ("color1", "Accent 1"), ("color2", "Accent 2"), ("color3", "Accent 3"),
-              ("own_window_colour", "Background"), ("default_shade_color", "Shadow"), ("default_outline_color", "Outline")]
+COLOR_KEYS = [("default_color", "Border"), ("color0", "Text"), ("color1", "Text alt"), ("color2", "Bars and graphs"), ("color3", "Bigger text"),
+              ("color8", "Extra 1"), ("color9", "Extra 2"), ("own_window_colour", "Background"), ("default_shade_color", "Shadow"),
+              ("default_outline_color", "Outline")]
+CLOCK_LABELS = {"color8": "Time", "color9": "Date"}
+SCHEME_FLAGS = ("own_window_transparent", "draw_shades", "draw_outline", "draw_borders", "border_width", "stippled_borders")
+FOLLOW_MODES = (("", "Off"), ("dark", "Dark background"), ("light", "Light background"))
 
 
 def colors_module():
@@ -264,25 +287,36 @@ def colors_module():
     return mod
 
 
-def scheme_of(bg: str, fg: str, accents: list[str]) -> dict[str, str]:
-    """Conky colors from a desktop scheme: color1..3 are accents, color0 and the text follow fg."""
+def scheme_of(bg: str, fg: str, accents: list[str], border: str) -> dict[str, str]:
+    """Conky colors like Mabox: border, text (color0), text alt, bars and graphs, bigger text, background."""
     a = (accents + [accents[-1]] * 3)[:3] if accents else [fg] * 3
-    return {"default_color": fg, "color0": fg, "color1": a[0], "color2": a[1], "color3": a[2], "own_window_colour": bg,
-            "default_shade_color": bg, "default_outline_color": bg}
+    return {"default_color": border, "color0": fg, "color1": a[0], "color2": a[1], "color3": a[2], "color8": fg, "color9": a[0],
+            "own_window_colour": bg, "default_shade_color": bg, "default_outline_color": bg}
 
 
-def scheme_from(colors: list[str], fit: bool) -> dict[str, str]:
+def scheme_from(colors: list[str], fit: bool, light: bool = False) -> dict[str, str]:
+    """A scheme from palette or wallpaper colors; light swaps the dark background and light text."""
     mod = colors_module()
     d = mod.derive(colors, fit)
     rest = sorted((c for c in set(colors) if c not in (d["bg"], d["fg"], d["accent"]) and 0.3 <= mod.hsl(c)[2] <= 0.85),
                   key=lambda c: -mod.hsl(c)[1])
-    return scheme_of(d["bg"], d["fg"], [d["accent"]] + rest[:2])
+    accents, bg, fg, border = [d["accent"]] + rest[:2], d["bg"], d["fg"], d["border"]
+    for i, shift in ((1, 0.08), (2, -0.08)):  # a flat wallpaper has one accent; the bars and big text still need another tone
+        if len(accents) <= i or accents[i] in accents[:i]:
+            h, s_, l = mod.hsl(accents[0])
+            accents[i:i + 1] = [mod.hexc((h + shift) % 1.0, s_, l)]
+    if light:
+        bg, fg = fg, bg
+        h, s_, l = mod.hsl(bg)
+        border = mod.hexc(h, s_, mod.clamp(l - 0.15, 0, 1))
+        accents = [mod.hexc(h2, s2, min(l2, 0.4)) for h2, s2, l2 in map(mod.hsl, accents)]
+    return scheme_of(bg, fg, accents, border)
 
 
 def desktop_scheme() -> dict[str, str]:
     mod = colors_module()
-    cur = {k: mod.conf_color(k) for k in ("bg", "fg", "accent")}
-    return scheme_of(cur["bg"], cur["fg"], [cur["accent"]])
+    cur = {k: mod.conf_color(k) for k in ("bg", "fg", "accent", "border")}
+    return scheme_of(cur["bg"], cur["fg"], [cur["accent"]], cur["border"])
 
 
 def desktop_colors() -> list[str]:
@@ -290,15 +324,61 @@ def desktop_colors() -> list[str]:
     return [mod.conf_color(k) for k in ("bg", "bg_alt", "border", "fg", "accent")]
 
 
+def follow_key(path: str) -> str:
+    return os.path.basename(path).removesuffix(".conkyrc")
+
+
+def follow_of(path: str) -> str:
+    """dark or light when the conky follows the wallpaper, "" when it keeps its own colors."""
+    mode = mbwl_conf.section("conky_colors").get(follow_key(path), "")
+    return mode if mode in ("dark", "light") else ""
+
+
+def set_follow(path: str, mode: str) -> None:
+    values = dict(mbwl_conf.section("conky_colors"))
+    if mode:
+        values[follow_key(path)] = mode
+    else:
+        values.pop(follow_key(path), None)
+    mbwl_conf.save("conky_colors", values)
+
+
+def wall_scheme(light: bool) -> dict[str, str]:
+    mod = colors_module()
+    wall = mod.saved_wall()
+    try:
+        return scheme_from(mod.wall_colors(wall), True, light) if os.path.isfile(wall) else {}
+    except (SystemExit, OSError, subprocess.SubprocessError):
+        return {}
+
+
+def recolor_all() -> None:
+    """The conkies that follow the wallpaper get its colors again; the others keep theirs."""
+    schemes: dict[str, dict[str, str]] = {}
+    for path in glob.glob(os.path.join(CONKY_DIR, "*.conkyrc")):
+        mode = follow_of(path)
+        if mode:
+            scheme = schemes.setdefault(mode, wall_scheme(mode == "light"))
+            if scheme:
+                apply_scheme(path, scheme)
+
+
 def apply_scheme(path: str, scheme: dict[str, str]) -> None:
-    """Set the scheme's colors; a conky only gets the keys it already uses, and always its text color."""
+    """Set the scheme's colors; a conky only gets the keys it already uses, and always its border color."""
     for key, value in scheme.items():
-        if key == "default_color" or conf_get(path, key):
+        if key in SCHEME_FLAGS:
+            if conf_get(path, key):
+                conf_set(path, key, value)
+        elif key == "default_color":
+            # only a conky with borders and a color0 uses default_color as the border; otherwise it is the text
+            border = conf_get(path, "color0") and conf_get(path, "draw_borders") == "true"
+            conf_set(path, key, value if border or "color0" not in scheme else scheme["color0"], quote=True)
+        elif conf_get(path, key):
             conf_set(path, key, value, quote=True)
 
 
 def current_scheme(path: str) -> dict[str, str]:
-    return {k: v for k, _ in COLOR_KEYS if (v := conf_get(path, k))}
+    return {k: v for k in [c[0] for c in COLOR_KEYS] + list(SCHEME_FLAGS) if (v := conf_get(path, k))}
 
 
 def saved_schemes() -> list[str]:
@@ -419,13 +499,14 @@ def strip(colors: list[str]) -> str:
 
 
 def scheme_colors(scheme: dict[str, str]) -> list[str]:
-    keys = ("own_window_colour", "default_color", "color0", "color1", "color2", "color3", "default_shade_color", "default_outline_color")
+    keys = ("own_window_colour", "default_color", "color0", "color1", "color2", "color3")
     return [scheme[k] for k in keys if re.fullmatch(r"#[0-9A-Fa-f]{6}", scheme.get(k, ""))]
 
 
 def pick_color(path: str, key: str) -> None:
     out = subprocess.run(["yad", "--color", f"--init-color={conf_get(path, key) or '#ffffff'}"], capture_output=True, text=True, check=False).stdout.strip()
     if re.fullmatch(r"#[0-9A-Fa-f]{6}", out):
+        set_follow(path, "")
         conf_set(path, key, out.lower(), quote=True)
         restart_one(path)
 
@@ -448,17 +529,88 @@ def edit_menu(name: str) -> None:
     subprocess.Popen(["geany", csv], start_new_session=True)
 
 
+SESSION = os.path.join(CONKY_DIR, "conky-sessionfile")
+
+
+def session_lines() -> list[str]:
+    try:
+        with open(SESSION, encoding="utf-8") as fh:
+            return fh.read().splitlines()
+    except OSError:
+        return []
+
+
+def in_line(path: str, line: str) -> bool:
+    return bool(re.search(r"(^|[/\s'\"])" + re.escape(os.path.basename(path)) + r"(?=[\s'\"&;]|$)", line))
+
+
+def write_session(lines: list[str]) -> None:
+    os.makedirs(os.path.dirname(SESSION), exist_ok=True)
+    with open(SESSION, "w", encoding="utf-8") as fh:
+        fh.write("".join(line + "\n" for line in lines))
+
+
 def stop_one(path: str) -> None:
     subprocess.run(["pkill", "-f", "-x", f"conky -c {re.escape(path)}"], check=False)
-    session = os.path.join(CONKY_DIR, "conky-sessionfile")
-    try:
-        with open(session, encoding="utf-8") as fh:
-            lines = fh.read().splitlines()
-    except OSError:
+    lines = session_lines()
+    if lines:
+        write_session([line for line in lines if not in_line(path, line)])
+
+
+def start_one(path: str) -> None:
+    """Start a conky on the right monitor and keep it in the session file."""
+    pin_head(path)
+    lines = session_lines()
+    if not any(in_line(path, line) for line in lines):
+        home = os.path.expanduser("~")
+        shown = "~" + path[len(home):] if path.startswith(home + os.sep) else path
+        write_session(lines + [f"conky -c {shlex.quote(path) if re.search(r'[^\w~/.@%+=:,-]', shown) else shown} & sleep .5"])
+    subprocess.Popen(["conky", "-c", path], start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def manager_csv() -> str:
+    """Every conky in the conky folder, checked when it runs; a click starts or stops it."""
+    running = {os.path.realpath(p) for p in running_configs()}
+    out = ["^sep(Conkies)"]
+    for path in sorted(glob.glob(os.path.join(CONKY_DIR, "*.conkyrc")), key=str.lower):
+        on = os.path.realpath(path) in running
+        out.append(menu_item(mark(on) + name_of(path).replace("_", " ").replace(",", " "), "mbwl-conky", "manage", "stop" if on else "start", path))
+    out += ["^sep(Session)", menu_item("Start the session", "mbwl-conky", "manage", "start-all"),
+            menu_item("Reload all", "mbwl-conky", "manage", "reload-all"), menu_item("Stop all", "mbwl-conky", "manage", "stop-all"),
+            "^sep()", menu_item("Open the folder", "mbwl-conky", "manage", "folder")]
+    return "\n".join(out) + "\n"
+
+
+def manage(argv: list[str]) -> None:
+    cmd = argv[0]
+    if cmd == "folder":
+        subprocess.Popen(["xdg-open", CONKY_DIR], start_new_session=True)
         return
-    mine = re.compile(r"(^|[/\s'\"])" + re.escape(os.path.basename(path)) + r"(?=[\s'\"&;]|$)")
-    with open(session, "w", encoding="utf-8") as fh:
-        fh.write("".join(line + "\n" for line in lines if not mine.search(line)))
+    if cmd == "start" and len(argv) > 1:
+        start_one(argv[1])
+    elif cmd == "stop" and len(argv) > 1:
+        stop_one(argv[1])
+    elif cmd == "start-all":
+        pin_session()
+        if os.path.isfile(SESSION):
+            script = 'pkill -x conky; for _ in $(seq 30); do pgrep -x conky >/dev/null || break; sleep 0.1; done; sleep 1; exec sh "$1"'
+            subprocess.Popen(["sh", "-c", script, "sh", SESSION], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif cmd == "stop-all":
+        subprocess.run(["pkill", "-x", "conky"], check=False)
+    elif cmd == "reload-all":
+        for path in running_configs():
+            restart_one(path)
+    else:
+        return
+    open_manager(delay=True, delay_s=4 if cmd == "reload-all" else 1.5)
+
+
+def open_manager(delay: bool = False, delay_s: float = 1.5) -> None:
+    """The menu is shown again after a choice so several conkies can be switched in one go."""
+    wait = f"sleep {delay_s}; " if delay else ""
+    subprocess.Popen(["sh", "-c", wait + "exec mbwl-menu --center --csv-cmd 'mbwl-conky manager-csv'"], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def menu_item(label: str, *cmd: str) -> str:
@@ -473,29 +625,35 @@ def radio(on: bool) -> str:
     return "\u25c9  " if on else "\u25cb  "
 
 
-def menu_csv(path: str, view: str = "") -> str:
+def menu_csv(path: str, view: str = "", arg: str = "") -> str:
     """The settings menu of one conky as menu csv; submenus are ^pipe() calls of this same function."""
     me = ["mbwl-conky"]
 
     def act(label: str, *args: str) -> str:
         return menu_item(label, *me, *args)
 
-    def sub(label: str, name: str) -> str:
-        return f"{label},^pipe(mbwl-conky menu {shlex.quote(path)} {name})"
+    def sub(label: str, name: str, *extra: str) -> str:
+        return f"{label},^pipe(mbwl-conky menu {' '.join(shlex.quote(a) for a in (path, name, *extra))})"
 
     name = name_of(path)
     title = name.replace("_", " ")
     out: list[str] = []
     if view == "position":
+        out += ["^sep(Position)", act("Click where it should go...", "pos", path, "click"), sub("Next to", "next"), sub("Screen corners and edges", "align")]
+    elif view == "align":
         cur = conf_get(path, "alignment")
-        out += ["^sep(Position)", act("Click where it should go...", "pos", path, "click"), sub("Next to...", "next"), "^sep()"]
-        out += [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
+        out += ["^sep(Screen)"] + [act(radio(a == cur) + label, "pos", path, a) for a, label in ALIGNMENTS]
     elif view == "next":
         out.append("^sep(Next to)")
         for other in running_configs():
             if other != path:
-                label = name_of(other).replace("_", " ")
-                out += [act("Right of " + label, "pos", path, "next", other, "right"), act("Left of " + label, "pos", path, "next", other, "left")]
+                out.append(sub(name_of(other).replace("_", " ").replace(",", " "), "next-of", other))
+        if len(out) == 1:
+            out.append("No other conky is running,")
+    elif view == "next-of":
+        label = name_of(arg).replace("_", " ").replace(",", " ")
+        out.append(f"^sep({label})")
+        out += [act(label, "pos", path, "next", arg, side) for side, label in (("right", "To the right"), ("left", "To the left"), ("above", "Above"), ("below", "Below"))]
     elif view == "clock":
         out += ["^sep(Clock)", act(mark(os.path.exists(flag_file("seconds"))) + "Show seconds", "toggle-file", path, "seconds"),
                 act(mark(os.path.exists(flag_file("date"))) + "Show the date", "toggle-file", path, "date"),
@@ -532,13 +690,15 @@ def menu_csv(path: str, view: str = "") -> str:
                 act(f"Smaller ({max(size - 1, 1)} px)", "font", path, "size", str(max(size - 1, 1))), "^sep(Size)"]
         out += [act(radio(size == n) + f"{n} px", "font", path, "size", str(n)) for n in (14, 12, 11, 10, 9, 8)]
     elif view == "colors":
-        out += ["^sep(Colors)", act("Desktop colors  " + strip(desktop_colors()), "scheme", path, "desktop"), sub("Palettes", "palettes"),
-                act("From the wallpaper", "scheme", path, "wall"), sub("My schemes", "schemes"), "^sep(Pick a color)"]
+        mode = follow_of(path)
+        out += ["^sep(Follow the wallpaper)"] + [act(radio(mode == m) + label, "follow", path, m or "off") for m, label in FOLLOW_MODES]
+        out += ["^sep(Choose colors)", act("Desktop colors  " + strip(desktop_colors()), "scheme", path, "desktop"), sub("Palettes", "palettes"),
+                sub("My schemes", "schemes"), "^sep(Pick a color)"]
+        clock = kind_of(path) == "clock"
         for key, label in COLOR_KEYS:
             value = conf_get(path, key)
-            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value) or (key == "color0" and value == conf_get(path, "default_color")):
-                continue
-            out.append(act(f"{swatch(value)}  {label}", "color", path, key))
+            if re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+                out.append(act(f"{swatch(value)}  {CLOCK_LABELS.get(key, label) if clock else label}", "color", path, key))
     elif view == "palettes":
         names = subprocess.run(["mbwl-colors", "list"], capture_output=True, text=True, check=False).stdout.split()
         mod = colors_module()
@@ -652,16 +812,19 @@ def apply_action(argv: list[str]) -> None:
             scheme = desktop_scheme()
         elif kind == "pal":
             scheme = scheme_from(colors_module().pal_colors(colors_module().find_pal(arg)), False)
-        elif kind == "wall":
-            wall = colors_module().saved_wall()
-            if not os.path.isfile(wall):
-                return
-            scheme = scheme_from(colors_module().wall_colors(wall), True)
         elif kind == "saved":
             scheme = load_scheme(arg)
         else:
             return
+        set_follow(path, "")
         apply_scheme(path, scheme)
+    elif cmd == "follow" and argv[2] in ("off", "dark", "light"):
+        set_follow(path, "" if argv[2] == "off" else argv[2])
+        if argv[2] != "off":
+            scheme = wall_scheme(argv[2] == "light")
+            if not scheme:
+                return
+            apply_scheme(path, scheme)
     elif cmd == "font" and argv[2] == "size":
         set_font(path, size=int(argv[3]))
     elif cmd == "font" and argv[2] == "pick":
@@ -700,13 +863,21 @@ def main(argv: list[str]) -> None:
         if config:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
-        sys.stdout.write(menu_csv(argv[1], argv[2] if len(argv) > 2 else ""))
-    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["tpl"], ["clock-size"], ["logo-size"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
+        sys.stdout.write(menu_csv(argv[1], *argv[2:4]))
+    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["follow"], ["tpl"], ["clock-size"], ["logo-size"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:
         toggle()
     elif argv[:1] == ["pin"]:
         pin_session()
+    elif argv[:1] == ["recolor"]:
+        recolor_all()
+    elif argv[:1] == ["manager"]:
+        open_manager()
+    elif argv[:1] == ["manager-csv"]:
+        sys.stdout.write(manager_csv())
+    elif argv[:1] == ["manage"] and len(argv) > 1:
+        manage(argv[1:])
     elif argv[:1] == ["which"]:
         print(config_under_pointer())
     else:
