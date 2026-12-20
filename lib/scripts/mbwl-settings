@@ -203,7 +203,6 @@ def colorize() -> str:
     out = "^tag(colorize)\n^sep(Profiles)\n"
     out += "".join(f"{strip(c)}  {n},^checkout(prof{i}),preferences-desktop-theme\n" for i, (n, c) in enumerate(profiles.items()))
     out += "^sep(New profile)\n"
-    out += "From wallpaper," + back.format("mbwl-profile new wall") + ",preferences-desktop-wallpaper\n"
     out += "From palette,^checkout(colnewpal),preferences-desktop-theme\n"
     out += "Save current colors," + back.format("mbwl-profile new current") + ",document-save\n"
     out += "Color by color," + back.format("mbwl-profile new color") + ",preferences-desktop-color\n"
