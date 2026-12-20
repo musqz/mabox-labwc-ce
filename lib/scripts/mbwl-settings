@@ -18,6 +18,7 @@ import time
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
+import mbwl_cava  # noqa: E402
 import mbwl_profile  # noqa: E402
 from mbwl_conky import strip  # noqa: E402
 LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/mabox-labwc-ce/settings.csv",
@@ -42,7 +43,7 @@ def render(header_on: bool = True) -> str:
     if not path:
         sys.exit("mbwl-settings: settings.csv not found")
     eq = output("mbwl-eq", "status").split()
-    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"), "menu": status("mbwl-menucfg"), "notify": status("mbwl-notifycfg"), "updates": status("mbwl-updates"), "volume": status("mbwl-volume"), "cava": status("mbwl-cavacfg"), "colorize": status("mbwl-profile"),
+    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"), "menu": status("mbwl-menucfg"), "notify": status("mbwl-notifycfg"), "updates": status("mbwl-updates"), "volume": status("mbwl-volume"), "cava": mbwl_cava.status(), "colorize": {t: mbwl_profile.assigned(t) for t in mbwl_profile.TOOLS},
              "eq": {"on": "true" if "default" in eq else "false"}}
 
     def mark(m: re.Match) -> str:
@@ -101,12 +102,12 @@ def workspace_icons() -> str:
 def cava_follow() -> str:
     """The follow styles and directions, each with the desktop colors it gives."""
     def row(key: str, value: str, label: str, icon: str, *args: str) -> str:
-        colors = output("mbwl-cavacfg", "stops", *args).split()
+        colors = mbwl_cava.follow_stops(*args)
         return f'{{cava:{key}={value}}} {strip(colors)}  {label},mbwl-settings --do "mbwl-cavacfg set {key}={value}" --tag cavafollow,{icon}\n'
     out = "^sep(Follow style)\n"
     for style, label in (("mono", "Mono: accent"), ("duo", "Duo: accent and text")):
         out += row("follow_style", style, label, "preferences-desktop-theme", style)
-    style = status("mbwl-cavacfg").get("follow_style", "duo")
+    style = mbwl_cava.status().get("follow_style", "duo")
     out += "^sep(Direction)\n"
     out += row("follow_flip", "0", "Normal", "object-flip-vertical", style, "0")
     out += row("follow_flip", "1", "Reverse colors", "object-flip-vertical", style, "1")
@@ -179,10 +180,7 @@ COLORIZE_TOOLS = (("menu", "Menu"), ("bar", "Bar"), ("cava", "Cava"), ("conky", 
 
 def colorize() -> str:
     """The Colorize panel: shared color profiles, how to make them and which tool uses which."""
-    profiles = {}
-    for line in output("mbwl-profile", "list", "--colors").splitlines():
-        name, _, colors = line.partition("\t")
-        profiles[name] = colors.split()
+    profiles = {n: [mbwl_profile.load(n)[r] for r in ("bg", "bg_alt", "border", "fg", "accent")] for n in mbwl_profile.names()}
     back = 'mbwl-settings --do "{}" --tag colorize'
     q = shlex.quote
     out = "^tag(colorize)\n^sep(Profiles)\n"
@@ -222,8 +220,8 @@ def colorize() -> str:
 
 def mbwl_profile_colors(name: str) -> list[str]:
     """The six colors of a profile in ROLE_LABELS order."""
-    cols = dict(line.split("=", 1) for line in output("mbwl-profile", "show", name).splitlines() if "=" in line)
-    return [cols.get(role, "#000000") for role, _ in ROLE_LABELS]
+    cols = mbwl_profile.load(name)
+    return [cols[role] for role, _ in ROLE_LABELS]
 
 
 def open_panel(tag: str, side: str = "") -> None:

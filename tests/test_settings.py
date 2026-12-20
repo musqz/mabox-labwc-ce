@@ -66,15 +66,17 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("○ Icons", items)
 
     def test_colorize_panel(self):
-        def output(*cmd):
-            if cmd[:2] == ("mbwl-profile", "list"):
-                return "Night Owl\t#000000 #111111 #222222 #eeeeee #ff0000\nred\t#000000 #111111 #222222 #eeeeee #00ff00\n"
-            if cmd[:2] == ("mbwl-profile", "show"):
-                return "".join(f"{k}=#123456\n" for k in ("bg", "bg_alt", "fg", "accent", "accent_fg", "border"))
-            return ""
+        import tempfile
+        from unittest import mock
+        tmp = tempfile.mkdtemp()
+        patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp})
+        patch.start()
+        self.addCleanup(patch.stop)
+        mp = st.mbwl_profile
+        mp.save("Night Owl", {"bg": "#000000", "bg_alt": "#111111", "fg": "#eeeeee", "accent": "#ff0000", "accent_fg": "#000000", "border": "#222222"})
+        mp.save("red", mp.load("Night Owl"))
+        mp.use("cava", "Night Owl")
         self.render({})
-        st.output = output
-        st.status = lambda tool: {"cava": "Night Owl"} if tool == "mbwl-profile" else {}
         text = st.render()
         menus = parse(text)
         cava = [i for i in menus["tool_cava"] if i.kind == "item" and "Night Owl" in i.desc]
