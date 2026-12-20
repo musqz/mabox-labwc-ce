@@ -14,6 +14,7 @@
 - Keep the conky windows below other windows; run `mbwl-reset-wl rc` to get the window rule.
 - Depend on `xorg-xwininfo` and `xorg-xrandr`.
 - Keep the conkies on one monitor with `mbwl-conky pin` (`output` in `[conky]` of `mbwl.conf`, default the bar output); run `mbwl-reset-wl autostart` to pin at login.
+- Show the wallpaper in use as the header of the wallpaper menu; `header_wallpaper=off` in `[menu]` of `mbwl.conf` turns it off.
 
 ## 0.2.0beta2 - 2026-12-19
 - Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
