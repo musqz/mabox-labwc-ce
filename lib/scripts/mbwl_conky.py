@@ -12,6 +12,7 @@ NAME is the config file name without .conkyrc, up to "_mb".
 Right click: edit the left click menu, position, transparency, borders, shadow, font, colors, edit or reload the config, stop.
 leftclick=off or rightclick=off in [conky] of mbwl.conf turns a click off. [conky_colors] lists the conkies that follow the wallpaper (set in their Colors menu). `output` there picks the monitor for the conkies. A click on anything but a conky does nothing.
 """
+import functools
 import glob
 import os
 import re
@@ -278,6 +279,7 @@ SCHEME_FLAGS = ("own_window_transparent", "draw_shades", "draw_outline", "draw_b
 FOLLOW_MODES = (("", "Off"), ("dark", "Dark background"), ("light", "Light background"))
 
 
+@functools.cache
 def colors_module():
     """mbwl-colors has no .py name, so load it by path."""
     from importlib import machinery, util
@@ -301,7 +303,11 @@ def spread(mod, accents: list[str]) -> list[str]:
     for i, shift in ((1, 0.08), (2, -0.08)):
         if len(accents) <= i or accents[i] in accents[:i]:
             h, s_, l = mod.hsl(accents[0])
-            accents[i:i + 1] = [mod.hexc((h + shift) % 1.0, s_, l)]
+            if s_ < 0.05:  # a gray has no hue to shift
+                step = 0.1 if l < 0.5 else -0.1
+                accents[i:i + 1] = [mod.hexc(h, s_, mod.clamp(l + step * i, 0, 1))]
+            else:
+                accents[i:i + 1] = [mod.hexc((h + shift) % 1.0, s_, l)]
     return accents
 
 
