@@ -42,10 +42,9 @@ EOP
     [ -f "$HOME/.config/conky/conky-sessionfile" ] && sh "$HOME/.config/conky/conky-sessionfile" >/dev/null 2>&1
 } &
 
-# Enable notifications. Typically GNOME/KDE application notifications go
-# through the org.freedesktop.Notifications D-Bus API and require a client such
-# as mako to function correctly. Thunderbird is an example of this.
-mako -c "$HOME/.config/mabox-labwc-ce/mako.conf" >/dev/null 2>&1 &
+# Notification daemon: GNOME/KDE apps such as Thunderbird need one on org.freedesktop.Notifications.
+mbwl-notifycfg init
+swaync -c "$HOME/.config/mabox-labwc-ce/swaync/config.json" -s "$HOME/.config/mabox-labwc-ce/swaync/style.css" >/dev/null 2>&1 &
 
 # Polkit agent
 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &

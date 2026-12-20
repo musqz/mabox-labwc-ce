@@ -1,7 +1,8 @@
 labwc
 waybar
 conky
-mako
+swaync
+notify-send.sh
 swaybg
 swayidle
 swaylock
