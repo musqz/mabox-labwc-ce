@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Open the system update terminal at 100x28 characters.
+- Give a conky color profile three accent tones.
 - Choose how wallpaper colors are made: Calm, Vibrant, Muted or Monochrome (Settings → Colors).
 - Add an Autotheming switch to Settings → Colors.
 - Color by color and Edit all colors open one dialog with Save and Close.
