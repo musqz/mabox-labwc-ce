@@ -39,7 +39,7 @@ def render() -> str:
     if not path:
         sys.exit("mbwl-settings: settings.csv not found")
     eq = output("mbwl-eq", "status").split()
-    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"), "menu": status("mbwl-menucfg"), "notify": status("mbwl-notifycfg"), "volume": status("mbwl-volume"), "cava": status("mbwl-cavacfg"),
+    state = {"bar": status("mbwl-bar"), "hwmon": status("mbwl-hwmon"), "menu": status("mbwl-menucfg"), "notify": status("mbwl-notifycfg"), "updates": status("mbwl-updates"), "volume": status("mbwl-volume"), "cava": status("mbwl-cavacfg"),
              "eq": {"on": "true" if "default" in eq else "false"}}
 
     def mark(m: re.Match) -> str:
@@ -47,9 +47,11 @@ def render() -> str:
         return ON if state.get(m.group(1), {}).get(m.group(2)) == (m.group(3) if m.group(3) is not None else "true") else OFF
 
     text = open(path, encoding="utf-8").read()
+    if "{updates_menu}\n" in text:  # before the dots: the entries have {updates:...} keys
+        text = text.replace("{updates_menu}\n", output("mbwl-updates", "--menu"))
     if "{cava_colors}\n" in text:  # before the dots, the generated entries have {cava:...} keys too
         text = text.replace("{cava_colors}\n", cava_colors())
-    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|eq|notify):(\w+)(?:=([^}]*))?\}", mark, text)
+    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|eq|notify|updates):(\w+)(?:=([^}]*))?\}", mark, text)
     if "{workspace_icons}\n" in text:
         text = text.replace("{workspace_icons}\n", workspace_icons())
     return add_back(text.replace("{header}\n", "" if state["menu"].get("header") == "off" else header()))

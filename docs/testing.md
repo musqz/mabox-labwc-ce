@@ -40,6 +40,7 @@ Settings (`W-s`)
 Tools
 - [ ] `Print` saves a screenshot to `~/Pictures/screenshots`; `C-S-a` copies an area.
 - [ ] `notify-send test` shows a swaync notification with a close button on hover; do not disturb hides it; W-s > Notifications changes time, position and width.
+- [ ] `mbwl-updates check` counts repo, AUR and Flatpak updates and sends one notification per new count; W-s > Updates lists them and starts the upgrade in a terminal; `Never show` turns the notification off.
 - [ ] `W-l` locks with the session colors; the password unlocks.
 - [ ] Idle for 5 minutes locks the screen.
 - [ ] `mbwl-sysreport overview` runs.

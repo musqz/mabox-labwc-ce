@@ -46,6 +46,9 @@ EOP
 mbwl-notifycfg init
 swaync -c "$HOME/.config/mabox-labwc-ce/swaync/config.json" -s "$HOME/.config/mabox-labwc-ce/swaync/style.css" >/dev/null 2>&1 &
 
+# Pending updates: counts and a notification.
+mbwl-updates daemon >/dev/null 2>&1 &
+
 # Polkit agent
 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 

@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# Pending updates (pacman, AUR, Flatpak): count, notify, and upgrade in a terminal.
+#   mbwl-updates check | offline     count; offline reuses the synced db (after a pacman run)
+#   mbwl-updates daemon              check 30 s after start, then every MBWL_UPDATES_MINUTES (360) and after each pacman run
+#   mbwl-updates upgrade [all|repo|aur|flatpak]
+#   mbwl-updates list                show the pending updates in a terminal
+#   mbwl-updates orphans | mirrors [fasttrack|continent]
+#   mbwl-updates notify [on|off|toggle]   the notification when updates are found
+#   mbwl-updates status              key=value lines for the settings panel
+#   mbwl-updates --menu              csv lines for the settings panel
+set -euo pipefail
+
+dir="${XDG_RUNTIME_DIR:-/tmp}/mbwl-updates"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce"
+off_flag="$conf/updates-notify-off"
+
+count() { [[ -f $1 ]] && { grep -c . "$1" || true; } || echo 0; }
+helper() { command -v yay || command -v paru || true; }
+
+notify() {
+    [[ -f $off_flag ]] && return
+    local body=$1
+    if command -v notify-send.sh >/dev/null; then
+        notify-send.sh -a Updates -d "mbwl-settings --tag updates" -o "Update:mbwl-settings --tag updates" \
+            -o "Never show:mbwl-updates notify off" "Updates available" "$body" >/dev/null 2>&1 &
+    else
+        notify-send -a Updates "Updates available" "$body" || true
+    fi
+}
+
+check() {
+    local args=() rc=0 err h offline=0 repo aur flat n last=0 line name inst new
+    [[ ${1:-} == offline && -d /tmp/checkup-db-$UID ]] && offline=1
+    (( offline )) && args=(--nosync)
+    mkdir -p "$dir"
+    exec 9> "$dir/lock"
+    flock 9
+
+    checkupdates "${args[@]}" > "$dir/repo.new" || rc=$?
+    if (( rc == 1 )); then
+        rm -f "$dir/repo.new"
+        echo "checkupdates failed" >&2
+        return 1
+    fi
+    mv "$dir/repo.new" "$dir/repo"
+
+    touch "$dir/aur" "$dir/flatpak"
+    if (( ! offline )); then
+        if h=$(helper) && [[ -n $h ]]; then
+            # exit 1 without output means no AUR updates, not a failed check
+            rc=0
+            err=$("$h" -Qua 2>&1 > "$dir/aur.new") || rc=$?
+            if (( rc == 0 )) || { (( rc == 1 )) && [[ -z $err ]]; }; then mv "$dir/aur.new" "$dir/aur"; else rm -f "$dir/aur.new"; fi
+        fi
+        if command -v flatpak >/dev/null; then
+            if timeout 30 flatpak remote-ls --updates --columns=application > "$dir/flatpak.new" 2>/dev/null; then
+                mv "$dir/flatpak.new" "$dir/flatpak"
+            else
+                rm -f "$dir/flatpak.new"
+            fi
+        fi
+    elif [[ -s $dir/aur ]]; then
+        # without network the AUR list is not refreshed: drop what was upgraded since
+        while IFS= read -r line; do
+            read -r name _ _ new _ <<< "$line"
+            inst=$(pacman -Q "$name" 2>/dev/null | cut -d' ' -f2) || true
+            [[ -n $inst && $(vercmp "$inst" "$new") -ge 0 ]] || echo "$line"
+        done < "$dir/aur" > "$dir/aur.new"
+        mv "$dir/aur.new" "$dir/aur"
+    fi
+
+    repo=$(count "$dir/repo") aur=$(count "$dir/aur") flat=$(count "$dir/flatpak")
+    n=$((repo + aur + flat))
+    [[ -f $dir/notified ]] && last=$(< "$dir/notified")
+    if (( n == 0 )); then
+        echo 0 > "$dir/notified"
+    elif (( n != last )); then
+        echo "$n" > "$dir/notified"
+        notify "$n updates ($repo repo, $aur AUR, $flat Flatpak)"
+    fi
+    echo "$n"
+}
+
+daemon() {
+    local every=${MBWL_UPDATES_MINUTES:-360} slept=0 stamp seen=0
+    sleep 30
+    check || true
+    while sleep 60; do
+        slept=$((slept + 1))
+        stamp=$(stat -c %Y /var/log/pacman.log 2>/dev/null || echo 0)
+        if (( seen && stamp != seen )); then check offline || true; fi
+        seen=$stamp
+        if (( slept >= every )); then slept=0; check || true; fi
+    done
+}
+
+term() {
+    # $1 title, $2 shell command run in the session terminal
+    mbwl-term --title "$1" bash -c 'eval "$1"; echo; read -rp "Done. Press Enter to close. " _' _ "$2" || true
+}
+
+upgrade() {
+    local what=${1:-all} cmd="" h
+    h=$(helper)
+    case $what in
+        repo) cmd='echo "==> Repo update (pacman)"; sudo pacman -Syu; ' ;;
+        aur) [[ -n $h ]] && cmd='echo "==> AUR only update"; '"$h"' -Sua; ' ;;
+        all)
+            if [[ -n $h ]]; then cmd='echo "==> Repo + AUR update"; '"$h"' -Syu; '
+            else cmd='echo "==> Repo update (pacman)"; sudo pacman -Syu; '; fi ;;
+    esac
+    case $what in
+        all|flatpak) command -v flatpak >/dev/null && cmd+='echo; echo "==> Flatpak update"; flatpak update; ' ;;
+    esac
+    [[ -n $cmd ]] || { echo "nothing to update for '$what'" >&2; return 1; }
+    term "system update" "$cmd"
+    check || true
+}
+
+list() {
+    term "pending updates" "cat '$dir/repo' '$dir/aur' '$dir/flatpak' 2>/dev/null | column -t | less -FX"
+}
+
+orphans() {
+    # shellcheck disable=SC2016
+    term "remove orphans" 'list=$(pacman -Qtdq) || { echo "no orphans"; exit; }
+        echo "$list"; echo; read -rp "Enter to remove all (Ctrl-C to cancel) " _; sudo pacman -Rns $list'
+}
+
+mirrors() {
+    case ${1:-fasttrack} in
+        fasttrack) term "update mirrors" 'sudo pacman-mirrors -f 5' ;;
+        continent) term "update mirrors" 'sudo pacman-mirrors --continent' ;;
+        *) echo "usage: ${0##*/} mirrors [fasttrack|continent]" >&2; return 2 ;;
+    esac
+}
+
+toggle_notify() {
+    case ${1:-toggle} in
+        on) rm -f "$off_flag" ;;
+        off) mkdir -p "$conf"; : > "$off_flag" ;;
+        toggle) if [[ -f $off_flag ]]; then rm -f "$off_flag"; else mkdir -p "$conf"; : > "$off_flag"; fi ;;
+        *) echo "usage: ${0##*/} notify [on|off|toggle]" >&2; return 2 ;;
+    esac
+}
+
+menu() {
+    local repo aur flat n orph back='mbwl-settings --do "mbwl-updates check" --tag updates'
+    repo=$(count "$dir/repo") aur=$(count "$dir/aur") flat=$(count "$dir/flatpak")
+    n=$((repo + aur + flat))
+    orph=$(pacman -Qtdq 2>/dev/null | grep -c . || true)
+    if (( n )); then echo "^sep($n updates: $repo repo, $aur AUR, $flat Flatpak)"; else echo "^sep(System up to date)"; fi
+    (( n )) && echo "View updates ($n),mbwl-updates list,view-list-details"
+    echo "Update all,mbwl-updates upgrade all,system-software-update"
+    echo "Repo only (pacman),mbwl-updates upgrade repo,system-software-update"
+    [[ -n $(helper) ]] && echo "AUR only,mbwl-updates upgrade aur,system-software-update"
+    (( flat )) && echo "Flatpak ($flat),mbwl-updates upgrade flatpak,system-software-update"
+    echo "^sep()"
+    echo "Check now,$back,view-refresh"
+    (( orph )) && echo "Remove orphans ($orph),mbwl-updates orphans,user-trash"
+    if command -v pacman-mirrors >/dev/null; then
+        echo "Mirrors: fasttrack,mbwl-updates mirrors fasttrack,network-wired"
+        echo "Mirrors: continent,mbwl-updates mirrors continent,network-wired"
+    fi
+    echo "^sep()"
+    echo "{updates:notify} Notify when updates are found,mbwl-settings --do \"mbwl-updates notify toggle\" --tag updates,preferences-system-notifications"
+}
+
+case ${1:-check} in
+    check|offline) check "${1:-check}" ;;
+    daemon) daemon ;;
+    upgrade) upgrade "${2:-all}" ;;
+    list) list ;;
+    orphans) orphans ;;
+    mirrors) mirrors "${2:-fasttrack}" ;;
+    notify) toggle_notify "${2:-toggle}" ;;
+    status) [[ -f $off_flag ]] && echo notify=false || echo notify=true ;;
+    --menu) menu ;;
+    *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac
