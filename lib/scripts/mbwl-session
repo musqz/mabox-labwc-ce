@@ -15,6 +15,7 @@
   mbwl-session current                    number of the active workspace
   mbwl-session stop NAME                  close the windows of the session apps
   mbwl-session menu                       labwc pipe menu
+  mbwl-session csv                        mbwl-menu pipe menu
 
 Sessions: ~/.config/mabox-labwc-ce/sessions/NAME.session, first line
 "# workspace N", then "app_id<TAB>command". start skips an app whose window is
@@ -343,6 +344,13 @@ def menu():
     print("\n".join(out))
 
 
+def csv_menu():
+    here = current_workspace()
+    for n in names():
+        mark = "◉ " if here and session_at(here) == n else ""
+        print(f"{mark}{n},setsid -f mbwl-session start {shlex.quote(n)},window")
+
+
 def main(argv):
     if not argv:
         print(__doc__)
@@ -390,6 +398,8 @@ def main(argv):
         cmd_stop(a[0])
     elif c == "menu":
         menu()
+    elif c == "csv":
+        csv_menu()
     elif c == "switch" and a:
         switch(read(a[0])[0])
     else:

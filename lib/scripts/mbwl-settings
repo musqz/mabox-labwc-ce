@@ -34,7 +34,7 @@ def status(tool: str) -> dict[str, str]:
     return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
 
 
-def render() -> str:
+def render(header_on: bool = True) -> str:
     path = next((p for p in LISTS if os.path.isfile(p)), None)
     if not path:
         sys.exit("mbwl-settings: settings.csv not found")
@@ -54,7 +54,7 @@ def render() -> str:
     text = re.sub(r"\{(bar|hwmon|menu|volume|cava|eq|notify|updates):(\w+)(?:=([^}]*))?\}", mark, text)
     if "{workspace_icons}\n" in text:
         text = text.replace("{workspace_icons}\n", workspace_icons())
-    return add_back(text.replace("{header}\n", "" if state["menu"].get("header") == "off" else header()))
+    return add_back(text.replace("{header}\n", "" if not header_on or state["menu"].get("header") == "off" else header()))
 
 
 def add_back(text: str) -> str:
@@ -161,7 +161,7 @@ def main(argv: list[str]) -> None:
     if side not in ("left", "right"):
         side = ""
     if "--csv" in argv:
-        sys.stdout.write(render())
+        sys.stdout.write(render("--no-header" not in argv))
     elif "--menu-palettes" in argv:
         sys.stdout.write(menu_palettes())
     elif "--palettes" in argv:
