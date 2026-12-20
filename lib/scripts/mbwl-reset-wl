@@ -4,22 +4,21 @@
 #   mbwl-reset-wl -c <item>        show the difference (meld if installed, else diff)
 #   mbwl-reset-wl <item>...        overwrite with the default (backup: <file>.bak-DATE)
 #   mbwl-reset-wl all              reset every item
-# Items: rc menu autostart environment shutdown barcss prepend append favorites right exit
-#   (barcss: bar style template; prepend, append, favorites: main menu; right: right side panel; exit: exit menu)
+# Items: rc menu autostart environment shutdown prepend append favorites right exit
+#   (prepend, append, favorites: main menu; right: right side panel; exit: exit menu)
 # Never touched: autostart.local, themerc-override.
 set -euo pipefail
 
 skel=/usr/share/mabox-labwc-ce/config
 live=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce
 
-items=(rc menu autostart environment shutdown barcss prepend append favorites right exit)
+items=(rc menu autostart environment shutdown prepend append favorites right exit)
 
 # sets $src and $dst for an item name
 resolve() {
     case $1 in
         rc)      src=$skel/rc.xml;       dst=$live/rc.xml ;;
         menu)    src=$skel/menu.xml;     dst=$live/menu.xml ;;
-        barcss)  src=$skel/waybar/bar.css; dst=$live/waybar/bar.css ;;
         autostart|environment|shutdown) src=$skel/$1; dst=$live/$1 ;;
         prepend|append|favorites|right|exit) src=$skel/jgmenu/$1.csv; dst=$live/jgmenu/$1.csv ;;
         *) echo "unknown item: $1 (items: ${items[*]})" >&2; exit 2 ;;
@@ -58,8 +57,6 @@ reset() {
     fi
     install -Dm"$(stat -c %a "$src")" "$src" "$dst"
     echo "$1: reset ($dst)"
-    # the bar takes the new template at the next color refresh
-    if [[ $1 == barcss ]] && command -v mbwl-colors >/dev/null; then mbwl-colors refresh && echo "barcss: style.css written; run mbwl-bar reload"; fi
     # the new prepend.csv includes favorites.csv
     if [[ $1 == prepend && ! -f $live/jgmenu/favorites.csv ]]; then
         install -Dm644 "$skel/jgmenu/favorites.csv" "$live/jgmenu/favorites.csv"

@@ -102,7 +102,7 @@ class LogoTest(unittest.TestCase):
 
 class WriteTest(unittest.TestCase):
     def bars(self, **more):
-        bar.write(dict(bar.DEFAULTS, **{"wallpaper": "false", **more}), False)
+        bar.write(dict(bar.DEFAULTS, **{"wallpaper": "false", "icons": "theme", **more}), False)
         text = open(bar.BAR).read()
         return json.loads("".join(l for l in text.splitlines() if not l.startswith("//")))
 
@@ -195,9 +195,10 @@ class WriteTest(unittest.TestCase):
 
     def test_glyph_buttons(self):
         with mock.patch.object(bar, "glyphs_available", return_value=True):
-            b = self.bars()[0]
-        for name in ("custom/captureicon", "custom/updatesicon", "custom/power"):
+            b = self.bars(icons="glyph")[0]
+        for name in ("custom/captureicon", "custom/updates", "custom/power"):
             self.assertIn(name, b["modules-right"])
+        self.assertEqual(b["custom/updates"]["exec"], "mbwl-updates bar glyph")
         for name in ("image#capture", "image#updates", "image#power"):
             self.assertNotIn(name, b)
         self.assertEqual(b["custom/power"]["format"], "\U000F0425")
@@ -209,7 +210,7 @@ class WriteTest(unittest.TestCase):
             b = self.bars(icons="theme")[0]
         self.assertNotIn("custom/power", b)
         with mock.patch.object(bar, "glyphs_available", return_value=False):
-            b2 = self.bars()[0]
+            b2 = self.bars(icons="glyph")[0]
         self.assertNotIn("custom/captureicon", b2)
 
     def test_tray_icon_size(self):
