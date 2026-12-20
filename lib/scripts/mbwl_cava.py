@@ -137,6 +137,14 @@ def themes() -> list[str]:
         return []
 
 
+def theme_colors(name: str) -> list[str]:
+    try:
+        text = pathlib.Path(THEMES, name).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    return re.findall(r"^\s*(?:\w+_)?color_\d+\s*=\s*['\"]?(#[0-9A-Fa-f]{6})", text, re.M)
+
+
 def set_follow(on: bool) -> None:
     if on:
         write_theme()

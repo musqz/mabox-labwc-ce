@@ -26,6 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_cava  # noqa: E402
+from mbwl_conky import strip  # noqa: E402
 
 
 def main(argv: list[str]) -> None:
@@ -50,7 +51,7 @@ def main(argv: list[str]) -> None:
         elif cmd == "--themes":
             now = mbwl_cava.read().get("theme")
             for name in mbwl_cava.themes():
-                print(f'{"◉" if name == now else "○"} {name},mbwl-settings --do "mbwl-cavacfg theme {name}" --tag cava,preferences-desktop-theme')
+                print(f'{"◉" if name == now else "○"} {strip(mbwl_cava.theme_colors(name))}  {name},mbwl-settings --do "mbwl-cavacfg theme {name}" --tag cava,preferences-desktop-theme')
         elif cmd == "stops":
             print("\n".join(mbwl_cava.stops()))
         elif cmd == "colors":
