@@ -145,7 +145,7 @@ def set_font(path: str, family: str = "", size: int = 0) -> None:
 
 
 SCHEME_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "mabox-labwc-ce", "conky-schemes")
-COLOR_KEYS = [("default_color", "Text"), ("color0", "Color 0"), ("color1", "Color 1"), ("color2", "Color 2"), ("color3", "Color 3"),
+COLOR_KEYS = [("default_color", "Text"), ("color0", "Text 2"), ("color1", "Accent 1"), ("color2", "Accent 2"), ("color3", "Accent 3"),
               ("own_window_colour", "Background"), ("default_shade_color", "Shadow"), ("default_outline_color", "Outline")]
 
 
@@ -210,6 +210,20 @@ def save_scheme(name: str, scheme: dict[str, str]) -> None:
 def load_scheme(name: str) -> dict[str, str]:
     with open(os.path.join(SCHEME_DIR, name + ".scheme"), encoding="utf-8") as fh:
         return dict(line.strip().split("=", 1) for line in fh if "=" in line)
+
+
+def swatch(color: str, text: str = "      ") -> str:
+    """Pango markup: text on a background of that color, in black or white."""
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    fg = "#000000" if 0.299 * r + 0.587 * g + 0.114 * b > 140 else "#ffffff"
+    return f'<span background="{color}" foreground="{fg}">{text}</span>'
+
+
+def strip(scheme: dict[str, str]) -> str:
+    """The colors of a scheme as a row of swatches."""
+    keys = ("own_window_colour", "default_color", "color1", "color2", "color3")
+    colors = list(dict.fromkeys(scheme[k] for k in keys if re.fullmatch(r"#[0-9A-Fa-f]{6}", scheme.get(k, ""))))
+    return " ".join(swatch(c, "   ") for c in colors)
 
 
 def pick_color(path: str, key: str) -> None:
@@ -292,16 +306,22 @@ def menu_csv(path: str, view: str = "") -> str:
                 act(f"Smaller ({max(size - 1, 1)} px)", "font", path, "size", str(max(size - 1, 1))), "^sep(Size)"]
         out += [act(radio(size == n) + f"{n} px", "font", path, "size", str(n)) for n in (14, 12, 11, 10, 9, 8)]
     elif view == "colors":
-        out += ["^sep(Colors)", act("Desktop colors", "scheme", path, "desktop"), sub("Palettes", "palettes"),
+        out += ["^sep(Colors)", act("Desktop colors  " + strip(desktop_scheme()), "scheme", path, "desktop"), sub("Palettes", "palettes"),
                 act("From the wallpaper", "scheme", path, "wall"), sub("My schemes", "schemes"), "^sep(Pick a color)"]
-        out += [act(label, "color", path, key) for key, label in COLOR_KEYS if conf_get(path, key) or key == "default_color"]
+        for key, label in COLOR_KEYS:
+            value = conf_get(path, key)
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value) or (key == "color0" and value == conf_get(path, "default_color")):
+                continue
+            out.append(act(f"{swatch(value)}  {label}  {value}", "color", path, key))
     elif view == "palettes":
         names = subprocess.run(["mbwl-colors", "list"], capture_output=True, text=True, check=False).stdout.split()
-        out += ["^sep(Palettes)"] + [act(n, "scheme", path, "pal", n) for n in names]
+        mod = colors_module()
+        out.append("^sep(Palettes)")
+        out += [act(f"{strip(scheme_from(mod.pal_colors(mod.find_pal(n)), False))}  {n}", "scheme", path, "pal", n) for n in names]
     elif view == "schemes":
         out += ["^sep(My schemes)", act("Save these colors...", "scheme", path, "save")]
         names = saved_schemes()
-        out += [act(n, "scheme", path, "saved", n) for n in names]
+        out += [act(f"{strip(load_scheme(n))}  {n}", "scheme", path, "saved", n) for n in names]
         if names:
             out += ["^sep(Delete)"] + [act(n, "scheme", path, "delete", n) for n in names]
     else:
