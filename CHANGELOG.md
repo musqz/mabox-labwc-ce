@@ -20,6 +20,7 @@
 - Add above and below another conky to the position menu.
 - Let a conky follow the wallpaper colors (dark or light background) from its Colors menu; `mbwl-conky recolor` runs after every wallpaper change.
 - Save borders, shadow and transparency in own conky color schemes; name the color slots like Mabox.
+- Write the wallpaper thumbnail for the mabox info conky on every wallpaper change.
 
 ## 0.2.0beta2 - 2026-12-19
 - Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
