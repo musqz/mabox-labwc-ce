@@ -180,6 +180,11 @@ def desktop_scheme() -> dict[str, str]:
     return scheme_of(cur["bg"], cur["fg"], [cur["accent"]])
 
 
+def desktop_colors() -> list[str]:
+    mod = colors_module()
+    return [mod.conf_color(k) for k in ("bg", "bg_alt", "border", "fg", "accent")]
+
+
 def apply_scheme(path: str, scheme: dict[str, str]) -> None:
     """Set the scheme's colors; a conky only gets the keys it already uses, and always its text color."""
     for key, value in scheme.items():
@@ -219,11 +224,14 @@ def swatch(color: str, text: str = "      ") -> str:
     return f'<span background="{color}" foreground="{fg}">{text}</span>'
 
 
-def strip(scheme: dict[str, str]) -> str:
-    """The colors of a scheme as a row of swatches."""
-    keys = ("own_window_colour", "default_color", "color1", "color2", "color3")
-    colors = list(dict.fromkeys(scheme[k] for k in keys if re.fullmatch(r"#[0-9A-Fa-f]{6}", scheme.get(k, ""))))
-    return " ".join(swatch(c, "   ") for c in colors)
+def strip(colors: list[str]) -> str:
+    """Colors as a row of swatches."""
+    return " ".join(swatch(c, "  ") for c in dict.fromkeys(colors))
+
+
+def scheme_colors(scheme: dict[str, str]) -> list[str]:
+    keys = ("own_window_colour", "default_color", "color0", "color1", "color2", "color3", "default_shade_color", "default_outline_color")
+    return [scheme[k] for k in keys if re.fullmatch(r"#[0-9A-Fa-f]{6}", scheme.get(k, ""))]
 
 
 def pick_color(path: str, key: str) -> None:
@@ -306,7 +314,7 @@ def menu_csv(path: str, view: str = "") -> str:
                 act(f"Smaller ({max(size - 1, 1)} px)", "font", path, "size", str(max(size - 1, 1))), "^sep(Size)"]
         out += [act(radio(size == n) + f"{n} px", "font", path, "size", str(n)) for n in (14, 12, 11, 10, 9, 8)]
     elif view == "colors":
-        out += ["^sep(Colors)", act("Desktop colors  " + strip(desktop_scheme()), "scheme", path, "desktop"), sub("Palettes", "palettes"),
+        out += ["^sep(Colors)", act("Desktop colors  " + strip(desktop_colors()), "scheme", path, "desktop"), sub("Palettes", "palettes"),
                 act("From the wallpaper", "scheme", path, "wall"), sub("My schemes", "schemes"), "^sep(Pick a color)"]
         for key, label in COLOR_KEYS:
             value = conf_get(path, key)
@@ -317,11 +325,11 @@ def menu_csv(path: str, view: str = "") -> str:
         names = subprocess.run(["mbwl-colors", "list"], capture_output=True, text=True, check=False).stdout.split()
         mod = colors_module()
         out.append("^sep(Palettes)")
-        out += [act(f"{strip(scheme_from(mod.pal_colors(mod.find_pal(n)), False))}  {n}", "scheme", path, "pal", n) for n in names]
+        out += [act(f"{strip(mod.pal_colors(mod.find_pal(n)))}  {n}", "scheme", path, "pal", n) for n in names]
     elif view == "schemes":
         out += ["^sep(My schemes)", act("Save these colors...", "scheme", path, "save")]
         names = saved_schemes()
-        out += [act(f"{strip(load_scheme(n))}  {n}", "scheme", path, "saved", n) for n in names]
+        out += [act(f"{strip(scheme_colors(load_scheme(n)))}  {n}", "scheme", path, "saved", n) for n in names]
         if names:
             out += ["^sep(Delete)"] + [act(n, "scheme", path, "delete", n) for n in names]
     else:
