@@ -5,7 +5,7 @@
 #   mbwl-updates interval [minutes]  show or set the time between checks (60 to 1440, default 360)
 #   mbwl-updates upgrade [all|repo|aur|flatpak|snap|npm|pipx]
 #   mbwl-updates list                show the pending updates in a terminal
-#   mbwl-updates orphans | keyring | mirrors [fasttrack|continent|all|reflector]
+#   mbwl-updates orphans | mirrors [fasttrack|continent|all|reflector]
 #   mbwl-updates notify [on|off|toggle]   the notification when updates are found
 #   mbwl-updates status              key=value lines for the settings panel
 #   mbwl-updates bar                 one JSON line for the bar button
@@ -212,12 +212,6 @@ orphans() {
         echo "$list"; echo; read -rp "Enter to remove all (Ctrl-C to cancel) " _; sudo pacman -Rns $list'
 }
 
-keyring() {
-    local keys=archlinux
-    pacman -Q manjaro-keyring >/dev/null 2>&1 && keys="archlinux manjaro"
-    term "update keyring" "sudo pacman -Sy --needed ${keys// /-keyring }-keyring && sudo pacman-key --populate $keys && sudo pacman -Su"
-}
-
 mirrors() {
     case ${1:-fasttrack} in
         fasttrack) term "update mirrors" 'sudo pacman-mirrors -f 5' ;;
@@ -265,7 +259,6 @@ menu() {
     done
     echo "^sep()"
     run "Check now" "mbwl-updates check" view-refresh
-    echo "Update keyring,mbwl-updates keyring,dialog-password"
     (( orph )) && echo "Remove orphans ($orph),mbwl-updates orphans,user-trash"
     mirror_entries() {
         if command -v pacman-mirrors >/dev/null; then
@@ -299,7 +292,6 @@ case ${1:-check} in
     mirrors) mirrors "${2:-fasttrack}" ;;
     notify) toggle_notify "${2:-toggle}" ;;
     interval) set_interval "${2:-}" ;;
-    keyring) keyring ;;
     bar) bar ;;
     status) [[ -f $off_flag ]] && echo notify=false || echo notify=true; echo "interval=$(minutes)" ;;
     --menu) menu "${2:-}" ;;
