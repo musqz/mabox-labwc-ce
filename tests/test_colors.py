@@ -188,6 +188,23 @@ class StyleCommandTest(unittest.TestCase):
         apply.assert_not_called()
         self.assertEqual(mc.current_style(), "vibrant")
 
+    def test_follow_switches_autotheming_on_and_recolors(self):
+        img = os.path.join(tmp, "wall.png")
+        open(img, "w").close()
+        open(os.path.join(mc.CFG, "colors.conf"), "w").write(f"source=palette:nord\nwallpaper={img}\n")
+        open(os.path.join(mc.CFG, "autotheme"), "w").write("off\n")
+        mc.mbwl_profile.mbwl_conf.save("colorize", {"menu": "test"})
+        with mock.patch.object(mc, "wall_colors", return_value=["#101010", "#808080", "#f0f0f0"]), mock.patch.object(mc, "apply") as apply:
+            mc.main(["follow", "--no-reload"])
+        self.assertEqual(open(os.path.join(mc.CFG, "autotheme")).read(), "on\n")
+        self.assertEqual(apply.call_args.args[1:3], ("wallpaper", img))
+        self.assertEqual(mc.mbwl_profile.assigned("menu"), "follow")
+
+    def test_follow_needs_a_wallpaper(self):
+        self.conf("palette:nord")
+        with self.assertRaises(SystemExit):
+            mc.main(["follow", "--no-reload"])
+
     def test_a_missing_wallpaper_is_reported(self):
         self.conf("wallpaper")
         with mock.patch.object(mc, "autotheme_on", return_value=True), self.assertRaises(SystemExit):

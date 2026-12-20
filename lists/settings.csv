@@ -164,6 +164,7 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barm
 
 ^tag(colors)
 ^sep(Colors from the wallpaper)
+Use wallpaper colors now,mbwl-settings --do "mbwl-colors follow" --tag colors,preferences-desktop-wallpaper
 {colors_styles}
 ^sep(Colorize)
 Colorize,^checkout(colorize),preferences-desktop-color

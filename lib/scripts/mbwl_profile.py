@@ -99,8 +99,9 @@ def colors_for(tool: str) -> dict[str, str]:
 STYLES = {
     "calm": {"bg_s": (0, 0.5), "fg_s": (0, 0.3), "acc_s": (0.45, 0.85), "acc_l": (0.5, 0.65), "label": "Calm"},
     "vibrant": {"bg_s": (0.25, 0.7), "fg_s": (0, 0.3), "acc_s": (0.75, 1.0), "acc_l": (0.5, 0.62), "label": "Vibrant"},
-    "muted": {"bg_s": (0, 0.2), "fg_s": (0, 0.15), "acc_s": (0.15, 0.4), "acc_l": (0.5, 0.65), "label": "Muted"},
-    "monochrome": {"bg_s": (0.12, 0.3), "fg_s": (0.08, 0.2), "acc_s": (0.3, 0.6), "acc_l": (0.5, 0.65), "label": "Monochrome", "mono": True},
+    "muted": {"bg_s": (0, 0.2), "fg_s": (0, 0.15), "acc_s": (0.03, 0.15), "acc_l": (0.5, 0.65), "label": "Muted"},
+    "monochrome": {"bg_s": (0.12, 0.3), "fg_s": (0.08, 0.2), "acc_s": (0.3, 0.6), "acc_l": (0.65, 0.78), "label": "Monochrome", "mono": True},
+    "contrast": {"bg_s": (0, 0.5), "fg_s": (0, 0.3), "acc_s": (0.55, 0.9), "acc_l": (0.5, 0.65), "label": "Contrast", "other_hue": True},
 }
 
 
