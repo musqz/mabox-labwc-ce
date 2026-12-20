@@ -32,7 +32,7 @@
 - Draw the capture, updates and power buttons of the bar as glyphs in the bar colors; W-s → Bar → Look → Buttons switches back to theme icons; needs `ttf-nerd-fonts-symbols`.
 - Show glyphs in the menu colors in every menu except the start menu and its apps; they keep the icon theme; needs `ttf-nerd-fonts-symbols`.
 - Draw a line at every `^sep()` and `^sep(Title)` in the menus; W-s → Menu settings → Shape and size sets the line thickness and puts the title left, centered or right; the settings panel has sections.
-- Group the capture, music, W-s Bar and W-s System menus under section titles; remove a personal `settings.csv` to get the new titles in Bar and System.
+- Group the capture, music, W-s Bar and W-s System menus under section titles.
 
 ## 0.2.0beta2 - 2026-12-19
 - Add a camera button to the bar (`mbwl-bar capture on|off`): click opens the screenshot menu, middle click takes an area screenshot, right click opens the recording menu; a red dot shows while recording.
