@@ -168,7 +168,7 @@ def theme_menu() -> str:
     out = f"^tag(locktheme)\n^sep(Theme: {now or 'session colors'})\n"
     out += f"Session colors,{back.format('set theme=')},preferences-desktop-theme\n"
     out += "".join(f"{n},{back.format('set theme=' + n)},preferences-desktop-theme\n" for n in sorted(files))
-    out += "^sep()\nNew theme...,mbwl-lock-theme,document-new\n"
+    out += "^sep()\nNew theme...,mbwl-lock-theme,list-add\n"
     out += f"Import from betterlockscreen,{back.format('theme import')},document-open\n"
     own = [n for n in sorted(files) if files[n][1]]
     if own:

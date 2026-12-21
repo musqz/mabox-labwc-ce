@@ -1,7 +1,9 @@
 import importlib.machinery
 import importlib.util
 import os
+import tempfile
 import unittest
+from unittest import mock
 
 path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl-lockcfg")
 spec = importlib.util.spec_from_loader("mbwl_lockcfg", importlib.machinery.SourceFileLoader("mbwl_lockcfg", path))
@@ -23,11 +25,12 @@ class Check(unittest.TestCase):
 
 class Theme(unittest.TestCase):
     def setUp(self):
-        import tempfile
         self.dir = tempfile.mkdtemp()
         open(os.path.join(self.dir, "t.theme"), "w").write(
             'ringcolor=ff00ffcc\nfont=Ubuntu\ntime_format=%H:%M\nlocktext="Hi"\nkeyhlcolor=nothex\nbgcolor=000000ff\n')
-        lc.theme_files = lambda: {"t": (os.path.join(self.dir, "t.theme"), True)}
+        patch = mock.patch.object(lc, "theme_files", lambda: {"t": (os.path.join(self.dir, "t.theme"), True)})
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def test_maps_known_keys_and_drops_the_rest(self):
         self.assertEqual(lc.theme_args("t", False), ["--ring-color", "ff00ffcc", "--font", "Ubuntu", "--color", "000000ff"])
@@ -36,27 +39,25 @@ class Theme(unittest.TestCase):
         self.assertEqual(lc.theme_args("t", True)[4:6], ["--timestr", "%H:%M"])
 
     def test_import_copies_only_good_names(self):
-        import tempfile
         src, dest = tempfile.mkdtemp(), tempfile.mkdtemp()
         for n in ("a.theme", "bad name.theme", "c.txt"):
             open(os.path.join(src, n), "w").write("x=1\n")
-        lc.mbwl_conf.cfg_dir = lambda: dest
-        lc.theme_import(src)
+        with mock.patch.object(lc.mbwl_conf, "cfg_dir", lambda: dest):
+            lc.theme_import(src)
         self.assertEqual(os.listdir(os.path.join(dest, "lock-themes")), ["a.theme"])
 
 
 class Args(unittest.TestCase):
+    def args(self, fx, **cfg):
+        with mock.patch.object(lc, "settings", lambda: {**lc.DEFAULTS, **cfg}), mock.patch.object(lc, "effects", lambda: fx):
+            return lc.args()
+
     def test_color_background_has_no_image(self):
-        lc.settings = lambda: {**lc.DEFAULTS, "indicator": "true"}
-        lc.effects = lambda: False
-        self.assertEqual(lc.args(), ["--indicator-idle-visible"])
+        self.assertEqual(self.args(False, indicator="true"), ["--indicator-idle-visible"])
 
     def test_effects_options_skipped_with_plain_swaylock(self):
-        lc.settings = lambda: {**lc.DEFAULTS, "clock": "true", "background": "screenshot"}
-        lc.effects = lambda: False
-        self.assertEqual(lc.args(), [])
-        lc.effects = lambda: True
-        self.assertEqual(lc.args(), ["--screenshots", "--effect-blur", "10x3", "--clock"])
+        self.assertEqual(self.args(False, clock="true", background="screenshot"), [])
+        self.assertEqual(self.args(True, clock="true", background="screenshot"), ["--screenshots", "--effect-blur", "10x3", "--clock"])
 
 
 if __name__ == "__main__":

@@ -30,7 +30,7 @@ class GlyphTable(unittest.TestCase):
             if os.path.isfile(f):
                 text = open(f, encoding="utf-8", errors="ignore").read()
                 names |= set(re.findall(r"[,\"']([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?=[\"'\\\s}]|$)", text))
-        other = {"format-icons", "format-muted", "media-title", "text-color", "text-ver-color", "text-clear-color", "edit-menu"}  # waybar, swaylock and menu keys
+        other = {"format-icons", "format-muted", "media-title", "text-color", "text-ver-color", "text-clear-color", "text-wrong-color", "text-caps-lock-color", "edit-menu"}  # waybar, swaylock and menu keys
         self.assertFalse({n for n in names if style.match(n)} - set(GLYPHS) - other)
 
 
