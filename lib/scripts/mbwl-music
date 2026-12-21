@@ -35,6 +35,9 @@ SEARCHES = os.path.join(STATE, "searches")
 SLEEP = os.path.join(STATE, "sleep")
 RECENT = os.path.join(STATE, "recent.m3u")
 RECENT_MAX = 15
+STEP = os.path.join(STATE, "step")
+PLAYON = os.path.join(STATE, "play-off")  # the file exists when play-on is off
+STEPS = (10, 30, 60)
 MPRIS = "/usr/lib/mpv-mpris/mpris.so"
 
 
@@ -191,6 +194,42 @@ def watch():
                     write_m3u(RECENT, [(str(title), ev["data"])] + recent[:RECENT_MAX - 1])
 
 
+def jump_step():
+    try:
+        with open(STEP, encoding="utf-8") as f:
+            n = int(f.read())
+        return n if n in STEPS else 30
+    except (OSError, ValueError):
+        return 30
+
+
+def set_step(n):
+    os.makedirs(STATE, exist_ok=True)
+    with open(STEP, "w", encoding="utf-8") as f:
+        f.write("%d" % int(n))
+
+
+def seek(seconds):
+    mpv("seek", int(seconds), "relative")
+
+
+def play_on():
+    return not os.path.exists(PLAYON)
+
+
+def toggle_play_on():
+    if play_on():
+        os.makedirs(STATE, exist_ok=True)
+        open(PLAYON, "w").close()
+    else:
+        os.unlink(PLAYON)
+
+
+def play_from(items, begin):
+    """Play items from begin; with play-on off, only that one."""
+    start(items if play_on() else items[begin:begin + 1], begin if play_on() else 0)
+
+
 def esc(text, width=70):
     text = text if len(text) <= width else text[:width - 1] + "…"
     text = text.lstrip("#@.^ ")
@@ -227,6 +266,10 @@ def menu():
         if count > 1:
             out.append("Next,mbwl-music next,media-skip-forward")
             out.append("Previous,mbwl-music prev,media-skip-backward")
+        if mpv("get_property", "seekable")[1]:
+            step = jump_step()
+            out.append("Back %ds,mbwl-music seek -%d,media-seek-backward" % (step, step))
+            out.append("Forward %ds,mbwl-music seek %d,media-seek-forward" % (step, step))
         out.append("Stop,mbwl-music stop,media-playback-stop")
         out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
     tracks, stations = read_groups(TRACKS), read_groups(STATIONS, True)
@@ -307,6 +350,12 @@ def menu():
         out.append("%d minutes,mbwl-music sleep %d" % (m, m))
     if left:
         out.append("Cancel,mbwl-music sleep off")
+    out.append("^tag(tools)")
+    out.append("Play on: %s,mbwl-music play-on,media-skip-forward" % ("on" if play_on() else "off"))
+    out.append("Jump step: %ds,^checkout(step),folder" % jump_step())
+    out.append("^tag(step)")
+    for n in STEPS:
+        out.append("%d seconds,mbwl-music step %d" % (n, n))
     out.append("^tag(tools)")
     out.append("Equalizer,mbwl-eq-gui,multimedia-volume-control")
     out.append("Volume mixer,pavucontrol,multimedia-volume-control")
@@ -693,15 +742,21 @@ def main(argv):
         sleep_wait(int(args[0]))
     elif cmd == "watch":
         watch()
+    elif cmd == "seek":
+        seek(args[0])
+    elif cmd == "step":
+        set_step(args[0])
+    elif cmd == "play-on":
+        toggle_play_on()
     elif cmd == "recent":
-        start(read_m3u(RECENT), int(args[0]))
+        play_from(read_m3u(RECENT), int(args[0]))
     elif cmd == "list":
         items = read_m3u(playlist_files()[int(args[0])])
         if args[1:] == ["shuffle"]:
             random.shuffle(items)
             start(items)
         else:
-            start(items, int(args[1]) if args[1:] else 0)
+            play_from(items, int(args[1]) if args[1:] else 0)
     elif cmd in ("track", "shuffle", "station"):
         if cmd == "station":
             items = read_groups(STATIONS, True)[int(args[0])][1]
@@ -709,13 +764,13 @@ def main(argv):
             return
         groups = read_groups(TRACKS)
         if cmd == "track":
-            start(groups[int(args[0])][1], int(args[1]))
+            play_from(groups[int(args[0])][1], int(args[1]))
             return
         items = [t for g in ([groups[int(args[0])]] if args else groups) for t in g[1]]
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N I|pl-move N I TO|pl-delete N|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N I|pl-move N I TO|pl-delete N|list N [I|shuffle]|recent I|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":

@@ -106,3 +106,32 @@ class PlaylistTest(unittest.TestCase):
         music.new_playlist("../My, list/")
         self.assertIn("My list.m3u", [os.path.basename(f) for f in music.playlist_files()])
         self.assertEqual(music.sane_name("   "), "")
+
+
+class PlayOnTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        music.STATE = self.tmp.name
+        music.PLAYON = os.path.join(self.tmp.name, "play-off")
+        music.STEP = os.path.join(self.tmp.name, "step")
+        self.played = []
+        music.start = lambda items, begin=0: self.played.append((items, begin))
+
+    def test_play_on_plays_the_list_from_the_track(self):
+        music.play_from([1, 2, 3], 1)
+        self.assertEqual(self.played, [([1, 2, 3], 1)])
+
+    def test_play_on_off_plays_the_track_alone(self):
+        music.toggle_play_on()
+        music.play_from([1, 2, 3], 1)
+        self.assertEqual(self.played, [([2], 0)])
+        music.toggle_play_on()
+        self.assertTrue(music.play_on())
+
+    def test_jump_step(self):
+        self.assertEqual(music.jump_step(), 30)
+        music.set_step(60)
+        self.assertEqual(music.jump_step(), 60)
+        music.set_step(7)
+        self.assertEqual(music.jump_step(), 30)
