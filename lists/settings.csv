@@ -379,15 +379,15 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 {menu:frame_color=} Theme border color,mbwl-settings --do "mbwl-menucfg set frame_color=" --tag menulook,object-select
 {menu:frame_color=accent} Accent color,mbwl-settings --do "mbwl-menucfg set frame_color=accent" --tag menulook,object-select
 {menu:frame_color=fg} Text color,mbwl-settings --do "mbwl-menucfg set frame_color=fg" --tag menulook,object-select
-^sep(Separator line)
+^sep(Line between groups)
 {menu:sep_thickness=0} No line,mbwl-settings --do "mbwl-menucfg set sep_thickness=0" --tag menulook,object-flip-horizontal
 {menu:sep_thickness=1} Thin,mbwl-settings --do "mbwl-menucfg set sep_thickness=1" --tag menulook,object-flip-horizontal
 {menu:sep_thickness=2} Medium,mbwl-settings --do "mbwl-menucfg set sep_thickness=2" --tag menulook,object-flip-horizontal
 {menu:sep_thickness=3} Thick,mbwl-settings --do "mbwl-menucfg set sep_thickness=3" --tag menulook,object-flip-horizontal
 ^sep(Separator title)
-{menu:sep_halign=left} Title ------,mbwl-settings --do "mbwl-menucfg set sep_halign=left" --tag menulook,format-justify-left
-{menu:sep_halign=center} ---- Title ----,mbwl-settings --do "mbwl-menucfg set sep_halign=center" --tag menulook,format-justify-center
-{menu:sep_halign=right} ------ Title,mbwl-settings --do "mbwl-menucfg set sep_halign=right" --tag menulook,format-justify-right
+{menu:sep_halign=left} Title left,mbwl-settings --do "mbwl-menucfg set sep_halign=left" --tag menulook,format-justify-left
+{menu:sep_halign=center} Title centered,mbwl-settings --do "mbwl-menucfg set sep_halign=center" --tag menulook,format-justify-center
+{menu:sep_halign=right} Title right,mbwl-settings --do "mbwl-menucfg set sep_halign=right" --tag menulook,format-justify-right
 ^sep(Corners)
 {menu:menu_radius=0} Square,mbwl-settings --do "mbwl-menucfg set menu_radius=0" --tag menulook,object-flip-horizontal
 {menu:menu_radius=8} Rounded,mbwl-settings --do "mbwl-menucfg set menu_radius=8" --tag menulook,object-flip-horizontal

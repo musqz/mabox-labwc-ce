@@ -266,7 +266,7 @@
       <action name="Execute" command="q-term-toggle radio"/>
     </keybind>
     <keybind key="W-m">
-      <action name="Execute" command="mbwl-menu --place other --csv-cmd 'mbwl-music menu'"/>
+      <action name="Execute" command="mbwl-menu --place other --width 420 --csv-cmd 'mbwl-music menu'"/>
     </keybind>
     <keybind key="A-F4">
       <action name="Close"/>

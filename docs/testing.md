@@ -43,7 +43,7 @@ Tools
 - [ ] `mbwl-updates check` counts repo, AUR and Flatpak updates and sends one notification per new count; W-s > Updates lists them and starts the upgrade in a terminal; `Never show` turns the notification off.
 - [ ] W-s > Bar > Look > Buttons switches the capture, updates and power buttons between glyphs in the bar colors and theme icons; a palette change recolors the glyphs.
 - [ ] Every menu except the start menu and its apps shows glyphs in the menu colors; the start menu keeps the icon theme (W-s > Menu settings > Icon theme).
-- [ ] W-s > Menu settings > Shape and size > Separator line and Separator title change the line of the section titles (thickness, and the title left, centered or right).
+- [ ] W-s > Menu settings > Shape and size > Line between groups changes the line of a plain separator; Separator title moves the title left, centered or right in its bar.
 - [ ] W-s > Menu settings > Where menus open: the settings panel and the exit menu open top middle against the bar by default; Middle of the screen and At the mouse move them. The start menu (right click on the desktop) opens at the mouse by default. Other menus (music, hotkeys, wallpaper) open in the middle by default.
 - [ ] `W-l` locks with the session colors; the password unlocks.
 - [ ] Idle for 5 minutes locks the screen.

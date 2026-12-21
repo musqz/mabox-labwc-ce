@@ -9,7 +9,7 @@ usage: mbwl-menucfg status
        mbwl-menucfg --fonts | --title-fonts | --icon-themes   print the choices as csv for the settings panel
        mbwl-menucfg reset
 Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no frame), menu_radius 0-30, item_radius 0-20,
-      menu_width 120-600, item_height 14-60, sep_thickness 0-4 (the line of a ^sep(); 0 = no line), sep_halign left|center|right (the title of a ^sep(Title) with its line), font (family name), title_font (family name, empty = same as font),
+      menu_width 120-600, item_height 14-60, sep_thickness 0-4 (the line of a ^sep() without title; 0 = no line), sep_halign left|center|right (the title bar of a ^sep(Title)), font (family name), title_font (family name, empty = same as font),
       title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
       panel_width 160-600 (side panels; empty = as opened), panel_height full|top|bottom (full height, or as tall as the list),
       frame_color accent|fg (empty = the theme border color), icon_theme (theme name, empty = desktop theme).
