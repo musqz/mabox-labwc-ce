@@ -251,3 +251,15 @@ class ClockCssTest(unittest.TestCase):
         css = self.css(clock_font="Digital-7", clock_size="22")
         self.assertIn('#clock { font-family: "Digital-7", "Noto Sans", Sans; font-size: 22px; }', css)
         self.assertEqual(self.css(clock_size="18").strip(), "#clock { font-size: 18px; }")
+
+
+class GraphBlocksTest(unittest.TestCase):
+    def test_a_graph_block_has_its_color_and_a_readable_glyph(self):
+        d = os.path.join(tmp, "config", "mabox-labwc-ce")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "hwmon.conf"), "w") as fh:
+            fh.write("phwmon_netcolor=#0a1a3a\nphwmon_cpucolor=#70b433\nphwmon_iocolor=bad\n")
+        css = mc.graph_css()
+        self.assertIn("#custom-hw-net { background-color: #0a1a3a; color: #ffffff;", css)
+        self.assertIn("#cpu { background-color: #70b433; color: #101418;", css)
+        self.assertIn("#custom-hw-io { background-color: #ff5e56;", css)
