@@ -195,7 +195,7 @@ class MenuWindow(Gtk.Window):
             self.head_widget = widget
             self.cols[0].box.pack_start(widget, False, False, 0)
             self.cols[0].box.reorder_child(widget, 0)
-            widget.show()
+            widget.show_all()  # a title box holds a logo and a label
 
     def title_widget(self, it: Item) -> Gtk.Box:
         """The name of the menu (header=1 title=1: desc is the name, icon an image path), as tall as the search field."""
