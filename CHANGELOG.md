@@ -22,6 +22,8 @@
 - Remove the track lengths from the music menu.
 - Make the flat bar blocks one opaque blue, put a 2px gap between all blocks, and give the logo, workspace and taskbar buttons the same padding and width.
 - Close the bar preset menu on Delete and open it again without the deleted preset.
+- Group the bar settings per button: Workspaces, Wallpaper button and System tray open their own panel with the on/off switch; Layer sits next to Top and Bottom.
+- Make the wallpaper thumbnail fill the whole bar button, and set its size and frame from the wallpaper button click menu.
 
 ## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
