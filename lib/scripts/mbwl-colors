@@ -223,14 +223,13 @@ def block_color(c: dict[str, str], t: float, need: float = 4.5) -> str:
 
 def blocks_css(c: dict[str, str]) -> str:
     """A flat bar of blocks tinted by the theme accent (mbwl-bar blocks=true); the text keeps its contrast."""
-    strip, block, clock, lit = mix(c["bg"], c["accent"], 0.18), block_color(c, 0.42), block_color(c, 0.62), block_color(c, 0.55)
-    ink = max((c["fg"], c["bg"]), key=lambda i: contrast(clock, i))
+    strip, block, lit = mix(c["bg"], c["accent"], 0.18), block_color(c, 0.42), block_color(c, 0.55)
     return f"""
 window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 
 #image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music, #custom-musictime,
 #custom-capture, #custom-captureicon, #custom-updates, #custom-power {{
-  background-color: alpha({block}, 0.95);
+  background-color: {block};
   border-radius: 0;
   margin: 0 1px;
 }}
@@ -264,8 +263,7 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 }}
 
 #clock {{
-  background-color: {clock};
-  color: {ink};
+  background-color: {block};
   padding: 0 12px;
   margin: 0 1px;
 }}
