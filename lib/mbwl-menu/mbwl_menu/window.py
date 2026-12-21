@@ -794,10 +794,26 @@ class MenuWindow(Gtk.Window):
                 return
             if row.get_selectable():
                 col.list.select_row(row)
+                self.reveal(col, row)
                 if col.open is not None:
                     self.close_after(self.active)
                     self.layout()
                 return
+
+    @staticmethod
+    def reveal(col: Column, row) -> None:
+        """select_row does not scroll, and the keyboard focus stays in the search entry: bring the row into view."""
+        adj = col.scroll.get_vadjustment()
+        alloc = row.get_allocation()
+        if alloc.width <= 1:
+            return  # not allocated yet
+        first = all(not col.list.get_row_at_index(j).get_selectable() for j in range(row.get_index()))
+        if first:
+            adj.set_value(adj.get_lower())  # the titles above the first row come along
+        elif alloc.y < adj.get_value():
+            adj.set_value(alloc.y)
+        elif alloc.y + alloc.height > adj.get_value() + adj.get_page_size():
+            adj.set_value(alloc.y + alloc.height - adj.get_page_size())
 
     def on_key(self, _w, ev) -> bool:
         key = Gdk.keyval_name(ev.keyval)
