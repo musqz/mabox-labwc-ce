@@ -2,6 +2,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "scripts"))
 import mbwl_logo  # noqa: E402
@@ -52,7 +53,8 @@ class LogoTest(unittest.TestCase):
         mbwl_logo.add(self.svg)
         self.assertEqual(mbwl_logo.style(), "custom")
         self.assertEqual(open(mbwl_logo.path(), encoding="utf-8").read(), "<svg/>")
-        mbwl_logo.remove()
+        with mock.patch.object(mbwl_logo.subprocess, "run"):  # mbwl-colors is not installed in CI
+            mbwl_logo.remove()
         self.assertEqual((mbwl_logo.style(), mbwl_logo.path()), ("ce", sq))
         self.assertEqual(mbwl_logo.status()["custom"], "false")
 
