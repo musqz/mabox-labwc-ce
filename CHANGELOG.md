@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Add playlist management to the music menu: New playlist, and Manage per playlist to remove or move a track, or delete the playlist.
+- Add Back and Forward to the music menu, with a step of 10, 30 or 60 seconds under Tools → Jump step.
+- Add a Play on switch under Tools: off plays only the track you pick.
+- Add Read lengths to categories and playlists; the total time shows in the list.
+- Add Check streams to radio groups; dead streams get a cross and Remove N dead deletes them.
+- Run open flyouts of the music menu again after an action.
 - Add Find stations to the music menu: search radio-browser.info by name or tag; play a result or add it to Favourites, a playlist or a radio group.
 - Remove YouTube search from the music menu.
 - Keep the music menu open after an action; it updates the title and the Pause label itself. Click outside it to close.
