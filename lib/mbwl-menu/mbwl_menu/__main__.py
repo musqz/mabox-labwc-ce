@@ -115,7 +115,8 @@ try:
     if args.center:
         cfg.update(menu_halign="center", menu_valign="center")
     config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))
-    run(menus, cfg, args.tag, args.at_pointer and not args.center and not args.side)
+    reload = (lambda: parse(subprocess.run(["sh", "-c", args.csv_cmd], capture_output=True, text=True, timeout=30).stdout)) if args.csv_cmd else None
+    run(menus, cfg, args.tag, args.at_pointer and not args.center and not args.side, reload)
 finally:
     try:
         os.remove(lock)
