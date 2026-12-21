@@ -47,6 +47,7 @@ Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
 {bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 {bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag bar,object-select
+{bar:blocks} Blocks,mbwl-settings --do "mbwl-bar blocks toggle" --tag bar,object-select
 Look,^checkout(barlook),object-select
 Border,^checkout(barborder),object-flip-horizontal
 Clock,^checkout(barclock),appointment-soon
@@ -150,6 +151,7 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 {bar:pager_label=icon} Icons,mbwl-settings --do "mbwl-bar set pager_label=icon" --tag barmore,view-grid
 {bar:pager_label=name} Names,mbwl-settings --do "mbwl-bar set pager_label=name" --tag barmore,view-grid
 {bar:pager_label=dot} Dots,mbwl-settings --do "mbwl-bar set pager_label=dot" --tag barmore,view-grid
+{bar:pager_label=numdot} Numbers and dots,mbwl-settings --do "mbwl-bar set pager_label=numdot" --tag barmore,view-grid
 Workspace icons,^checkout(wsicons),face-smile
 Add a workspace,mbwl-settings --do "mbwl-workspaces add" --tag barmore,list-add
 Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barmore,list-remove

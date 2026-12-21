@@ -49,7 +49,7 @@ class CheckTest(unittest.TestCase):
         os.makedirs(bar.CFG, exist_ok=True)
         open(os.path.join(bar.CFG, "mbwl.conf"), "w").write('[bar]\nwidth = 1s\nclock_format = a"b\nedge = bottom\n')
         cfg = bar.load()
-        self.assertEqual((cfg["width"], cfg["clock_format"], cfg["edge"]), ("80", "%H:%M", "bottom"))
+        self.assertEqual((cfg["width"], cfg["clock_format"], cfg["edge"]), ("100", "%H:%M", "bottom"))
         os.remove(os.path.join(bar.CFG, "mbwl.conf"))
 
 
@@ -74,8 +74,8 @@ class OpacityTest(unittest.TestCase):
         self.assertEqual(self.tokens("10", "0.5"), "0.5")
 
     def test_bad_values_fall_back(self):
-        self.assertEqual(self.tokens("10", "nan"), "0.85")
-        self.assertEqual(self.tokens("10", "inf"), "0.85")
+        self.assertEqual(self.tokens("10", "nan"), "0.6")
+        self.assertEqual(self.tokens("10", "inf"), "0.6")
         self.assertEqual(self.tokens("10", "-1"), "0")
 
     def test_task_width_follows_titles(self):
@@ -108,7 +108,7 @@ class WriteTest(unittest.TestCase):
         b = self.bars()[0]
         for want in ("wlr/taskbar", "ext/workspaces", "tray", "clock"):
             self.assertIn(want, b["modules-left"] + b["modules-right"])
-        self.assertEqual((b["layer"], b["position"], b["height"], b["margin"]), ("top", "top", 34, "4 0 0 0"))
+        self.assertEqual((b["layer"], b["position"], b["height"], b["margin"]), ("top", "top", 30, "0 0 0 0"))
         self.assertEqual(b["clock"]["format"], "{:%H:%M}")
         self.assertNotIn("calendar", b["clock"])  # the hover shows the date only; a click opens the calendar
         self.assertEqual(b["clock"]["tooltip-format"], "{:%A %x}")
@@ -159,10 +159,12 @@ class WriteTest(unittest.TestCase):
         dots = self.bars(pager_label="dot")[0]["ext/workspaces"]
         self.assertEqual((dots["format"], dots["format-icons"]["active"]), ("{icon}", "●"))
         self.assertTrue(dots["sort-by-id"])
-        self.assertEqual(self.bars()[0]["ext/workspaces"]["format"], "{name}")  # no rc.xml: fall back to the names
+        nd = self.bars(pager_label="numdot")[0]["ext/workspaces"]
+        self.assertEqual((nd["format"], nd["format-icons"]["active"]), ("{name} {icon}", "◉"))
+        self.assertEqual(self.bars(pager_label="icon")[0]["ext/workspaces"]["format"], "{name}")  # no rc.xml: fall back to the names
         os.makedirs(bar.CFG, exist_ok=True)
         open(os.path.join(bar.CFG, "rc.xml"), "w").write("<desktops>\n<names>\n<name>1</name>\n<name>Web</name>\n</names>\n</desktops>\n")
-        icons = self.bars()[0]["ext/workspaces"]
+        icons = self.bars(pager_label="icon")[0]["ext/workspaces"]
         self.assertEqual((icons["format"], icons["format-icons"]["Web"], icons["format-icons"]["default"]), ("{icon}", "❷", "○"))
         with self.assertRaises(SystemExit):
             bar.check("pager_label", "number")
@@ -257,8 +259,6 @@ class WriteTest(unittest.TestCase):
         os.makedirs(bar.CFG, exist_ok=True)
         open(os.path.join(bar.CFG, "mbwl.conf"), "w").write("[bar]\nwidth = 100\nmargin = 0\n")
         self.assertEqual(bar.load()["floating"], "false")
-        open(os.path.join(bar.CFG, "mbwl.conf"), "w").write("[bar]\nmargin = 6\n")
-        self.assertEqual(bar.load()["floating"], "true")
 
     def test_floating_toggle_restores_a_gap(self):
         cfg = dict(bar.DEFAULTS, margin="0", floating="false")
@@ -273,7 +273,7 @@ class WriteTest(unittest.TestCase):
         self.assertEqual([(b["output"], b["width"]) for b in self.bars(width="50")], [("A-1", 960), ("B-2", 1280)])
         flat = self.bars(width="70", floating="false")[0]
         self.assertEqual(flat["margin"], "0 0 0 0")
-        full = self.bars(width="100", margin="6", edge="bottom")
+        full = self.bars(width="100", margin="6", floating="true", edge="bottom")
         self.assertNotIn("width", full[0])
         self.assertEqual(full[0]["margin"], "0 6 6 6")
         self.assertEqual([b["output"] for b in self.bars(output="B-2")], ["B-2"])

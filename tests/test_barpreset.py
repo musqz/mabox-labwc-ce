@@ -48,13 +48,13 @@ class PresetTest(unittest.TestCase):
         bar.preset_cmd(list(args), bar.load(), False)
 
     def test_built_ins_are_listed_and_protected(self):
-        self.assertTrue({"Round capsules", "Square icons", "Transparent capsules"} <= set(presets.names()))
+        self.assertTrue({"Round capsules", "Square icons", "Transparent capsules", "Flat blocks"} <= set(presets.names()))
         for cmd in (("delete", "Round capsules"), ("rename", "Round capsules", "x"), ("save", "Round capsules")):
             with self.assertRaises(SystemExit, msg=cmd):
                 self.run_cmd(*cmd)
 
     def test_built_ins_set_their_own_layout(self):
-        for n in ("Round capsules", "Square icons", "Transparent capsules"):
+        for n in ("Round capsules", "Square icons", "Transparent capsules", "Flat blocks"):
             self.assertTrue({"width", "floating", "margin"} <= set(presets.read(n)), n)
 
     def test_shipped_presets_are_valid(self):
@@ -118,13 +118,16 @@ class PresetTest(unittest.TestCase):
         self.assertFalse(os.path.exists(presets.png("two")))
 
     def test_active_is_the_preset_equal_to_the_settings(self):
+        self.assertEqual(presets.active(bar.load()), "Flat blocks")  # the default look
+        mbwl_conf.save("bar", {"width": "33"})
         self.assertEqual(presets.active(bar.load()), "")
         self.run_cmd("save", "mine")
         self.assertEqual(presets.active(bar.load()), "mine")
-        mbwl_conf.save("bar", {"width": "33"})
+        mbwl_conf.save("bar", {"width": "34"})
         self.assertEqual(presets.active(bar.load()), "")
 
     def test_menu_quotes_names_and_marks_the_active_preset(self):
+        mbwl_conf.save("bar", {"width": "33"})
         self.run_cmd("save", "my bar")
         text = bar.preset_menu(bar.load())
         self.assertIn("◉ my bar,mbwl-bar preset load 'my bar',preferences-desktop,,keep=1 refresh=1\n", text)
@@ -153,7 +156,7 @@ class PresetTest(unittest.TestCase):
     def test_geometry(self):
         out = [{"name": "A", "enabled": True, "scale": 1, "position": {"x": 100, "y": 50}, "transform": "normal",
                 "modes": [{"width": 1000, "height": 600, "current": True}]}]
-        cfg = {**bar.DEFAULTS, "width": "50", "thickness": "30", "margin": "10"}
+        cfg = {**bar.DEFAULTS, "width": "50", "thickness": "30", "margin": "10", "floating": "true"}
         fake = mock.Mock(stdout=__import__("json").dumps(out))
         with mock.patch.object(bar.subprocess, "run", return_value=fake):
             self.assertEqual(bar.bar_geometry(cfg), "350,60 500x30")

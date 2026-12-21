@@ -251,3 +251,26 @@ class ClockCssTest(unittest.TestCase):
         css = self.css(clock_font="Digital-7", clock_size="22")
         self.assertIn('#clock { font-family: "Digital-7", "Noto Sans", Sans; font-size: 22px; }', css)
         self.assertEqual(self.css(clock_size="18").strip(), "#clock { font-size: 18px; }")
+
+
+class GraphBlocksTest(unittest.TestCase):
+    def test_a_graph_block_has_its_color_and_a_readable_glyph(self):
+        d = os.path.join(tmp, "config", "mabox-labwc-ce")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "hwmon.conf"), "w") as fh:
+            fh.write("phwmon_netcolor=#0a1a3a\nphwmon_cpucolor=#70b433\nphwmon_iocolor=bad\n")
+        css = mc.graph_css({"bg": "#1a1b26", "fg": "#c0caf5", "accent": "#7aa2f7"})
+        for ident in ("cpu", "custom-hw-net", "custom-hw-io"):
+            row = next(l for l in css.splitlines() if l.startswith(f"#{ident} "))
+            bg, ink = row.split("background-color: ")[1].split(";")[0], row.split("color: ")[2].split(";")[0]
+            self.assertGreaterEqual(mc.contrast(bg, ink), 4.5, row)
+            self.assertGreaterEqual(mc.hsl(bg)[2], 0.7, row)  # pastel
+
+
+class BlockContrastTest(unittest.TestCase):
+    def test_blocks_are_tinted_and_keep_contrast_with_the_text(self):
+        for c in ({"bg": "#1a1b26", "fg": "#c0caf5", "accent": "#7aa2f7"}, {"bg": "#f5f5f5", "fg": "#202020", "accent": "#d81b60"}):
+            for t in (0.42, 0.62):
+                col = mc.block_color(c, t)
+                self.assertGreaterEqual(mc.contrast(col, c["fg"]), 4.5, (c, t))
+                self.assertNotEqual(col, c["bg"])

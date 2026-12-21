@@ -15,6 +15,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
+
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 CONF = os.path.join(CFG, "hwmon.conf")
 KINDS = ["cpu", "mem", "swap", "net", "io"]
@@ -31,6 +34,9 @@ DISK = re.compile(r"(sd[a-z]|nvme[0-9]+n[0-9]+|vd[a-z])")
 
 
 def span(color: str, text: str) -> str:
+    # in the blocks style the bar css colors the block and sets the glyph for contrast
+    if mbwl_conf.get("bar", "blocks", "true") == "true":
+        return text
     return f"<span color='{color}'>{text}</span>"
 
 

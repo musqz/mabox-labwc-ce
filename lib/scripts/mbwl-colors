@@ -127,8 +127,8 @@ def write_block(path: str, body: str) -> None:
         fh.write(text)
 
 
-BAR_DEFAULTS = {"thickness": "34", "font_scale": "1.0", "scale": "1.0", "radius": "0", "capsule_radius": "20", "opacity": "0.85",
-                "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120"}
+BAR_DEFAULTS = {"thickness": "30", "font_scale": "1.0", "scale": "1.0", "radius": "0", "capsule_radius": "20", "opacity": "0.6",
+                "border_width": "0", "widget_spacing": "1", "task_text": "true", "task_width": "120"}
 
 
 def bar_tokens() -> dict[str, str]:
@@ -202,6 +202,98 @@ CAPSULE_CSS = """
 """
 
 
+def mix(a: str, b: str, t: float) -> str:
+    """t=0 gives a, t=1 gives b."""
+    return "#" + "".join("%02x" % round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t) for i in (1, 3, 5))
+
+
+def block_color(c: dict[str, str], t: float, need: float = 4.5) -> str:
+    """The theme background tinted with the accent; paler until the text color reads on it."""
+    while t > 0.05 and contrast(mix(c["bg"], c["accent"], t), c["fg"]) < need:
+        t -= 0.03
+    return mix(c["bg"], c["accent"], t)
+
+
+def blocks_css(c: dict[str, str]) -> str:
+    """A flat bar of blocks tinted by the theme accent (mbwl-bar blocks=true); the text keeps its contrast."""
+    strip, block, clock, lit = mix(c["bg"], c["accent"], 0.18), block_color(c, 0.42), block_color(c, 0.62), block_color(c, 0.55)
+    ink = max((c["fg"], c["bg"]), key=lambda i: contrast(clock, i))
+    return f"""
+window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
+
+#image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music,
+#custom-capture, #custom-captureicon, #custom-updates, #custom-power {{
+  background-color: alpha({block}, 0.95);
+  border-radius: 0;
+  margin: 0 1px;
+}}
+
+#workspaces button, #taskbar button {{
+  background-color: transparent;
+  border-radius: 0;
+  margin: 0;
+}}
+
+#workspaces button {{
+  color: @mb_fg;
+}}
+
+#workspaces button.active {{
+  background-color: @mb_accent;
+  color: @mb_accent_fg;
+}}
+
+#taskbar button.active {{
+  background-color: {lit};
+}}
+
+#image.startmenu, #image.power {{
+  border-radius: 0;
+}}
+
+#image:hover, #custom-wsedit:hover, #wireplumber:hover, #custom-music:hover,
+#custom-capture:hover, #custom-captureicon:hover, #custom-updates:hover, #custom-power:hover {{
+  background-color: {lit};
+}}
+
+#clock {{
+  background-color: {clock};
+  color: {ink};
+  padding: 0 12px;
+  margin: 0 1px;
+}}
+"""
+
+
+GRAPH_IDS = {"cpu": "cpu", "mem": "memory", "swap": "custom-hw-swap", "net": "custom-hw-net", "io": "custom-hw-io"}
+HWMON = {"phwmon_cpucolor": "#70b433", "phwmon_memcolor": "#efc541", "phwmon_swapcolor": "#ff81ca", "phwmon_netcolor": "#368aeb", "phwmon_iocolor": "#ff5e56"}
+
+
+def pastel(color: str, c: dict[str, str]) -> str:
+    """The hue of a graph color, drawn toward the theme accent and softened."""
+    h, s_, _ = hsl(mix(color, c["accent"], 0.2))
+    return hexc(h, clamp(s_, 0.35, 0.55), 0.72)
+
+
+def graph_css(c: dict[str, str]) -> str:
+    """Each monitor graph on a soft block of its own hue, the glyph in black or white whichever reads better."""
+    conf = dict(HWMON)
+    try:
+        with open(os.path.join(CFG, "hwmon.conf"), encoding="utf-8") as fh:
+            conf.update(dict(l.strip().split("=", 1) for l in fh if "=" in l and not l.startswith("#")))
+    except OSError:
+        pass
+    rules = []
+    for kind, ident in GRAPH_IDS.items():
+        color = conf[f"phwmon_{kind}color"]
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            color = HWMON[f"phwmon_{kind}color"]
+        color = pastel(color, c)
+        ink = max(("#101418", "#ffffff"), key=lambda i: contrast(color, i))
+        rules.append(f"#{ident} {{ background-color: {color}; color: {ink}; margin: 0 1px; padding: 0 4px; }}")
+    return "\n" + "\n".join(rules) + "\n"
+
+
 def clock_css() -> str:
     """The font and size of the clock; without them the clock has the bar font."""
     bar = mbwl_conf.section("bar")
@@ -224,8 +316,9 @@ def write_bar_css(c: dict[str, str]) -> None:
         return
     os.makedirs(bar, exist_ok=True)
     tokens = {**c, **bar_tokens()}
+    blocks = mbwl_conf.get("bar", "blocks", "true") == "true"
     # the glyph rules are generated, so a bar.css copied by an older version still styles the glyph buttons
-    css = open(tpl, encoding="utf-8").read() + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" else "") + clock_css()
+    css = open(tpl, encoding="utf-8").read() + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" and not blocks else "") + clock_css() + (blocks_css(c) + graph_css(c) if blocks else "")
     with open(os.path.join(bar, "style.css"), "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), css))
 

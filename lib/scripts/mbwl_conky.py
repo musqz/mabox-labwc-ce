@@ -159,8 +159,8 @@ def bar_reserve(path: str, align: str) -> int:
     names = monitor_names()
     if output != "*" and names and output != names[min(head, len(names) - 1)]:
         return 0
-    margin = int(mbwl_conf.get("bar", "margin", "4")) if mbwl_conf.get("bar", "floating", "true") == "true" else 0
-    return int(mbwl_conf.get("bar", "thickness", "34")) + margin
+    margin = int(mbwl_conf.get("bar", "margin", "0")) if mbwl_conf.get("bar", "floating", "false") == "true" else 0
+    return int(mbwl_conf.get("bar", "thickness", "30")) + margin
 
 
 NEXT_GAP = 10
