@@ -207,8 +207,11 @@ class MenuWindow(Gtk.Window):
         return False
 
     def _refresh_job(self) -> None:
+        open_pipes = [col.tag for col in self.cols if col.tag.startswith("pipe:") and col.tag not in self.searches]
         try:
             new = self.reload()
+            for tag in open_pipes:  # an open ^pipe() flyout is run again: its rows may point at things that moved
+                new[tag] = run_pipe(tag[5:])
         except Exception:
             new = None
         GLib.idle_add(self._refresh_done, new)
@@ -223,9 +226,6 @@ class MenuWindow(Gtk.Window):
         for tag, items in self.menus.items():
             if tag in self.searches:  # a search result stays until the text changes
                 new.setdefault(tag, items)
-        for col in self.cols:  # an open ^pipe() flyout is run again: its rows may point at things that moved
-            if col.tag.startswith("pipe:") and col.tag not in new:
-                new[col.tag] = run_pipe(col.tag[5:])
         self.menus = new
         self.set_header()
         for ci, col in enumerate(self.cols):

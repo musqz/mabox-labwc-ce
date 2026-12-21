@@ -88,15 +88,21 @@ class PlaylistTest(unittest.TestCase):
         return music.read_m3u(os.path.join(music.PLAYLISTS, name + ".m3u"))
 
     def test_remove(self):
-        music.pl_remove("0", "0")
+        music.pl_remove("0", music.tag("http://1"))
         self.assertEqual(self.items("a"), [("two", "http://2")])
 
     def test_move_skips_a_track_the_target_has(self):
-        music.pl_move("0", "1", "1")
+        music.pl_move("0", music.tag("http://2"), "1")
         self.assertEqual(self.items("a"), [("one", "http://1")])
         self.assertEqual(self.items("b"), [("two", "http://2")])
-        music.pl_move("0", "0", "1")
+        music.pl_move("0", music.tag("http://1"), "1")
         self.assertEqual(self.items("b"), [("two", "http://2"), ("one", "http://1")])
+
+    def test_a_stale_row_does_not_hit_another_track(self):
+        music.pl_remove("0", music.tag("http://1"))
+        with self.assertRaises(SystemExit):
+            music.pl_remove("0", music.tag("http://1"))
+        self.assertEqual(self.items("a"), [("two", "http://2")])
 
     def test_delete(self):
         music.pl_delete("0")
@@ -166,6 +172,10 @@ class StreamTest(unittest.TestCase):
     def test_answers(self):
         self.assertTrue(music.stream_alive(self.serve(b"HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\n\r\nxxxx")))
         self.assertTrue(music.stream_alive(self.serve(b"ICY 200 OK\r\nicy-name: x\r\n\r\nxxxx")))
+
+    def test_a_refusal_is_not_a_dead_stream(self):
+        self.assertIsNone(music.stream_alive(self.serve(b"HTTP/1.0 403 Forbidden\r\n\r\n")))
+        self.assertIsNone(music.stream_alive(self.serve(b"HTTP/1.0 503 Busy\r\n\r\n")))
 
     def test_other_schemes_are_not_judged(self):
         self.assertIsNone(music.stream_alive("mms://example.org/live"))

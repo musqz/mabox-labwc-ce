@@ -6,9 +6,10 @@
   mbwl-music play-url | add        play the clipboard URL | add the playing track to Favourites
   mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I
 """
+import concurrent.futures
 import fcntl
 import glob
-import concurrent.futures
+import hashlib
 import http.client
 import json
 import os
@@ -294,10 +295,9 @@ def lengths_run(kind, n):
     notify("Reading %d track lengths" % len(todo))
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for url, secs in zip(todo, pool.map(track_length, todo)):
-            if secs:
-                cache[url] = secs
-                update_json(LENGTHS, {}, lambda data, url=url, secs=secs: {**data, url: secs})
-    read = sum(1 for u in todo if u in cache)
+            cache[url] = secs or 0  # 0: unreadable, not tried again
+            update_json(LENGTHS, {}, lambda data, url=url, secs=secs: {**data, url: secs or 0})
+    read = sum(1 for u in todo if cache.get(u))
     if not read:
         notify("No track lengths could be read (yt-dlp may need YouTube cookies)")
         return
@@ -307,17 +307,17 @@ def lengths_run(kind, n):
 def length_rows(items, kind, n):
     """Rows heading a flyout: the total time, and a row that reads the lengths still unknown."""
     cache = load_json(LENGTHS, {})
-    known = [cache[u] for _, u in items if u in cache]
+    known = [cache[u] for _, u in items if cache.get(u)]
     rows = []
     if known:
-        rows.append("^sep(%d tracks · %s%s)" % (len(items), clock(sum(known)), "" if len(known) == len(items) else "+"))
+        rows.append("^sep(%d tracks · %s%s)" % (len(items), clock(sum(known)), "" if all(cache.get(u) for _, u in items) else "+"))
     if any(u not in cache and "://" in u for _, u in items):
         rows.append("Read lengths,mbwl-music lengths %s %d,view-refresh" % (kind, n))
     return rows
 
 
 def title_with_length(title, url, cache):
-    return "%s  %s" % (esc(title), clock(cache[url])) if url in cache else esc(title)
+    return "%s  %s" % (esc(title), clock(cache[url])) if cache.get(url) else esc(title)
 
 
 def stream_alive(url):
@@ -329,8 +329,8 @@ def stream_alive(url):
         with urllib.request.urlopen(req, timeout=6) as r:
             r.read(1)
         return True
-    except urllib.error.HTTPError:
-        return False
+    except urllib.error.HTTPError as exc:
+        return False if exc.code in (404, 410) else None  # a 403 or 503 says nothing about the station
     except http.client.BadStatusLine as exc:  # a shoutcast server answers "ICY 200 OK"
         return "ICY" in str(exc)
     except (OSError, ValueError, http.client.HTTPException):
@@ -340,14 +340,13 @@ def stream_alive(url):
 def check_run(n):
     """Try every stream of radio group n; the ones that do not answer go into dead.json."""
     items = read_groups(STATIONS, True)[int(n)][1]
-    try:
-        socket.create_connection(("1.1.1.1", 443), 4).close()
-    except OSError:
-        notify("No network: the streams were not checked")
-        return
     notify("Checking %d streams" % len(items))
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         alive = list(pool.map(stream_alive, [u for _, u in items]))
+    tried = [ok for ok in alive if ok is not None]
+    if tried and not any(tried):
+        notify("None of %d streams answered: is the network down? Nothing was marked" % len(tried))
+        return
     urls = {u for _, u in items}
     found = [u for (_, u), ok in zip(items, alive) if ok is False]
     update_json(DEAD, [], lambda dead: [u for u in dead if u not in urls] + found)
@@ -360,8 +359,8 @@ def remove_dead(n):
     os.makedirs(os.path.dirname(STATIONS), exist_ok=True)
     lock = open(STATIONS + ".lock", "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
-    with open(STATIONS, encoding="utf-8", errors="surrogateescape") as f:
-        lines = f.read().splitlines()
+    with open(STATIONS, encoding="utf-8", errors="surrogateescape", newline="") as f:
+        lines = f.read().split("\n")
     keep, g, gone = [], -1, 0
     for line in lines:
         parts = [p.strip() for p in line.split(",")[:2]] if "," in line.strip() else []
@@ -377,8 +376,8 @@ def remove_dead(n):
     if gone:
         shutil.copyfile(STATIONS, STATIONS + ".bak")
         tmp = STATIONS + ".tmp%d" % os.getpid()
-        with open(tmp, "w", encoding="utf-8", errors="surrogateescape") as f:
-            f.write("\n".join(keep) + "\n")
+        with open(tmp, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+            f.write("\n".join(keep))
         os.replace(tmp, STATIONS)
     present = {u for _, items in read_groups(STATIONS, True) for _, u in items}
     update_json(DEAD, [], lambda data: [u for u in data if u in present])
@@ -485,11 +484,11 @@ def menu():
             out.append("Move track,^checkout(pv-%d),folder" % n)
             out.append("Delete playlist,^checkout(pd-%d),folder" % n)
             out.append("^tag(pr-%d)" % n)
-            for i, (t, _) in enumerate(items):
-                out.append("%s,mbwl-music pl-remove %d %d" % (esc(t), n, i))
+            for t, u in items:
+                out.append("%s,mbwl-music pl-remove %d %s" % (esc(t), n, tag(u)))
             out.append("^tag(pv-%d)" % n)
-            for i, (t, _) in enumerate(items):
-                out.append("%s,^pipe(mbwl-music move-pick %d %d)" % (esc(t), n, i))
+            for t, u in items:
+                out.append("%s,^pipe(mbwl-music move-pick %d %s)" % (esc(t), n, tag(u)))
             out.append("^tag(pd-%d)" % n)
             out.append("Delete %s,mbwl-music pl-delete %d,edit-delete" % (esc(os.path.basename(f)[:-4]), n))
     if stations:
@@ -789,7 +788,7 @@ def station_row_end(lines, gi):
 
 
 def sane_name(text):
-    return re.sub(r"\s+", " ", re.sub(r"[/\\,]", " ", text)).strip(" .")[:50]
+    return re.sub(r"\s+", " ", re.sub(r"[/\\,]", " ", text))[:50].strip(" .")
 
 
 def newlist_menu():
@@ -815,24 +814,37 @@ def playlist_at(n):
     return playlist_files()[int(n)]
 
 
-def pl_remove(n, i):
+def tag(url):
+    """Short id of a track: rows name it by this, not by position, so a click on a stale row cannot hit another track."""
+    return hashlib.sha1(url.encode("utf-8", "replace")).hexdigest()[:8]
+
+
+def find_track(items, h):
+    for i, (_, url) in enumerate(items):
+        if tag(url) == h:
+            return i
+    notify("That track is gone; reopen the menu")
+    sys.exit(1)
+
+
+def pl_remove(n, h):
     path = playlist_at(n)
     items = read_m3u(path)
-    title, _ = items.pop(int(i))
+    title, _ = items.pop(find_track(items, h))
     write_m3u(path, items)
     notify("Removed from %s: %s" % (os.path.basename(path)[:-4], title))
 
 
-def move_pick_menu(n, i):
+def move_pick_menu(n, h):
     for t, f in enumerate(playlist_files()):
         if str(t) != n:
-            print("%s,mbwl-music pl-move %s %s %d%s" % (esc(os.path.basename(f)[:-4]), n, i, t, KEEP_R))
+            print("%s,mbwl-music pl-move %s %s %d%s" % (esc(os.path.basename(f)[:-4]), n, h, t, KEEP_R))
 
 
-def pl_move(n, i, t):
+def pl_move(n, h, t):
     src, dst = playlist_at(n), playlist_at(t)
     items = read_m3u(src)
-    item = items.pop(int(i))
+    item = items.pop(find_track(items, h))
     target = read_m3u(dst)
     if item[1] not in (u for _, u in target):
         write_m3u(dst, target + [item])
@@ -943,7 +955,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N I|pl-move N I TO|pl-delete N|list N [I|shuffle]|recent I|lengths cat|pl N|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|lengths cat|pl N|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":
