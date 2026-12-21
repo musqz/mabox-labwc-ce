@@ -71,7 +71,7 @@ tooltip {
 }
 
 #workspaces button {
-  margin: 0 1px;
+  margin: 4px 1px;
   padding: 0 8px;
   background-color: alpha(@mb_bg_alt, 0.8);
   color: alpha(@mb_fg, 0.6);
