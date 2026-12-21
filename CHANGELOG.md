@@ -15,6 +15,7 @@
 - Fix the arrow keys not scrolling the menu list.
 - Fix the icon on the active workspace button being hard to see on a light accent color.
 - Group menu search results under their section; the section row opens the whole section.
+- Make the logo conkies follow the chosen logo style and the theme colors; the logo conky menu lists the styles for a quick switch.
 
 ## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
