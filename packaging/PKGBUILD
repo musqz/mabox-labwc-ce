@@ -39,7 +39,7 @@ optdepends=('greetd: the login screen of mbwl-greeter (mbwl-greeter switch)'
             'wdisplays: displays entry in the settings panel')
 install=mabox-labwc-ce.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('7da66cc77c94e637dcfca2c7004e39fdd1facdf24ce4aa2ffb5bca53b6c8edaa')
 
 package() {
   local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/mabox-labwc-ce"
