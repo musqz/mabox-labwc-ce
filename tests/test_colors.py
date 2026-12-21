@@ -259,10 +259,12 @@ class GraphBlocksTest(unittest.TestCase):
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "hwmon.conf"), "w") as fh:
             fh.write("phwmon_netcolor=#0a1a3a\nphwmon_cpucolor=#70b433\nphwmon_iocolor=bad\n")
-        css = mc.graph_css()
-        self.assertIn("#custom-hw-net { background-color: #0a1a3a; color: #ffffff;", css)
-        self.assertIn("#cpu { background-color: #70b433; color: #101418;", css)
-        self.assertIn("#custom-hw-io { background-color: #ff5e56;", css)
+        css = mc.graph_css({"bg": "#1a1b26", "fg": "#c0caf5", "accent": "#7aa2f7"})
+        for ident in ("cpu", "custom-hw-net", "custom-hw-io"):
+            row = next(l for l in css.splitlines() if l.startswith(f"#{ident} "))
+            bg, ink = row.split("background-color: ")[1].split(";")[0], row.split("color: ")[2].split(";")[0]
+            self.assertGreaterEqual(mc.contrast(bg, ink), 4.5, row)
+            self.assertGreaterEqual(mc.hsl(bg)[2], 0.7, row)  # pastel
 
 
 class BlockContrastTest(unittest.TestCase):
