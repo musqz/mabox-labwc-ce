@@ -844,7 +844,7 @@
       <action name="Execute" command="mbwl-notes" />
     </keybind>
     <keybind key="W-k">
-      <action name="Execute" command="mbwl-menu --place other --width 420 --csv-cmd mbwl-keys" />
+      <action name="Execute" command="mbwl-menu --place other --csv-cmd mbwl-keys" />
     </keybind>
     <keybind key="W-S-v">
       <action name="Execute" command="mbwl-clip" />
