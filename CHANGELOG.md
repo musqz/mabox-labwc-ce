@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
 - Add an own greetd login screen: Settings → Login screen sets styles, profiles with thumbnails, colors and wallpaper; `mbwl-greeter switch` turns it on and `restore` puts the old one back.
 - Keep the workspace buttons inside the bar frame.

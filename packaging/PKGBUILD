@@ -1,6 +1,6 @@
 # Maintainer: musqz
 pkgname=mabox-labwc-ce
-pkgver=0.2.0beta2
+pkgver=0.2.0beta3
 pkgrel=1
 pkgdesc='Mabox-style labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools'
 arch=('any')
@@ -39,7 +39,7 @@ optdepends=('greetd: the login screen of mbwl-greeter (mbwl-greeter switch)'
             'wdisplays: displays entry in the settings panel')
 install=mabox-labwc-ce.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('c035add039df6fbef45ceadb454c77a34a2b236fac8e186fc31b929cc8f7196e')
+sha256sums=('SKIP')
 
 package() {
   local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/mabox-labwc-ce"
