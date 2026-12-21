@@ -46,12 +46,13 @@ def style() -> str:
     return s if s in LABELS else "ce"
 
 
-def path() -> str:
-    """The file to show, or "" when there is none."""
-    s = style()
-    candidates = {"custom": [custom_file()], "ce": [ce_file()]}.get(s, [])
-    candidates += [os.path.join(os.path.expanduser("~/.icons"), STYLES[s if s in STYLES else "square"])]
-    return next((p for p in candidates if os.path.isfile(p)), "")
+def path(s: str = "") -> str:
+    """The file to show (of style s, else of the chosen style; the square logo stands in for a missing one), or "" when there is none."""
+    own = {"custom": custom_file(), "ce": ce_file()}.get(s or style(), os.path.join(os.path.expanduser("~/.icons"), STYLES.get(s or style(), "")))
+    if os.path.isfile(own):
+        return own
+    square = os.path.join(os.path.expanduser("~/.icons"), STYLES["square"])
+    return square if not s and os.path.isfile(square) else ""
 
 
 def use(name: str) -> None:

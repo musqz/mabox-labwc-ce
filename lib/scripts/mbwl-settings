@@ -124,7 +124,7 @@ def logo_panel() -> str:
     out = "^tag(logo)\n^sep(Logo)\n"
     for name, label in mbwl_logo.LABELS.items():
         if name != "custom" or have:
-            out += f'{{logo:style={name}}} {label},mbwl-settings --do "mbwl-logo set {name}" --tag logo,image-x-generic\n'
+            out += f'{{logo:style={name}}} {label},mbwl-settings --do "mbwl-logo set {name}" --tag logo,{mbwl_logo.path(name) or "image-x-generic"}\n'
     out += 'Add SVG...,mbwl-settings --do "mbwl-logo add" --tag logo,list-add\n'
     if have:
         out += 'Delete custom logo,mbwl-settings --do "mbwl-logo remove" --tag logo,edit-delete\n'
