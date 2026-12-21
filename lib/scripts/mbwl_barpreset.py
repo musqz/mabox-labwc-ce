@@ -14,9 +14,9 @@ import subprocess
 import mbwl_conf
 import mbwl_profile
 
-NAME = re.compile(r"[\w. -]{1,40}")
+NAME = re.compile(r"\w[\w. -]{0,39}")
 SKIP = ("output",)  # monitor specific
-SHIPPED = ["/usr/share/mabox-labwc-ce/config/bar-presets", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "configs", "mabox-labwc-ce", "bar-presets")]
+SHIPPED = ["/usr/share/mabox-labwc-ce/bar-presets", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "configs", "bar-presets")]
 
 
 class PresetError(Exception):
@@ -189,14 +189,17 @@ def card(name: str, active: bool, idx: int) -> tuple[str, int]:
                "-gravity", "northwest", "-fill", "none", "-stroke", edge, "-strokewidth", str(bw), "-draw", f"rectangle {bw // 2},{bw // 2} {cw - 1 - bw // 2},{ch - 1 - bw // 2}", tmp]
         if subprocess.run(cmd, capture_output=True, check=False).returncode != 0:
             return thumb, w
-        os.replace(tmp, out)
+        try:
+            os.replace(tmp, out)
+        except OSError:
+            return thumb, w  # another run pruned it
     return out, cw
 
 
 def prune_cards(keep: set[str]) -> None:
     try:
         for f in os.listdir(cards_dir()):
-            if os.path.join(cards_dir(), f) not in keep:
+            if os.path.join(cards_dir(), f) not in keep and not f.endswith(".tmp.png"):
                 os.remove(os.path.join(cards_dir(), f))
     except OSError:
         pass

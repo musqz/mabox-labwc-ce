@@ -187,10 +187,6 @@ CAPSULE_CSS = """
   margin: 4px 2px;
 }
 
-#image.startmenu, #image.power, #custom-power {
-  border-radius: @mb_capradius;
-}
-
 #taskbar button, #workspaces button {
   border-radius: @mb_capradius;
 }

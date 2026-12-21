@@ -329,7 +329,7 @@ Doel: een eigen greetd-greeter in de stijl van onze menu's (vlak kader voor gebr
 ## Fase 19 — Bar-presets
 Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een voorbeeldplaatje.
 
-**Hoe:** `mbwl-bar preset list|panel|menu|new|save|load|rename|delete|preview`. Een preset is `~/.config/mabox-labwc-ce/bar-presets/NAAM.conf` (de `[bar]`-sleutels zonder `output`) met optioneel `NAAM.launchers.csv` en `NAAM.png` (`grim` van de bar). Drie ingebouwde looks (Round capsules, Square icons, Transparent capsules; elke look zet breedte, floating en marge, niet de kant; sleutels `capsules` en `capsule_radius`) staan in `configs/mabox-labwc-ce/bar-presets` en worden uit `/usr/share/mabox-labwc-ce/config` gelezen; ze zijn niet te wijzigen of te wissen. Bar → Bar presets opent een eigen menu (`mbwl-bar preset panel`, 640 px breed, preview in drie stukken onder elkaar); Bar → Basics.
+**Hoe:** `mbwl-bar preset list|panel|menu|new|save|load|rename|delete|preview`. Een preset is `~/.config/mabox-labwc-ce/bar-presets/NAAM.conf` (de `[bar]`-sleutels zonder `output`) met optioneel `NAAM.launchers.csv` en `NAAM.png` (`grim` van de bar). Drie ingebouwde looks (Round capsules, Square icons, Transparent capsules; elke look zet breedte, floating en marge, niet de kant; sleutels `capsules` en `capsule_radius`) staan in `configs/bar-presets` (buiten de map die bij de eerste start naar `~/.config` wordt gekopieerd) en worden uit `/usr/share/mabox-labwc-ce/bar-presets` gelezen; ze zijn niet te wijzigen of te wissen. Bar → Bar presets opent een eigen menu (`mbwl-bar preset panel`, 640 px breed, preview in drie stukken onder elkaar); Bar → Basics.
 
 **Taken**
 - [x] 19a `mbwl_barpreset.py`, `mbwl-bar preset`, ingebouwde presets, tests.

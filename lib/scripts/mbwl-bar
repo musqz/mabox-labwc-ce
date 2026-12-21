@@ -394,7 +394,7 @@ def bar_geometry(cfg: dict[str, str]) -> str:
 
 def preview(cfg: dict[str, str], name: str, wait: float = 1.2) -> None:
     """A screenshot of the bar as preview of a preset; skipped without a screen or grim."""
-    if not os.environ.get("WAYLAND_DISPLAY") or not shutil.which("grim") or not presets.NAME.fullmatch(name):
+    if not os.environ.get("WAYLAND_DISPLAY") or cfg["layer"] not in ("top", "overlay") or not shutil.which("grim") or not presets.NAME.fullmatch(name):
         return
     area = bar_geometry(cfg)
     if not area:
@@ -416,6 +416,13 @@ def preview(cfg: dict[str, str], name: str, wait: float = 1.2) -> None:
 def ask_name(title: str, text: str, start: str = "") -> str:
     try:
         return subprocess.run(["yad", "--entry", f"--title={title}", f"--text={text}", f"--entry-text={start}"], capture_output=True, text=True, check=False).stdout.strip()
+    except OSError:
+        sys.exit("mbwl-bar: yad is not installed")
+
+
+def confirm(title: str, text: str, button: str) -> bool:
+    try:
+        return subprocess.run(["yad", "--question", f"--title={title}", f"--text={text}", "--button=Cancel:1", f"--button={button}:0"], check=False).returncode == 0
     except OSError:
         sys.exit("mbwl-bar: yad is not installed")
 
@@ -446,29 +453,26 @@ def load_preset(name: str, cfg: dict[str, str], reload: bool) -> None:
 
 def preset_menu(cfg: dict[str, str]) -> str:
     """csv of the preset menu: a title and preview per preset, the active one marked, then the actions."""
-    def label(n: str) -> str:
-        return "~" + n if n[0] in "#@^." else n
-
     now = presets.active(cfg)
     out, used = "", set()
     for i, n in enumerate(presets.names()):
-        mark = f"{'◉' if n == now else '○'} {label(n)}"
+        mark = f"{'◉' if n == now else '○'} {n}"
         load = f"mbwl-bar preset load '{n}'"
-        if os.path.isfile(presets.png(n)):  # a thumbnail row shows the image only: the card carries the name
-            img, width = presets.card(n, n == now, i)
+        img, width = presets.card(n, n == now, i) if os.path.isfile(presets.png(n)) else ("", 0)
+        if img and img != presets.png(n):  # a thumbnail row shows the image only: the card carries the name
             used.add(img)
-            out += f"{label(n)},{load},{img},,size={min(width, 640)} keep=1 refresh=1\n"
+            out += f"{n},{load},{img},,size={min(width, 640)} keep=1 refresh=1\n"
         else:
             out += f"{mark},{load},preferences-desktop,,keep=1 refresh=1\n"
     presets.prune_cards(used)
     out += "^sep(Actions)\nSave current as...,mbwl-bar preset new,document-save\n"
     if now:
-        out += f"Refresh preview of {label(now)},mbwl-bar preset preview '{now}',view-refresh,,keep=1 refresh=1\n"
+        out += f"Refresh preview of {now},mbwl-bar preset preview '{now}',view-refresh,,keep=1 refresh=1\n"
     own = [n for n in presets.names() if not presets.builtin(n)]
     if own:
         out += "Rename,^checkout(barpresetrename),accessories-text-editor\nDelete,^checkout(barpresetdelete),edit-delete\n"
-        out += "^tag(barpresetrename)\n" + "".join(f"{label(n)},mbwl-bar preset rename '{n}',accessories-text-editor\n" for n in own)
-        out += "^tag(barpresetdelete)\n" + "".join(f"{label(n)},mbwl-bar preset delete '{n}',edit-delete\n" for n in own)
+        out += "^tag(barpresetrename)\n" + "".join(f"{n},mbwl-bar preset rename '{n}',accessories-text-editor\n" for n in own)
+        out += "^tag(barpresetdelete)\n" + "".join(f"{n},mbwl-bar preset delete '{n}' --ask,edit-delete\n" for n in own)
     return out
 
 
@@ -483,6 +487,8 @@ def preset_cmd(args: list[str], cfg: dict[str, str], reload: bool) -> None:
             os.execvp("mbwl-menu", ["mbwl-menu", "--place", "other", "--width", "640", "--max-height", "900", "--csv-cmd", "mbwl-bar preset menu"])
         elif sub == "new" and not a:
             name = ask_name("New bar preset", "Name of the preset (the current bar is saved under it):")
+            if name and name in presets.names() and not confirm("New bar preset", f"Replace the preset {name}?", "Replace"):
+                name = ""
             if name:
                 preset_cmd(["save", name], cfg, reload)
         elif sub == "save" and len(a) == 1:
@@ -497,8 +503,9 @@ def preset_cmd(args: list[str], cfg: dict[str, str], reload: bool) -> None:
             to = a[1] if len(a) > 1 else ask_name("Rename preset", "New name:", a[0])
             if to and to != a[0]:
                 presets.rename(a[0], to)
-        elif sub == "delete" and len(a) == 1:
-            presets.delete(a[0])
+        elif sub == "delete" and len(a) in (1, 2) and a[1:] in ([], ["--ask"]):
+            if a[1:] == [] or confirm("Delete preset", f"Delete the preset {a[0]}?", "Delete"):
+                presets.delete(a[0])
         elif sub == "preview" and len(a) <= 1:
             name = a[0] if a else presets.active(cfg)
             if name:

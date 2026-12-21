@@ -37,7 +37,7 @@ class PresetTest(unittest.TestCase):
     def setUp(self):
         shutil.rmtree(mbwl_conf.cfg_dir(), ignore_errors=True)
         os.makedirs(mbwl_conf.cfg_dir())
-        shipped = mock.patch.object(presets, "SHIPPED", [os.path.join(os.path.dirname(__file__), "..", "configs", "mabox-labwc-ce", "bar-presets")])
+        shipped = mock.patch.object(presets, "SHIPPED", [os.path.join(os.path.dirname(__file__), "..", "configs", "bar-presets")])
         shipped.start()
         self.addCleanup(shipped.stop)
         patch = mock.patch.object(bar, "write")
@@ -99,7 +99,7 @@ class PresetTest(unittest.TestCase):
     def test_load_unknown_and_bad_names(self):
         with self.assertRaises(SystemExit):
             self.run_cmd("load", "nope")
-        for bad in ("../x", "a/b", "", " pad", "x" * 41):
+        for bad in ("../x", "a/b", "", " pad", ".hid", "x" * 41):
             with self.assertRaises(SystemExit, msg=bad):
                 self.run_cmd("save", bad)
 
@@ -131,8 +131,7 @@ class PresetTest(unittest.TestCase):
         self.assertIn("○ Round capsules,", text)
         open(presets.png("my bar"), "w").close()
         text = bar.preset_menu(bar.load())
-        self.assertIn("my bar,mbwl-bar preset load 'my bar',", text)
-        self.assertIn(",,size=0 keep=1 refresh=1\n", text)  # an empty file is no image: the row falls back to it
+        self.assertIn("◉ my bar,mbwl-bar preset load 'my bar',preferences-desktop,", text)  # an empty file is no image: a text row keeps the name
         self.assertIn("^tag(barpresetdelete)\nmy bar,", text)
         self.assertNotIn("Round capsules,mbwl-bar preset delete", text)
 
