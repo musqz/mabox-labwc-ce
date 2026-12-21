@@ -129,6 +129,13 @@ class PresetTest(unittest.TestCase):
         self.assertNotIn("two", presets.names())
         self.assertFalse(os.path.exists(presets.png("two")))
 
+    def test_delete_reopen_removes_the_preset_and_opens_the_panel(self):
+        self.run_cmd("save", "gone")
+        with mock.patch.object(bar.os, "execvp") as ex:
+            self.run_cmd("delete", "gone", "--reopen")
+        self.assertNotIn("gone", presets.names())
+        self.assertEqual(ex.call_args[0][0], "mbwl-menu")
+
     def test_active_is_the_preset_equal_to_the_settings(self):
         self.assertEqual(presets.active(bar.load()), "Flat blocks")  # the default look
         mbwl_conf.save("bar", {"width": "33"})
@@ -148,6 +155,7 @@ class PresetTest(unittest.TestCase):
         text = bar.preset_menu(bar.load())
         self.assertIn("◉ my bar,mbwl-bar preset load 'my bar',preferences-desktop,", text)  # an empty file is no image: a text row keeps the name
         self.assertIn("^tag(barpresetdelete)\nmy bar,", text)
+        self.assertIn("preset delete 'my bar' --reopen,edit-delete", text)
         self.assertNotIn("Round capsules,mbwl-bar preset delete", text)
 
     @unittest.skipUnless(HAS_CARD_FONT, "needs imagemagick and the Noto Sans Bold font")
