@@ -138,7 +138,7 @@ class PresetTest(unittest.TestCase):
         self.assertIn("^tag(barpresetdelete)\nmy bar,", text)
         self.assertNotIn("Round capsules,mbwl-bar preset delete", text)
 
-    @unittest.skipUnless(shutil.which("magick"), "needs imagemagick")
+    @unittest.skipUnless(shutil.which("magick") and "Noto-Sans-Bold" in __import__("subprocess").run(["magick", "-list", "font"], capture_output=True, text=True).stdout, "needs imagemagick and the Noto Sans Bold font")
     def test_card_is_cached_and_follows_the_state(self):
         os.makedirs(presets.user_dir())
         os.environ["XDG_CACHE_HOME"] = os.path.join(tmp, "cache")
