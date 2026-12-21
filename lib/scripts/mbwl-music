@@ -240,8 +240,7 @@ def menu():
         out.append("Recent,^checkout(recent),folder")
     if fav is not None:
         out.append("Favourites,^checkout(pl-%d),folder" % fav)
-    if lists:
-        out.append("Playlists,^checkout(pls),folder")
+    out.append("Playlists,^checkout(pls),folder")
     out.append("^sep(Radio)")
     if stations:
         out.append("Radio,^checkout(radio),folder")
@@ -269,14 +268,29 @@ def menu():
             out.append("%s,mbwl-music recent %d" % (esc(t), i))
     if lists:
         out.append("^tag(pls)")
+        out.append("New playlist,mbwl-menu --center --csv-cmd \"mbwl-music newlist\",list-add")
         for n, f in enumerate(lists):
             out.append("%s,^checkout(pl-%d),folder" % (esc(os.path.basename(f)[:-4]), n))
         for n, f in enumerate(lists):
+            items = read_m3u(f)
             out.append("^tag(pl-%d)" % n)
             out.append("Shuffle playlist,mbwl-music list %d shuffle,media-playlist-shuffle" % n)
+            out.append("Manage,^checkout(pm-%d),folder" % n)
             out.append("^sep()")
-            for i, (t, _) in enumerate(read_m3u(f)):
+            for i, (t, _) in enumerate(items):
                 out.append("%s,mbwl-music list %d %d" % (esc(t), n, i))
+            out.append("^tag(pm-%d)" % n)
+            out.append("Remove track,^checkout(pr-%d),folder" % n)
+            out.append("Move track,^checkout(pv-%d),folder" % n)
+            out.append("Delete playlist,^checkout(pd-%d),folder" % n)
+            out.append("^tag(pr-%d)" % n)
+            for i, (t, _) in enumerate(items):
+                out.append("%s,mbwl-music pl-remove %d %d" % (esc(t), n, i))
+            out.append("^tag(pv-%d)" % n)
+            for i, (t, _) in enumerate(items):
+                out.append("%s,^pipe(mbwl-music move-pick %d %d)" % (esc(t), n, i))
+            out.append("^tag(pd-%d)" % n)
+            out.append("Delete %s,mbwl-music pl-delete %d,edit-delete" % (esc(os.path.basename(f)[:-4]), n))
     if stations:
         out.append("^tag(radio)")
         for n, (name, _) in enumerate(stations):
@@ -425,6 +439,7 @@ def append(what, target):
 
 
 KEEP = ",,,keep=1"  # the finder menu stays open after an add
+KEEP_R = ",,,keep=1 refresh=1"  # the music menu also builds itself again
 RADIO_SERVERS = ("all", "de1", "de2", "at1")
 
 
@@ -561,6 +576,64 @@ def station_row_end(lines, gi):
     return end
 
 
+def sane_name(text):
+    return re.sub(r"\s+", " ", re.sub(r"[/\\,]", " ", text)).strip(" .")[:50]
+
+
+def newlist_menu():
+    """Menu with only the new-playlist field: type a name, press Enter. Back returns to the music menu."""
+    print("New playlist,^search(mbwl-music new-playlist \"$1\"),list-add")
+    print("Back,mbwl-menu --center --csv-cmd \"mbwl-music menu\",go-previous,,pin=1")
+
+
+def new_playlist(text):
+    name = sane_name(text)
+    if not name:
+        print("Type a name")
+        return
+    path = os.path.join(PLAYLISTS, name + ".m3u")
+    if os.path.exists(path):
+        print("%s exists,true,,,keep=1" % esc(name))
+        return
+    write_m3u(path, [])
+    print("Created %s,true,,,keep=1" % esc(name))
+
+
+def playlist_at(n):
+    return playlist_files()[int(n)]
+
+
+def pl_remove(n, i):
+    path = playlist_at(n)
+    items = read_m3u(path)
+    title, _ = items.pop(int(i))
+    write_m3u(path, items)
+    notify("Removed from %s: %s" % (os.path.basename(path)[:-4], title))
+
+
+def move_pick_menu(n, i):
+    for t, f in enumerate(playlist_files()):
+        if str(t) != n:
+            print("%s,mbwl-music pl-move %s %s %d%s" % (esc(os.path.basename(f)[:-4]), n, i, t, KEEP_R))
+
+
+def pl_move(n, i, t):
+    src, dst = playlist_at(n), playlist_at(t)
+    items = read_m3u(src)
+    item = items.pop(int(i))
+    target = read_m3u(dst)
+    if item[1] not in (u for _, u in target):
+        write_m3u(dst, target + [item])
+    write_m3u(src, items)
+    notify("Moved to %s: %s" % (os.path.basename(dst)[:-4], item[0]))
+
+
+def pl_delete(n):
+    path = playlist_at(n)
+    os.unlink(path)
+    notify("Deleted playlist %s" % os.path.basename(path)[:-4])
+
+
 def pick_menu(what):
     keep = KEEP if what != "playing" else ""
     print("Favourites,mbwl-music append %s fav%s" % (what, keep))
@@ -598,6 +671,18 @@ def main(argv):
         result_menu(args[0])
     elif cmd == "result-play":
         start([result_track(args[0])])
+    elif cmd == "newlist":
+        newlist_menu()
+    elif cmd == "new-playlist":
+        new_playlist(" ".join(args))
+    elif cmd == "pl-remove":
+        pl_remove(args[0], args[1])
+    elif cmd == "move-pick":
+        move_pick_menu(args[0], args[1])
+    elif cmd == "pl-move":
+        pl_move(args[0], args[1], args[2])
+    elif cmd == "pl-delete":
+        pl_delete(args[0])
     elif cmd == "pick":
         pick_menu(args[0])
     elif cmd == "status":
@@ -630,7 +715,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N I|pl-move N I TO|pl-delete N|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":

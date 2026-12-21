@@ -73,3 +73,36 @@ class StationsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlaylistTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        music.PLAYLISTS = os.path.join(self.tmp.name, "playlists")
+        music.notify = lambda text: None
+        music.write_m3u(os.path.join(music.PLAYLISTS, "a.m3u"), [("one", "http://1"), ("two", "http://2")])
+        music.write_m3u(os.path.join(music.PLAYLISTS, "b.m3u"), [("two", "http://2")])
+
+    def items(self, name):
+        return music.read_m3u(os.path.join(music.PLAYLISTS, name + ".m3u"))
+
+    def test_remove(self):
+        music.pl_remove("0", "0")
+        self.assertEqual(self.items("a"), [("two", "http://2")])
+
+    def test_move_skips_a_track_the_target_has(self):
+        music.pl_move("0", "1", "1")
+        self.assertEqual(self.items("a"), [("one", "http://1")])
+        self.assertEqual(self.items("b"), [("two", "http://2")])
+        music.pl_move("0", "0", "1")
+        self.assertEqual(self.items("b"), [("two", "http://2"), ("one", "http://1")])
+
+    def test_delete(self):
+        music.pl_delete("0")
+        self.assertEqual([os.path.basename(f) for f in music.playlist_files()], ["b.m3u"])
+
+    def test_new_playlist_name_is_cleaned(self):
+        music.new_playlist("../My, list/")
+        self.assertIn("My list.m3u", [os.path.basename(f) for f in music.playlist_files()])
+        self.assertEqual(music.sane_name("   "), "")
