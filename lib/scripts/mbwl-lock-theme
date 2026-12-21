@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Make a lock screen theme: pick a color style, regenerate until it fits, save to ~/.config/mabox-labwc-ce/lock-themes.
+icon="system-lock-screen"
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/lock-themes"
+
+style=$(yad --list --radiolist --title="Choose style" --text="Select a color style:" --window-icon="$icon" \
+    --column=Select --column=Style TRUE Cyberpunk FALSE Vibrant FALSE Pastel --height=250 --width=300 --center --print-column=2 --separator="")
+[[ -z $style ]] && exit 1
+
+neon=(ff00ff e8ff00 8000ff 86a3e1 00ffcc ff3366 33ffcc)
+color() {
+    case $style in
+        Cyberpunk) echo "${neon[RANDOM % ${#neon[@]}]}" ;;
+        Pastel) printf '%02x%02x%02x\n' $((200 + RANDOM % 55)) $((200 + RANDOM % 55)) $((200 + RANDOM % 55)) ;;
+        *) printf '%02x%02x%02x\n' $((RANDOM % 256)) $((RANDOM % 256)) $((RANDOM % 256)) ;;
+    esac
+}
+
+while true; do
+    reply=$(yad --center --form --title="Theme preview ($style)" --window-icon="$icon" --width=400 \
+        --button="Cancel:1" --button="Regenerate:2" --button="Save:0" --separator="|" \
+        --field="Font" "Sans" \
+        --field="Ring:CLR" "#$(color)" --field="Inside:CLR" "#$(color)" --field="Separator:CLR" "#$(color)" \
+        --field="Ring verify:CLR" "#$(color)" --field="Inside verify:CLR" "#$(color)" \
+        --field="Ring wrong:CLR" "#$(color)" --field="Inside wrong:CLR" "#$(color)" \
+        --field="Time:CLR" "#$(color)" --field="Key highlight:CLR" "#$(color)" --field="Backspace highlight:CLR" "#$(color)" \
+        --field="Verify text:CLR" "#$(color)" --field="Wrong text:CLR" "#$(color)" --field="Modifier text:CLR" "#$(color)")
+    case $? in
+        1 | 252) exit 1 ;;
+        2) continue ;;
+        0) break ;;
+    esac
+done
+
+IFS='|' read -r font ring inside sep ringver insidever ringwrong insidewrong time keyhl bshl verif wrong modif _ <<<"$reply"
+name=$(yad --center --entry --title="Save as" --text="Name of the new theme:" --entry-text="new-$style" --window-icon="$icon")
+[[ $name =~ ^[A-Za-z0-9_-]{1,30}$ ]] || exit 1
+
+# the colors come from yad as #rrggbb
+c() { local v=${1#\#}; echo "${v:0:6}$2"; }
+mkdir -p "$dir"
+cat >"$dir/$name.theme" <<EOT
+font=$font
+ringcolor=$(c "$ring" cc)
+insidecolor=$(c "$inside" 88)
+separatorcolor=$(c "$sep" cc)
+ringvercolor=$(c "$ringver" ff)
+insidevercolor=$(c "$insidever" 88)
+ringwrongcolor=$(c "$ringwrong" ff)
+insidewrongcolor=$(c "$insidewrong" 88)
+timecolor=$(c "$time" ff)
+time_format=%H:%M
+keyhlcolor=$(c "$keyhl" ff)
+bshlcolor=$(c "$bshl" ff)
+verifcolor=$(c "$verif" ff)
+wrongcolor=$(c "$wrong" ff)
+modifcolor=$(c "$modif" ff)
+EOT
+mbwl-lockcfg set "theme=$name"

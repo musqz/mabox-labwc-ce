@@ -10,7 +10,8 @@ depends=('python' 'python-gobject' 'python-pywayland' 'python-cairo' 'glib2' 'gd
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'kitty' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
          'wtype' 'wlrctl' 'wl-clipboard' 'yad' 'libnotify' 'mpv' 'playerctl' 'imagemagick' 'geany' 'gmrun'
          'xdotool' 'xorg-xprop' 'xorg-xwininfo' 'xorg-xrandr')
-optdepends=('greetd: the login screen of mbwl-greeter (mbwl-greeter switch)'
+optdepends=('swaylock-effects: lock screen clock and blurred live screen (replaces swaylock)'
+            'greetd: the login screen of mbwl-greeter (mbwl-greeter switch)'
             'polkit: applying the login screen settings'
             'ttf-nerd-fonts-symbols: glyph icons in the bar and the menus'
             'notify-send.sh: action buttons in notifications'
@@ -57,6 +58,7 @@ package() {
   install -Dm644 "$root"/configs/eq-presets/*.json -t "$share/eq-presets"
   install -Dm644 "$root/configs/greeter/rc.xml" -t "$share/greeter"
   install -Dm644 "$root"/lists/greeter-profiles/*.conf -t "$share/greeter-profiles"
+  install -Dm644 "$root"/lists/lock-themes/*.theme -t "$share/lock-themes"
   install -dm755 "$share/config"
   cp -r "$root/configs/mabox-labwc-ce/." "$share/config/"
   chmod 755 "$share/config/autostart"

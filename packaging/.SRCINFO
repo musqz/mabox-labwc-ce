@@ -44,6 +44,7 @@ pkgbase = mabox-labwc-ce
 	depends = xorg-xprop
 	depends = xorg-xwininfo
 	depends = xorg-xrandr
+	optdepends = swaylock-effects: lock screen clock and blurred live screen (replaces swaylock)
 	optdepends = greetd: the login screen of mbwl-greeter (mbwl-greeter switch)
 	optdepends = polkit: applying the login screen settings
 	optdepends = ttf-nerd-fonts-symbols: glyph icons in the bar and the menus
