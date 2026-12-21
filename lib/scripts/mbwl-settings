@@ -51,7 +51,7 @@ def render(header_on: bool = True, only: str = "") -> str:
     if only:
         m = re.search(rf"^\^tag\({re.escape(only)}\)\n.*?(?=^\^tag\(|\Z)", text, flags=re.M | re.S)
         text = m.group(0) if m else ""
-    loaders = {"bar": lambda: status("mbwl-bar"), "hwmon": lambda: status("mbwl-hwmon"), "menu": lambda: status("mbwl-menucfg"), "notify": lambda: status("mbwl-notifycfg"), "lock": lambda: status("mbwl-lockcfg"), "greeter": lambda: status("mbwl-greeter"), "logo": mbwl_logo.status,
+    loaders = {"bar": lambda: status("mbwl-bar"), "hwmon": lambda: status("mbwl-hwmon"), "menu": lambda: status("mbwl-menucfg"), "notify": lambda: status("mbwl-notifycfg"), "power": lambda: status("mbwl-powercfg"), "lock": lambda: status("mbwl-lockcfg"), "greeter": lambda: status("mbwl-greeter"), "logo": mbwl_logo.status,
                "updates": lambda: status("mbwl-updates"), "volume": lambda: status("mbwl-volume"), "cava": mbwl_cava.status,
                "colorize": lambda: {t: mbwl_profile.assigned(t) for t in mbwl_profile.TOOLS}}
     wanted = set(loaders) if not only else set(re.findall(r"\{(\w+):", text)) & set(loaders) | {"menu"}
@@ -75,7 +75,7 @@ def render(header_on: bool = True, only: str = "") -> str:
     for key, block in blocks.items():  # before the dots: the generated entries have {updates:...}, {cava:...} keys too
         if key != "{workspace_icons}\n":
             text = text.replace(key, block)
-    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|notify|lock|greeter|updates|colorize|logo):(\w+)(?:=([^}]*))?\}", mark, text)
+    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|notify|power|lock|greeter|updates|colorize|logo):(\w+)(?:=([^}]*))?\}", mark, text)
     if "{workspace_icons}\n" in blocks:
         text = text.replace("{workspace_icons}\n", blocks["{workspace_icons}\n"])
     text = text.replace("{title}\n", title() if header_on else "")

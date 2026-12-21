@@ -30,6 +30,7 @@ GLYPHS = {
     "preferences-desktop-font": "\U000F06D6",  # md-format_font
     "preferences-system-notifications": "\U000F009A",  # md-bell
     "input-keyboard": "\U000F030C",  # md-keyboard
+    "input-mouse": "\U000F037D",  # md-mouse
     "system-shutdown": "\U000F0425",  # md-power
     "preferences-system": "\U000F0493",  # md-cog
     "notifications-disabled": "\U000F009B",  # md-bell_off
