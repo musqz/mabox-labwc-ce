@@ -15,6 +15,8 @@ cd mabox-labwc-ce
 ./install.sh
 ```
 
+Logout and choose labwc ce session
+
 - Installs the missing packages and `mabox-labwc-ce`.
 - Pick *Mabox Labwc CE* at the login screen.
 - Config lives in `~/.config/mabox-labwc-ce/`. Other sessions are not touched.
