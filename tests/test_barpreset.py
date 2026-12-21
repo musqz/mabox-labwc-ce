@@ -37,6 +37,9 @@ class PresetTest(unittest.TestCase):
     def setUp(self):
         shutil.rmtree(mbwl_conf.cfg_dir(), ignore_errors=True)
         os.makedirs(mbwl_conf.cfg_dir())
+        shipped = mock.patch.object(presets, "SHIPPED", [os.path.join(os.path.dirname(__file__), "..", "configs", "mabox-labwc-ce", "bar-presets")])
+        shipped.start()
+        self.addCleanup(shipped.stop)
         patch = mock.patch.object(bar, "write")
         self.write = patch.start()
         self.addCleanup(patch.stop)
@@ -45,8 +48,8 @@ class PresetTest(unittest.TestCase):
         bar.preset_cmd(list(args), bar.load(), False)
 
     def test_built_ins_are_listed_and_protected(self):
-        self.assertTrue({"Floating top", "Full width top", "Full width bottom"} <= set(presets.names()))
-        for cmd in (("delete", "Floating top"), ("rename", "Floating top", "x"), ("save", "Floating top")):
+        self.assertTrue({"Round capsules", "Square icons", "Transparent capsules"} <= set(presets.names()))
+        for cmd in (("delete", "Round capsules"), ("rename", "Round capsules", "x"), ("save", "Round capsules")):
             with self.assertRaises(SystemExit, msg=cmd):
                 self.run_cmd(*cmd)
 
@@ -121,13 +124,13 @@ class PresetTest(unittest.TestCase):
         self.run_cmd("save", "my bar")
         text = bar.preset_menu(bar.load())
         self.assertIn("◉ my bar,mbwl-bar preset load 'my bar',preferences-desktop,,keep=1 refresh=1\n", text)
-        self.assertIn("○ Floating top,", text)
+        self.assertIn("○ Round capsules,", text)
         open(presets.png("my bar"), "w").close()
         text = bar.preset_menu(bar.load())
         self.assertIn("^sep(◉ my bar)\nmy bar,mbwl-bar preset load 'my bar',", text)
         self.assertIn(",,size=640 keep=1 refresh=1\n", text)
         self.assertIn("^tag(barpresetdelete)\nmy bar,", text)
-        self.assertNotIn("Floating top,mbwl-bar preset delete", text)
+        self.assertNotIn("Round capsules,mbwl-bar preset delete", text)
 
     def test_geometry(self):
         out = [{"name": "A", "enabled": True, "scale": 1, "position": {"x": 100, "y": 50}, "transform": "normal",
