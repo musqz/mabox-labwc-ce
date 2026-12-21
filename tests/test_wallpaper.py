@@ -136,8 +136,9 @@ class WallpaperTest(unittest.TestCase):
         open(img, "w").close()
         wp.fav_add(img)
         menus = parse(wp.menu_csv())
-        for tag in ("fav", "favlist", "favrm", "favclear", "dirs", "dirrm"):
+        for tag in ("fav", "favlist", "favrm", "favclear", "dirs", "dirrm", "barbtn"):
             self.assertIn(tag, menus)
+        self.assertIn("mbwl-bar set wallpaper_size=36", [i.cmd for i in menus["barbtn"]])
         self.assertEqual([i.submenu for i in menus["fav"] if i.submenu], ["favlist", "favrm", "favclear"])
         self.assertIn("fav clear", menus["favclear"][0].cmd)
         # the thumbnail lists hold nothing but thumbnails, so they are as wide as the images

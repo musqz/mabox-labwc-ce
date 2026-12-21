@@ -244,10 +244,11 @@ class WriteTest(unittest.TestCase):
 
     def test_wallpaper_size(self):
         size = lambda **kw: self.bars(wallpaper="true", **kw)[0]["image#wallpaper"]["size"]
-        self.assertEqual(size(thickness="34"), 44)
-        self.assertEqual(size(thickness="50"), 71)
+        self.assertEqual(size(thickness="34"), 58)
+        self.assertEqual(size(thickness="34", capsules="true", blocks="false"), 44)
+        self.assertEqual(size(thickness="50"), 85)
         self.assertEqual(size(thickness="34", wallpaper_size="30"), 30)
-        self.assertEqual(size(thickness="34", wallpaper_size="88"), 44)
+        self.assertEqual(size(thickness="34", wallpaper_size="88"), 58)
 
     def test_wallpaper_size_values(self):
         self.assertEqual(bar.check("wallpaper_size", "auto"), "auto")
