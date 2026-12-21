@@ -406,7 +406,7 @@ def preview(cfg: dict[str, str], name: str, wait: float = 1.2) -> None:
     # left, middle and right third under each other: the preview needs a third of the width
     ok = subprocess.run(["grim", "-g", area, tmp], capture_output=True, check=False).returncode == 0
     if ok and shutil.which("magick"):
-        ok = subprocess.run(["magick", tmp, "-crop", "3x1@", "+repage", "-bordercolor", "none", "-border", "0x1", "-append", tmp], capture_output=True, check=False).returncode == 0
+        ok = subprocess.run(["magick", tmp, "-crop", "3x1@", "+repage", "-background", "none", "-bordercolor", "none", "-border", "0x1", "-append", tmp], capture_output=True, check=False).returncode == 0
     if ok:
         os.replace(tmp, path)
     elif os.path.exists(tmp):
@@ -450,15 +450,17 @@ def preset_menu(cfg: dict[str, str]) -> str:
         return "~" + n if n[0] in "#@^." else n
 
     now = presets.active(cfg)
-    out = ""
-    for n in presets.names():
-        thumb = presets.png(n)
+    out, used = "", set()
+    for i, n in enumerate(presets.names()):
         mark = f"{'◉' if n == now else '○'} {label(n)}"
         load = f"mbwl-bar preset load '{n}'"
-        if os.path.isfile(thumb):  # a thumbnail row shows the image only, so the name is a title above it
-            out += f"^sep({mark})\n{label(n)},{load},{thumb},,size=640 keep=1 refresh=1\n"
+        if os.path.isfile(presets.png(n)):  # a thumbnail row shows the image only: the card carries the name
+            img, width = presets.card(n, n == now, i)
+            used.add(img)
+            out += f"{label(n)},{load},{img},,size={min(width, 640)} keep=1 refresh=1\n"
         else:
             out += f"{mark},{load},preferences-desktop,,keep=1 refresh=1\n"
+    presets.prune_cards(used)
     out += "^sep(Actions)\nSave current as...,mbwl-bar preset new,document-save\n"
     if now:
         out += f"Refresh preview of {label(now)},mbwl-bar preset preview '{now}',view-refresh,,keep=1 refresh=1\n"

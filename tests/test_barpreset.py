@@ -127,10 +127,25 @@ class PresetTest(unittest.TestCase):
         self.assertIn("○ Round capsules,", text)
         open(presets.png("my bar"), "w").close()
         text = bar.preset_menu(bar.load())
-        self.assertIn("^sep(◉ my bar)\nmy bar,mbwl-bar preset load 'my bar',", text)
-        self.assertIn(",,size=640 keep=1 refresh=1\n", text)
+        self.assertIn("my bar,mbwl-bar preset load 'my bar',", text)
+        self.assertIn(",,size=0 keep=1 refresh=1\n", text)  # an empty file is no image: the row falls back to it
         self.assertIn("^tag(barpresetdelete)\nmy bar,", text)
         self.assertNotIn("Round capsules,mbwl-bar preset delete", text)
+
+    @unittest.skipUnless(shutil.which("magick"), "needs imagemagick")
+    def test_card_is_cached_and_follows_the_state(self):
+        os.makedirs(presets.user_dir())
+        os.environ["XDG_CACHE_HOME"] = os.path.join(tmp, "cache")
+        presets.save("c", bar.DEFAULTS)
+        import subprocess
+        subprocess.run(["magick", "-size", "300x30", "xc:red", presets.png("c")], check=True)
+        idle, w = presets.card("c", False, 0)
+        self.assertEqual(w, 300 + 16 + 260)  # enlarged to 560 wide plus padding
+        self.assertEqual(presets.card("c", False, 0)[0], idle)
+        self.assertNotEqual(presets.card("c", True, 0)[0], idle)
+        self.assertNotEqual(presets.card("c", False, 1)[0], idle)
+        presets.prune_cards({idle})
+        self.assertEqual(os.listdir(presets.cards_dir()), [os.path.basename(idle)])
 
     def test_geometry(self):
         out = [{"name": "A", "enabled": True, "scale": 1, "position": {"x": 100, "y": 50}, "transform": "normal",

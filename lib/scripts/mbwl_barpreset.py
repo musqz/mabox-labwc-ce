@@ -4,11 +4,15 @@ A preset is ~/.config/mabox-labwc-ce/bar-presets/NAME.conf (key=value), with an 
 and a preview NAME.png. Built-in presets ship in the config dir of the package and are read from there;
 they cannot be renamed, deleted or overwritten.
 """
+import colorsys
+import hashlib
 import os
 import re
 import shutil
+import subprocess
 
 import mbwl_conf
+import mbwl_profile
 
 NAME = re.compile(r"[\w. -]{1,40}")
 SKIP = ("output",)  # monitor specific
@@ -127,3 +131,72 @@ def active(cfg: dict[str, str]) -> str:
         if all(cfg.get(k) == v for k, v in p.items() if k not in SKIP):
             return n
     return ""
+
+
+def _hex(rgb: tuple[float, float, float]) -> str:
+    return "#%02x%02x%02x" % tuple(round(max(0.0, min(1.0, v)) * 255) for v in rgb)
+
+
+def _rgb(color: str) -> tuple[float, float, float]:
+    return tuple(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))  # type: ignore[return-value]
+
+
+def _mix(a: str, b: tuple[float, float, float], t: float) -> str:
+    return _hex(tuple(x * (1 - t) + y * t for x, y in zip(_rgb(a), b)))  # type: ignore[arg-type]
+
+
+def _png_size(path: str) -> tuple[int, int]:
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(24)
+        return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+    except OSError:
+        return 0, 0
+
+
+def cards_dir() -> str:
+    return os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "bar-preset-cards")
+
+
+def card(name: str, active: bool, idx: int) -> tuple[str, int]:
+    """The preview on a card: a title bar with the name over a body tinted per preset (the hue steps with idx); the active one in the accent color.
+
+    Returns the image and its width; the preview itself when it cannot be made. Cards are cached by what they show.
+    """
+    thumb = png(name)
+    w, h = _png_size(thumb)
+    if not w or not h or not shutil.which("magick"):
+        return thumb, w
+    c = mbwl_profile.desktop()
+    hue = (colorsys.rgb_to_hls(*_rgb(c["accent"]))[0] + idx * 0.17) % 1
+    tone = colorsys.hls_to_rgb(hue, 0.45, 0.6)
+    body, strip, edge = _mix(c["bg_alt"], tone, 0.22), _mix(c["bg"], tone, 0.55), _mix(c["bg_alt"], tone, 0.7)
+    text = c["fg"]
+    if active:
+        strip, edge, text = c["accent"], c["accent"], c["accent_fg"]
+    tw = max(w, min(560, w * 2))  # a small preview is enlarged to fill the card
+    ph, bar_h, pad = round(h * tw / w), 28, 8
+    cw, ch = tw + 2 * pad, round(h * tw / w) + 28 + 2 * pad
+    key = hashlib.sha1(f"{name}|{active}|{body}|{strip}|{edge}|{text}|{tw}|{os.path.getmtime(thumb)}".encode()).hexdigest()
+    out = os.path.join(cards_dir(), key + ".png")
+    if not os.path.isfile(out):
+        os.makedirs(cards_dir(), exist_ok=True)
+        tmp = f"{out}.{os.getpid()}.tmp.png"
+        bw = 3 if active else 1
+        cmd = ["magick", "-size", f"{cw}x{ch}", f"xc:{body}", "(", thumb, "-filter", "Lanczos", "-resize", f"{tw}x{ph}!", ")",
+               "-geometry", f"+{pad}+{bar_h + pad}", "-composite", "-fill", strip, "-draw", f"rectangle 0,0 {cw},{bar_h}",
+               "-fill", text, "-font", "Noto-Sans-Bold", "-pointsize", "15", "-gravity", "northwest", "-annotate", f"+{pad + 2}+5", ("\u25cf " if active else "") + name,
+               "-gravity", "northwest", "-fill", "none", "-stroke", edge, "-strokewidth", str(bw), "-draw", f"rectangle {bw // 2},{bw // 2} {cw - 1 - bw // 2},{ch - 1 - bw // 2}", tmp]
+        if subprocess.run(cmd, capture_output=True, check=False).returncode != 0:
+            return thumb, w
+        os.replace(tmp, out)
+    return out, cw
+
+
+def prune_cards(keep: set[str]) -> None:
+    try:
+        for f in os.listdir(cards_dir()):
+            if os.path.join(cards_dir(), f) not in keep:
+                os.remove(os.path.join(cards_dir(), f))
+    except OSError:
+        pass
