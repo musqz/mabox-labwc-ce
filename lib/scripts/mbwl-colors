@@ -227,17 +227,23 @@ def blocks_css(c: dict[str, str]) -> str:
     return f"""
 window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 
-#image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music, #custom-musictime,
+#image, #custom-wsedit, #tray, #wireplumber, #custom-music, #custom-musictime,
 #custom-capture, #custom-captureicon, #custom-updates, #custom-power {{
   background-color: {block};
   border-radius: 0;
   margin: 0 1px;
 }}
 
-#workspaces button, #taskbar button {{
+#workspaces, #taskbar {{
   background-color: transparent;
-  border-radius: 0;
   margin: 0;
+  padding: 0;
+}}
+
+#workspaces button, #taskbar button {{
+  background-color: {block};
+  border-radius: 0;
+  margin: 0 1px;
 }}
 
 #workspaces button {{
