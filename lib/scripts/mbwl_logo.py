@@ -2,7 +2,9 @@
 
 [logo] style = ce (default) | square | 3d | circle | custom in mbwl.conf. The themed files in ~/.icons are written by mabox-logo.
 """
+import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -100,3 +102,41 @@ def pick() -> str:
 
 def status() -> dict[str, str]:
     return {"style": style(), "custom": "true" if os.path.isfile(custom_file()) else "false"}
+
+
+# The logo conkies of Mabox name these files; they get the link below instead.
+CONKY_DEFAULTS = re.compile(r"(?:~|/[^\s\]}]*?)/\.icons/(?:mabox-community/mabox-logo-square-CE|mabox-logo-square)\.svg")
+
+
+def conky_link() -> str:
+    return os.path.join(data_dir(), "logo-conky.svg")
+
+
+def sync_conky() -> bool:
+    """Point the logo conkies at the logo in use, so they follow the style and the colors. True when a conky file changed."""
+    target = path()
+    link = conky_link()
+    if not target or re.search(r"\s|\]\]|[}$]", link):
+        return False
+    tmp = f"{link}.{os.getpid()}.tmp"
+    try:
+        os.makedirs(data_dir(), exist_ok=True)
+        if os.path.lexists(tmp):
+            os.remove(tmp)
+        os.symlink(target, tmp)
+        os.replace(tmp, link)
+    except OSError:
+        return False
+    changed = False
+    for conf in glob.glob(os.path.expanduser("~/.config/conky/*.conkyrc")):
+        try:
+            with open(conf, encoding="utf-8") as fh:
+                text = fh.read()
+            new = CONKY_DEFAULTS.sub(lambda _: link, text)
+            if new != text:
+                with open(conf, "w", encoding="utf-8") as fh:
+                    fh.write(new)
+                changed = True
+        except OSError:
+            pass
+    return changed

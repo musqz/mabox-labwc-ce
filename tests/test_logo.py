@@ -75,5 +75,33 @@ class LogoTest(unittest.TestCase):
             mbwl_logo.use("round")
 
 
+    def test_sync_conky_links_the_logo_and_rewrites_the_defaults(self):
+        home = os.environ["HOME"]
+        conf_dir = os.path.join(home, ".config", "conky")
+        os.makedirs(conf_dir)
+        yellow = os.path.join(conf_dir, "big.conkyrc")
+        mine = os.path.join(conf_dir, "mine.conkyrc")
+        with open(yellow, "w", encoding="utf-8") as f:
+            f.write(f"template0 = [[{home}/.icons/mabox-community/mabox-logo-square-CE.svg]],\n${{image ~/.icons/mabox-logo-square.svg -s 96x96}}\n")
+        with open(mine, "w", encoding="utf-8") as f:
+            f.write("template0 = [[/pics/own.png]],\n")
+        mbwl_logo.write_ce("#112233", "#445566")
+        self.assertTrue(mbwl_logo.sync_conky())
+        link = mbwl_logo.conky_link()
+        self.assertEqual(os.path.realpath(link), os.path.realpath(mbwl_logo.ce_file()))
+        text = open(yellow, encoding="utf-8").read()
+        self.assertEqual(text.count(link), 2)
+        self.assertIn("/pics/own.png", open(mine, encoding="utf-8").read())
+        self.assertFalse(mbwl_logo.sync_conky())
+        self.icon("mabox-logo-3d.svg")
+        mbwl_logo.use("3d")
+        mbwl_logo.sync_conky()
+        self.assertEqual(os.path.realpath(link), os.path.realpath(mbwl_logo.path()))
+
+    def test_sync_conky_without_a_logo_does_nothing(self):
+        self.assertFalse(mbwl_logo.sync_conky())
+        self.assertFalse(os.path.lexists(mbwl_logo.conky_link()))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6,13 +6,14 @@ usage: mbwl-logo status          style=... and custom=true|false
        mbwl-logo set STYLE       ce, square, 3d, circle or custom
        mbwl-logo add [FILE.svg]  use your own SVG (asks for one without FILE)
        mbwl-logo remove          delete the custom logo, back to ce
-The bar is restarted after a change (--no-reload leaves it).
+The bar and the conkies are restarted after a change (--no-reload leaves it).
 """
 import os
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
 import mbwl_logo  # noqa: E402
 
 
@@ -40,7 +41,9 @@ def main(argv: list[str]) -> None:
             sys.exit(__doc__)
     except ValueError as exc:
         sys.exit(f"mbwl-logo: {exc}")
+    mbwl_logo.sync_conky()
     if reload and os.environ.get("WAYLAND_DISPLAY"):
+        mbwl_conf.restart_conky()
         subprocess.run(["mbwl-bar", "restart"], check=False)
 
 

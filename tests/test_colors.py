@@ -49,7 +49,7 @@ class LogosTest(unittest.TestCase):
     def setUp(self):
         data = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, data)
-        patch = mock.patch.dict(os.environ, {"XDG_DATA_HOME": data})
+        patch = mock.patch.dict(os.environ, {"XDG_DATA_HOME": data, "HOME": data})  # write_logos rewrites the conkies under HOME
         patch.start()
         self.addCleanup(patch.stop)
 
@@ -74,7 +74,8 @@ class LogosTest(unittest.TestCase):
 
     def test_set_logo_saves_and_rewrites(self):
         with mock.patch.object(mc.mbwl_conf, "section", side_effect=lambda n: {"logo_reverse": "false"}), mock.patch.object(mc.mbwl_conf, "save") as save, \
-                mock.patch.object(mc, "write_logos") as logos, mock.patch.object(mc, "restart_bar") as bar:
+                mock.patch.object(mc, "write_logos", return_value=False) as logos, mock.patch.object(mc, "restart_bar") as bar, \
+                mock.patch.object(mc.mbwl_conf, "restart_conky"):
             mc.set_logo(["reverse"])
             mc.set_logo(["fg", "#AABBCC".lower()])
         self.assertEqual([c.args[1] for c in save.call_args_list], [{"logo_reverse": "true"}, {"logo_reverse": "false", "logo_fg": "#aabbcc"}])

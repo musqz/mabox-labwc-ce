@@ -412,7 +412,7 @@ def logo_settings() -> tuple[str, str, bool]:
     return (fg if HEX.fullmatch(fg) else "follow"), (bg if HEX.fullmatch(bg) else "follow"), sec.get("logo_reverse", "false") == "true"
 
 
-def write_logos(c: dict[str, str]) -> None:
+def write_logos(c: dict[str, str]) -> bool:
     """The Mabox logos in ~/.icons (conky, bar, menus) have two colors; they follow the accent and text colors unless set."""
     fg, bg, reverse = logo_settings()
     inner, outer = (c["accent"] if fg == "follow" else fg), (c["fg"] if bg == "follow" else bg)
@@ -421,12 +421,12 @@ def write_logos(c: dict[str, str]) -> None:
     # the CE logo: the accent on the panel color
     ce_in, ce_out = (c["accent"] if fg == "follow" else fg), (c["bg_alt"] if bg == "follow" else bg)
     mbwl_logo.write_ce(*((ce_out, ce_in) if reverse else (ce_in, ce_out)))
-    if not shutil.which("mabox-logo"):
-        return
-    try:
-        subprocess.run(["mabox-logo", "colors", inner, outer], check=False, capture_output=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
-        pass
+    if shutil.which("mabox-logo"):
+        try:
+            subprocess.run(["mabox-logo", "colors", inner, outer], check=False, capture_output=True, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return mbwl_logo.sync_conky()
 
 
 def set_logo(args: list[str]) -> None:
@@ -454,7 +454,8 @@ def set_logo(args: list[str]) -> None:
     else:
         sys.exit("mbwl-colors: logo fg|bg follow|pick|screen|#rrggbb, or logo reverse")
     mbwl_conf.save("colors", sec)
-    write_logos(mbwl_profile.desktop())
+    if write_logos(mbwl_profile.desktop()):  # a conky that was rewritten has to start again
+        mbwl_conf.restart_conky()
     restart_bar()
 
 
