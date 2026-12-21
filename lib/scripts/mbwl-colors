@@ -202,6 +202,33 @@ CAPSULE_CSS = """
 """
 
 
+BLOCKS_CSS = """
+/* flat bar: plain buttons, a colored block for the clock, the monitors and the network (mbwl-bar blocks=true) */
+#workspaces button, #taskbar button {
+  background-color: transparent;
+  color: @mb_fg;
+}
+
+#workspaces button.active, #taskbar button.active {
+  background-color: alpha(@mb_fg, 0.18);
+}
+
+#clock {
+  background-color: alpha(@mb_fg, 0.25);
+  padding: 0 12px;
+}
+
+#cpu, #memory, #custom-hw-swap, #custom-hw-io {
+  background-color: #2ecc71;
+}
+
+#custom-hw-net {
+  background-color: #2e86c1;
+  padding: 0 10px;
+}
+"""
+
+
 def clock_css() -> str:
     """The font and size of the clock; without them the clock has the bar font."""
     bar = mbwl_conf.section("bar")
@@ -225,7 +252,7 @@ def write_bar_css(c: dict[str, str]) -> None:
     os.makedirs(bar, exist_ok=True)
     tokens = {**c, **bar_tokens()}
     # the glyph rules are generated, so a bar.css copied by an older version still styles the glyph buttons
-    css = open(tpl, encoding="utf-8").read() + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" else "") + clock_css()
+    css = open(tpl, encoding="utf-8").read() + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" else "") + clock_css() + (BLOCKS_CSS if mbwl_conf.get("bar", "blocks", "false") == "true" else "")
     with open(os.path.join(bar, "style.css"), "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), css))
 
