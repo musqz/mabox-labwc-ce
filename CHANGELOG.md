@@ -8,6 +8,12 @@
 - Add Settings → Power: turn the screens off, lock the screen and hide the pointer after a set time without input (`mbwl-powercfg`).
 - Add a frame to the wallpaper thumbnail in the exit menu.
 - Remove the focus ring from menu rows.
+- Choose a white or dark blue grey frame for the bar wallpaper thumbnail (`mbwl-bar set wallpaper_border=white|bluegrey`).
+- Add bar presets: save, load, rename and delete named sets of bar settings, with a preview menu under Bar → Bar presets (`mbwl-bar preset`); Round capsules, Square icons, Transparent capsules and Flat blocks ship with the session.
+- Make Flat blocks the default bar: full width, every element a block tinted by the theme accent, graph blocks in soft versions of their own hue (`mbwl-bar blocks on|off`).
+- Add `pager_label=numdot` for workspace buttons that show a number and a dot.
+- Fix the arrow keys not scrolling the menu list.
+- Fix the icon on the active workspace button being hard to see on a light accent color.
 
 ## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
