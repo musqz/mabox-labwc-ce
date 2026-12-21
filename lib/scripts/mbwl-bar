@@ -126,8 +126,9 @@ def wallpaper_module(size: int) -> dict:
 
 
 def wallpaper_width(cfg: dict[str, str]) -> int:
-    """Width of the thumbnail. The icon is always 204x120, so the width that fills the bar is fixed; a set size never goes past it."""
-    fit = max(16, min(96, round(int(cfg["thickness"]) * 204 / 120)))
+    """Width of the thumbnail. The icon is always 204x120, so the width that fills the button is fixed; a set size never goes past it. Capsules leave 4 px margin above and below."""
+    margin = 8 if cfg["capsules"] == "true" and cfg["blocks"] != "true" else 0
+    fit = max(16, min(96, round((int(cfg["thickness"]) - margin) * 204 / 120)))
     return fit if cfg["wallpaper_size"] == "auto" else min(int(cfg["wallpaper_size"]), fit)
 
 

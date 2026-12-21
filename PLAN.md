@@ -222,7 +222,7 @@ Doel: de instellingen die de gebruiker zelf bewerkt in één bestand met secties
 - [ ] `mbwl-hwmon`: blijft op `hwmon.conf` (Mabox `phwmon_*`-sleutels); nog te beslissen.
 - [ ] Instellingenpaneel (`settings.csv`) schrijft naar `mbwl.conf`.
 - [x] Nieuwe `[bar]`-sleutels (`icon_theme`, `layer`, `task_text`, `task_width`, `clock_format`, `border_width`, `widget_spacing`, `autohide`), elk getest met een screenshot in een geneste labwc. Bij `autohide` schrijft `mbwl-bar` `margin` 0 en `exclusive_zone` 0: de muis stopt aan de schermrand, dus met een marge ligt de sensor buiten bereik.
-- [x] Sleutels in het instellingenpaneel (Bar → More bar settings): knoppen met een stip bij de huidige waarde (`{bar:key=value}`), iconenthema's uit `/usr/share/icons`.
+- [x] Sleutels in het instellingenpaneel (Bar → Workspaces, Wallpaper button, System tray): knoppen met een stip bij de huidige waarde (`{bar:key=value}`), iconenthema's uit `/usr/share/icons`.
 - [ ] Release-notes: noem `mbwl-reset-wl`.
 
 **Klaar als:** alle gebruikersinstellingen in `mbwl.conf` staan, oude configs blijven werken en de bar-sleutels uit de lijst werken.
@@ -256,7 +256,7 @@ Doel: de tray in de bar instelbaar en getest. De balk heeft `tray { rows = 1 }` 
 
 **Taken**
 - [x] Controleren of `tray` iconen toont: Enpass, Vorta en PIA verschijnen in de balk op de live sessie (labwc).
-- [x] `[bar]`-sleutels `tray` (aan/uit), `tray_rows` (1-3), `tray_icon_size` (12-48, los van `scale` van de apps); knoppen in Bar en Bar → More bar settings.
+- [x] `[bar]`-sleutels `tray` (aan/uit), `tray_rows` (1-3), `tray_icon_size` (12-48, los van `scale` van de apps); knoppen in Bar en Bar → System tray.
 - [x] `nm-applet --indicator` in de standaard-autostart (alleen als het is geïnstalleerd; optdepends `network-manager-applet`).
 - [x] Klembord: `wl-paste --watch cliphist store` (tekst en afbeeldingen) in de standaard-autostart, alleen als `cliphist` is geïnstalleerd; optdepends `cliphist`.
 - [x] Klembordgeschiedenis kiezen in een menu: `mbwl-clip` (`W-S-v` en het instellingenpaneel), `pick ID` en `wipe`.
