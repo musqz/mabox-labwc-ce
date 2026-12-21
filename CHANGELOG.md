@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Add Find stations to the music menu: search radio-browser.info by name or tag; play a result or add it to Favourites, a playlist or a radio group.
+- Remove YouTube search from the music menu.
+- Keep the music menu open after an action; it updates the title and the Pause label itself. Click outside it to close.
+- Reorder the music menu: Recent, Favourites and Playlists under Shuffle all, then Radio and Find stations.
+- Show a grey Search hint in empty menu search fields.
+- Keep the music header visualizer, greyed out, when nothing plays.
+- Make Left and Escape in a menu close one level before they clear the search text.
 - Show a check circle or a package on the bar updates button, as in the Noctalia bar.
 - Add larger bar heights, text and icon sizes, clock sizes up to 96 px and tray icon sizes up to 96 px.
 - Add Transparent under Settings → Bar → Look.
