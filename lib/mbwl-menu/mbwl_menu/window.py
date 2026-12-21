@@ -132,9 +132,9 @@ def locate_pointer(timeout_ms: int = 400):
 
 
 class MenuWindow(Gtk.Window):
-    def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None, reload=None):
+    def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None, reload=None, mon=None):
         super().__init__()
-        self.menus, self.cfg, self.at, self.reload = menus, cfg, at, reload
+        self.menus, self.cfg, self.at, self.reload, self.mon = menus, cfg, at, reload, mon
         self.head_widget = None
         self.refreshing = False
         self.refresh_again = False
@@ -309,7 +309,9 @@ class MenuWindow(Gtk.Window):
             v = "top" if full else self.cfg["panel_height"]
         if h == "center":
             # the window grows with each flyout; a fixed left edge keeps the first column in place
-            mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
+            mon = self.mon or Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
+            if self.mon:  # Wayland has no primary monitor: monitor 0 can be another output than the one in use
+                GtkLayerShell.set_monitor(self, mon)
             h, mx = "left", (mon.get_geometry().width - self.col_width(self.tag0)) // 2
         self.halign, self.valign = h, v
         for edge, on, margin in (
@@ -329,7 +331,7 @@ class MenuWindow(Gtk.Window):
             _x, y, mon = self.at
             return (y if self.valign == "bottom" else mon.get_geometry().height - y) - 4
         display = Gdk.Display.get_default()
-        mon = display.get_primary_monitor() or display.get_monitor(0)
+        mon = self.mon or display.get_primary_monitor() or display.get_monitor(0)
         return mon.get_geometry().height - 2 * num(self.cfg, "menu_margin_y") - 60
 
     def items(self, tag: str) -> list[Item]:
@@ -819,5 +821,7 @@ class MenuWindow(Gtk.Window):
 
 
 def run(menus, cfg, tag=ROOT, at_pointer=False, reload=None) -> None:
-    MenuWindow(menus, cfg, tag, locate_pointer() if at_pointer else None, reload)
+    # a centered menu opens on the output under the pointer
+    found = locate_pointer() if at_pointer or (cfg["menu_halign"] == "center" and not cfg.get("menu_side")) else None
+    MenuWindow(menus, cfg, tag, found if at_pointer else None, reload, found[2] if found else None)
     Gtk.main()
