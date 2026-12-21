@@ -3,9 +3,9 @@
 
 usage: mbwl-logo status          style=... and custom=true|false
        mbwl-logo path            the file in use, empty when there is none
-       mbwl-logo set STYLE       square, 3d, circle or custom
+       mbwl-logo set STYLE       ce, square, 3d, circle or custom
        mbwl-logo add [FILE.svg]  use your own SVG (asks for one without FILE)
-       mbwl-logo remove          delete the custom logo, back to square
+       mbwl-logo remove          delete the custom logo, back to ce
 The bar is restarted after a change (--no-reload leaves it).
 """
 import os

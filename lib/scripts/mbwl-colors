@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
+import mbwl_logo  # noqa: E402
 import mbwl_profile  # noqa: E402
 
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
@@ -288,12 +289,15 @@ def logo_settings() -> tuple[str, str, bool]:
 
 def write_logos(c: dict[str, str]) -> None:
     """The Mabox logos in ~/.icons (conky, bar, menus) have two colors; they follow the accent and text colors unless set."""
-    if not shutil.which("mabox-logo"):
-        return
     fg, bg, reverse = logo_settings()
     inner, outer = (c["accent"] if fg == "follow" else fg), (c["fg"] if bg == "follow" else bg)
     if reverse:
         inner, outer = outer, inner
+    # the CE logo: the accent on the panel color
+    ce_in, ce_out = (c["accent"] if fg == "follow" else fg), (c["bg_alt"] if bg == "follow" else bg)
+    mbwl_logo.write_ce(*((ce_out, ce_in) if reverse else (ce_in, ce_out)))
+    if not shutil.which("mabox-logo"):
+        return
     try:
         subprocess.run(["mabox-logo", "colors", inner, outer], check=False, capture_output=True, timeout=20)
     except (OSError, subprocess.SubprocessError):

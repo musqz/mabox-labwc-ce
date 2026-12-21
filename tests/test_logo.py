@@ -29,11 +29,13 @@ class LogoTest(unittest.TestCase):
         open(p, "w").close()
         return p
 
-    def test_default_is_square(self):
-        self.assertEqual(mbwl_logo.style(), "square")
+    def test_default_is_ce_and_falls_back_to_square(self):
+        self.assertEqual(mbwl_logo.style(), "ce")
         self.assertEqual(mbwl_logo.path(), "")
         sq = self.icon("mabox-logo-square.svg")
         self.assertEqual(mbwl_logo.path(), sq)
+        mbwl_logo.write_ce("#112233", "#445566")
+        self.assertEqual(mbwl_logo.path(), mbwl_logo.ce_file())
 
     def test_style_picks_its_file(self):
         self.icon("mabox-logo-square.svg")
@@ -51,12 +53,20 @@ class LogoTest(unittest.TestCase):
         self.assertEqual(mbwl_logo.style(), "custom")
         self.assertEqual(open(mbwl_logo.path(), encoding="utf-8").read(), "<svg/>")
         mbwl_logo.remove()
-        self.assertEqual((mbwl_logo.style(), mbwl_logo.path()), ("square", sq))
+        self.assertEqual((mbwl_logo.style(), mbwl_logo.path()), ("ce", sq))
         self.assertEqual(mbwl_logo.status()["custom"], "false")
 
     def test_add_refuses_other_files(self):
         with self.assertRaises(ValueError):
             mbwl_logo.add(os.path.join(self.tmp.name, "missing.svg"))
+
+    def test_ce_follows_the_colors(self):
+        mbwl_logo.write_ce("#112233", "#445566")
+        mbwl_logo.use("ce")
+        body = open(mbwl_logo.path(), encoding="utf-8").read()
+        self.assertIn('fill="#112233"', body)
+        self.assertIn('fill="#445566"', body)
+        self.assertNotIn("{", body)
 
     def test_unknown_style(self):
         with self.assertRaises(ValueError):
