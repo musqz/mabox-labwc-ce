@@ -9,7 +9,7 @@ usage: mbwl-bar status
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar restart    rebuild the bar and start waybar anew (workspace buttons, icons)
        mbwl-bar reset
-       mbwl-bar preset list|panel|new|save NAME|load NAME|rename OLD [NEW]|delete NAME|preview [NAME]   named sets of the settings
+       mbwl-bar preset list|panel|new|save NAME|load NAME|rename OLD [NEW]|delete NAME [--reopen]|preview [NAME]   named sets of the settings
 Keys: capsules true|false (every button group as a pill), blocks true|false (flat bar: colored blocks for the clock, the monitors and the network), capsule_radius 0-40 (corner of a pill; 20 or more is fully round), edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40 (the gap to the screen edge), floating true|false (false: no gap),
       thickness 20-120, scale 0.5-3 (icons), font_scale 0.5-3, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
@@ -477,7 +477,7 @@ def preset_menu(cfg: dict[str, str]) -> str:
     if own:
         out += "Rename,^checkout(barpresetrename),accessories-text-editor\nDelete,^checkout(barpresetdelete),edit-delete\n"
         out += "^tag(barpresetrename)\n" + "".join(f"{n},mbwl-bar preset rename '{n}',accessories-text-editor\n" for n in own)
-        out += "^tag(barpresetdelete)\n" + "".join(f"{n},mbwl-bar preset delete '{n}' --ask,edit-delete\n" for n in own)
+        out += "^tag(barpresetdelete)\n" + "".join(f"{n},mbwl-bar preset delete '{n}' --reopen,edit-delete\n" for n in own)
     return out
 
 
@@ -508,9 +508,10 @@ def preset_cmd(args: list[str], cfg: dict[str, str], reload: bool) -> None:
             to = a[1] if len(a) > 1 else ask_name("Rename preset", "New name:", a[0])
             if to and to != a[0]:
                 presets.rename(a[0], to)
-        elif sub == "delete" and len(a) in (1, 2) and a[1:] in ([], ["--ask"]):
-            if a[1:] == [] or confirm("Delete preset", f"Delete the preset {a[0]}?", "Delete"):
-                presets.delete(a[0])
+        elif sub == "delete" and len(a) in (1, 2) and a[1:] in ([], ["--reopen"]):
+            presets.delete(a[0])
+            if a[1:]:
+                preset_cmd(["panel"], cfg, reload)  # the menu closed with the click: open it again without the deleted preset
         elif sub == "preview" and len(a) <= 1:
             name = a[0] if a else presets.active(cfg)
             if name:
