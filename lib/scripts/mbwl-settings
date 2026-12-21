@@ -167,7 +167,7 @@ def cava_colors() -> str:
 
 def title() -> str:
     """The name of the panel with the Mabox logo, above the search field."""
-    logo = os.path.expanduser("~/.icons/mabox-logo.svg")
+    logo = os.path.expanduser("~/.icons/mabox-logo-square.svg")
     return f"Settings,,{logo if os.path.isfile(logo) else ''},,header=1 title=1\n"
 
 
