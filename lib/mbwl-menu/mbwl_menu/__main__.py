@@ -62,6 +62,7 @@ ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu
 ap.add_argument("--max-height", type=int, help="tallest column in pixels; longer lists scroll")
 ap.add_argument("--center", action="store_true", help="open in the middle of the screen")
 ap.add_argument("--side", choices=("left", "right"), help="panel along a screen edge, full height unless panel_height is set")
+ap.add_argument("--place", choices=("root", "settings", "exit", "other"), help="open where the user chose for this menu: top (middle, against the bar), center or pointer")
 ap.add_argument("--at-pointer", action="store_true", help="open at the mouse pointer")
 ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
 ap.add_argument("--tag", default=ROOT)
@@ -115,11 +116,17 @@ try:
         cfg["menu_side"] = args.side
     if args.no_search:
         cfg["search"] = "false"
-    if args.center:
+    at_pointer = args.at_pointer and not args.center and not args.side
+    if args.place and not args.side:
+        where = cfg["place_" + args.place]
+        at_pointer = where == "pointer"
+        if not at_pointer:
+            cfg.update(menu_halign="center", menu_valign="top" if where == "top" else "center")
+    elif args.center:
         cfg.update(menu_halign="center", menu_valign="center")
     config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))
     reload = (lambda: parse(subprocess.run(["sh", "-c", args.csv_cmd], capture_output=True, text=True, timeout=30).stdout)) if args.csv_cmd else None
-    run(menus, cfg, args.tag, args.at_pointer and not args.center and not args.side, reload)
+    run(menus, cfg, args.tag, at_pointer, reload)
 finally:
     try:
         os.remove(lock)

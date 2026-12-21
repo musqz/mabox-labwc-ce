@@ -13,6 +13,7 @@ Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no fr
       title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
       panel_width 160-600 (side panels; empty = as opened), panel_height full|top|bottom (full height, or as tall as the list),
       frame_color accent|fg (empty = the theme border color), icon_theme (theme name, empty = desktop theme).
+      place_root|place_settings|place_exit|place_other top|center|pointer (where the start menu, the settings panel, the exit menu and the other menus like music open: middle against the bar, middle of the screen, or at the mouse),
       header thumb|off (the wallpaper picture with the menu name above a menu, or none), header_NAME the same for one menu (header_music; empty = follow header),
       profile and pc_* are written by the profile command only.
 Settings: [menu] in ~/.config/mabox-labwc-ce/mbwl.conf. The next menu start uses them; mbwl-menurc holds the rest.
@@ -28,7 +29,8 @@ import mbwl_profile  # noqa: E402
 
 DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radius": "0", "item_radius": "0",
             "menu_width": "220", "item_height": "20", "sep_thickness": "1", "sep_halign": "left", "font": "", "title_font": "", "title_size": "0", "search": "true",
-            "icon_theme": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true", "header": "thumb"}
+            "icon_theme": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true", "header": "thumb",
+            "place_root": "pointer", "place_settings": "top", "place_exit": "top", "place_other": "center"}
 PROFILE_KEYS = ("bg", "border", "fg", "accent", "accent_fg")  # stored as pc_<key>
 RANGES = {"font_size": (8, 24), "icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
           "menu_width": (120, 600), "item_height": (14, 60), "title_size": (8, 24), "panel_width": (160, 600), "sep_thickness": (0, 4)}
@@ -50,6 +52,9 @@ def check(key: str, val: str) -> str:
     elif key == "frame_color":
         if val not in ("", "accent", "fg"):
             sys.exit("mbwl-menucfg: frame_color must be accent, fg or empty (the theme border color)")
+    elif key.startswith("place_") and key in DEFAULTS:
+        if val not in ("top", "center", "pointer"):
+            sys.exit(f"mbwl-menucfg: {key} must be top, center or pointer")
     elif key == "panel_height":
         if val not in ("full", "top", "bottom"):
             sys.exit("mbwl-menucfg: panel_height must be full, top or bottom")

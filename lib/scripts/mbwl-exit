@@ -7,4 +7,4 @@ MBWL_EXIT_LOGO=$(mbwl-logo path)
 MBWL_EXIT_BANNER=$(timeout 3 mbwl-wallpaper --header 2>/dev/null)  # a slow thumbnail only drops the banner
 # the command runs in sh -c, where the variables are set
 # shellcheck disable=SC2016
-exec mbwl-menu --center --no-search --csv-cmd '[ -f "$MBWL_EXIT_LOGO" ] || MBWL_EXIT_LOGO=; printf "Exit,,%s,,header=1 title=1\n" "$MBWL_EXIT_LOGO"; [ -n "$MBWL_EXIT_BANNER" ] && printf ",,%s,,banner=1\n" "$MBWL_EXIT_BANNER"; cat "$MBWL_EXIT_CSV"'
+exec mbwl-menu --place exit --no-search --csv-cmd '[ -f "$MBWL_EXIT_LOGO" ] || MBWL_EXIT_LOGO=; printf "Exit,,%s,,header=1 title=1\n" "$MBWL_EXIT_LOGO"; [ -n "$MBWL_EXIT_BANNER" ] && printf ",,%s,,banner=1\n" "$MBWL_EXIT_BANNER"; cat "$MBWL_EXIT_CSV"'

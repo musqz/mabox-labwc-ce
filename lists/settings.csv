@@ -272,6 +272,7 @@ Shape and size,^checkout(menulook),applications-other
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
 Side panel size,^checkout(menupanel),view-restore
+Where menus open,^checkout(menuplace),view-restore
 Menu header (start menu and panels),^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
 ^sep(Edit)
@@ -289,6 +290,24 @@ Reset exit menu,mbwl-settings --do "mbwl-reset-wl exit" --tag menus,edit-undo
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
 
 {logo_panel}
+
+^tag(menuplace)
+^sep(Start menu)
+{menu:place_root=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_root=top" --tag menuplace,go-top
+{menu:place_root=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_root=center" --tag menuplace,view-fullscreen
+{menu:place_root=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_root=pointer" --tag menuplace,zoom-original
+^sep(Settings panel)
+{menu:place_settings=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_settings=top" --tag menuplace,go-top
+{menu:place_settings=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_settings=center" --tag menuplace,view-fullscreen
+{menu:place_settings=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_settings=pointer" --tag menuplace,zoom-original
+^sep(Exit menu)
+{menu:place_exit=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_exit=top" --tag menuplace,go-top
+{menu:place_exit=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_exit=center" --tag menuplace,view-fullscreen
+{menu:place_exit=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_exit=pointer" --tag menuplace,zoom-original
+^sep(Other menus: music, hotkeys, wallpaper)
+{menu:place_other=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_other=top" --tag menuplace,go-top
+{menu:place_other=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_other=center" --tag menuplace,view-fullscreen
+{menu:place_other=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_other=pointer" --tag menuplace,zoom-original
 
 ^tag(menuheader)
 ^sep(Image above a menu)
@@ -428,7 +447,7 @@ Personal autostart,geany $HOME/.config/mabox-labwc-ce/autostart.local,text-x-scr
 
 ^tag(keyboard)
 ^sep(Keyboard)
-Hotkey list,mbwl-menu --center --csv-cmd mbwl-keys,input-keyboard
+Hotkey list,mbwl-menu --place other --csv-cmd mbwl-keys,input-keyboard
 Edit hotkeys,geany $HOME/.config/mabox-labwc-ce/rc.xml,text-x-generic
 Reload labwc,labwc -r,view-refresh
 
