@@ -186,7 +186,7 @@ GLYPH_CSS = """
 
 CAPSULE_CSS = """
 /* every module as a pill (mbwl-bar capsules=true) */
-#image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music, #clock,
+#image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music, #custom-musictime, #clock,
 #cpu, #memory, #custom-hw-swap, #custom-hw-net, #custom-hw-io,
 #custom-capture, #custom-captureicon, #custom-updates, #custom-power {
   background-color: alpha(@mb_bg_alt, 0.9);
@@ -202,7 +202,7 @@ CAPSULE_CSS = """
   border-bottom: none;
 }
 
-#image:hover, #custom-wsedit:hover, #wireplumber:hover, #custom-music:hover,
+#image:hover, #custom-wsedit:hover, #wireplumber:hover, #custom-music:hover, #custom-musictime:hover,
 #custom-capture:hover, #custom-captureicon:hover, #custom-updates:hover, #custom-power:hover {
   background-color: alpha(@mb_accent, 0.5);
 }
@@ -228,7 +228,7 @@ def blocks_css(c: dict[str, str]) -> str:
     return f"""
 window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 
-#image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music,
+#image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music, #custom-musictime,
 #custom-capture, #custom-captureicon, #custom-updates, #custom-power {{
   background-color: alpha({block}, 0.95);
   border-radius: 0;
@@ -258,7 +258,7 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
   border-radius: 0;
 }}
 
-#image:hover, #custom-wsedit:hover, #wireplumber:hover, #custom-music:hover,
+#image:hover, #custom-wsedit:hover, #wireplumber:hover, #custom-music:hover, #custom-musictime:hover,
 #custom-capture:hover, #custom-captureicon:hover, #custom-updates:hover, #custom-power:hover {{
   background-color: {lit};
 }}

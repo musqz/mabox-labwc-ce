@@ -478,16 +478,6 @@ def menu():
     print("\n".join(keep_open(line) for line in out))
 
 
-def status():
-    """One line for the bar: the playing title, empty when nothing plays."""
-    if not running():
-        return
-    title = mpv("get_property", "media-title")[1]
-    if title:
-        paused = mpv("get_property", "pause")[1]
-        print("%s %s" % ("⏸" if paused else "♪", str(title).replace("\n", " ")[:40]))
-
-
 def bar():
     """JSON for the waybar title module: artist and title, class playing or paused, empty when nothing plays."""
     if not running():
@@ -882,8 +872,6 @@ def main(argv):
         pl_delete(args[0])
     elif cmd == "pick":
         pick_menu(args[0])
-    elif cmd == "status":
-        status()
     elif cmd == "bar":
         bar()
     elif cmd == "time":
@@ -928,7 +916,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|bar|time|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|bar|time|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":

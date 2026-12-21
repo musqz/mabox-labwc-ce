@@ -276,8 +276,9 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
                                  "on-click-right": "mbwl-menu --at-pointer --width 420 --csv-cmd 'mbwl-music menu'",
                                  "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
     if cfg["music_time"] == "true":
-        right["custom/musictime"] = {"exec": "mbwl-music time", "interval": 1, "return-type": "json", "tooltip": False,
-                                     "on-click": "mbwl-music toggle"}
+        right["custom/musictime"] = {"exec": "mbwl-music time", "interval": 2, "return-type": "json", "tooltip": False,
+                                     "on-click": "mbwl-music toggle", "on-click-right": "mbwl-menu --at-pointer --width 420 --csv-cmd 'mbwl-music menu'",
+                                     "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
     # the capture button sits left of the monitors; later quick-action buttons go here too
     if cfg["capture"] == "true":
         clicks = {"on-click": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot'", "on-click-middle": "mbwl-shot save area",
