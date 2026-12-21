@@ -16,7 +16,7 @@ Keys: capsules true|false (every button group as a pill), capsule_radius 0-40 (c
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"; 1-40 characters),
       clock_font (font family, empty = the bar font), clock_size 8-96 (pixels, empty = the bar font size),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
-      pager_label name|icon|dot (workspace buttons; names and icons: mbwl-workspaces),
+      pager_label name|icon|dot|numdot (workspace buttons; names and icons: mbwl-workspaces),
       tray_icon_size 12-96 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar up to 96 px, ignores scale),
       wallpaper_border white|bluegrey (frame of the wallpaper thumbnail),
       icons glyph|theme (capture, updates and power buttons: Symbols Nerd Font glyphs in the bar colors, or icons from the icon theme; glyph needs ttf-nerd-fonts-symbols),
@@ -52,7 +52,7 @@ DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper"
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "icon"}
-CHOICES = {"edge": ("top", "bottom"), "icons": ("glyph", "theme"), "task_text": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot"),
+CHOICES = {"edge": ("top", "bottom"), "icons": ("glyph", "theme"), "task_text": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot", "numdot"),
            "layer": ("top", "bottom", "background", "overlay"), "wallpaper_border": ("white", "bluegrey")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 120), "scale": (0.5, 3.0),
           "font_scale": (0.5, 3.0), "radius": (0, 40), "opacity": (0.0, 1.0),
@@ -230,6 +230,8 @@ def workspace_buttons(label: str) -> dict:
     mod = {"format": "{name}", "on-click": "activate", "disable-scroll": True, "sort-by-id": True}
     if label == "dot":
         mod.update({"format": "{icon}", "format-icons": {"active": "●", "default": "○"}})
+    elif label == "numdot":
+        mod.update({"format": "{name} {icon}", "format-icons": {"active": "◉", "default": "○"}})
     elif label == "icon":
         try:
             saved = json.loads(subprocess.run([os.path.join(HERE, "mbwl-workspaces"), "icons"], capture_output=True, text=True, check=True).stdout)

@@ -48,13 +48,13 @@ class PresetTest(unittest.TestCase):
         bar.preset_cmd(list(args), bar.load(), False)
 
     def test_built_ins_are_listed_and_protected(self):
-        self.assertTrue({"Round capsules", "Square icons", "Transparent capsules"} <= set(presets.names()))
+        self.assertTrue({"Round capsules", "Square icons", "Transparent capsules", "Flat blocks"} <= set(presets.names()))
         for cmd in (("delete", "Round capsules"), ("rename", "Round capsules", "x"), ("save", "Round capsules")):
             with self.assertRaises(SystemExit, msg=cmd):
                 self.run_cmd(*cmd)
 
     def test_built_ins_set_their_own_layout(self):
-        for n in ("Round capsules", "Square icons", "Transparent capsules"):
+        for n in ("Round capsules", "Square icons", "Transparent capsules", "Flat blocks"):
             self.assertTrue({"width", "floating", "margin"} <= set(presets.read(n)), n)
 
     def test_shipped_presets_are_valid(self):
