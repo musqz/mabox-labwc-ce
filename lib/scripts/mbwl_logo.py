@@ -37,8 +37,10 @@ def ce_file() -> str:
 
 def write_ce(accent: str, surface: str) -> None:
     os.makedirs(data_dir(), exist_ok=True)
-    with open(ce_file(), "w", encoding="utf-8") as fh:
+    tmp = f"{ce_file()}.{os.getpid()}.tmp"  # readers must not see a half-written file
+    with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(CE.format(accent=accent, surface=surface))
+    os.replace(tmp, ce_file())
 
 
 def style() -> str:
@@ -61,7 +63,10 @@ def use(name: str) -> None:
     if name not in LABELS:
         raise ValueError(f"unknown style {name}: use {', '.join(LABELS)}")
     if name == "ce" and not os.path.isfile(ce_file()):
-        subprocess.run(["mbwl-colors", "refresh"], check=False, capture_output=True, timeout=60)
+        try:
+            subprocess.run(["mbwl-colors", "refresh"], check=False, capture_output=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError(f"could not make the CE logo: {exc}") from exc
     mbwl_conf.save("logo", {"style": name})
 
 
@@ -86,9 +91,11 @@ def remove() -> None:
 
 def pick() -> str:
     """Ask for an SVG; "" when cancelled."""
-    out = subprocess.run(["yad", "--file", "--center", "--width=1000", "--height=650", "--title=Logo (SVG)", "--file-filter=SVG | *.svg",
-                          f"--filename={os.path.expanduser('~/Pictures')}/"], capture_output=True, text=True, check=False).stdout.strip()
-    return out
+    try:
+        return subprocess.run(["yad", "--file", "--center", "--width=1000", "--height=650", "--title=Logo (SVG)", "--file-filter=SVG | *.svg",
+                               f"--filename={os.path.expanduser('~/Pictures')}/"], capture_output=True, text=True, check=False).stdout.strip()
+    except OSError as exc:
+        raise ValueError("yad is not installed") from exc
 
 
 def status() -> dict[str, str]:
