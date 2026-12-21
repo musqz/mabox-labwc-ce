@@ -243,6 +243,7 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 #workspaces button, #taskbar button {{
   background-color: {block};
   border-radius: 0;
+  border-bottom: none;
   margin: 0 1px;
 }}
 
@@ -252,6 +253,10 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 
 #workspaces button, #custom-wsedit {{
   min-width: 20px;
+}}
+
+#custom-music, #custom-musictime {{
+  padding: 0 10px;
 }}
 
 #workspaces button {{
@@ -272,7 +277,8 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 }}
 
 #image:hover, #custom-wsedit:hover, #wireplumber:hover, #custom-music:hover, #custom-musictime:hover,
-#custom-capture:hover, #custom-captureicon:hover, #custom-updates:hover, #custom-power:hover {{
+#custom-capture:hover, #custom-captureicon:hover, #custom-updates:hover, #custom-power:hover,
+#workspaces button:hover, #taskbar button:hover {{
   background-color: {lit};
 }}
 
