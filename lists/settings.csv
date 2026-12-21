@@ -36,7 +36,7 @@ Basics,^checkout(barbasics),preferences-desktop
 {bar:power} Power button,mbwl-settings --do "mbwl-bar power toggle" --tag bar,system-shutdown
 {bar:tray} System tray,mbwl-settings --do "mbwl-bar tray toggle" --tag bar,preferences-system-notifications
 {bar:volume} Volume,mbwl-settings --do "mbwl-bar volume toggle" --tag bar,multimedia-volume-control
-{bar:music} Now playing,mbwl-settings --do "mbwl-bar music toggle" --tag bar,audio-x-generic
+{bar:music} Now playing,^checkout(nowplaying),audio-x-generic
 {bar:capture} Capture button,mbwl-settings --do "mbwl-bar capture toggle" --tag bar,camera-photo
 {bar:updates} Updates button,mbwl-settings --do "mbwl-bar updates toggle" --tag bar,system-software-update
 ^sep(Position)
@@ -130,6 +130,15 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 {bar:width=80} 80%,mbwl-settings --do "mbwl-bar set width=80" --tag barwidth,view-restore
 {bar:width=75} 75%,mbwl-settings --do "mbwl-bar set width=75" --tag barwidth,view-restore
 {bar:width=70} 70%,mbwl-settings --do "mbwl-bar set width=70" --tag barwidth,view-restore
+
+^tag(nowplaying)
+^sep(Title in the bar)
+{bar:music} Show now playing,mbwl-settings --do "mbwl-bar music toggle" --tag nowplaying,audio-x-generic
+^sep(Title length)
+{bar:music_width=25} Short,mbwl-settings --do "mbwl-bar set music_width=25" --tag nowplaying,zoom-out
+{bar:music_width=40} Normal,mbwl-settings --do "mbwl-bar set music_width=40" --tag nowplaying,zoom-original
+{bar:music_width=70} Long,mbwl-settings --do "mbwl-bar set music_width=70" --tag nowplaying,zoom-in
+{bar:music_width=100} Longest,mbwl-settings --do "mbwl-bar set music_width=100" --tag nowplaying,zoom-in
 
 ^tag(tasks)
 ^sep(Running apps)

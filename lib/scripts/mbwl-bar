@@ -13,7 +13,7 @@ usage: mbwl-bar status
 Keys: capsules true|false (every button group as a pill), blocks true|false (flat bar: colored blocks for the clock, the monitors and the network), capsule_radius 0-40 (corner of a pill; 20 or more is fully round), edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40 (the gap to the screen edge), floating true|false (false: no gap),
       thickness 20-120, scale 0.5-3 (icons), font_scale 0.5-3, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
-      task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"; 1-40 characters),
+      task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), music_width 10-150 (characters of the playing title), clock_format (strftime, e.g. "%a %H:%M"; 1-40 characters),
       clock_font (font family, empty = the bar font), clock_size 8-96 (pixels, empty = the bar font size),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       pager_label name|icon|dot|numdot (workspace buttons; names and icons: mbwl-workspaces),
@@ -50,15 +50,15 @@ WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
 DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "capture": "true", "updates": "true", "icons": "glyph", "capsules": "false", "blocks": "true", "capsule_radius": "20", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "100", "margin": "0", "floating": "false",
             "thickness": "30", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.6", "output": "*",
-            "layer": "top", "border_width": "0", "widget_spacing": "1", "task_text": "true", "task_width": "120",
+            "layer": "top", "border_width": "0", "widget_spacing": "1", "task_text": "true", "task_width": "120", "music_width": "40",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "numdot"}
 CHOICES = {"edge": ("top", "bottom"), "icons": ("glyph", "theme"), "task_text": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot", "numdot"),
            "layer": ("top", "bottom", "background", "overlay"), "wallpaper_border": ("white", "bluegrey")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 120), "scale": (0.5, 3.0),
           "font_scale": (0.5, 3.0), "radius": (0, 40), "opacity": (0.0, 1.0),
-          "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400),
+          "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400), "music_width": (10, 150),
           "capsule_radius": (0, 40), "tray_icon_size": (12, 96), "wallpaper_size": (16, 96)}
-INTEGERS = ("width", "margin", "capsule_radius", "thickness", "radius", "border_width", "widget_spacing", "task_width", "tray_icon_size", "wallpaper_size")
+INTEGERS = ("width", "margin", "capsule_radius", "thickness", "radius", "border_width", "widget_spacing", "task_width", "music_width", "tray_icon_size", "wallpaper_size")
 TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "music", "capture", "updates", "task_text", "capsules", "blocks")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
@@ -272,7 +272,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     right: dict[str, dict] = {}
     # the title changes length, so it sits at the left end of the right side and moves nothing else
     if cfg["music"] == "true":
-        right["custom/music"] = {"exec": "mbwl-music bar", "interval": 3, "return-type": "json", "max-length": 40, "escape": True, "on-click": "mbwl-music toggle",
+        right["custom/music"] = {"exec": "mbwl-music bar", "interval": 3, "return-type": "json", "max-length": int(cfg["music_width"]), "escape": True, "on-click": "mbwl-music toggle",
                                  "on-click-right": "mbwl-menu --at-pointer --width 420 --csv-cmd 'mbwl-music menu'",
                                  "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
     # the capture button sits left of the monitors; later quick-action buttons go here too
