@@ -396,6 +396,8 @@ def main(argv: list[str]) -> None:
         if reload and os.environ.get("WAYLAND_DISPLAY"):
             restart()
     elif cmd == "reset":
+        mbwl_conf.save("bar", DEFAULTS)  # mbwl-wallpaper reads the frame from the file
+        subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
         write(dict(DEFAULTS), reload)
     elif cmd == "set" and len(args) > 1 and all("=" in a for a in args[1:]):
         for a in args[1:]:
