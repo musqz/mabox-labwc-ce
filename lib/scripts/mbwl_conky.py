@@ -22,6 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
+import mbwl_logo  # noqa: E402
 import mbwl_profile  # noqa: E402
 
 CONKY_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "conky")
@@ -683,7 +684,11 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         out += [act(radio(tpl_get(path, 6) == str(n)) + f"{n} px", "tpl", path, "6", str(n)) for n in DATE_SIZES]
     elif view == "logo":
         size = tpl_get(path, 1)
-        out += ["^sep(Logo)", act("Choose image...", "logo-image", path), "^sep(Size)"]
+        out.append("^sep(Logo)")
+        for name, label in mbwl_logo.LABELS.items():
+            if name != "custom" or mbwl_logo.status()["custom"] == "true":
+                out.append(act(radio(mbwl_logo.style() == name) + label, "logo-style", path, name) + "," + (mbwl_logo.path(name) or "image-x-generic"))
+        out += [act("Add SVG...", "logo-style", path, "add") + ",list-add", act("Choose image...", "logo-image", path), "^sep(Size)"]
         out += [act(radio(size == f"{n}x{n}") + f"{n} px", "logo-size", path, str(n)) for n in LOGO_SIZES]
         fg, bg, reverse = colors_module().logo_settings()
         out.append("^sep(Logo colors)")
@@ -810,6 +815,9 @@ def apply_action(argv: list[str]) -> None:
     elif cmd == "logo-colors":
         subprocess.run(["mbwl-colors", "logo", *argv[2:]], check=False)
         return
+    elif cmd == "logo-style":  # mbwl-logo points every logo conky at the new style and starts them again
+        subprocess.run(["mbwl-logo", "add" if argv[2] == "add" else "set", *([] if argv[2] == "add" else [argv[2]])], check=False)
+        return
     elif cmd == "logo-image":
         out = subprocess.run(["yad", "--file", "--title=Choose an image", "--file-filter=Images | *.svg *.png *.jpg *.jpeg *.webp"],
                              capture_output=True, text=True, check=False).stdout.strip()
@@ -886,7 +894,7 @@ def main(argv: list[str]) -> None:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
         sys.stdout.write(menu_csv(argv[1], *argv[2:4]))
-    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["follow"], ["tpl"], ["clock-size"], ["logo-size"], ["logo-colors"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
+    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["follow"], ["tpl"], ["clock-size"], ["logo-size"], ["logo-colors"], ["logo-style"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:
         toggle()
