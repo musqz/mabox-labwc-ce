@@ -117,6 +117,14 @@ class PresetTest(unittest.TestCase):
         mbwl_conf.save("bar", {"width": "33"})
         self.assertEqual(presets.active(bar.load()), "")
 
+    def test_menu_quotes_names_and_marks_the_active_preset(self):
+        self.run_cmd("save", "my bar")
+        text = bar.preset_menu(bar.load())
+        self.assertIn("◉ my bar,mbwl-settings --do \"mbwl-bar preset load 'my bar'\" --tag barpresets,", text)
+        self.assertIn("○ Floating top,", text)
+        self.assertIn("^tag(barpresetdelete)\nmy bar,", text)
+        self.assertNotIn("Floating top,mbwl-settings --do \"mbwl-bar preset delete", text)
+
     def test_geometry(self):
         out = [{"name": "A", "enabled": True, "scale": 1, "position": {"x": 100, "y": 50}, "transform": "normal",
                 "modes": [{"width": 1000, "height": 600, "current": True}]}]

@@ -56,7 +56,7 @@ def render(header_on: bool = True, only: str = "") -> str:
                "colorize": lambda: {t: mbwl_profile.assigned(t) for t in mbwl_profile.TOOLS}}
     wanted = set(loaders) if not only else set(re.findall(r"\{(\w+):", text)) & set(loaders) | {"menu"}
     blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"),
-                     "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
+                     "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{bar_presets}\n": lambda: output("mbwl-bar", "preset", "menu"), "{greeter_colors}\n": greeter_colors,
                      "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
                      "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel}
     # every status and generated block is a tool run of 30-60 ms: run them together

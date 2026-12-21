@@ -9,7 +9,7 @@ usage: mbwl-bar status
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar restart    rebuild the bar and start waybar anew (workspace buttons, icons)
        mbwl-bar reset
-       mbwl-bar preset list|new|save NAME|load NAME|rename OLD [NEW]|delete NAME|preview [NAME]   named sets of the settings
+       mbwl-bar preset list|menu|new|save NAME|load NAME|rename OLD [NEW]|delete NAME|preview [NAME]   named sets of the settings
 Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40 (the gap to the screen edge), floating true|false (false: no gap),
       thickness 20-120, scale 0.5-3 (icons), font_scale 0.5-3, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
@@ -440,11 +440,35 @@ def load_preset(name: str, cfg: dict[str, str], reload: bool) -> None:
         preview(cfg, name, 2.0 if pager else 1.2)
 
 
+def preset_menu(cfg: dict[str, str]) -> str:
+    """csv for the settings panel: a row per preset with its preview, the active one marked, then the actions."""
+    def label(n: str) -> str:
+        return "~" + n if n[0] in "#@^." else n
+
+    now = presets.active(cfg)
+    back = 'mbwl-settings --do "mbwl-bar preset {}" --tag barpresets,'
+    out = "^tag(barpresets)\n^sep(Presets)\n"
+    for n in presets.names():
+        thumb = presets.png(n)
+        out += f"{'◉' if n == now else '○'} {label(n)},{back.format('load \'' + n + '\'')}{thumb if os.path.isfile(thumb) else 'preferences-desktop'},,size=240\n"
+    out += f"Save current as...,{back.format('new')}document-save\n"
+    if now:
+        out += f"Refresh preview of {label(now)},{back.format('preview \'' + now + '\'')}view-refresh\n"
+    own = [n for n in presets.names() if not presets.builtin(n)]
+    if own:
+        out += "Rename,^checkout(barpresetrename),accessories-text-editor\nDelete,^checkout(barpresetdelete),edit-delete\n"
+        out += "^tag(barpresetrename)\n" + "".join(f"{label(n)},{back.format('rename \'' + n + '\'')}accessories-text-editor\n" for n in own)
+        out += "^tag(barpresetdelete)\n" + "".join(f"{label(n)},{back.format('delete \'' + n + '\'')}edit-delete\n" for n in own)
+    return out
+
+
 def preset_cmd(args: list[str], cfg: dict[str, str], reload: bool) -> None:
     sub, a = (args[0] if args else "list"), args[1:]
     try:
         if sub == "list" and not a:
             print("\n".join(presets.names()))
+        elif sub == "menu" and not a:
+            print(preset_menu(cfg), end="")
         elif sub == "new" and not a:
             name = ask_name("New bar preset", "Name of the preset (the current bar is saved under it):")
             if name:
