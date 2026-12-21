@@ -263,3 +263,12 @@ class GraphBlocksTest(unittest.TestCase):
         self.assertIn("#custom-hw-net { background-color: #0a1a3a; color: #ffffff;", css)
         self.assertIn("#cpu { background-color: #70b433; color: #101418;", css)
         self.assertIn("#custom-hw-io { background-color: #ff5e56;", css)
+
+
+class BlockContrastTest(unittest.TestCase):
+    def test_blocks_are_tinted_and_keep_contrast_with_the_text(self):
+        for c in ({"bg": "#1a1b26", "fg": "#c0caf5", "accent": "#7aa2f7"}, {"bg": "#f5f5f5", "fg": "#202020", "accent": "#d81b60"}):
+            for t in (0.42, 0.62):
+                col = mc.block_color(c, t)
+                self.assertGreaterEqual(mc.contrast(col, c["fg"]), 4.5, (c, t))
+                self.assertNotEqual(col, c["bg"])
