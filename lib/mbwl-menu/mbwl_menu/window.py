@@ -132,9 +132,12 @@ def locate_pointer(timeout_ms: int = 400):
 
 
 class MenuWindow(Gtk.Window):
-    def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None):
+    def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None, reload=None):
         super().__init__()
-        self.menus, self.cfg, self.at = menus, cfg, at
+        self.menus, self.cfg, self.at, self.reload = menus, cfg, at, reload
+        self.head_widget = None
+        self.refreshing = False
+        self.refresh_again = False
         self.glyph_font = self._glyph_font() if cfg.get("glyph_icons") == "true" else ""
         self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "bottom")
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
@@ -158,8 +161,9 @@ class MenuWindow(Gtk.Window):
         self.fixed = Gtk.Fixed()
         self.add(self.fixed)
         # a narrow thumbnail column must not be held open by the entry
-        self.entry = Gtk.Entry(placeholder_text="Type to search", width_chars=1)
+        self.entry = Gtk.Entry(width_chars=1)
         self.entry.connect("changed", self.on_search)
+        self.entry.connect_after("draw", self.draw_hint)  # GTK hides a placeholder while the entry has focus
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
         self.connect("destroy", Gtk.main_quit)
@@ -168,18 +172,89 @@ class MenuWindow(Gtk.Window):
         self.add_column(tag)
         self.cols[0].box.pack_start(self.entry, False, False, 2)
         self.cols[0].box.reorder_child(self.entry, 0)
-        head = next((i for i in self.menus.get(tag, []) if self.is_header(i)), None)
-        if head:  # a header row sits above the search field, outside the list
-            try:
-                width = self.cols[0].width - 2 * (num(cfg, "menu_border") + num(cfg, "menu_padding_left"))
-                widget = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(head.icon, width, -1, True))
-                self.cols[0].box.pack_start(widget, False, False, 0)
-                self.cols[0].box.reorder_child(widget, 0)
-            except Exception:
-                pass
+        self.set_header()
         self.entry.set_no_show_all(cfg.get("search") == "false")
         self.show_all()
         self.layout()
+
+    def set_header(self) -> None:
+        head = next((i for i in self.menus.get(self.tag0, []) if self.is_header(i)), None)
+        if head:  # a header row sits above the search field, outside the list
+            try:
+                width = self.cols[0].width - 2 * (num(self.cfg, "menu_border") + num(self.cfg, "menu_padding_left"))
+                widget = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(head.icon, width, -1, True))
+            except Exception:
+                return
+            if self.head_widget:
+                self.head_widget.destroy()
+            self.head_widget = widget
+            self.cols[0].box.pack_start(widget, False, False, 0)
+            self.cols[0].box.reorder_child(widget, 0)
+            widget.show()
+
+    def schedule_refresh(self) -> None:
+        """After a refresh=1 command: build the menu again, twice, since a player needs a moment to show its new state."""
+        if self.reload:
+            for ms in (700, 2500):
+                GLib.timeout_add(ms, self.refresh)
+
+    def refresh(self) -> bool:
+        if self.refreshing:
+            self.refresh_again = True  # run once more when the job in flight is done
+        else:
+            self.refreshing = True
+            threading.Thread(target=self._refresh_job, daemon=True).start()
+        return False
+
+    def _refresh_job(self) -> None:
+        try:
+            new = self.reload()
+        except Exception:
+            new = None
+        GLib.idle_add(self._refresh_done, new)
+
+    def _refresh_done(self, new) -> bool:
+        self.refreshing = False
+        if self.refresh_again:
+            self.refresh_again = False
+            self.refresh()
+        if not new or not self.get_realized():
+            return False
+        for tag, items in self.menus.items():  # flyouts of ^pipe() and search results are kept as they were
+            if tag.startswith("pipe:"):
+                new.setdefault(tag, items)
+        self.menus = new
+        self.set_header()
+        for ci, col in enumerate(self.cols):
+            if ci >= len(self.cols):
+                break
+            sub = col.rows[col.open].submenu if col.open is not None and col.open < len(col.rows) else None
+            sel = col.list.get_selected_row()
+            was = col.rows[sel.get_index()] if sel and sel.get_index() < len(col.rows) else None
+            index = sel.get_index() if was else None
+            self.fill(col)
+            if sub:
+                col.open = next((n for n, it in enumerate(col.rows) if it.submenu == sub), None)
+                if col.open is None:
+                    self.close_after(ci)
+            if was:  # the same row by what it says and does: rows above it may have come or gone
+                n = next((n for n, it in enumerate(col.rows) if (it.desc, it.cmd, it.submenu) == (was.desc, was.cmd, was.submenu)), None)
+                n = n if n is not None else index if index < len(col.rows) else None  # a Pause row that became Play stays put
+                if n is not None:
+                    col.list.select_row(col.list.get_row_at_index(n))
+            col.width = self.col_width(col.tag)  # a new title may be wider
+            col.box.set_size_request(col.width, -1)
+        self.layout()
+        return False
+
+    @staticmethod
+    def draw_hint(entry, cr) -> bool:
+        if not entry.get_text():
+            color = entry.get_style_context().get_color(Gtk.StateFlags.NORMAL)
+            cr.set_source_rgba(color.red, color.green, color.blue, 0.45)
+            cr.move_to(*entry.get_layout_offsets())
+            PangoCairo.show_layout(cr, entry.create_pango_layout("Search"))
+        return False
 
     def _layer_shell(self) -> None:
         GtkLayerShell.init_for_window(self)
@@ -312,7 +387,8 @@ class MenuWindow(Gtk.Window):
             for it in self.menus.get(col.tag, []):
                 if it.pipe:  # searchable like a listed menu: run the pipes of the first column, not nested ones
                     self.load("pipe:" + it.pipe)
-            rows = search_hits(self.menus, query, self.searches) + self.search_rows(query)
+            pins = [i for i in self.menus.get(col.tag, []) if re.search(r"\bpin=1\b", i.meta)]  # pin=1 stays listed while searching
+            rows = self.search_rows(query) + [i for i in search_hits(self.menus, query, self.searches) if i not in pins] + pins
         else:
             rows = [i for i in self.items(col.tag) if i.kind != "back" and not (col.tag == self.tag0 and self.is_header(i))]
         col.rows = rows
@@ -645,13 +721,13 @@ class MenuWindow(Gtk.Window):
                 self.open_sub(ci, i, focus=True)
         elif it.cmd:
             self.run(it)
-            self.close_menu()
+            if re.search(r"\brefresh=1\b", it.meta):  # refresh=1 also builds the menu again from its command
+                self.schedule_refresh()
+            if not re.search(r"\bkeep=1\b", it.meta):  # keep=1 leaves the menu open for the next action
+                self.close_menu()
 
     def close_level(self) -> bool:
         """Close the active flyout, or clear the search; False when nothing is left to close."""
-        if self.entry.get_text():
-            self.entry.set_text("")
-            return True
         if self.active > 0:
             self.close_after(self.active - 1)
             self.layout()
@@ -659,6 +735,9 @@ class MenuWindow(Gtk.Window):
         if len(self.cols) > 1:
             self.close_after(0)
             self.layout()
+            return True
+        if self.entry.get_text():
+            self.entry.set_text("")
             return True
         return False
 
@@ -713,6 +792,6 @@ class MenuWindow(Gtk.Window):
         self.destroy()
 
 
-def run(menus, cfg, tag=ROOT, at_pointer=False) -> None:
-    MenuWindow(menus, cfg, tag, locate_pointer() if at_pointer else None)
+def run(menus, cfg, tag=ROOT, at_pointer=False, reload=None) -> None:
+    MenuWindow(menus, cfg, tag, locate_pointer() if at_pointer else None, reload)
     Gtk.main()

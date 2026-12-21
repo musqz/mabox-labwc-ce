@@ -6,7 +6,9 @@
   mbwl-music play-url | add        play the clipboard URL | add the playing track to Favourites
   mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I
 """
+import fcntl
 import glob
+import http.client
 import json
 import os
 import random
@@ -195,6 +197,20 @@ def esc(text, width=70):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(",", "‚").replace("\n", " ")
 
 
+CLOSING = ("mbwl-menu",)
+
+
+def keep_open(line):
+    """Mark a command row keep=1 refresh=1: the menu stays open and builds itself again; the finder row closes it."""
+    if line.startswith(("^", ",")) or "," not in line:
+        return line
+    rest = line.split(",", 1)[1]
+    cmd = rest.split(",", 1)[0]
+    if cmd.startswith("^") or cmd.startswith(CLOSING) or rest.count(",") > 1:
+        return line
+    return line + (",,keep=1 refresh=1" if "," in rest else ",,,keep=1 refresh=1")
+
+
 def menu():
     out = []
     ok = running()
@@ -213,27 +229,26 @@ def menu():
             out.append("Previous,mbwl-music prev,media-skip-backward")
         out.append("Stop,mbwl-music stop,media-playback-stop")
         out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
-    out.append("^sep(Listen)")
-    out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
-    out.append("YouTube,^search(mbwl-music search yt \"$1\"),system-search")
-    out.append("Radio stations,^search(mbwl-music search radio \"$1\"),system-search")
     tracks, stations = read_groups(TRACKS), read_groups(STATIONS, True)
     os.makedirs(PLAYLISTS, exist_ok=True)
     lists = playlist_files()
     recent = read_m3u(RECENT)
     fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
-    if fav is not None or recent or lists or tracks or stations:
-        out.append("^sep(Library)")
-    if fav is not None:
-        out.append("Favourites,^checkout(pl-%d),folder" % fav)
+    out.append("^sep(Listen)")
+    out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
     if recent:
         out.append("Recent,^checkout(recent),folder")
+    if fav is not None:
+        out.append("Favourites,^checkout(pl-%d),folder" % fav)
     if lists:
         out.append("Playlists,^checkout(pls),folder")
-    if tracks:
-        out.append("Categories,^checkout(cats),folder")
+    out.append("^sep(Radio)")
     if stations:
         out.append("Radio,^checkout(radio),folder")
+    out.append("Find stations,mbwl-menu --center --csv-cmd \"mbwl-music finder\",system-search")
+    if tracks:
+        out.append("^sep(Library)")
+        out.append("Categories,^checkout(cats),folder")
     out.append("^sep(More)")
     out.append("Tools,^checkout(tools),folder")
     left = sleep_left()
@@ -286,7 +301,7 @@ def menu():
     out.append("Edit tracks,xdg-open " + shlex.quote(TRACKS))
     out.append("Edit playlists,xdg-open " + shlex.quote(PLAYLISTS))
     out.append("Edit stations,xdg-open " + shlex.quote(STATIONS))
-    print("\n".join(out))
+    print("\n".join(keep_open(line) for line in out))
 
 
 def status():
@@ -409,49 +424,148 @@ def append(what, target):
     notify("Added to %s: %s" % (name, title))
 
 
-def search(kind, text):
-    """Print the results of a YouTube or radio-browser search as menu rows; the rows open `result N`."""
-    found = []
-    if kind == "yt":
-        if not shutil.which("yt-dlp"):
-            print("yt-dlp is not installed")
-            return
+KEEP = ",,,keep=1"  # the finder menu stays open after an add
+RADIO_SERVERS = ("all", "de1", "de2", "at1")
+
+
+def radio_query(deadline, **params):
+    """Stations from radio-browser.info matching params, most clicked first; tries the next server when one fails."""
+    qs = urllib.parse.urlencode({**params, "hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 20})
+    for host in RADIO_SERVERS:
+        if time.time() > deadline:
+            break
+        req = urllib.request.Request("https://%s.api.radio-browser.info/json/stations/search?%s" % (host, qs), headers={"User-Agent": "mbwl-music"})
         try:
-            out = subprocess.run(["yt-dlp", "ytsearch10:" + text, "--flat-playlist", "--print", "%(title)s\t%(url)s"],
-                                 capture_output=True, text=True, timeout=25, check=False).stdout
-        except subprocess.TimeoutExpired:
-            print("The search timed out")
-            return
-        found = [tuple(line.split("\t", 1)) for line in out.splitlines() if "\t" in line]
-        found = [(t, u) for t, u in found if re.fullmatch(r"https?://\S+", u)]
-    else:
-        url = "https://de1.api.radio-browser.info/json/stations/byname/%s?limit=15&hidebroken=true&order=clickcount&reverse=true" % urllib.parse.quote(text)
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mbwl-music"}), timeout=15) as r:
-                found = [(str(st.get("name") or st["url_resolved"]).strip(), st["url_resolved"]) for st in json.load(r) if st.get("url_resolved")]
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            print("The search failed")
-            return
+            with urllib.request.urlopen(req, timeout=4) as r:
+                return json.load(r)
+        except (OSError, ValueError, http.client.HTTPException):
+            continue
+    return None
+
+
+def finder():
+    """Menu with only the online station search: type a name or tag, press Enter. Back returns to the music menu."""
+    print("Find stations,^search(mbwl-music find \"$1\"),system-search")
+    print("Back,mbwl-menu --center --csv-cmd \"mbwl-music menu\",go-previous,,pin=1")
+
+
+def find(text):
+    """Print stations whose name or tag matches text as menu rows; the rows open `result ID:N`."""
+    deadline = time.time() + 20  # the menu gives up on a search after 30 s
+    hits = [radio_query(deadline, name=text), radio_query(deadline, tag=text)]
+    if all(h is None for h in hits):
+        print("The search failed")
+        return
+    seen, found = set(), []
+    for st in sorted((st for h in hits for st in h or []), key=lambda st: -(st.get("clickcount") or 0)):
+        url = st.get("url_resolved") or ""
+        if re.fullmatch(r"https?://[^\s,]+", url) and url not in seen:  # a comma would split the row in stations.csv
+            seen.add(url)
+            found.append((str(st.get("name") or url).strip(), url))
     if not found:
         return
     sid = "%x" % time.time_ns()
+    os.makedirs(SEARCHES, exist_ok=True)
     write_m3u(os.path.join(SEARCHES, sid + ".m3u"), found)
+    with open(os.path.join(SEARCHES, sid + ".query"), "w", encoding="utf-8") as f:
+        f.write(text)
     for old in sorted(glob.glob(os.path.join(SEARCHES, "*.m3u")), key=os.path.getmtime)[:-10]:
         os.unlink(old)
+        if os.path.exists(old[:-4] + ".query"):
+            os.unlink(old[:-4] + ".query")
     for n, (title, _) in enumerate(found):
         print("%s,^pipe(mbwl-music result %s:%d)" % (esc(title), sid, n))
 
 
 def result_menu(what):
     print("Play,mbwl-music result-play %s,media-playback-start" % what)
-    print("Add to Favourites,mbwl-music append %s fav" % what)
+    print("Add to Favourites,mbwl-music append %s fav%s" % (what, KEEP))
     print("Add to playlist,^pipe(mbwl-music pick %s),folder" % what)
+    if what != "playing":
+        print("Add to radio group,^pipe(mbwl-music group-pick %s),folder" % what)
+
+
+def group_name(text):
+    return re.sub(r"\s+", " ", text.replace(",", " ")).strip()[:30] or "Found"
+
+
+def group_pick_menu(what):
+    """Radio groups of stations.csv, and a new group named after the search text."""
+    for n, (name, _) in enumerate(read_groups(STATIONS, True)):
+        print("%s,mbwl-music add-station %s %d%s" % (esc(name), what, n, KEEP))
+    try:
+        with open(os.path.join(SEARCHES, os.path.basename(what.split(":")[0]) + ".query"), encoding="utf-8") as f:
+            query = f.read()
+    except OSError:
+        query = ""
+    print("New group: %s,mbwl-music add-station %s new%s" % (esc(group_name(query)), what, KEEP))
+
+
+def add_station(what, target):
+    """Append a search result to radio group N of stations.csv, or to a new group named after the search."""
+    title, url = result_track(what)
+    title = re.sub(r"\s+", " ", title.replace(",", " ")).strip()
+    os.makedirs(os.path.dirname(STATIONS), exist_ok=True)
+    lock = open(STATIONS + ".lock", "w")  # two quick clicks must not lose a row
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    groups = read_groups(STATIONS, True)
+    for name, items in groups:
+        if url in (u for _, u in items):
+            notify("Already in %s" % name)
+            return
+    try:
+        with open(STATIONS, encoding="utf-8", errors="surrogateescape") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        lines = []
+    if target == "new":
+        try:
+            with open(os.path.join(SEARCHES, os.path.basename(what.split(":")[0]) + ".query"), encoding="utf-8") as f:
+                name = group_name(f.read())
+        except OSError:
+            name = "Found"
+        gi = next((n for n, (g, _) in enumerate(groups) if g == name), None)
+        if gi is None:
+            at = len(lines) - 1 if lines and lines[-1].strip().startswith("END,") else len(lines)
+            lines[at:at] = ["%s,-" % name, "%s,%s" % (title, url)]
+    else:
+        gi = int(target)
+        name = groups[gi][0]
+    if gi is not None:
+        lines.insert(station_row_end(lines, gi), "%s,%s" % (title, url))
+    if os.path.exists(STATIONS):
+        shutil.copyfile(STATIONS, STATIONS + ".bak")
+    tmp = STATIONS + ".tmp%d" % os.getpid()
+    with open(tmp, "w", encoding="utf-8", errors="surrogateescape") as f:
+        f.write("\n".join(lines) + "\n")
+    os.replace(tmp, STATIONS)
+    notify("Added to %s: %s" % (name, title))
+
+
+def station_row_end(lines, gi):
+    """Index in lines just after the last row of group gi, counted the way read_groups counts."""
+    g, end = -1, len(lines)
+    for i, line in enumerate(lines):
+        line = line.strip()
+        if not line or "," not in line:
+            continue
+        title, url = (p.strip() for p in line.split(",")[:2])
+        if url == "-":
+            if title == "END":
+                continue
+            g += 1
+        elif url and g < 0:
+            g = 0
+        if g == gi:
+            end = i + 1
+    return end
 
 
 def pick_menu(what):
-    print("Favourites,mbwl-music append %s fav" % what)
+    keep = KEEP if what != "playing" else ""
+    print("Favourites,mbwl-music append %s fav%s" % (what, keep))
     for n, f in enumerate(playlist_files()):
-        print("%s,mbwl-music append %s %d" % (esc(os.path.basename(f)[:-4]), what, n))
+        print("%s,mbwl-music append %s %d%s" % (esc(os.path.basename(f)[:-4]), what, n, keep))
 
 
 def main(argv):
@@ -472,8 +586,14 @@ def main(argv):
         append("playing", "fav")
     elif cmd == "append":
         append(args[0], args[1])
-    elif cmd == "search":
-        search(args[0], " ".join(args[1:]))
+    elif cmd == "finder":
+        finder()
+    elif cmd == "find":
+        find(" ".join(args))
+    elif cmd == "group-pick":
+        group_pick_menu(args[0])
+    elif cmd == "add-station":
+        add_station(args[0], args[1])
     elif cmd == "result":
         result_menu(args[0])
     elif cmd == "result-play":
@@ -510,7 +630,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|search yt|radio TEXT|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":

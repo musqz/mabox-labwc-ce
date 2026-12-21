@@ -1,0 +1,75 @@
+import importlib.machinery
+import importlib.util
+import os
+import tempfile
+import unittest
+
+path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl-music")
+spec = importlib.util.spec_from_loader("mbwl_music", importlib.machinery.SourceFileLoader("mbwl_music", path))
+music = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(music)
+
+STATIONS = "A,http://a\nB,-\nb1,http://b1\nb2,http://b2\nC,-\nc1,http://c1\n"
+
+
+class StationsTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        music.STATIONS = os.path.join(self.tmp.name, "stations.csv")
+        music.SEARCHES = os.path.join(self.tmp.name, "searches")
+        music.notify = lambda text: None
+        with open(music.STATIONS, "w") as f:
+            f.write(STATIONS)
+        music.write_m3u(os.path.join(music.SEARCHES, "1.m3u"), [("New, Radio", "http://new")])
+        with open(os.path.join(music.SEARCHES, "1.query"), "w") as f:
+            f.write("chill, out")
+
+    def lines(self):
+        with open(music.STATIONS) as f:
+            return f.read().splitlines()
+
+    def test_row_goes_to_the_end_of_its_group(self):
+        music.add_station("1:0", "1")
+        self.assertEqual(self.lines(), ["A,http://a", "B,-", "b1,http://b1", "b2,http://b2", "New Radio,http://new", "C,-", "c1,http://c1"])
+
+    def test_leading_rows_form_the_first_group(self):
+        music.add_station("1:0", "0")
+        self.assertEqual(self.lines()[:2], ["A,http://a", "New Radio,http://new"])
+
+    def test_new_group_is_named_after_the_search(self):
+        music.add_station("1:0", "new")
+        self.assertEqual(self.lines()[-2:], ["chill out,-", "New Radio,http://new"])
+        music.write_m3u(os.path.join(music.SEARCHES, "1.m3u"), [("Other", "http://other")])
+        music.add_station("1:0", "new")
+        self.assertEqual(self.lines()[-2:], ["New Radio,http://new", "Other,http://other"])
+
+    def test_known_url_is_not_added_twice(self):
+        music.add_station("1:0", "1")
+        before = self.lines()
+        music.add_station("1:0", "2")
+        self.assertEqual(self.lines(), before)
+
+    def test_old_file_stays_as_bak(self):
+        music.add_station("1:0", "1")
+        with open(music.STATIONS + ".bak") as f:
+            self.assertEqual(f.read(), STATIONS)
+
+    def test_rows_stay_above_the_end_row(self):
+        with open(music.STATIONS, "w") as f:
+            f.write(STATIONS + "END,-\n")
+        music.add_station("1:0", "2")
+        self.assertEqual(self.lines()[-3:], ["c1,http://c1", "New Radio,http://new", "END,-"])
+        music.write_m3u(os.path.join(music.SEARCHES, "1.m3u"), [("Other", "http://other")])
+        music.add_station("1:0", "new")
+        self.assertEqual(self.lines()[-3:], ["chill out,-", "Other,http://other", "END,-"])
+
+    def test_new_group_in_missing_file(self):
+        os.unlink(music.STATIONS)
+        music.add_station("1:0", "new")
+        self.assertEqual(self.lines(), ["chill out,-", "New Radio,http://new"])
+        self.assertEqual(music.read_groups(music.STATIONS, True), [("chill out", [("New Radio", "http://new")])])
+
+
+if __name__ == "__main__":
+    unittest.main()
