@@ -408,9 +408,7 @@ class MenuWindow(Gtk.Window):
             if it.kind == "back" or (tag == self.tag0 and self.is_header(it)):
                 continue
             if it.kind == "sep":
-                # a line next to the title: 8 px minimum and 6 px spacing, on both sides when centered
-                room = 0 if not (it.desc and num(self.cfg, "sep_thickness")) else 14 * (2 if self.cfg.get("sep_halign") == "center" else 1)
-                need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome + room)
+                need = max(need, self.text_width(it.desc, tfam, tsize, title) + chrome)
                 continue
             tw = self.thumb_width(it) if self.is_thumb(it) else 0
             if tw:
@@ -676,7 +674,10 @@ class MenuWindow(Gtk.Window):
                 sep.get_style_context().add_class("sepline")
                 box.pack_start(sep, True, True, 0)
 
-            lines = bool(num(self.cfg, "sep_thickness"))  # the line fills what the title leaves
+            bar = bool(it.desc)  # a titled separator is a tinted bar; only a plain one draws a line
+            if bar:
+                row.get_style_context().add_class("bar")
+            lines = bool(num(self.cfg, "sep_thickness")) and not bar  # the line fills what the title leaves
             if lines and align != "left":
                 line()
             if it.desc:
@@ -695,7 +696,10 @@ class MenuWindow(Gtk.Window):
             size = int(m.group(1))
         if self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
             # a name without a glyph leaves an empty slot: only the start menu shows icon theme images
-            icon = self._glyph(glyphs.GLYPHS[it.icon], size) if it.icon in glyphs.GLYPHS else None
+            if it.icon == "text-x-generic":  # a plain entry gets a dot, icons stay for sections
+                icon = self._glyph("\u2022", size, "dot")
+            else:
+                icon = self._glyph(glyphs.GLYPHS[it.icon], size, "glyph" if it.submenu else "") if it.icon in glyphs.GLYPHS else None
         else:
             icon = self._icon(it.icon, size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
@@ -738,13 +742,15 @@ class MenuWindow(Gtk.Window):
             print("mbwl-menu: glyph icons need ttf-nerd-fonts-symbols; showing the icon theme", file=sys.stderr)
         return font
 
-    def _glyph(self, glyph: str, size: int) -> Gtk.Label:
+    def _glyph(self, glyph: str, size: int, css: str = "") -> Gtk.Label:
         """A glyph in the menu text color. Pango sizes are in 1/1024 pt: px at the screen dpi, a bit smaller to sit in the icon box."""
         dpi = Gdk.Screen.get_default().get_resolution()
         pt = size * 72 / (dpi if dpi > 0 else 96)
         label = Gtk.Label()
         label.set_markup(f'<span font_family="{self.glyph_font}" size="{int(pt * 0.85 * 1024)}">{glyph}</span>')
         label.set_size_request(size, size)
+        if css:
+            label.get_style_context().add_class(css)
         return label
 
     @staticmethod

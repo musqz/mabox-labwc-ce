@@ -8,6 +8,8 @@ def css(cfg: dict[str, str]) -> str:
     if cfg.get("title_font") or cfg.get("title_size"):
         size = cfg.get("title_size") or fam[-1]
         title = f'font-family: "{cfg.get("title_font") or fam[0]}"; font-size: {size}px; font-weight: bold;'
+    fg = cfg["color_norm_fg"].split()[0]
+    accent = cfg["color_sel_bg"].split()[0]
     return f"""
 window {{ background: transparent; }}
 .menu {{
@@ -36,4 +38,9 @@ window {{ background: transparent; }}
 .menu .paneltitle label {{ color: {rgba(cfg['color_norm_fg'])}; }}
 .menu list row.sep separator.sepline {{ background: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_thickness')}px; min-width: 8px; border: none; margin: 0; }}
 .menu list row.sep, .menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; {title} }}
+.menu list row.sep.bar {{ background: {rgba(fg + " 12")}; border-radius: {num(cfg, 'item_radius')}px; min-height: {max(num(cfg, 'sep_height'), num(cfg, 'item_height') - 6)}px; margin: 3px 0 1px 0; }}
+.menu list row.sep.bar label {{ color: {rgba(accent + " 100")}; }}
+.menu list row label.glyph {{ color: {rgba(accent + " 100")}; }}
+.menu list row label.dot {{ color: {rgba(fg + " 45")}; }}
+.menu list row:selected label.glyph, .menu list row:selected label.dot {{ color: {rgba(cfg['color_sel_fg'])}; }}
 """
