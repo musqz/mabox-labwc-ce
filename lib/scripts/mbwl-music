@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Music menu and player control on top of mpv.
 
-  mbwl-menu --place other --csv-cmd "mbwl-music menu"
+  mbwl-menu --place other --width 420 --csv-cmd "mbwl-music menu"
   mbwl-music toggle|next|prev|stop        control the player (playerctl when mpv is not running)
   mbwl-music play-url | add        play the clipboard URL | add the playing track to Favourites
   mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I
@@ -444,7 +444,7 @@ def menu():
     out.append("^sep(Radio)")
     if stations:
         out.append("Radio,^checkout(radio),folder")
-    out.append("Find stations,mbwl-menu --place other --csv-cmd \"mbwl-music finder\",system-search")
+    out.append("Find stations,mbwl-menu --place other --width 420 --csv-cmd \"mbwl-music finder\",system-search")
     if tracks:
         out.append("^sep(Library)")
         out.append("Categories,^checkout(cats),folder")
@@ -468,7 +468,7 @@ def menu():
         for i, (t, _) in enumerate(recent):
             out.append("%s,mbwl-music recent %d" % (esc(t), i))
     out.append("^tag(pls)")
-    out.append("New playlist,mbwl-menu --place other --csv-cmd \"mbwl-music newlist\",list-add")
+    out.append("New playlist,mbwl-menu --place other --width 420 --csv-cmd \"mbwl-music newlist\",list-add")
     if lists:
         for n, f in enumerate(lists):
             out.append("%s,^checkout(pl-%d),folder" % (esc(os.path.basename(f)[:-4]), n))
@@ -674,7 +674,7 @@ def radio_query(deadline, **params):
 def finder():
     """Menu with only the online station search: type a name or tag, press Enter. Back returns to the music menu."""
     print("Find stations,^search(mbwl-music find \"$1\"),system-search")
-    print("Back,mbwl-menu --place other --csv-cmd \"mbwl-music menu\",go-previous,,pin=1")
+    print("Back,mbwl-menu --place other --width 420 --csv-cmd \"mbwl-music menu\",go-previous,,pin=1")
 
 
 def find(text):
@@ -796,7 +796,7 @@ def sane_name(text):
 def newlist_menu():
     """Menu with only the new-playlist field: type a name, press Enter. Back returns to the music menu."""
     print("New playlist,^search(mbwl-music new-playlist \"$1\"),list-add")
-    print("Back,mbwl-menu --place other --csv-cmd \"mbwl-music menu\",go-previous,,pin=1")
+    print("Back,mbwl-menu --place other --width 420 --csv-cmd \"mbwl-music menu\",go-previous,,pin=1")
 
 
 def new_playlist(text):
