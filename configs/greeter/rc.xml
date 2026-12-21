@@ -8,4 +8,12 @@
   <keyboard>
     <keybind key="W-Return" />
   </keyboard>
+  <!-- Same for the mouse: without a mousebind labwc loads its defaults, and a right click on a bare output opens a menu with a terminal. -->
+  <mouse>
+    <context name="Root">
+      <mousebind button="Left" action="Press" />
+      <mousebind button="Middle" action="Press" />
+      <mousebind button="Right" action="Press" />
+    </context>
+  </mouse>
 </labwc_config>
