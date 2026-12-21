@@ -4,7 +4,11 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
 from mbwl_menu.csvparse import parse  # noqa: E402
-from mbwl_menu.window import label_text, search_hits, search_rows_grouped, section_path  # noqa: E402
+from mbwl_menu.window import label_text, search_rows_grouped, search_sections, section_path  # noqa: E402
+
+
+def search_hits(menus, query, skip=()):
+    return [it for _, rows in search_sections(menus, query, skip) for it in rows]
 
 
 class LabelTextTest(unittest.TestCase):
@@ -86,6 +90,12 @@ Two,cmd two,x
         self.assertEqual([r.desc for r in rows],
                          ["<b>Bar › Clock</b>", "Time", "Weekday and time", "Digital", "<b>Menu</b>", "Clock look"])
         self.assertEqual([r.submenu for r in rows if "sechead=1" in r.meta], ["barclock", "menus"])
+
+    def test_no_head_for_the_level_shown_or_for_dropped_hits(self):
+        menus = parse(self.CSV)
+        self.assertEqual([r.desc for r in search_rows_grouped(menus, "time", top="barclock")], ["Time", "Weekday and time"])
+        drop = [i for i in menus["barclock"] if i.desc in ("Time", "Weekday and time")]
+        self.assertEqual([r.desc for r in search_rows_grouped(menus, "time", drop=drop)], [])
 
     def test_no_head_for_the_root(self):
         text = "^tag(root)\nTerminal,term,x\n"

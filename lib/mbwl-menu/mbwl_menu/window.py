@@ -79,10 +79,10 @@ def search_sections(menus: dict[str, list[Item]], query: str, skip=()) -> list[t
     context = len(query) >= 3
 
     parents = {}
-    for tag, items in menus.items():
+    for items in menus.values():
         for it in items:
             if it.submenu or it.pipe:
-                parents.setdefault(it.submenu or "pipe:" + it.pipe, (label_text(it.desc).lower(), tag))
+                parents.setdefault(it.submenu or "pipe:" + it.pipe, label_text(it.desc).lower())
     seen, out = set(), []
     for tag, items in menus.items():
         if tag in skip:
@@ -92,16 +92,12 @@ def search_sections(menus: dict[str, list[Item]], query: str, skip=()) -> list[t
             if it.kind == "sep":
                 section = label_text(it.desc).lower()
             elif it.kind == "item" and it.cmd and (it.desc, it.cmd) not in seen \
-                    and (query in label_text(it.desc).lower() or (context and (query in parents.get(tag, ("",))[0] or query in section))):
+                    and (query in label_text(it.desc).lower() or (context and (query in parents.get(tag, "") or query in section))):
                 seen.add((it.desc, it.cmd))
                 rows.append(it)
         if rows:
             out.append((tag, rows))
     return out
-
-
-def search_hits(menus: dict[str, list[Item]], query: str, skip=()) -> list[Item]:
-    return [it for _, rows in search_sections(menus, query, skip) for it in rows]
 
 
 def section_path(menus: dict[str, list[Item]], tag: str) -> str:
@@ -117,12 +113,17 @@ def section_path(menus: dict[str, list[Item]], tag: str) -> str:
     return " › ".join(reversed(names))
 
 
-def search_rows_grouped(menus: dict[str, list[Item]], query: str, skip=()) -> list[Item]:
-    """The hits under one row per section; that row opens the whole section."""
+def is_sechead(it: Item) -> bool:
+    return bool(re.search(r"\bsechead=1\b", it.meta))
+
+
+def search_rows_grouped(menus: dict[str, list[Item]], query: str, skip=(), top=ROOT, drop=()) -> list[Item]:
+    """The hits under one row per section; that row opens the whole section. `top` is the level the list shows, `drop` the hits left out."""
     rows = []
     for tag, hits in search_sections(menus, query, skip):
+        hits = [i for i in hits if i not in drop]
         path = section_path(menus, tag)
-        if path:
+        if hits and path and tag != top:
             rows.append(Item(desc=f"<b>{GLib.markup_escape_text(path)}</b>", submenu=tag, meta="sechead=1"))
         rows.extend(hits)
     return rows
@@ -446,7 +447,7 @@ class MenuWindow(Gtk.Window):
                 if it.pipe:  # searchable like a listed menu: run the pipes of the first column, not nested ones
                     self.load("pipe:" + it.pipe)
             pins = [i for i in self.menus.get(col.tag, []) if re.search(r"\bpin=1\b", i.meta)]  # pin=1 stays listed while searching
-            rows = self.search_rows(query) + [i for i in search_rows_grouped(self.menus, query, self.searches) if i not in pins] + pins
+            rows = self.search_rows(query) + search_rows_grouped(self.menus, query, self.searches, self.tag0, pins) + pins
         else:
             rows = [i for i in self.items(col.tag) if i.kind != "back" and not (col.tag == self.tag0 and self.is_header(i))]
         col.rows = rows
@@ -485,7 +486,7 @@ class MenuWindow(Gtk.Window):
     def select_first(col: Column) -> None:
         for skip_heads in (True, False):  # Enter on a search keeps running the first hit, not opening its section
             for i, it in enumerate(col.rows):
-                if not MenuWindow.is_static(it) and not (skip_heads and "sechead=1" in it.meta):
+                if not MenuWindow.is_static(it) and not (skip_heads and is_sechead(it)):
                     col.list.select_row(col.list.get_row_at_index(i))
                     return
 
