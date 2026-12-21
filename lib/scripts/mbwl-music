@@ -195,6 +195,21 @@ def esc(text, width=70):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(",", "‚").replace("\n", " ")
 
 
+CLOSING = ("mbwl-music toggle", "mbwl-music next", "mbwl-music prev", "mbwl-music stop", "mbwl-menu")
+
+
+def keep_open(line):
+    """Mark a command row keep=1 so the menu stays open; the player buttons and the finder still close it
+    because the title and the Pause/Play label are drawn once."""
+    if line.startswith(("^", ",")) or "," not in line:
+        return line
+    rest = line.split(",", 1)[1]
+    cmd = rest.split(",", 1)[0]
+    if cmd.startswith("^") or cmd.startswith(CLOSING) or rest.count(",") > 1:
+        return line
+    return line + (",,keep=1" if "," in rest else ",,,keep=1")
+
+
 def menu():
     out = []
     ok = running()
@@ -285,7 +300,7 @@ def menu():
     out.append("Edit tracks,xdg-open " + shlex.quote(TRACKS))
     out.append("Edit playlists,xdg-open " + shlex.quote(PLAYLISTS))
     out.append("Edit stations,xdg-open " + shlex.quote(STATIONS))
-    print("\n".join(out))
+    print("\n".join(keep_open(line) for line in out))
 
 
 def status():
