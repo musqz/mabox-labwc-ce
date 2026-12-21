@@ -1,4 +1,4 @@
-# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, notify:, greeter:, updates: or colorize: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, notify:, lock:, greeter:, updates: or colorize: key in curly braces becomes a filled or empty dot.
 # {bar:key} is filled when the key is true, {bar:key=value} when it has that value.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {title}
@@ -13,6 +13,7 @@ Conky manager,mbwl-conky manager,preferences-system
 Cava,^checkout(cava),audio-x-generic
 ^sep(Session)
 Notifications,^checkout(notify),preferences-system-notifications
+Lock screen,^checkout(lock),system-lock-screen
 Login screen,^checkout(greeter),user-home
 Updates,^checkout(updates),system-software-update
 Autostart,^checkout(autostart),system-run
@@ -445,6 +446,35 @@ Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder
 {workspace_icons}
 {colorize_panel}
+
+^tag(lock)
+^sep(Lock screen)
+Lock now,mbwl-lock,system-lock-screen
+^sep(Background)
+{lock:background=color} Session color,mbwl-settings --do "mbwl-lockcfg set background=color" --tag lock,preferences-desktop-theme
+{lock:background=wallpaper} Wallpaper,mbwl-settings --do "mbwl-lockcfg set background=wallpaper" --tag lock,preferences-desktop-wallpaper
+{lock:background=blur} Blurred wallpaper,mbwl-settings --do "mbwl-lockcfg set background=blur" --tag lock,preferences-desktop-wallpaper
+Blur strength,^checkout(lockblur),zoom-in
+Pick wallpaper...,mbwl-settings --do "mbwl-lockcfg pick" --tag lock,preferences-desktop-wallpaper
+Use the desktop wallpaper,mbwl-settings --do "mbwl-lockcfg set wallpaper=" --tag lock,edit-undo
+Wallpaper fit,^checkout(lockfit),zoom-fit-best
+^sep(Show)
+{lock:indicator} Ring always visible,mbwl-settings --do "mbwl-lockcfg toggle indicator" --tag lock,dialog-password
+{lock:attempts} Failed attempts,mbwl-settings --do "mbwl-lockcfg toggle attempts" --tag lock,dialog-warning
+
+^tag(lockblur)
+^sep(Blur strength)
+{lock:blur=5} Light,mbwl-settings --do "mbwl-lockcfg set blur=5" --tag lockblur,zoom-out
+{lock:blur=10} Medium,mbwl-settings --do "mbwl-lockcfg set blur=10" --tag lockblur,zoom-original
+{lock:blur=20} Strong,mbwl-settings --do "mbwl-lockcfg set blur=20" --tag lockblur,zoom-in
+
+^tag(lockfit)
+^sep(Wallpaper fit)
+{lock:fill=fill} Fill the screen,mbwl-settings --do "mbwl-lockcfg set fill=fill" --tag lockfit,zoom-fit-best
+{lock:fill=fit} Whole picture,mbwl-settings --do "mbwl-lockcfg set fill=fit" --tag lockfit,zoom-fit-best
+{lock:fill=stretch} Stretch,mbwl-settings --do "mbwl-lockcfg set fill=stretch" --tag lockfit,zoom-fit-best
+{lock:fill=center} Centered,mbwl-settings --do "mbwl-lockcfg set fill=center" --tag lockfit,zoom-fit-best
+{lock:fill=tile} Tiled,mbwl-settings --do "mbwl-lockcfg set fill=tile" --tag lockfit,zoom-fit-best
 
 ^tag(greeter)
 ^sep(Login screen)

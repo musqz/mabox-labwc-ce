@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Settings of the lock screen (swaylock).
+
+usage: mbwl-lockcfg status
+       mbwl-lockcfg set KEY=VALUE...
+       mbwl-lockcfg toggle indicator|attempts
+       mbwl-lockcfg pick            choose the lock wallpaper with a file dialog
+       mbwl-lockcfg args            the swaylock options for these settings, one per line (used by mbwl-lock)
+Keys: background color|wallpaper|blur, wallpaper (image path, empty = the desktop wallpaper), fill fill|fit|stretch|center|tile,
+      blur 1-30 (strength of the blurred wallpaper), indicator true|false (ring always visible), attempts true|false (show failed attempts).
+Settings: [lock] in ~/.config/mabox-labwc-ce/mbwl.conf. The colors come from mbwl-colors (swaylock.conf).
+"""
+import hashlib
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
+
+DEFAULTS = {"background": "color", "wallpaper": "", "fill": "fill", "blur": "10", "indicator": "false", "attempts": "false"}
+CHOICES = {"background": ("color", "wallpaper", "blur"), "fill": ("fill", "fit", "stretch", "center", "tile"),
+           "indicator": ("true", "false"), "attempts": ("true", "false")}
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "lock")
+
+
+def settings() -> dict[str, str]:
+    return {**DEFAULTS, **{k: v for k, v in mbwl_conf.section("lock").items() if k in DEFAULTS}}
+
+
+def check(key: str, val: str) -> str:
+    if key not in DEFAULTS:
+        raise ValueError(f"unknown key {key}")
+    if key in CHOICES and val not in CHOICES[key]:
+        raise ValueError(f"{key}: use {'|'.join(CHOICES[key])}")
+    if key == "blur" and not (val.isascii() and val.isdigit() and 1 <= int(val) <= 30):
+        raise ValueError("blur: use a number from 1 to 30")
+    if key == "wallpaper":
+        val = os.path.expanduser(val)
+        if val and not os.path.isfile(val):
+            raise ValueError(f"wallpaper: {val} is not a file")
+    return val
+
+
+def save(changes: dict[str, str]) -> None:
+    cfg = mbwl_conf.section("lock")
+    cfg.update(changes)
+    mbwl_conf.save("lock", {k: v for k, v in cfg.items() if k in DEFAULTS and v != ""})
+
+
+def wallpaper(cfg: dict[str, str]) -> str:
+    if cfg["wallpaper"]:
+        return cfg["wallpaper"]
+    try:
+        for line in open(os.path.join(mbwl_conf.cfg_dir(), "colors.conf"), encoding="utf-8"):
+            k, sep, v = line.partition("=")
+            if sep and k.strip() == "wallpaper":
+                return v.strip()
+    except OSError:
+        pass
+    return ""
+
+
+def blurred(src: str, strength: str) -> str:
+    """A blurred copy of src, cached until the picture or the strength changes."""
+    key = hashlib.sha1(f"{src}\0{os.path.getmtime(src)}\0{strength}".encode()).hexdigest()[:16]
+    out = os.path.join(CACHE, f"blur-{key}.png")
+    if not os.path.isfile(out):
+        os.makedirs(CACHE, exist_ok=True)
+        # shrink first: blurring a 4K picture takes seconds and the result is soft anyway
+        tmp = f"{out}.{os.getpid()}.tmp.png"
+        r = subprocess.run(["magick", src + "[0]", "-resize", "1920x1920>", "-blur", f"0x{strength}", tmp], capture_output=True)
+        if r.returncode:
+            return ""
+        os.replace(tmp, out)
+        for old in os.listdir(CACHE):
+            if old.startswith("blur-") and old != os.path.basename(out):
+                os.unlink(os.path.join(CACHE, old))
+    return out
+
+
+def args() -> list[str]:
+    cfg = settings()
+    out = []
+    img = ""
+    if cfg["background"] != "color":
+        src = wallpaper(cfg)
+        if src and os.path.isfile(src):
+            img = src if cfg["background"] == "wallpaper" else blurred(src, cfg["blur"])
+    if img:
+        out += ["--image", img, "--scaling", cfg["fill"]]
+    if cfg["indicator"] == "true":
+        out.append("--indicator-idle-visible")
+    if cfg["attempts"] == "true":
+        out.append("--show-failed-attempts")
+    return out
+
+
+def pick() -> None:
+    start = settings()["wallpaper"] or wallpaper(settings())
+    r = subprocess.run(["yad", "--file", "--title=Lock wallpaper", "--width=900", "--height=600", f"--filename={start}",
+                        "--file-filter=Images | *.jpg *.jpeg *.png *.webp *.bmp"], capture_output=True, text=True)
+    path = r.stdout.strip().split("|")[0]
+    if r.returncode == 0 and path:
+        save({"wallpaper": check("wallpaper", path)})
+
+
+def main(argv: list[str]) -> None:
+    cmd = argv[0] if argv else ""
+    if cmd == "status":
+        print("\n".join(f"{k}={v}" for k, v in settings().items()))
+    elif cmd == "set" and len(argv) > 1:
+        changes = {}
+        for arg in argv[1:]:
+            k, sep, v = arg.partition("=")
+            if not sep:
+                sys.exit("mbwl-lockcfg: use KEY=VALUE")
+            try:
+                changes[k] = check(k, v)
+            except ValueError as e:
+                sys.exit(f"mbwl-lockcfg: {e}")
+        save(changes)
+    elif cmd == "toggle" and len(argv) == 2 and argv[1] in ("indicator", "attempts"):
+        save({argv[1]: "false" if settings()[argv[1]] == "true" else "true"})
+    elif cmd == "args":
+        print("\n".join(args()))
+    elif cmd == "pick":
+        pick()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
