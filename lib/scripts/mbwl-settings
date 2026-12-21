@@ -288,7 +288,7 @@ def mbwl_profile_colors(name: str) -> list[str]:
 
 
 def open_panel(tag: str, side: str = "") -> None:
-    where = ["--side", side, "--width", "300"] if side else ["--center"]
+    where = ["--side", side, "--width", "300"] if side else ["--place", "settings"]
     os.execvp("mbwl-menu", ["mbwl-menu", *where, "--csv-cmd", "mbwl-settings --csv", "--tag", tag])
 
 

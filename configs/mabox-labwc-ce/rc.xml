@@ -318,7 +318,7 @@
 
     <!-- mabox-labwc-ce binds -->
     <keybind key="W-space">
-      <action name="Execute" command="mbwl-menu --at-pointer" />
+      <action name="Execute" command="mbwl-menu --place root" />
     </keybind>
     <keybind key="XF86AudioRaiseVolume">
       <action name="Execute" command="mbwl-volume up" />
@@ -1014,7 +1014,7 @@
     </context>
     <context name="Root">
       <mousebind button="Right" action="Press">
-        <action name="Execute" command="mbwl-menu --at-pointer"/>
+        <action name="Execute" command="mbwl-menu --place root"/>
       </mousebind>
       <mousebind button="Middle" action="Press">
         <action name="ShowMenu" menu="client-list-combined-menu"/>

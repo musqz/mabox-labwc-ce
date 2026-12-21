@@ -44,6 +44,7 @@ Tools
 - [ ] W-s > Bar > Look > Buttons switches the capture, updates and power buttons between glyphs in the bar colors and theme icons; a palette change recolors the glyphs.
 - [ ] Every menu except the start menu and its apps shows glyphs in the menu colors; the start menu keeps the icon theme (W-s > Menu settings > Icon theme).
 - [ ] W-s > Menu settings > Shape and size > Separator line and Separator title change the line of the section titles (thickness, and the title left, centered or right).
+- [ ] W-s > Menu settings > Where menus open: the settings panel and the exit menu open top middle against the bar by default; Middle of the screen and At the mouse move them. The start menu (right click on the desktop) opens at the mouse by default.
 - [ ] `W-l` locks with the session colors; the password unlocks.
 - [ ] Idle for 5 minutes locks the screen.
 - [ ] `mbwl-sysreport overview` runs.
