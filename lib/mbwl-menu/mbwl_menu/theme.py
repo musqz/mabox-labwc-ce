@@ -25,12 +25,14 @@ window {{ background: transparent; }}
   padding: {num(cfg, 'item_margin_y')}px {num(cfg, 'item_padding_x')}px;
   border-radius: {num(cfg, 'item_radius')}px;
 }}
+.menu list row, .menu list row:focus {{ outline: none; box-shadow: none; }}
 .menu list row label {{ color: {rgba(cfg['color_norm_fg'])}; }}
 .menu list row:selected {{
   background: {rgba(cfg['color_sel_bg'])};
   color: {rgba(cfg['color_sel_fg'])};
 }}
 .menu list row:selected label {{ color: {rgba(cfg['color_sel_fg'])}; }}
+.menu .bannerframe {{ border: {num(cfg, 'menu_border')}px solid {rgba(cfg['color_menu_border'])}; }}
 .menu .paneltitle label {{ color: {rgba(cfg['color_norm_fg'])}; }}
 .menu list row.sep separator.sepline {{ background: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_thickness')}px; min-width: 8px; border: none; margin: 0; }}
 .menu list row.sep, .menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; {title} }}
