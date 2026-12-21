@@ -25,6 +25,7 @@ window {{ background: transparent; }}
   padding: {num(cfg, 'item_margin_y')}px {num(cfg, 'item_padding_x')}px;
   border-radius: {num(cfg, 'item_radius')}px;
 }}
+.menu list row, .menu list row:focus {{ outline: none; box-shadow: none; }}
 .menu list row label {{ color: {rgba(cfg['color_norm_fg'])}; }}
 .menu list row:selected {{
   background: {rgba(cfg['color_sel_bg'])};
