@@ -87,6 +87,8 @@ GLYPHS = {
     "media-playback-start": "\U000F040A",  # md-play
     "media-playback-stop": "\U000F04DB",  # md-stop
     "media-playlist-shuffle": "\U000F049D",  # md-shuffle
+    "media-seek-backward": "\U000F045F",  # md-rewind
+    "media-seek-forward": "\U000F0211",  # md-fast_forward
     "media-skip-backward": "\U000F04AE",  # md-skip_previous
     "media-skip-forward": "\U000F04AD",  # md-skip_next
     "system-search": "\U000F0349",  # md-magnify

@@ -6,8 +6,10 @@
   mbwl-music play-url | add        play the clipboard URL | add the playing track to Favourites
   mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I
 """
+import concurrent.futures
 import fcntl
 import glob
+import hashlib
 import http.client
 import json
 import os
@@ -19,6 +21,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -35,6 +38,11 @@ SEARCHES = os.path.join(STATE, "searches")
 SLEEP = os.path.join(STATE, "sleep")
 RECENT = os.path.join(STATE, "recent.m3u")
 RECENT_MAX = 15
+STEP = os.path.join(STATE, "step")
+PLAYON = os.path.join(STATE, "play-off")  # the file exists when play-on is off
+STEPS = (10, 30, 60)
+LENGTHS = os.path.join(STATE, "lengths.json")
+DEAD = os.path.join(STATE, "dead.json")
 MPRIS = "/usr/lib/mpv-mpris/mpris.so"
 
 
@@ -191,13 +199,198 @@ def watch():
                     write_m3u(RECENT, [(str(title), ev["data"])] + recent[:RECENT_MAX - 1])
 
 
+def jump_step():
+    try:
+        with open(STEP, encoding="utf-8") as f:
+            n = int(f.read())
+        return n if n in STEPS else 30
+    except (OSError, ValueError):
+        return 30
+
+
+def set_step(n):
+    os.makedirs(STATE, exist_ok=True)
+    with open(STEP, "w", encoding="utf-8") as f:
+        f.write("%d" % int(n))
+
+
+def seek(seconds):
+    mpv("seek", int(seconds), "relative")
+
+
+def play_on():
+    return not os.path.exists(PLAYON)
+
+
+def toggle_play_on():
+    if play_on():
+        os.makedirs(STATE, exist_ok=True)
+        open(PLAYON, "w").close()
+    else:
+        os.unlink(PLAYON)
+
+
+def play_from(items, begin):
+    """Play items from begin; with play-on off, only that one."""
+    start(items if play_on() else items[begin:begin + 1], begin if play_on() else 0)
+
+
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def save_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp%d" % os.getpid()
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
+def update_json(path, default, change):
+    """Read path, let change(data) return the new data and save it, all under a lock: detached jobs overlap."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        save_json(path, change(load_json(path, default)))
+
+
+def clock(seconds):
+    seconds = int(seconds)
+    h, m, sec = seconds // 3600, seconds % 3600 // 60, seconds % 60
+    return "%d:%02d:%02d" % (h, m, sec) if h else "%d:%02d" % (m, sec)
+
+
+def detach(*args):
+    subprocess.Popen([os.path.realpath(__file__), *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def track_length(url):
+    try:
+        out = subprocess.run(["yt-dlp", "--skip-download", "--no-warnings", "--print", "duration", url],
+                             capture_output=True, text=True, timeout=40, check=False).stdout.strip()
+        return int(float(out))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def items_of(kind, n):
+    return read_groups(TRACKS)[int(n)][1] if kind == "cat" else read_m3u(playlist_files()[int(n)])
+
+
+def lengths_run(kind, n):
+    """Read the lengths of the tracks of a category or playlist with yt-dlp and keep them in lengths.json."""
+    cache = load_json(LENGTHS, {})
+    todo = [u for _, u in items_of(kind, n) if u not in cache and "://" in u]
+    if not todo:
+        return
+    if not shutil.which("yt-dlp"):
+        notify("yt-dlp is not installed")
+        return
+    notify("Reading %d track lengths" % len(todo))
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for url, secs in zip(todo, pool.map(track_length, todo)):
+            cache[url] = secs or 0  # 0: unreadable, not tried again
+            update_json(LENGTHS, {}, lambda data, url=url, secs=secs: {**data, url: secs or 0})
+    read = sum(1 for u in todo if cache.get(u))
+    if not read:
+        notify("No track lengths could be read (yt-dlp may need YouTube cookies)")
+        return
+    notify("Read %d of %d lengths, total time %s" % (read, len(todo), clock(sum(cache.get(u, 0) for _, u in items_of(kind, n)))))
+
+
+def length_rows(items, kind, n):
+    """Rows heading a flyout: the total time, and a row that reads the lengths still unknown."""
+    cache = load_json(LENGTHS, {})
+    known = [cache[u] for _, u in items if cache.get(u)]
+    rows = []
+    if known:
+        rows.append("^sep(%d tracks · %s%s)" % (len(items), clock(sum(known)), "" if all(cache.get(u) for _, u in items) else "+"))
+    if any(u not in cache and "://" in u for _, u in items):
+        rows.append("Read lengths,mbwl-music lengths %s %d,view-refresh" % (kind, n))
+    return rows
+
+
+def title_with_length(title, url, cache):
+    return "%s  %s" % (esc(title), clock(cache[url])) if cache.get(url) else esc(title)
+
+
+def stream_alive(url):
+    """True, False, or None when the scheme is not http(s) and cannot be tried."""
+    if not url.lower().startswith(("http://", "https://")):
+        return None
+    req = urllib.request.Request(url, headers={"User-Agent": "mbwl-music"})
+    try:
+        with urllib.request.urlopen(req, timeout=6) as r:
+            r.read(1)
+        return True
+    except urllib.error.HTTPError as exc:
+        return False if exc.code in (404, 410) else None  # a 403 or 503 says nothing about the station
+    except http.client.BadStatusLine as exc:  # a shoutcast server answers "ICY 200 OK"
+        return "ICY" in str(exc)
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+
+
+def check_run(n):
+    """Try every stream of radio group n; the ones that do not answer go into dead.json."""
+    items = read_groups(STATIONS, True)[int(n)][1]
+    notify("Checking %d streams" % len(items))
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        alive = list(pool.map(stream_alive, [u for _, u in items]))
+    tried = [ok for ok in alive if ok is not None]
+    if tried and not any(tried):
+        notify("None of %d streams answered: is the network down? Nothing was marked" % len(tried))
+        return
+    urls = {u for _, u in items}
+    found = [u for (_, u), ok in zip(items, alive) if ok is False]
+    update_json(DEAD, [], lambda dead: [u for u in dead if u not in urls] + found)
+    notify("%d of %d streams do not answer" % (len(found), len(items)))
+
+
+def remove_dead(n):
+    """Delete the dead streams from radio group n; the old file stays as stations.csv.bak."""
+    dead = set(load_json(DEAD, []))
+    os.makedirs(os.path.dirname(STATIONS), exist_ok=True)
+    lock = open(STATIONS + ".lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    with open(STATIONS, encoding="utf-8", errors="surrogateescape", newline="") as f:
+        lines = f.read().split("\n")
+    keep, g, gone = [], -1, 0
+    for line in lines:
+        parts = [p.strip() for p in line.split(",")[:2]] if "," in line.strip() else []
+        if len(parts) == 2:
+            if parts[1] == "-":
+                g += 0 if parts[0] == "END" else 1
+            else:
+                g = max(g, 0)
+                if g == int(n) and parts[1] in dead:
+                    gone += 1
+                    continue
+        keep.append(line)
+    if gone:
+        shutil.copyfile(STATIONS, STATIONS + ".bak")
+        tmp = STATIONS + ".tmp%d" % os.getpid()
+        with open(tmp, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+            f.write("\n".join(keep))
+        os.replace(tmp, STATIONS)
+    present = {u for _, items in read_groups(STATIONS, True) for _, u in items}
+    update_json(DEAD, [], lambda data: [u for u in data if u in present])
+    notify("Removed %d dead streams" % gone)
+
+
 def esc(text, width=70):
     text = text if len(text) <= width else text[:width - 1] + "…"
     text = text.lstrip("#@.^ ")
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(",", "‚").replace("\n", " ")
 
 
-CLOSING = ("mbwl-menu",)
+CLOSING = ("mbwl-menu", "mbwl-music pl-delete")
 
 
 def keep_open(line):
@@ -227,12 +420,17 @@ def menu():
         if count > 1:
             out.append("Next,mbwl-music next,media-skip-forward")
             out.append("Previous,mbwl-music prev,media-skip-backward")
+        if mpv("get_property", "seekable")[1]:
+            step = jump_step()
+            out.append("Back %ds,mbwl-music seek -%d,media-seek-backward" % (step, step))
+            out.append("Forward %ds,mbwl-music seek %d,media-seek-forward" % (step, step))
         out.append("Stop,mbwl-music stop,media-playback-stop")
         out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
     tracks, stations = read_groups(TRACKS), read_groups(STATIONS, True)
     os.makedirs(PLAYLISTS, exist_ok=True)
     lists = playlist_files()
     recent = read_m3u(RECENT)
+    lengths, dead = load_json(LENGTHS, {}), set(load_json(DEAD, []))
     fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
     out.append("^sep(Listen)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
@@ -240,8 +438,7 @@ def menu():
         out.append("Recent,^checkout(recent),folder")
     if fav is not None:
         out.append("Favourites,^checkout(pl-%d),folder" % fav)
-    if lists:
-        out.append("Playlists,^checkout(pls),folder")
+    out.append("Playlists,^checkout(pls),folder")
     out.append("^sep(Radio)")
     if stations:
         out.append("Radio,^checkout(radio),folder")
@@ -260,31 +457,53 @@ def menu():
         for n, (_, items) in enumerate(tracks):
             out.append("^tag(cat-%d)" % n)
             out.append("Shuffle category,mbwl-music shuffle %d,media-playlist-shuffle" % n)
+            out += length_rows(items, "cat", n)
             out.append("^sep()")
-            for i, (t, _) in enumerate(items):
-                out.append("%s,mbwl-music track %d %d" % (esc(t), n, i))
+            for i, (t, u) in enumerate(items):
+                out.append("%s,mbwl-music track %d %d" % (title_with_length(t, u, lengths), n, i))
     if recent:
         out.append("^tag(recent)")
         for i, (t, _) in enumerate(recent):
             out.append("%s,mbwl-music recent %d" % (esc(t), i))
+    out.append("^tag(pls)")
+    out.append("New playlist,mbwl-menu --center --csv-cmd \"mbwl-music newlist\",list-add")
     if lists:
-        out.append("^tag(pls)")
         for n, f in enumerate(lists):
             out.append("%s,^checkout(pl-%d),folder" % (esc(os.path.basename(f)[:-4]), n))
         for n, f in enumerate(lists):
+            items = read_m3u(f)
             out.append("^tag(pl-%d)" % n)
             out.append("Shuffle playlist,mbwl-music list %d shuffle,media-playlist-shuffle" % n)
+            out.append("Manage,^checkout(pm-%d),folder" % n)
+            out += length_rows(items, "pl", n)
             out.append("^sep()")
-            for i, (t, _) in enumerate(read_m3u(f)):
-                out.append("%s,mbwl-music list %d %d" % (esc(t), n, i))
+            for i, (t, u) in enumerate(items):
+                out.append("%s,mbwl-music list %d %d" % (title_with_length(t, u, lengths), n, i))
+            out.append("^tag(pm-%d)" % n)
+            out.append("Remove track,^checkout(pr-%d),folder" % n)
+            out.append("Move track,^checkout(pv-%d),folder" % n)
+            out.append("Delete playlist,^checkout(pd-%d),folder" % n)
+            out.append("^tag(pr-%d)" % n)
+            for t, u in items:
+                out.append("%s,mbwl-music pl-remove %d %s" % (esc(t), n, tag(u)))
+            out.append("^tag(pv-%d)" % n)
+            for t, u in items:
+                out.append("%s,^pipe(mbwl-music move-pick %d %s)" % (esc(t), n, tag(u)))
+            out.append("^tag(pd-%d)" % n)
+            out.append("Delete %s,mbwl-music pl-delete %d,edit-delete" % (esc(os.path.basename(f)[:-4]), n))
     if stations:
         out.append("^tag(radio)")
         for n, (name, _) in enumerate(stations):
             out.append("%s,^checkout(grp-%d),folder" % (esc(name), n))
         for n, (_, items) in enumerate(stations):
             out.append("^tag(grp-%d)" % n)
-            for i, (t, _) in enumerate(items):
-                out.append("%s,mbwl-music station %d %d" % (esc(t), n, i))
+            out.append("Check streams,mbwl-music check %d,system-search" % n)
+            gone = [u for _, u in items if u in dead]
+            if gone:
+                out.append("Remove %d dead,mbwl-music remove-dead %d,edit-delete" % (len(gone), n))
+            out.append("^sep()")
+            for i, (t, u) in enumerate(items):
+                out.append("%s%s,mbwl-music station %d %d" % ("✗ " if u in dead else "", esc(t), n, i))
 
     out.append("^tag(tools)")
     out.append("%s,^checkout(sleep),folder" % ("Sleep timer: %d min left" % -(-left // 60) if left else "Sleep timer"))
@@ -293,6 +512,12 @@ def menu():
         out.append("%d minutes,mbwl-music sleep %d" % (m, m))
     if left:
         out.append("Cancel,mbwl-music sleep off")
+    out.append("^tag(tools)")
+    out.append("Play on: %s,mbwl-music play-on,media-skip-forward" % ("on" if play_on() else "off"))
+    out.append("Jump step: %ds,^checkout(step),folder" % jump_step())
+    out.append("^tag(step)")
+    for n in STEPS:
+        out.append("%d seconds,mbwl-music step %d" % (n, n))
     out.append("^tag(tools)")
     out.append("Equalizer,mbwl-eq-gui,multimedia-volume-control")
     out.append("Volume mixer,pavucontrol,multimedia-volume-control")
@@ -425,6 +650,7 @@ def append(what, target):
 
 
 KEEP = ",,,keep=1"  # the finder menu stays open after an add
+KEEP_R = ",,,keep=1 refresh=1"  # the music menu also builds itself again
 RADIO_SERVERS = ("all", "de1", "de2", "at1")
 
 
@@ -561,6 +787,77 @@ def station_row_end(lines, gi):
     return end
 
 
+def sane_name(text):
+    return re.sub(r"\s+", " ", re.sub(r"[/\\,]", " ", text))[:50].strip(" .")
+
+
+def newlist_menu():
+    """Menu with only the new-playlist field: type a name, press Enter. Back returns to the music menu."""
+    print("New playlist,^search(mbwl-music new-playlist \"$1\"),list-add")
+    print("Back,mbwl-menu --center --csv-cmd \"mbwl-music menu\",go-previous,,pin=1")
+
+
+def new_playlist(text):
+    name = sane_name(text)
+    if not name:
+        print("Type a name")
+        return
+    path = os.path.join(PLAYLISTS, name + ".m3u")
+    if name.lower() in (os.path.basename(f)[:-4].lower() for f in playlist_files()):
+        print("%s exists,true,,,keep=1" % esc(name))
+        return
+    write_m3u(path, [])
+    print("Created %s,true,,,keep=1" % esc(name))
+
+
+def playlist_at(n):
+    return playlist_files()[int(n)]
+
+
+def tag(url):
+    """Short id of a track: rows name it by this, not by position, so a click on a stale row cannot hit another track."""
+    return hashlib.sha1(url.encode("utf-8", "replace")).hexdigest()[:8]
+
+
+def find_track(items, h):
+    for i, (_, url) in enumerate(items):
+        if tag(url) == h:
+            return i
+    notify("That track is gone; reopen the menu")
+    sys.exit(1)
+
+
+def pl_remove(n, h):
+    path = playlist_at(n)
+    items = read_m3u(path)
+    title, _ = items.pop(find_track(items, h))
+    write_m3u(path, items)
+    notify("Removed from %s: %s" % (os.path.basename(path)[:-4], title))
+
+
+def move_pick_menu(n, h):
+    for t, f in enumerate(playlist_files()):
+        if str(t) != n:
+            print("%s,mbwl-music pl-move %s %s %d%s" % (esc(os.path.basename(f)[:-4]), n, h, t, KEEP_R))
+
+
+def pl_move(n, h, t):
+    src, dst = playlist_at(n), playlist_at(t)
+    items = read_m3u(src)
+    item = items.pop(find_track(items, h))
+    target = read_m3u(dst)
+    if item[1] not in (u for _, u in target):
+        write_m3u(dst, target + [item])
+    write_m3u(src, items)
+    notify("Moved to %s: %s" % (os.path.basename(dst)[:-4], item[0]))
+
+
+def pl_delete(n):
+    path = playlist_at(n)
+    os.unlink(path)
+    notify("Deleted playlist %s" % os.path.basename(path)[:-4])
+
+
 def pick_menu(what):
     keep = KEEP if what != "playing" else ""
     print("Favourites,mbwl-music append %s fav%s" % (what, keep))
@@ -598,6 +895,18 @@ def main(argv):
         result_menu(args[0])
     elif cmd == "result-play":
         start([result_track(args[0])])
+    elif cmd == "newlist":
+        newlist_menu()
+    elif cmd == "new-playlist":
+        new_playlist(" ".join(args))
+    elif cmd == "pl-remove":
+        pl_remove(args[0], args[1])
+    elif cmd == "move-pick":
+        move_pick_menu(args[0], args[1])
+    elif cmd == "pl-move":
+        pl_move(args[0], args[1], args[2])
+    elif cmd == "pl-delete":
+        pl_delete(args[0])
     elif cmd == "pick":
         pick_menu(args[0])
     elif cmd == "status":
@@ -608,15 +917,31 @@ def main(argv):
         sleep_wait(int(args[0]))
     elif cmd == "watch":
         watch()
+    elif cmd == "lengths":
+        detach("lengths-run", args[0], args[1])
+    elif cmd == "lengths-run":
+        lengths_run(args[0], args[1])
+    elif cmd == "check":
+        detach("check-run", args[0])
+    elif cmd == "check-run":
+        check_run(args[0])
+    elif cmd == "remove-dead":
+        remove_dead(args[0])
+    elif cmd == "seek":
+        seek(args[0])
+    elif cmd == "step":
+        set_step(args[0])
+    elif cmd == "play-on":
+        toggle_play_on()
     elif cmd == "recent":
-        start(read_m3u(RECENT), int(args[0]))
+        play_from(read_m3u(RECENT), int(args[0]))
     elif cmd == "list":
         items = read_m3u(playlist_files()[int(args[0])])
         if args[1:] == ["shuffle"]:
             random.shuffle(items)
             start(items)
         else:
-            start(items, int(args[1]) if args[1:] else 0)
+            play_from(items, int(args[1]) if args[1:] else 0)
     elif cmd in ("track", "shuffle", "station"):
         if cmd == "station":
             items = read_groups(STATIONS, True)[int(args[0])][1]
@@ -624,13 +949,13 @@ def main(argv):
             return
         groups = read_groups(TRACKS)
         if cmd == "track":
-            start(groups[int(args[0])][1], int(args[1]))
+            play_from(groups[int(args[0])][1], int(args[1]))
             return
         items = [t for g in ([groups[int(args[0])]] if args else groups) for t in g[1]]
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|lengths cat|pl N|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":
