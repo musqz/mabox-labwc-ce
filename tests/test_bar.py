@@ -195,6 +195,10 @@ class WriteTest(unittest.TestCase):
         self.assertIn("mbwl-music menu", m["on-click-right"])
         self.assertEqual(self.bars(music="true")[0]["modules-right"][0], "custom/music")
         self.assertEqual(m["max-length"], 40)
+        self.assertNotIn("custom/musictime", self.bars(music="true")[0])
+        b = self.bars(music="true", music_time="true")[0]
+        self.assertEqual(b["custom/musictime"]["exec"], "mbwl-music time")
+        self.assertEqual(b["modules-right"][:2], ["custom/music", "custom/musictime"])
         self.assertEqual(self.bars(music="true", music_width="70")[0]["custom/music"]["max-length"], 70)
 
     def test_capture_button(self):

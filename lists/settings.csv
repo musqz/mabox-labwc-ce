@@ -134,6 +134,7 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 ^tag(nowplaying)
 ^sep(Title in the bar)
 {bar:music} Show now playing,mbwl-settings --do "mbwl-bar music toggle" --tag nowplaying,audio-x-generic
+{bar:music_time} Show track time and length,mbwl-settings --do "mbwl-bar music_time toggle" --tag nowplaying,appointment-soon
 ^sep(Title length)
 {bar:music_width=25} Short,mbwl-settings --do "mbwl-bar set music_width=25" --tag nowplaying,zoom-out
 {bar:music_width=40} Normal,mbwl-settings --do "mbwl-bar set music_width=40" --tag nowplaying,zoom-original

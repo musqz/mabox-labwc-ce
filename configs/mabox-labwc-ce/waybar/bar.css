@@ -97,7 +97,8 @@ tooltip {
 }
 
 #wireplumber,
-#custom-music {
+#custom-music,
+#custom-musictime {
   padding: 0 6px;
 }
 
