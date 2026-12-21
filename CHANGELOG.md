@@ -4,6 +4,7 @@
 - Choose the logo in Settings → Logo: CE (default, follows the theme), Square, 3D, Circle or your own SVG (`mbwl-logo`); it shows in the settings title, the exit menu and the bar start button.
 - Choose where the start, settings, exit and other menus open (top middle, middle of the screen, at the mouse) in Settings → Menu settings → Where menus open.
 - A centered menu opens on the output under the pointer.
+- The music menu shows the logo and Music on top.
 
 ## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
