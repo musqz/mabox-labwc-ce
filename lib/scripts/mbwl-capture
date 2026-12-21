@@ -44,6 +44,7 @@ case ${1-} in
             rec_fps|interval) [[ ${3-} =~ ^[1-9][0-9]{0,3}$ ]] ;;
             rec_audio) [[ ${3-} =~ ^(none|system|mic)$ ]] ;;
             annotate) [[ ${3-} =~ ^(on|off)$ ]] ;;
+            timer_output) [[ ${3-} =~ ^[A-Za-z0-9._-]+$ ]] ;;
             gif_size) [[ ${3-} =~ ^[0-9]{1,4}$ ]] ;;
             *) false ;;
         esac || { echo "set: bad key or value" >&2; exit 2; }
@@ -196,13 +197,23 @@ case $view in
         for o in "${outputs[@]}"; do item "$o" "mbwl-shot save output $o"; done
         item "Click a screen" "mbwl-shot save output" ;;
     timer)
+        screen='save screen'
+        if (( ${#outputs[@]} > 1 )); then
+            cur=$(setting timer_output all)
+            [[ " ${outputs[*]} " == *" $cur "* ]] || cur=all
+            [[ $cur == all ]] || screen="save output $cur"
+        fi
         echo '^sep(Area)'
         for d in 3 5 10 30; do item "Select area in ${d}s" "mbwl-shot --delay $d save area"; done
         echo '^sep(Screen)'
-        for d in 3 5 10 30; do item "Screen in ${d}s" "mbwl-shot --delay $d save screen"; done
+        for d in 3 5 10 30; do item "Screen in ${d}s" "mbwl-shot --delay $d $screen"; done
         echo '^sep(Other)'
         item "Area..." "mbwl-capture timer 'save area'"
-        item "Screen..." "mbwl-capture timer 'save screen'" ;;
+        item "Screen..." "mbwl-capture timer '$screen'"
+        if (( ${#outputs[@]} > 1 )); then
+            echo '^sep(Timer screen)'
+            choice timer_output "$cur" all:"All screens" "${outputs[@]}"
+        fi ;;
     format) choice shot_format "$(setting shot_format png)" png:png jpg:jpg webp:webp ;;
     recent)
         case $arg in
