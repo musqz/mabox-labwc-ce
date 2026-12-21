@@ -118,14 +118,15 @@ def sync_conky() -> bool:
     link = conky_link()
     if not target or re.search(r"\s|\]\]|[}$]", link):
         return False
-    os.makedirs(data_dir(), exist_ok=True)
     tmp = f"{link}.{os.getpid()}.tmp"
     try:
-        os.remove(tmp)
+        os.makedirs(data_dir(), exist_ok=True)
+        if os.path.lexists(tmp):
+            os.remove(tmp)
+        os.symlink(target, tmp)
+        os.replace(tmp, link)
     except OSError:
-        pass
-    os.symlink(target, tmp)
-    os.replace(tmp, link)
+        return False
     changed = False
     for conf in glob.glob(os.path.expanduser("~/.config/conky/*.conkyrc")):
         try:
