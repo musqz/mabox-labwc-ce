@@ -53,6 +53,10 @@ class PresetTest(unittest.TestCase):
             with self.assertRaises(SystemExit, msg=cmd):
                 self.run_cmd(*cmd)
 
+    def test_built_ins_set_their_own_layout(self):
+        for n in ("Round capsules", "Square icons", "Transparent capsules"):
+            self.assertTrue({"width", "floating", "margin"} <= set(presets.read(n)), n)
+
     def test_shipped_presets_are_valid(self):
         for n in presets.names():
             for k, v in presets.read(n).items():
