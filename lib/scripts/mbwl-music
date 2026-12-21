@@ -222,17 +222,16 @@ def menu():
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
     if recent:
         out.append("Recent,^checkout(recent),folder")
+    if fav is not None:
+        out.append("Favourites,^checkout(pl-%d),folder" % fav)
     if lists:
         out.append("Playlists,^checkout(pls),folder")
     out.append("^sep(Radio)")
     if stations:
         out.append("Radio,^checkout(radio),folder")
     out.append("Find stations,mbwl-menu --center --csv-cmd \"mbwl-music finder\",system-search")
-    if fav is not None or tracks:
-        out.append("^sep(Library)")
-    if fav is not None:
-        out.append("Favourites,^checkout(pl-%d),folder" % fav)
     if tracks:
+        out.append("^sep(Library)")
         out.append("Categories,^checkout(cats),folder")
     out.append("^sep(More)")
     out.append("Tools,^checkout(tools),folder")
