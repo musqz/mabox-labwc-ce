@@ -17,7 +17,7 @@ Keys: capsules true|false (every button group as a pill), blocks true|false (fla
       clock_font (font family, empty = the bar font), clock_size 8-96 (pixels, empty = the bar font size),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       pager_label name|icon|dot|numdot (workspace buttons; names and icons: mbwl-workspaces),
-      tray_icon_size 12-96 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar up to 96 px, ignores scale),
+      tray_icon_size 12-96 (pixels), wallpaper_size auto|logo|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar up to 96 px, ignores scale; logo is as tall as the start button),
       wallpaper_border white|bluegrey (frame of the wallpaper thumbnail),
       icons glyph|theme (capture, updates and power buttons: Symbols Nerd Font glyphs in the bar colors, or icons from the icon theme; glyph needs ttf-nerd-fonts-symbols),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
@@ -128,6 +128,8 @@ def wallpaper_module(size: int) -> dict:
 def wallpaper_width(cfg: dict[str, str]) -> int:
     """Width of the thumbnail. The icon is always 204x120, so the width that fills the bar is fixed; a set size never goes past it."""
     fit = max(16, min(96, round((int(cfg["thickness"]) - 8) * 204 / 120)))
+    if cfg["wallpaper_size"] == "logo":
+        return min(round(round(24 * float(cfg["scale"])) * 204 / 120), fit)
     return fit if cfg["wallpaper_size"] == "auto" else min(int(cfg["wallpaper_size"]), fit)
 
 
@@ -192,7 +194,7 @@ def valid(key: str, val: str) -> bool:
 
 
 def check(key: str, val: str) -> str:
-    if key == "wallpaper_size" and val == "auto":
+    if key == "wallpaper_size" and val in ("auto", "logo"):
         return val
     if key in CHOICES and val not in CHOICES[key]:
         sys.exit(f"mbwl-bar: {key} must be {' or '.join(CHOICES[key])}")
