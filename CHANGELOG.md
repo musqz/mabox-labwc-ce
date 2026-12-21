@@ -18,6 +18,8 @@
 - Make the logo conkies follow the chosen logo style and the theme colors; the logo conky menu lists the styles for a quick switch.
 - Show menu section titles as tinted bars, plain entries with a dot and all menu icons in the accent color.
 - Open the music menu 420 px wide so station titles fit.
+- Show the playing artist and title in the bar (`mbwl-bar music on`), with a length setting (`mbwl-bar set music_width=10-150`) and an optional track time (`mbwl-bar music_time on`); both under Settings → Bar → Now playing.
+- Remove the track lengths from the music menu.
 
 ## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
