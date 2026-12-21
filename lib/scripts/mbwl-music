@@ -213,26 +213,27 @@ def menu():
             out.append("Previous,mbwl-music prev,media-skip-backward")
         out.append("Stop,mbwl-music stop,media-playback-stop")
         out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
-    out.append("^sep(Listen)")
-    out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
-    out.append("Find stations,mbwl-menu --center --csv-cmd \"mbwl-music finder\",system-search")
     tracks, stations = read_groups(TRACKS), read_groups(STATIONS, True)
     os.makedirs(PLAYLISTS, exist_ok=True)
     lists = playlist_files()
     recent = read_m3u(RECENT)
     fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
-    if fav is not None or recent or lists or tracks or stations:
+    out.append("^sep(Listen)")
+    out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
+    if lists:
+        out.append("Playlists,^checkout(pls),folder")
+    out.append("^sep(Radio)")
+    if stations:
+        out.append("Radio,^checkout(radio),folder")
+    out.append("Find stations,mbwl-menu --center --csv-cmd \"mbwl-music finder\",system-search")
+    if fav is not None or recent or tracks:
         out.append("^sep(Library)")
     if fav is not None:
         out.append("Favourites,^checkout(pl-%d),folder" % fav)
     if recent:
         out.append("Recent,^checkout(recent),folder")
-    if lists:
-        out.append("Playlists,^checkout(pls),folder")
     if tracks:
         out.append("Categories,^checkout(cats),folder")
-    if stations:
-        out.append("Radio,^checkout(radio),folder")
     out.append("^sep(More)")
     out.append("Tools,^checkout(tools),folder")
     left = sleep_left()
