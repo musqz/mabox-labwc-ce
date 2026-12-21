@@ -246,6 +246,10 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
   margin: 0 1px;
 }}
 
+#image, #workspaces button, #taskbar button {{
+  padding: 0 6px;
+}}
+
 #workspaces button {{
   color: @mb_fg;
 }}
