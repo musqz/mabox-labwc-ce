@@ -47,6 +47,7 @@ Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
 {bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 {bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag bar,object-select
+{bar:blocks} Blocks,mbwl-settings --do "mbwl-bar blocks toggle" --tag bar,object-select
 Look,^checkout(barlook),object-select
 Border,^checkout(barborder),object-flip-horizontal
 Clock,^checkout(barclock),appointment-soon
