@@ -20,7 +20,6 @@ Autostart,^checkout(autostart),system-run
 Keyboard,^checkout(keyboard),input-keyboard
 ^sep(System)
 System,^checkout(system),computer
-Reload labwc,labwc -r,view-refresh
 
 ^tag(bar)
 ^sep(Bar)
@@ -445,6 +444,8 @@ Save screen layout,mbwl-displays save,document-save
 ^sep(Config)
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder
+^sep()
+Reload labwc,labwc -r,view-refresh
 {workspace_icons}
 {colorize_panel}
 
