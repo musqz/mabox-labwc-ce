@@ -119,9 +119,12 @@ def render(name: str, bars: bool, path: str, wallpaper: bool = True, calm: bool 
         fade = cairo.LinearGradient(0, base, 0, top)
         for i, c in enumerate(stops):
             fade.add_color_stop_rgb(i / (len(stops) - 1), *hex_rgb(c))
-        cr.set_source(fade)
+        if calm:  # nothing plays: the same bars, greyed out
+            cr.set_source_rgba(*hex_rgb(col["fg"]), 0.25)
+        else:
+            cr.set_source(fade)
         for i in range(n):
-            bh = 5 if calm else random.randint(8, max(9, base - top))
+            bh = random.randint(8, max(9, base - top))
             cr.rectangle(left + i * step, base - bh, step * 0.6, bh)
         cr.fill()
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -140,7 +143,7 @@ def fresh(path: str) -> bool:
 
 
 def row(name: str, bars: bool = False, wallpaper: bool = True, calm: bool = False) -> str:
-    """bars adds a visualizer (flat with calm); wallpaper=False draws no picture."""
+    """bars adds a visualizer (greyed with calm); wallpaper=False draws no picture."""
     m = mode(name)
     if m == "off":
         return ""
