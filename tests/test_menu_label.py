@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
 from mbwl_menu.csvparse import parse  # noqa: E402
-from mbwl_menu.window import label_text, search_hits  # noqa: E402
+from mbwl_menu.window import label_text, search_hits, search_rows_grouped, section_path  # noqa: E402
 
 
 class LabelTextTest(unittest.TestCase):
@@ -74,6 +74,22 @@ Two,cmd two,x
 
     def test_searched_tags_are_skipped(self):
         self.assertEqual([i.desc for i in search_hits(parse(self.CSV), "clock", skip={"barclock"})], ["Clock look"])
+
+    def test_section_path_walks_up_without_the_root(self):
+        menus = parse(self.CSV)
+        self.assertEqual(section_path(menus, "barclock"), "Bar › Clock")
+        self.assertEqual(section_path(menus, "menus"), "Menu")
+        self.assertEqual(section_path(menus, "root"), "")
+
+    def test_grouped_rows_put_a_head_before_each_section(self):
+        rows = search_rows_grouped(parse(self.CSV), "clock")
+        self.assertEqual([r.desc for r in rows],
+                         ["<b>Bar › Clock</b>", "Time", "Weekday and time", "Digital", "<b>Menu</b>", "Clock look"])
+        self.assertEqual([r.submenu for r in rows if "sechead=1" in r.meta], ["barclock", "menus"])
+
+    def test_no_head_for_the_root(self):
+        text = "^tag(root)\nTerminal,term,x\n"
+        self.assertEqual([r.desc for r in search_rows_grouped(parse(text), "term")], ["Terminal"])
 
 
 if __name__ == "__main__":

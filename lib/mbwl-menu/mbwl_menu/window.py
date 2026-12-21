@@ -72,29 +72,59 @@ class Column:
         self.box.pack_start(self.scroll, True, True, 0)
 
 
-def search_hits(menus: dict[str, list[Item]], query: str, skip=()) -> list[Item]:
-    """Items whose label has the query, or (from 3 characters) whose submenu entry or section title has it: "clock" finds the clock settings.
+def search_sections(menus: dict[str, list[Item]], query: str, skip=()) -> list[tuple[str, list[Item]]]:
+    """(tag, hits) per menu level with hits: items whose label has the query, or (from 3 characters) whose submenu entry or section title has it: "clock" finds the clock settings.
 
     Only the entry one level up counts, not the whole path."""
     context = len(query) >= 3
 
     parents = {}
-    for items in menus.values():
+    for tag, items in menus.items():
         for it in items:
             if it.submenu or it.pipe:
-                parents.setdefault(it.submenu or "pipe:" + it.pipe, label_text(it.desc).lower())
-    seen, rows = set(), []
+                parents.setdefault(it.submenu or "pipe:" + it.pipe, (label_text(it.desc).lower(), tag))
+    seen, out = set(), []
     for tag, items in menus.items():
         if tag in skip:
             continue
-        section = ""
+        section, rows = "", []
         for it in items:
             if it.kind == "sep":
                 section = label_text(it.desc).lower()
             elif it.kind == "item" and it.cmd and (it.desc, it.cmd) not in seen \
-                    and (query in label_text(it.desc).lower() or (context and (query in parents.get(tag, "") or query in section))):
+                    and (query in label_text(it.desc).lower() or (context and (query in parents.get(tag, ("",))[0] or query in section))):
                 seen.add((it.desc, it.cmd))
                 rows.append(it)
+        if rows:
+            out.append((tag, rows))
+    return out
+
+
+def search_hits(menus: dict[str, list[Item]], query: str, skip=()) -> list[Item]:
+    return [it for _, rows in search_sections(menus, query, skip) for it in rows]
+
+
+def section_path(menus: dict[str, list[Item]], tag: str) -> str:
+    """"Bar › Colors": the entries that lead to a menu level, without the root."""
+    names, seen = [], {tag}
+    while True:
+        entry = next(((t, it) for t, items in menus.items() for it in items if (it.submenu or ("pipe:" + it.pipe if it.pipe else "")) == tag), None)
+        if not entry or entry[0] in seen:
+            break
+        names.append(label_text(entry[1].desc))
+        tag = entry[0]
+        seen.add(tag)
+    return " › ".join(reversed(names))
+
+
+def search_rows_grouped(menus: dict[str, list[Item]], query: str, skip=()) -> list[Item]:
+    """The hits under one row per section; that row opens the whole section."""
+    rows = []
+    for tag, hits in search_sections(menus, query, skip):
+        path = section_path(menus, tag)
+        if path:
+            rows.append(Item(desc=f"<b>{GLib.markup_escape_text(path)}</b>", submenu=tag, meta="sechead=1"))
+        rows.extend(hits)
     return rows
 
 
@@ -416,7 +446,7 @@ class MenuWindow(Gtk.Window):
                 if it.pipe:  # searchable like a listed menu: run the pipes of the first column, not nested ones
                     self.load("pipe:" + it.pipe)
             pins = [i for i in self.menus.get(col.tag, []) if re.search(r"\bpin=1\b", i.meta)]  # pin=1 stays listed while searching
-            rows = self.search_rows(query) + [i for i in search_hits(self.menus, query, self.searches) if i not in pins] + pins
+            rows = self.search_rows(query) + [i for i in search_rows_grouped(self.menus, query, self.searches) if i not in pins] + pins
         else:
             rows = [i for i in self.items(col.tag) if i.kind != "back" and not (col.tag == self.tag0 and self.is_header(i))]
         col.rows = rows
@@ -453,10 +483,11 @@ class MenuWindow(Gtk.Window):
 
     @staticmethod
     def select_first(col: Column) -> None:
-        for i, it in enumerate(col.rows):
-            if not MenuWindow.is_static(it):
-                col.list.select_row(col.list.get_row_at_index(i))
-                return
+        for skip_heads in (True, False):  # Enter on a search keeps running the first hit, not opening its section
+            for i, it in enumerate(col.rows):
+                if not MenuWindow.is_static(it) and not (skip_heads and "sechead=1" in it.meta):
+                    col.list.select_row(col.list.get_row_at_index(i))
+                    return
 
     def close_after(self, ci: int) -> None:
         if self.close_timer:
