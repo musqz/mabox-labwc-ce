@@ -199,6 +199,7 @@ Basis: `mb-music-simple` (shuffle, mpv-IPC-socket, mpris, `yt_music_list.csv`, r
 - [x] Zoeken in het menu: `Find stations` zoekt nieuwe zenders op naam of tag via de radio-browser.info API (met serverfallback); resultaat afspelen, naar Favourites, playlist of radiogroep in `stations.csv` (of een nieuwe groep met de zoektekst als naam). YouTube-zoeken is vervallen.
 - [x] Track toevoegen (C-S-2) en URL afspelen (C-S-1) zonder yad (`mbwl-music add|play-url`; `mpv-play-stream` verwijderd).
 - [x] Playlists (.m3u), favorieten, recent.
+- [x] Playlists beheren (nieuw, track verwijderen of verplaatsen, playlist wissen), `±stap` springen met een gekozen stap, play-on aan/uit, tracklengtes (yt-dlp, kan door YouTube geblokkeerd worden), streamcontrole per radiogroep met `Remove N dead`.
 - [x] Sleep-timer (optioneel).
 - [x] Bar-knop met now-playing (mpris via `playerctl`); mediatoetsen binden.
 - [x] Kleuren via `colors.conf`; `wmctrl -R cavatransparent` vervangen door een labwc-variant.

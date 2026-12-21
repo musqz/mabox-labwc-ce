@@ -135,3 +135,57 @@ class PlayOnTest(unittest.TestCase):
         self.assertEqual(music.jump_step(), 60)
         music.set_step(7)
         self.assertEqual(music.jump_step(), 30)
+
+
+class StreamTest(unittest.TestCase):
+    def serve(self, reply):
+        import socket
+        import threading
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(4)
+        self.addCleanup(srv.close)
+
+        def run():
+            while True:
+                try:
+                    conn, _ = srv.accept()
+                except OSError:
+                    return
+                conn.recv(4096)
+                conn.sendall(reply)
+                conn.close()
+        threading.Thread(target=run, daemon=True).start()
+        return "http://127.0.0.1:%d/s" % srv.getsockname()[1]
+
+    def test_answers(self):
+        self.assertTrue(music.stream_alive(self.serve(b"HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\n\r\nxxxx")))
+        self.assertTrue(music.stream_alive(self.serve(b"ICY 200 OK\r\nicy-name: x\r\n\r\nxxxx")))
+
+    def test_dead(self):
+        self.assertFalse(music.stream_alive(self.serve(b"HTTP/1.0 404 Not Found\r\n\r\n")))
+        self.assertFalse(music.stream_alive("http://127.0.0.1:1/none"))
+
+
+class DeadTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        music.STATIONS = os.path.join(self.tmp.name, "stations.csv")
+        music.DEAD = os.path.join(self.tmp.name, "dead.json")
+        music.notify = lambda text: None
+        with open(music.STATIONS, "w") as f:
+            f.write(STATIONS)
+
+    def test_dead_rows_go_from_their_group_only(self):
+        music.save_json(music.DEAD, ["http://b1", "http://c1"])
+        music.remove_dead("1")
+        self.assertEqual(music.read_groups(music.STATIONS, True), [
+            ("Other", [("A", "http://a")]),
+            ("B", [("b2", "http://b2")]), ("C", [("c1", "http://c1")])])
+        with open(music.STATIONS + ".bak") as f:
+            self.assertEqual(f.read(), STATIONS)
+        self.assertEqual(music.load_json(music.DEAD, []), ["http://c1"])
+
+    def test_clock(self):
+        self.assertEqual((music.clock(75), music.clock(3725)), ("1:15", "1:02:05"))

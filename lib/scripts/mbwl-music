@@ -8,6 +8,7 @@
 """
 import fcntl
 import glob
+import concurrent.futures
 import http.client
 import json
 import os
@@ -19,6 +20,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -38,6 +40,8 @@ RECENT_MAX = 15
 STEP = os.path.join(STATE, "step")
 PLAYON = os.path.join(STATE, "play-off")  # the file exists when play-on is off
 STEPS = (10, 30, 60)
+LENGTHS = os.path.join(STATE, "lengths.json")
+DEAD = os.path.join(STATE, "dead.json")
 MPRIS = "/usr/lib/mpv-mpris/mpris.so"
 
 
@@ -230,6 +234,141 @@ def play_from(items, begin):
     start(items if play_on() else items[begin:begin + 1], begin if play_on() else 0)
 
 
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def save_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp%d" % os.getpid()
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
+def clock(seconds):
+    seconds = int(seconds)
+    h, m, sec = seconds // 3600, seconds % 3600 // 60, seconds % 60
+    return "%d:%02d:%02d" % (h, m, sec) if h else "%d:%02d" % (m, sec)
+
+
+def detach(*args):
+    subprocess.Popen([os.path.realpath(__file__), *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def track_length(url):
+    try:
+        out = subprocess.run(["yt-dlp", "--skip-download", "--no-warnings", "--print", "duration", url],
+                             capture_output=True, text=True, timeout=40, check=False).stdout.strip()
+        return int(float(out))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def items_of(kind, n):
+    return read_groups(TRACKS)[int(n)][1] if kind == "cat" else read_m3u(playlist_files()[int(n)])
+
+
+def lengths_run(kind, n):
+    """Read the lengths of the tracks of a category or playlist with yt-dlp and keep them in lengths.json."""
+    cache = load_json(LENGTHS, {})
+    todo = [u for _, u in items_of(kind, n) if u not in cache and "://" in u]
+    if not todo:
+        return
+    if not shutil.which("yt-dlp"):
+        notify("yt-dlp is not installed")
+        return
+    notify("Reading %d track lengths" % len(todo))
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for url, secs in zip(todo, pool.map(track_length, todo)):
+            if secs:
+                cache[url] = secs
+                save_json(LENGTHS, cache)
+    read = sum(1 for u in todo if u in cache)
+    if not read:
+        notify("No track lengths could be read (yt-dlp may need YouTube cookies)")
+        return
+    notify("Read %d of %d lengths, total time %s" % (read, len(todo), clock(sum(cache.get(u, 0) for _, u in items_of(kind, n)))))
+
+
+def length_rows(items, kind, n):
+    """Rows heading a flyout: the total time, and a row that reads the lengths still unknown."""
+    cache = load_json(LENGTHS, {})
+    known = [cache[u] for _, u in items if u in cache]
+    rows = []
+    if known:
+        rows.append("^sep(%d tracks · %s%s)" % (len(items), clock(sum(known)), "" if len(known) == len(items) else "+"))
+    if len(known) < len(items):
+        rows.append("Read lengths,mbwl-music lengths %s %d,view-refresh" % (kind, n))
+    return rows
+
+
+def title_with_length(title, url, cache):
+    return "%s  %s" % (esc(title), clock(cache[url])) if url in cache else esc(title)
+
+
+def stream_alive(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "mbwl-music"})
+    try:
+        with urllib.request.urlopen(req, timeout=6) as r:
+            r.read(1)
+        return True
+    except urllib.error.HTTPError:
+        return False
+    except http.client.BadStatusLine as exc:  # a shoutcast server answers "ICY 200 OK"
+        return "ICY" in str(exc)
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+
+
+def check_run(n):
+    """Try every stream of radio group n; the ones that do not answer go into dead.json."""
+    items = read_groups(STATIONS, True)[int(n)][1]
+    notify("Checking %d streams" % len(items))
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        alive = list(pool.map(stream_alive, [u for _, u in items]))
+    urls = {u for _, u in items}
+    dead = [u for u in load_json(DEAD, []) if u not in urls] + [u for (_, u), ok in zip(items, alive) if not ok]
+    save_json(DEAD, dead)
+    notify("%d of %d streams do not answer" % (alive.count(False), len(items)))
+
+
+def remove_dead(n):
+    """Delete the dead streams from radio group n; the old file stays as stations.csv.bak."""
+    dead = set(load_json(DEAD, []))
+    os.makedirs(os.path.dirname(STATIONS), exist_ok=True)
+    lock = open(STATIONS + ".lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    with open(STATIONS, encoding="utf-8", errors="surrogateescape") as f:
+        lines = f.read().splitlines()
+    keep, g, gone = [], -1, 0
+    for line in lines:
+        parts = [p.strip() for p in line.split(",")[:2]] if "," in line.strip() else []
+        if len(parts) == 2:
+            if parts[1] == "-":
+                g += 0 if parts[0] == "END" else 1
+            else:
+                g = max(g, 0)
+                if g == int(n) and parts[1] in dead:
+                    gone += 1
+                    continue
+        keep.append(line)
+    if gone:
+        shutil.copyfile(STATIONS, STATIONS + ".bak")
+        tmp = STATIONS + ".tmp%d" % os.getpid()
+        with open(tmp, "w", encoding="utf-8", errors="surrogateescape") as f:
+            f.write("\n".join(keep) + "\n")
+        os.replace(tmp, STATIONS)
+    present = {u for _, items in read_groups(STATIONS, True) for _, u in items}
+    save_json(DEAD, [u for u in dead if u in present])
+    notify("Removed %d dead streams" % gone)
+
+
 def esc(text, width=70):
     text = text if len(text) <= width else text[:width - 1] + "…"
     text = text.lstrip("#@.^ ")
@@ -276,6 +415,7 @@ def menu():
     os.makedirs(PLAYLISTS, exist_ok=True)
     lists = playlist_files()
     recent = read_m3u(RECENT)
+    lengths, dead = load_json(LENGTHS, {}), set(load_json(DEAD, []))
     fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
     out.append("^sep(Listen)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
@@ -302,9 +442,10 @@ def menu():
         for n, (_, items) in enumerate(tracks):
             out.append("^tag(cat-%d)" % n)
             out.append("Shuffle category,mbwl-music shuffle %d,media-playlist-shuffle" % n)
+            out += length_rows(items, "cat", n)
             out.append("^sep()")
-            for i, (t, _) in enumerate(items):
-                out.append("%s,mbwl-music track %d %d" % (esc(t), n, i))
+            for i, (t, u) in enumerate(items):
+                out.append("%s,mbwl-music track %d %d" % (title_with_length(t, u, lengths), n, i))
     if recent:
         out.append("^tag(recent)")
         for i, (t, _) in enumerate(recent):
@@ -319,9 +460,10 @@ def menu():
             out.append("^tag(pl-%d)" % n)
             out.append("Shuffle playlist,mbwl-music list %d shuffle,media-playlist-shuffle" % n)
             out.append("Manage,^checkout(pm-%d),folder" % n)
+            out += length_rows(items, "pl", n)
             out.append("^sep()")
-            for i, (t, _) in enumerate(items):
-                out.append("%s,mbwl-music list %d %d" % (esc(t), n, i))
+            for i, (t, u) in enumerate(items):
+                out.append("%s,mbwl-music list %d %d" % (title_with_length(t, u, lengths), n, i))
             out.append("^tag(pm-%d)" % n)
             out.append("Remove track,^checkout(pr-%d),folder" % n)
             out.append("Move track,^checkout(pv-%d),folder" % n)
@@ -340,8 +482,13 @@ def menu():
             out.append("%s,^checkout(grp-%d),folder" % (esc(name), n))
         for n, (_, items) in enumerate(stations):
             out.append("^tag(grp-%d)" % n)
-            for i, (t, _) in enumerate(items):
-                out.append("%s,mbwl-music station %d %d" % (esc(t), n, i))
+            out.append("Check streams,mbwl-music check %d,system-search" % n)
+            gone = [u for _, u in items if u in dead]
+            if gone:
+                out.append("Remove %d dead,mbwl-music remove-dead %d,edit-delete" % (len(gone), n))
+            out.append("^sep()")
+            for i, (t, u) in enumerate(items):
+                out.append("%s%s,mbwl-music station %d %d" % ("✗ " if u in dead else "", esc(t), n, i))
 
     out.append("^tag(tools)")
     out.append("%s,^checkout(sleep),folder" % ("Sleep timer: %d min left" % -(-left // 60) if left else "Sleep timer"))
@@ -742,6 +889,16 @@ def main(argv):
         sleep_wait(int(args[0]))
     elif cmd == "watch":
         watch()
+    elif cmd == "lengths":
+        detach("lengths-run", args[0], args[1])
+    elif cmd == "lengths-run":
+        lengths_run(args[0], args[1])
+    elif cmd == "check":
+        detach("check-run", args[0])
+    elif cmd == "check-run":
+        check_run(args[0])
+    elif cmd == "remove-dead":
+        remove_dead(args[0])
     elif cmd == "seek":
         seek(args[0])
     elif cmd == "step":
@@ -770,7 +927,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N I|pl-move N I TO|pl-delete N|list N [I|shuffle]|recent I|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N I|pl-move N I TO|pl-delete N|list N [I|shuffle]|recent I|lengths cat|pl N|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":
