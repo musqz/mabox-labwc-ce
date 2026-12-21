@@ -25,7 +25,7 @@ class SettingsTest(unittest.TestCase):
         st.mbwl_cava.status = lambda: {}
         return st.render()
 
-    def items(self, text, tag="barmore"):
+    def items(self, text, tag="bar"):
         return {i.desc: i for i in parse(text)[tag] if i.kind == "item"}
 
     def test_title_row_names_the_panel(self):
@@ -72,7 +72,7 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("○ Above windows", items)
 
     def test_pager_label_markers(self):
-        items = self.items(self.render({"pager_label": "dot"}))
+        items = self.items(self.render({"pager_label": "dot"}), "barpager")
         self.assertIn("◉ Dots", items)
         self.assertIn("○ Icons", items)
 
