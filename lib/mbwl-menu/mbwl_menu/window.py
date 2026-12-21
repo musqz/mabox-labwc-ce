@@ -258,6 +258,8 @@ class MenuWindow(Gtk.Window):
             sel = col.list.get_selected_row()
             was = col.rows[sel.get_index()] if sel and sel.get_index() < len(col.rows) else None
             index = sel.get_index() if was else None
+            col.width = self.col_width(col.tag)  # a new title may be wider; banners scale to it
+            col.box.set_size_request(col.width, -1)
             self.fill(col)
             if sub:
                 col.open = next((n for n, it in enumerate(col.rows) if it.submenu == sub), None)
@@ -268,8 +270,6 @@ class MenuWindow(Gtk.Window):
                 n = n if n is not None else index if index < len(col.rows) else None  # a Pause row that became Play stays put
                 if n is not None:
                     col.list.select_row(col.list.get_row_at_index(n))
-            col.width = self.col_width(col.tag)  # a new title may be wider
-            col.box.set_size_request(col.width, -1)
         self.layout()
         return False
 
@@ -422,7 +422,7 @@ class MenuWindow(Gtk.Window):
         col.rows = rows
         col.hover = None
         for it in rows:
-            col.list.add(self._row(it))
+            col.list.add(self._row(it, col.width))
         col.list.show_all()
         col.scroll.set_min_content_height(min(col.list.get_preferred_height()[1], self._max_height()))
         self.select_first(col)
@@ -595,11 +595,11 @@ class MenuWindow(Gtk.Window):
     def is_static(it: Item) -> bool:
         return it.kind == "sep" or bool(re.search(r"\b(banner|swatch)=", it.meta))
 
-    def _static_row(self, it: Item) -> Gtk.ListBoxRow:
+    def _static_row(self, it: Item, col_width: int) -> Gtk.ListBoxRow:
         """Image banner (banner=1: icon is an image path) or color strip (swatch=#rrggbb,...), not selectable."""
         row = Gtk.ListBoxRow(selectable=False, activatable=False)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        width = num(self.cfg, "menu_width") - 2 * (num(self.cfg, "menu_padding_left") + num(self.cfg, "item_padding_x")) - 8
+        width = col_width - 2 * (num(self.cfg, "menu_padding_left") + num(self.cfg, "item_padding_x")) - 8  # the column grows for a long title
         m = re.search(r"\bswatch=([^\s]+)", it.meta)
         if m:
             strip = Gtk.Box(homogeneous=True)
@@ -624,9 +624,9 @@ class MenuWindow(Gtk.Window):
         row.add(box)
         return row
 
-    def _row(self, it: Item) -> Gtk.ListBoxRow:
+    def _row(self, it: Item, col_width: int) -> Gtk.ListBoxRow:
         if it.kind != "sep" and self.is_static(it):
-            return self._static_row(it)
+            return self._static_row(it, col_width)
         row = Gtk.ListBoxRow()
         if it.kind == "sep":
             row.get_style_context().add_class("sep")
