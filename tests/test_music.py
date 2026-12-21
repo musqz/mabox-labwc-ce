@@ -55,6 +55,15 @@ class StationsTest(unittest.TestCase):
         with open(music.STATIONS + ".bak") as f:
             self.assertEqual(f.read(), STATIONS)
 
+    def test_rows_stay_above_the_end_row(self):
+        with open(music.STATIONS, "w") as f:
+            f.write(STATIONS + "END,-\n")
+        music.add_station("1:0", "2")
+        self.assertEqual(self.lines()[-3:], ["c1,http://c1", "New Radio,http://new", "END,-"])
+        music.write_m3u(os.path.join(music.SEARCHES, "1.m3u"), [("Other", "http://other")])
+        music.add_station("1:0", "new")
+        self.assertEqual(self.lines()[-3:], ["chill out,-", "Other,http://other", "END,-"])
+
     def test_new_group_in_missing_file(self):
         os.unlink(music.STATIONS)
         music.add_station("1:0", "new")

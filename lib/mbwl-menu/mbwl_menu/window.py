@@ -137,6 +137,7 @@ class MenuWindow(Gtk.Window):
         self.menus, self.cfg, self.at, self.reload = menus, cfg, at, reload
         self.head_widget = None
         self.refreshing = False
+        self.refresh_again = False
         self.glyph_font = self._glyph_font() if cfg.get("glyph_icons") == "true" else ""
         self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "bottom")
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
@@ -198,7 +199,9 @@ class MenuWindow(Gtk.Window):
                 GLib.timeout_add(ms, self.refresh)
 
     def refresh(self) -> bool:
-        if not self.refreshing:
+        if self.refreshing:
+            self.refresh_again = True  # run once more when the job in flight is done
+        else:
             self.refreshing = True
             threading.Thread(target=self._refresh_job, daemon=True).start()
         return False
@@ -212,6 +215,9 @@ class MenuWindow(Gtk.Window):
 
     def _refresh_done(self, new) -> bool:
         self.refreshing = False
+        if self.refresh_again:
+            self.refresh_again = False
+            self.refresh()
         if not new or not self.get_realized():
             return False
         for tag, items in self.menus.items():  # flyouts of ^pipe() and search results are kept as they were
@@ -224,14 +230,20 @@ class MenuWindow(Gtk.Window):
                 break
             sub = col.rows[col.open].submenu if col.open is not None and col.open < len(col.rows) else None
             sel = col.list.get_selected_row()
-            index = sel.get_index() if sel else None
+            was = col.rows[sel.get_index()] if sel and sel.get_index() < len(col.rows) else None
+            index = sel.get_index() if was else None
             self.fill(col)
             if sub:
                 col.open = next((n for n, it in enumerate(col.rows) if it.submenu == sub), None)
                 if col.open is None:
                     self.close_after(ci)
-            if index is not None and index < len(col.rows):
-                col.list.select_row(col.list.get_row_at_index(index))
+            if was:  # the same row by what it says and does: rows above it may have come or gone
+                n = next((n for n, it in enumerate(col.rows) if (it.desc, it.cmd, it.submenu) == (was.desc, was.cmd, was.submenu)), None)
+                n = n if n is not None else index if index < len(col.rows) else None  # a Pause row that became Play stays put
+                if n is not None:
+                    col.list.select_row(col.list.get_row_at_index(n))
+            col.width = self.col_width(col.tag)  # a new title may be wider
+            col.box.set_size_request(col.width, -1)
         self.layout()
         return False
 

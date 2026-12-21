@@ -6,7 +6,9 @@
   mbwl-music play-url | add        play the clipboard URL | add the playing track to Favourites
   mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I
 """
+import fcntl
 import glob
+import http.client
 import json
 import os
 import random
@@ -426,15 +428,17 @@ KEEP = ",,,keep=1"  # the finder menu stays open after an add
 RADIO_SERVERS = ("all", "de1", "de2", "at1")
 
 
-def radio_query(**params):
+def radio_query(deadline, **params):
     """Stations from radio-browser.info matching params, most clicked first; tries the next server when one fails."""
     qs = urllib.parse.urlencode({**params, "hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": 20})
     for host in RADIO_SERVERS:
+        if time.time() > deadline:
+            break
         req = urllib.request.Request("https://%s.api.radio-browser.info/json/stations/search?%s" % (host, qs), headers={"User-Agent": "mbwl-music"})
         try:
-            with urllib.request.urlopen(req, timeout=8) as r:
+            with urllib.request.urlopen(req, timeout=4) as r:
                 return json.load(r)
-        except (OSError, ValueError):
+        except (OSError, ValueError, http.client.HTTPException):
             continue
     return None
 
@@ -447,14 +451,15 @@ def finder():
 
 def find(text):
     """Print stations whose name or tag matches text as menu rows; the rows open `result ID:N`."""
-    hits = [radio_query(name=text), radio_query(tag=text)]
+    deadline = time.time() + 20  # the menu gives up on a search after 30 s
+    hits = [radio_query(deadline, name=text), radio_query(deadline, tag=text)]
     if all(h is None for h in hits):
         print("The search failed")
         return
     seen, found = set(), []
     for st in sorted((st for h in hits for st in h or []), key=lambda st: -(st.get("clickcount") or 0)):
         url = st.get("url_resolved") or ""
-        if re.fullmatch(r"https?://\S+", url) and url not in seen:
+        if re.fullmatch(r"https?://[^\s,]+", url) and url not in seen:  # a comma would split the row in stations.csv
             seen.add(url)
             found.append((str(st.get("name") or url).strip(), url))
     if not found:
@@ -500,13 +505,16 @@ def add_station(what, target):
     """Append a search result to radio group N of stations.csv, or to a new group named after the search."""
     title, url = result_track(what)
     title = re.sub(r"\s+", " ", title.replace(",", " ")).strip()
+    os.makedirs(os.path.dirname(STATIONS), exist_ok=True)
+    lock = open(STATIONS + ".lock", "w")  # two quick clicks must not lose a row
+    fcntl.flock(lock, fcntl.LOCK_EX)
     groups = read_groups(STATIONS, True)
     for name, items in groups:
         if url in (u for _, u in items):
             notify("Already in %s" % name)
             return
     try:
-        with open(STATIONS, encoding="utf-8") as f:
+        with open(STATIONS, encoding="utf-8", errors="surrogateescape") as f:
             lines = f.read().splitlines()
     except OSError:
         lines = []
@@ -518,7 +526,8 @@ def add_station(what, target):
             name = "Found"
         gi = next((n for n, (g, _) in enumerate(groups) if g == name), None)
         if gi is None:
-            lines += ["%s,-" % name, "%s,%s" % (title, url)]
+            at = len(lines) - 1 if lines and lines[-1].strip().startswith("END,") else len(lines)
+            lines[at:at] = ["%s,-" % name, "%s,%s" % (title, url)]
     else:
         gi = int(target)
         name = groups[gi][0]
@@ -526,9 +535,8 @@ def add_station(what, target):
         lines.insert(station_row_end(lines, gi), "%s,%s" % (title, url))
     if os.path.exists(STATIONS):
         shutil.copyfile(STATIONS, STATIONS + ".bak")
-    os.makedirs(os.path.dirname(STATIONS), exist_ok=True)
     tmp = STATIONS + ".tmp%d" % os.getpid()
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open(tmp, "w", encoding="utf-8", errors="surrogateescape") as f:
         f.write("\n".join(lines) + "\n")
     os.replace(tmp, STATIONS)
     notify("Added to %s: %s" % (name, title))
@@ -543,8 +551,9 @@ def station_row_end(lines, gi):
             continue
         title, url = (p.strip() for p in line.split(",")[:2])
         if url == "-":
-            if title != "END":
-                g += 1
+            if title == "END":
+                continue
+            g += 1
         elif url and g < 0:
             g = 0
         if g == gi:
