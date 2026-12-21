@@ -38,6 +38,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
+import mbwl_logo  # noqa: E402
 
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -137,10 +138,10 @@ def icon_is_current() -> bool:
 
 
 def logo_icon() -> str:
-    """The logo mabox-logo colors with the theme, else the mabox-tools icon, else start-here."""
-    themed = os.path.expanduser("~/.icons/mabox-logo-square.svg")
-    if shutil.which("mabox-logo") and os.path.isfile(themed):
-        return themed
+    """The logo chosen with mbwl-logo, else the mabox-tools icon, else start-here."""
+    chosen = mbwl_logo.path()
+    if chosen:
+        return chosen
     has = glob.glob("/usr/share/icons/*/*/apps/distributor-logo-mabox.*") or glob.glob("/usr/share/pixmaps/distributor-logo-mabox.*")
     return "distributor-logo-mabox" if has else "start-here"
 

@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
 import mbwl_cava  # noqa: E402
 import mbwl_conf  # noqa: E402
+import mbwl_logo  # noqa: E402
 import mbwl_profile  # noqa: E402
 from mbwl_conky import strip  # noqa: E402
 LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/mabox-labwc-ce/settings.csv",
@@ -50,14 +51,14 @@ def render(header_on: bool = True, only: str = "") -> str:
     if only:
         m = re.search(rf"^\^tag\({re.escape(only)}\)\n.*?(?=^\^tag\(|\Z)", text, flags=re.M | re.S)
         text = m.group(0) if m else ""
-    loaders = {"bar": lambda: status("mbwl-bar"), "hwmon": lambda: status("mbwl-hwmon"), "menu": lambda: status("mbwl-menucfg"), "notify": lambda: status("mbwl-notifycfg"), "lock": lambda: status("mbwl-lockcfg"), "greeter": lambda: status("mbwl-greeter"),
+    loaders = {"bar": lambda: status("mbwl-bar"), "hwmon": lambda: status("mbwl-hwmon"), "menu": lambda: status("mbwl-menucfg"), "notify": lambda: status("mbwl-notifycfg"), "lock": lambda: status("mbwl-lockcfg"), "greeter": lambda: status("mbwl-greeter"), "logo": mbwl_logo.status,
                "updates": lambda: status("mbwl-updates"), "volume": lambda: status("mbwl-volume"), "cava": mbwl_cava.status,
                "colorize": lambda: {t: mbwl_profile.assigned(t) for t in mbwl_profile.TOOLS}}
     wanted = set(loaders) if not only else set(re.findall(r"\{(\w+):", text)) & set(loaders) | {"menu"}
     blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"),
                      "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
                      "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
-                     "{workspace_icons}\n": workspace_icons}
+                     "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel}
     # every status and generated block is a tool run of 30-60 ms: run them together
     with ThreadPoolExecutor(max_workers=20) as pool:
         loading = {k: pool.submit(loaders[k]) for k in wanted}
@@ -74,7 +75,7 @@ def render(header_on: bool = True, only: str = "") -> str:
     for key, block in blocks.items():  # before the dots: the generated entries have {updates:...}, {cava:...} keys too
         if key != "{workspace_icons}\n":
             text = text.replace(key, block)
-    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|notify|lock|greeter|updates|colorize):(\w+)(?:=([^}]*))?\}", mark, text)
+    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|notify|lock|greeter|updates|colorize|logo):(\w+)(?:=([^}]*))?\}", mark, text)
     if "{workspace_icons}\n" in blocks:
         text = text.replace("{workspace_icons}\n", blocks["{workspace_icons}\n"])
     text = text.replace("{title}\n", title() if header_on else "")
@@ -114,6 +115,19 @@ def workspace_icons() -> str:
         out += "".join(f'{ON if have == g else OFF} {g}  {label},mbwl-settings --do "mbwl-workspaces icon {i} {g}" --tag wsicons,\n' for g, label in ICON_CHOICES)
         known = any(have == g for g, _ in ICON_CHOICES)
         out += f'{OFF if known else ON} Default,mbwl-settings --do "mbwl-workspaces icon {i}" --tag wsicons,edit-undo\n'
+    return out
+
+
+def logo_panel() -> str:
+    """Submenu: the logo styles, your own SVG and its removal."""
+    have = mbwl_logo.status()["custom"] == "true"
+    out = "^tag(logo)\n^sep(Logo)\n"
+    for name, label in mbwl_logo.LABELS.items():
+        if name != "custom" or have:
+            out += f'{{logo:style={name}}} {label},mbwl-settings --do "mbwl-logo set {name}" --tag logo,image-x-generic\n'
+    out += 'Add SVG...,mbwl-settings --do "mbwl-logo add" --tag logo,list-add\n'
+    if have:
+        out += 'Delete custom logo,mbwl-settings --do "mbwl-logo remove" --tag logo,edit-delete\n'
     return out
 
 
@@ -168,8 +182,7 @@ def cava_colors() -> str:
 
 def title() -> str:
     """The name of the panel with the Mabox logo, above the search field."""
-    logo = os.path.expanduser("~/.icons/mabox-logo-square.svg")
-    return f"Settings,,{logo if os.path.isfile(logo) else ''},,header=1 title=1\n"
+    return f"Settings,,{mbwl_logo.path()},,header=1 title=1\n"
 
 
 def header() -> str:
