@@ -699,7 +699,7 @@ class MenuWindow(Gtk.Window):
             if it.icon == "text-x-generic":  # a plain entry gets a dot, icons stay for sections
                 icon = self._glyph("\u2022", size, "dot")
             else:
-                icon = self._glyph(glyphs.GLYPHS[it.icon], size, "glyph" if it.submenu else "") if it.icon in glyphs.GLYPHS else None
+                icon = self._glyph(glyphs.GLYPHS[it.icon], size, "glyph") if it.icon in glyphs.GLYPHS else None
         else:
             icon = self._icon(it.icon, size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
