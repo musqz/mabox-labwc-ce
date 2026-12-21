@@ -15,6 +15,7 @@ import shlex
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -53,33 +54,31 @@ def render(header_on: bool = True, only: str = "") -> str:
                "updates": lambda: status("mbwl-updates"), "volume": lambda: status("mbwl-volume"), "cava": mbwl_cava.status,
                "colorize": lambda: {t: mbwl_profile.assigned(t) for t in mbwl_profile.TOOLS}}
     wanted = set(loaders) if not only else set(re.findall(r"\{(\w+):", text)) & set(loaders) | {"menu"}
-    state = {k: loaders[k]() for k in wanted}
+    blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"),
+                     "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
+                     "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
+                     "{workspace_icons}\n": workspace_icons}
+    # every status and generated block is a tool run of 30-60 ms: run them together
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        loading = {k: pool.submit(loaders[k]) for k in wanted}
+        blocks = {k: pool.submit(f) for k, f in blocks_wanted.items() if k in text}
+        head = pool.submit(header) if header_on and "{header}\n" in text else None
+        state = {k: f.result() for k, f in loading.items()}
+        blocks = {k: f.result() for k, f in blocks.items()}
+        head = head.result() if head else ""
 
     def mark(m: re.Match) -> str:
         # {bar:key} is on when the key is true; {bar:key=value} is on when the key has that value
         return ON if state.get(m.group(1), {}).get(m.group(2)) == (m.group(3) if m.group(3) is not None else "true") else OFF
 
-    if "{updates_menu}\n" in text:  # before the dots: the entries have {updates:...} keys
-        text = text.replace("{updates_menu}\n", output("mbwl-updates", "--menu"))
-    if "{lock_themes}\n" in text:
-        text = text.replace("{lock_themes}\n", output("mbwl-lockcfg", "theme", "menu"))
-    if "{greeter_profiles}\n" in text:
-        text = text.replace("{greeter_profiles}\n", output("mbwl-greeter", "profile", "menu"))
-    if "{greeter_colors}\n" in text:
-        text = text.replace("{greeter_colors}\n", greeter_colors())
-    if "{cava_follow}\n" in text:
-        text = text.replace("{cava_follow}\n", cava_follow())
-    if "{colors_styles}\n" in text:
-        text = text.replace("{colors_styles}\n", styles())
-    if "{colorize_panel}\n" in text:
-        text = text.replace("{colorize_panel}\n", colorize())
-    if "{cava_colors}\n" in text:  # before the dots, the generated entries have {cava:...} keys too
-        text = text.replace("{cava_colors}\n", cava_colors())
+    for key, block in blocks.items():  # before the dots: the generated entries have {updates:...}, {cava:...} keys too
+        if key != "{workspace_icons}\n":
+            text = text.replace(key, block)
     text = re.sub(r"\{(bar|hwmon|menu|volume|cava|notify|lock|greeter|updates|colorize):(\w+)(?:=([^}]*))?\}", mark, text)
-    if "{workspace_icons}\n" in text:
-        text = text.replace("{workspace_icons}\n", workspace_icons())
+    if "{workspace_icons}\n" in blocks:
+        text = text.replace("{workspace_icons}\n", blocks["{workspace_icons}\n"])
     text = text.replace("{title}\n", title() if header_on else "")
-    return add_back(text.replace("{header}\n", "" if not header_on or state["menu"].get("header") == "off" else header()))
+    return add_back(text.replace("{header}\n", "" if state["menu"].get("header") == "off" else head))
 
 
 def add_back(text: str) -> str:
