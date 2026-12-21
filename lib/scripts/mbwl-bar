@@ -270,6 +270,11 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     if cfg["icons"] == "glyph" and not glyph:
         print("mbwl-bar: icons=glyph needs ttf-nerd-fonts-symbols; showing the theme icons", file=sys.stderr)
     right: dict[str, dict] = {}
+    # the title changes length, so it sits at the left end of the right side and moves nothing else
+    if cfg["music"] == "true":
+        right["custom/music"] = {"exec": "mbwl-music bar", "interval": 3, "return-type": "json", "max-length": 40, "escape": True, "on-click": "mbwl-music toggle",
+                                 "on-click-right": "mbwl-menu --at-pointer --width 420 --csv-cmd 'mbwl-music menu'",
+                                 "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
     # the capture button sits left of the monitors; later quick-action buttons go here too
     if cfg["capture"] == "true":
         clicks = {"on-click": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot'", "on-click-middle": "mbwl-shot save area",
@@ -294,10 +299,6 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
                                 "on-click-middle": "mbwl-volume mute", "on-click": "mbwl-menu --at-pointer --width 420 --csv-cmd 'mbwl-music menu'", "on-scroll-up": "mbwl-volume up", "on-scroll-down": "mbwl-volume down"}
         if shutil.which("pavucontrol"):
             right["wireplumber"]["on-click-right"] = "pavucontrol"
-    if cfg["music"] == "true":
-        right["custom/music"] = {"exec": "mbwl-music bar", "interval": 3, "return-type": "json", "max-length": 40, "escape": True, "on-click": "mbwl-music toggle",
-                                 "on-click-right": "mbwl-menu --at-pointer --width 420 --csv-cmd 'mbwl-music menu'",
-                                 "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
     right["clock"] = {"format": "{:" + cfg["clock_format"] + "}", "tooltip-format": "{:%A %x}", "on-click": cfg["clock_command"],
                       "on-click-right": "mbwl-settings --menu barclock"}
     if cfg["power"] == "true":

@@ -193,6 +193,7 @@ class WriteTest(unittest.TestCase):
         m = self.bars(music="true")[0]["custom/music"]
         self.assertEqual(m["exec"], "mbwl-music bar")
         self.assertIn("mbwl-music menu", m["on-click-right"])
+        self.assertEqual(self.bars(music="true")[0]["modules-right"][0], "custom/music")
 
     def test_capture_button(self):
         b = self.bars()[0]
