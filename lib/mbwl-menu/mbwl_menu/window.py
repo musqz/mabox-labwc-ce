@@ -312,7 +312,8 @@ class MenuWindow(Gtk.Window):
             for it in self.menus.get(col.tag, []):
                 if it.pipe:  # searchable like a listed menu: run the pipes of the first column, not nested ones
                     self.load("pipe:" + it.pipe)
-            rows = search_hits(self.menus, query, self.searches) + self.search_rows(query)
+            pins = [i for i in self.menus.get(col.tag, []) if re.search(r"\bpin=1\b", i.meta)]  # pin=1 stays listed while searching
+            rows = self.search_rows(query) + [i for i in search_hits(self.menus, query, self.searches) if i not in pins] + pins
         else:
             rows = [i for i in self.items(col.tag) if i.kind != "back" and not (col.tag == self.tag0 and self.is_header(i))]
         col.rows = rows

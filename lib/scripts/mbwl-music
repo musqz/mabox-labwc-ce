@@ -428,7 +428,7 @@ def radio_query(**params):
 def finder():
     """Menu with only the online station search: type a name or tag, press Enter. Back returns to the music menu."""
     print("Find stations,^search(mbwl-music find \"$1\"),system-search")
-    print("Back,mbwl-menu --center --csv-cmd \"mbwl-music menu\",go-previous")
+    print("Back,mbwl-menu --center --csv-cmd \"mbwl-music menu\",go-previous,,pin=1")
 
 
 def find(text):
