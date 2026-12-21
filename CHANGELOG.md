@@ -5,6 +5,9 @@
 - Choose where the start, settings, exit and other menus open (top middle, middle of the screen, at the mouse) in Settings → Menu settings → Where menus open.
 - A centered menu opens on the output under the pointer.
 - The music menu shows the logo and Music on top.
+- Add Settings → Power: turn the screens off, lock the screen and hide the pointer after a set time without input (`mbwl-powercfg`).
+- Add a frame to the wallpaper thumbnail in the exit menu.
+- Remove the focus ring from menu rows.
 
 ## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
