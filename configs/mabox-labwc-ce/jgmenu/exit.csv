@@ -1,4 +1,3 @@
-^sep(Exit...)
 Lock screen,mbwl-lock,system-lock-screen
 Logout,labwc --exit,system-log-out
 Suspend,systemctl suspend,system-suspend
