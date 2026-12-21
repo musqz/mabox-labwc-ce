@@ -645,7 +645,8 @@ class MenuWindow(Gtk.Window):
                 self.open_sub(ci, i, focus=True)
         elif it.cmd:
             self.run(it)
-            self.close_menu()
+            if not re.search(r"\bkeep=1\b", it.meta):  # keep=1 leaves the menu open for the next action
+                self.close_menu()
 
     def close_level(self) -> bool:
         """Close the active flyout, or clear the search; False when nothing is left to close."""

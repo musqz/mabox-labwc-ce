@@ -408,6 +408,7 @@ def append(what, target):
     notify("Added to %s: %s" % (name, title))
 
 
+KEEP = ",,,keep=1"  # the finder menu stays open after an add
 RADIO_SERVERS = ("all", "de1", "de2", "at1")
 
 
@@ -458,7 +459,7 @@ def find(text):
 
 def result_menu(what):
     print("Play,mbwl-music result-play %s,media-playback-start" % what)
-    print("Add to Favourites,mbwl-music append %s fav" % what)
+    print("Add to Favourites,mbwl-music append %s fav%s" % (what, KEEP))
     print("Add to playlist,^pipe(mbwl-music pick %s),folder" % what)
     if what != "playing":
         print("Add to radio group,^pipe(mbwl-music group-pick %s),folder" % what)
@@ -471,13 +472,13 @@ def group_name(text):
 def group_pick_menu(what):
     """Radio groups of stations.csv, and a new group named after the search text."""
     for n, (name, _) in enumerate(read_groups(STATIONS, True)):
-        print("%s,mbwl-music add-station %s %d" % (esc(name), what, n))
+        print("%s,mbwl-music add-station %s %d%s" % (esc(name), what, n, KEEP))
     try:
         with open(os.path.join(SEARCHES, os.path.basename(what.split(":")[0]) + ".query"), encoding="utf-8") as f:
             query = f.read()
     except OSError:
         query = ""
-    print("New group: %s,mbwl-music add-station %s new" % (esc(group_name(query)), what))
+    print("New group: %s,mbwl-music add-station %s new%s" % (esc(group_name(query)), what, KEEP))
 
 
 def add_station(what, target):
@@ -537,9 +538,10 @@ def station_row_end(lines, gi):
 
 
 def pick_menu(what):
-    print("Favourites,mbwl-music append %s fav" % what)
+    keep = KEEP if what != "playing" else ""
+    print("Favourites,mbwl-music append %s fav%s" % (what, keep))
     for n, f in enumerate(playlist_files()):
-        print("%s,mbwl-music append %s %d" % (esc(os.path.basename(f)[:-4]), what, n))
+        print("%s,mbwl-music append %s %d%s" % (esc(os.path.basename(f)[:-4]), what, n, keep))
 
 
 def main(argv):
