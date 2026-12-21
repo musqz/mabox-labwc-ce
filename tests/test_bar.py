@@ -246,6 +246,12 @@ class WriteTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 bar.check(key, val)
 
+    def test_wallpaper_border_values(self):
+        self.assertEqual(bar.check("wallpaper_border", "bluegrey"), "bluegrey")
+        for val in ("black", "red", ""):
+            with self.assertRaises(SystemExit):
+                bar.check("wallpaper_border", val)
+
     def test_floating_set_and_old_flat_config(self):
         self.assertEqual(bar.check("floating", "false"), "false")
         os.makedirs(bar.CFG, exist_ok=True)
