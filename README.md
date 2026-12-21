@@ -4,9 +4,10 @@
 
 <h4 align="center">Beta: config files and hotkeys can change between releases. Test list: <a href="docs/testing.md">docs/testing.md</a>.</h4>
 
-## Install
+For now only tested and build on Mabox system. The goal is to make it compatible with all arch based distro's.
+Created and developed with claude-code pro.
 
-Needs Arch, Manjaro or Mabox with pacman.
+## Install
 
 ```sh
 git clone https://github.com/musqz/mabox-labwc-ce
