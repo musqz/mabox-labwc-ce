@@ -76,6 +76,7 @@ def render(header_on: bool = True, only: str = "") -> str:
     text = re.sub(r"\{(bar|hwmon|menu|volume|cava|notify|greeter|updates|colorize):(\w+)(?:=([^}]*))?\}", mark, text)
     if "{workspace_icons}\n" in text:
         text = text.replace("{workspace_icons}\n", workspace_icons())
+    text = text.replace("{title}\n", title())
     return add_back(text.replace("{header}\n", "" if not header_on or state["menu"].get("header") == "off" else header()))
 
 
@@ -162,6 +163,12 @@ def cava_colors() -> str:
         if len(cols) > 2:
             out += "Remove," + back.format(f"mbwl-cavacfg color {i} remove") + ",list-remove\n"
     return out
+
+
+def title() -> str:
+    """The name of the panel with the Mabox logo, above the search field."""
+    logo = os.path.expanduser("~/.icons/mabox-logo.svg")
+    return f"Settings,,{logo if os.path.isfile(logo) else ''},,header=1 title=1\n"
 
 
 def header() -> str:
