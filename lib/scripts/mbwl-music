@@ -541,6 +541,23 @@ def status():
         print("%s %s" % ("⏸" if paused else "♪", str(title).replace("\n", " ")[:40]))
 
 
+def bar():
+    """JSON for the waybar title module: artist and title, class playing or paused, empty when nothing plays."""
+    if not running():
+        print(json.dumps({"text": ""}))
+        return
+    title = str(mpv("get_property", "media-title")[1] or "").replace("\n", " ")
+    if not title:
+        print(json.dumps({"text": ""}))
+        return
+    meta = mpv("get_property", "metadata")[1]
+    artist = str(meta.get("artist") or meta.get("ARTIST") or "") if isinstance(meta, dict) else ""
+    full = title if not artist or artist.lower() in title.lower() else "%s – %s" % (artist, title)
+    paused = mpv("get_property", "pause")[1]
+    print(json.dumps({"text": "%s %s" % ("⏸" if paused else "♪", full), "tooltip": full.replace("&", "&amp;").replace("<", "&lt;"),
+                      "class": "paused" if paused else "playing"}))
+
+
 def sleep_state():
     """(end time, pid) of the running sleep timer, None when none runs; the pid must still be our waiter."""
     try:
@@ -913,6 +930,8 @@ def main(argv):
         pick_menu(args[0])
     elif cmd == "status":
         status()
+    elif cmd == "bar":
+        bar()
     elif cmd == "sleep":
         sleep_cancel() if args[0] == "off" else sleep_start(int(args[0]))
     elif cmd == "sleep-wait":
@@ -957,7 +976,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|lengths cat|pl N|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|bar|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|lengths cat|pl N|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":

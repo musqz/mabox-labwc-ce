@@ -191,7 +191,7 @@ class WriteTest(unittest.TestCase):
     def test_music_button(self):
         self.assertNotIn("custom/music", self.bars()[0])
         m = self.bars(music="true")[0]["custom/music"]
-        self.assertEqual(m["exec"], "mbwl-music status")
+        self.assertEqual(m["exec"], "mbwl-music bar")
         self.assertIn("mbwl-music menu", m["on-click-right"])
 
     def test_capture_button(self):

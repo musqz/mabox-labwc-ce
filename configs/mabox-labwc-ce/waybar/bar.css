@@ -109,6 +109,14 @@ tooltip {
   color: #e53935;
 }
 
+#custom-music.playing {
+  color: @mb_accent;
+}
+
+#custom-music.paused {
+  opacity: 0.6;
+}
+
 #wireplumber.muted {
   opacity: 0.5;
 }
