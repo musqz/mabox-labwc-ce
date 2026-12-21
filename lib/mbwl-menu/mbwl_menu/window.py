@@ -649,9 +649,6 @@ class MenuWindow(Gtk.Window):
 
     def close_level(self) -> bool:
         """Close the active flyout, or clear the search; False when nothing is left to close."""
-        if self.entry.get_text():
-            self.entry.set_text("")
-            return True
         if self.active > 0:
             self.close_after(self.active - 1)
             self.layout()
@@ -659,6 +656,9 @@ class MenuWindow(Gtk.Window):
         if len(self.cols) > 1:
             self.close_after(0)
             self.layout()
+            return True
+        if self.entry.get_text():
+            self.entry.set_text("")
             return True
         return False
 
