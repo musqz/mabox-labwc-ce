@@ -220,9 +220,12 @@ class MenuWindow(Gtk.Window):
             self.refresh()
         if not new or not self.get_realized():
             return False
-        for tag, items in self.menus.items():  # flyouts of ^pipe() and search results are kept as they were
-            if tag.startswith("pipe:"):
+        for tag, items in self.menus.items():
+            if tag in self.searches:  # a search result stays until the text changes
                 new.setdefault(tag, items)
+        for col in self.cols:  # an open ^pipe() flyout is run again: its rows may point at things that moved
+            if col.tag.startswith("pipe:") and col.tag not in new:
+                new[col.tag] = run_pipe(col.tag[5:])
         self.menus = new
         self.set_header()
         for ci, col in enumerate(self.cols):

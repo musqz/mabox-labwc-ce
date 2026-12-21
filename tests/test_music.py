@@ -3,6 +3,7 @@ import importlib.util
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 path = os.path.join(os.path.dirname(__file__), "..", "lib", "scripts", "mbwl-music")
 spec = importlib.util.spec_from_loader("mbwl_music", importlib.machinery.SourceFileLoader("mbwl_music", path))
@@ -16,9 +17,10 @@ class StationsTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        music.STATIONS = os.path.join(self.tmp.name, "stations.csv")
-        music.SEARCHES = os.path.join(self.tmp.name, "searches")
-        music.notify = lambda text: None
+        self.addCleanup(mock.patch.stopall)
+        mock.patch.object(music, 'STATIONS', os.path.join(self.tmp.name, "stations.csv")).start()
+        mock.patch.object(music, 'SEARCHES', os.path.join(self.tmp.name, "searches")).start()
+        mock.patch.object(music, 'notify', lambda text: None).start()
         with open(music.STATIONS, "w") as f:
             f.write(STATIONS)
         music.write_m3u(os.path.join(music.SEARCHES, "1.m3u"), [("New, Radio", "http://new")])
@@ -71,16 +73,14 @@ class StationsTest(unittest.TestCase):
         self.assertEqual(music.read_groups(music.STATIONS, True), [("chill out", [("New Radio", "http://new")])])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class PlaylistTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        music.PLAYLISTS = os.path.join(self.tmp.name, "playlists")
-        music.notify = lambda text: None
+        self.addCleanup(mock.patch.stopall)
+        mock.patch.object(music, 'PLAYLISTS', os.path.join(self.tmp.name, "playlists")).start()
+        mock.patch.object(music, 'notify', lambda text: None).start()
         music.write_m3u(os.path.join(music.PLAYLISTS, "a.m3u"), [("one", "http://1"), ("two", "http://2")])
         music.write_m3u(os.path.join(music.PLAYLISTS, "b.m3u"), [("two", "http://2")])
 
@@ -102,6 +102,10 @@ class PlaylistTest(unittest.TestCase):
         music.pl_delete("0")
         self.assertEqual([os.path.basename(f) for f in music.playlist_files()], ["b.m3u"])
 
+    def test_new_playlist_name_ignores_case(self):
+        music.new_playlist("A")
+        self.assertEqual(len(music.playlist_files()), 2)
+
     def test_new_playlist_name_is_cleaned(self):
         music.new_playlist("../My, list/")
         self.assertIn("My list.m3u", [os.path.basename(f) for f in music.playlist_files()])
@@ -112,11 +116,12 @@ class PlayOnTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        music.STATE = self.tmp.name
-        music.PLAYON = os.path.join(self.tmp.name, "play-off")
-        music.STEP = os.path.join(self.tmp.name, "step")
+        self.addCleanup(mock.patch.stopall)
+        mock.patch.object(music, 'STATE', self.tmp.name).start()
+        mock.patch.object(music, 'PLAYON', os.path.join(self.tmp.name, "play-off")).start()
+        mock.patch.object(music, 'STEP', os.path.join(self.tmp.name, "step")).start()
         self.played = []
-        music.start = lambda items, begin=0: self.played.append((items, begin))
+        mock.patch.object(music, 'start', lambda items, begin=0: self.played.append((items, begin))).start()
 
     def test_play_on_plays_the_list_from_the_track(self):
         music.play_from([1, 2, 3], 1)
@@ -162,18 +167,33 @@ class StreamTest(unittest.TestCase):
         self.assertTrue(music.stream_alive(self.serve(b"HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\n\r\nxxxx")))
         self.assertTrue(music.stream_alive(self.serve(b"ICY 200 OK\r\nicy-name: x\r\n\r\nxxxx")))
 
+    def test_other_schemes_are_not_judged(self):
+        self.assertIsNone(music.stream_alive("mms://example.org/live"))
+
     def test_dead(self):
         self.assertFalse(music.stream_alive(self.serve(b"HTTP/1.0 404 Not Found\r\n\r\n")))
         self.assertFalse(music.stream_alive("http://127.0.0.1:1/none"))
+
+
+class MenuTest(unittest.TestCase):
+    def test_playlists_flyout_exists_without_playlists(self):
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as home:
+            env = {**os.environ, "HOME": home, "XDG_STATE_HOME": home, "XDG_CACHE_HOME": home, "XDG_CONFIG_HOME": home, "XDG_RUNTIME_DIR": home}
+            out = subprocess.run([sys.executable, path, "menu"], capture_output=True, text=True, env=env).stdout
+        self.assertIn("^tag(pls)", out)
+        self.assertIn("New playlist,", out)
 
 
 class DeadTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        music.STATIONS = os.path.join(self.tmp.name, "stations.csv")
-        music.DEAD = os.path.join(self.tmp.name, "dead.json")
-        music.notify = lambda text: None
+        self.addCleanup(mock.patch.stopall)
+        mock.patch.object(music, 'STATIONS', os.path.join(self.tmp.name, "stations.csv")).start()
+        mock.patch.object(music, 'DEAD', os.path.join(self.tmp.name, "dead.json")).start()
+        mock.patch.object(music, 'notify', lambda text: None).start()
         with open(music.STATIONS, "w") as f:
             f.write(STATIONS)
 
@@ -189,3 +209,7 @@ class DeadTest(unittest.TestCase):
 
     def test_clock(self):
         self.assertEqual((music.clock(75), music.clock(3725)), ("1:15", "1:02:05"))
+
+
+if __name__ == "__main__":
+    unittest.main()
