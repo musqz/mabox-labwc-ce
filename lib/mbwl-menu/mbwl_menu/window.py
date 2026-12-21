@@ -614,8 +614,8 @@ class MenuWindow(Gtk.Window):
         else:
             try:
                 edge = num(self.cfg, "menu_border")
-                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, width - 2 * edge, -1, True)
-                frame = Gtk.Box()
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, max(1, width - 2 * edge), -1, True)
+                frame = Gtk.Box(halign=Gtk.Align.CENTER)
                 frame.get_style_context().add_class("bannerframe")
                 frame.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 0)
                 box.pack_start(frame, False, False, 0)
