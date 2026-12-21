@@ -14,6 +14,7 @@
 - Add `pager_label=numdot` for workspace buttons that show a number and a dot.
 - Fix the arrow keys not scrolling the menu list.
 - Fix the icon on the active workspace button being hard to see on a light accent color.
+- Group menu search results under their section; the section row opens the whole section.
 
 ## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
