@@ -49,7 +49,7 @@ class LogosTest(unittest.TestCase):
     def setUp(self):
         data = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, data)
-        patch = mock.patch.dict(os.environ, {"XDG_DATA_HOME": data})
+        patch = mock.patch.dict(os.environ, {"XDG_DATA_HOME": data, "HOME": data})  # write_logos rewrites the conkies under HOME
         patch.start()
         self.addCleanup(patch.stop)
 

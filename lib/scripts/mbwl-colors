@@ -421,12 +421,12 @@ def write_logos(c: dict[str, str]) -> None:
     # the CE logo: the accent on the panel color
     ce_in, ce_out = (c["accent"] if fg == "follow" else fg), (c["bg_alt"] if bg == "follow" else bg)
     mbwl_logo.write_ce(*((ce_out, ce_in) if reverse else (ce_in, ce_out)))
-    if not shutil.which("mabox-logo"):
-        return
-    try:
-        subprocess.run(["mabox-logo", "colors", inner, outer], check=False, capture_output=True, timeout=20)
-    except (OSError, subprocess.SubprocessError):
-        pass
+    if shutil.which("mabox-logo"):
+        try:
+            subprocess.run(["mabox-logo", "colors", inner, outer], check=False, capture_output=True, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    mbwl_logo.sync_conky()
 
 
 def set_logo(args: list[str]) -> None:

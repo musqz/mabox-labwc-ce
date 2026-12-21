@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_conf  # noqa: E402
 import mbwl_logo  # noqa: E402
 
 
@@ -41,6 +42,8 @@ def main(argv: list[str]) -> None:
     except ValueError as exc:
         sys.exit(f"mbwl-logo: {exc}")
     if reload and os.environ.get("WAYLAND_DISPLAY"):
+        mbwl_logo.sync_conky()
+        mbwl_conf.restart_conky()
         subprocess.run(["mbwl-bar", "restart"], check=False)
 
 
