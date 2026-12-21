@@ -154,6 +154,10 @@ BUTTON_CSS = """
 #workspaces button.active label {
   color: @mb_accent_fg;
 }
+
+#image.wallpaper {
+  padding: 0 12px;
+}
 """
 
 GLYPH_CSS = """
