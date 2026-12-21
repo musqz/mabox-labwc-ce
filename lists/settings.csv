@@ -175,7 +175,6 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barp
 {bar:wallpaper_size=auto} Follow bar height,mbwl-settings --do "mbwl-bar set wallpaper_size=auto" --tag barwallpaper,zoom-fit-best
 {bar:wallpaper_size=24} Small,mbwl-settings --do "mbwl-bar set wallpaper_size=24" --tag barwallpaper,zoom-original
 {bar:wallpaper_size=36} Medium,mbwl-settings --do "mbwl-bar set wallpaper_size=36" --tag barwallpaper,zoom-original
-{bar:wallpaper_size=logo} Large (as tall as the logo),mbwl-settings --do "mbwl-bar set wallpaper_size=logo" --tag barwallpaper,zoom-original
 ^sep(Frame)
 {bar:wallpaper_border=white} White,mbwl-settings --do "mbwl-bar set wallpaper_border=white" --tag barwallpaper,zoom-original
 {bar:wallpaper_border=bluegrey} Dark blue grey,mbwl-settings --do "mbwl-bar set wallpaper_border=bluegrey" --tag barwallpaper,zoom-original
