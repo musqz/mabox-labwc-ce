@@ -120,10 +120,14 @@ class PresetTest(unittest.TestCase):
     def test_menu_quotes_names_and_marks_the_active_preset(self):
         self.run_cmd("save", "my bar")
         text = bar.preset_menu(bar.load())
-        self.assertIn("◉ my bar,mbwl-settings --do \"mbwl-bar preset load 'my bar'\" --tag barpresets,", text)
+        self.assertIn("◉ my bar,mbwl-bar preset load 'my bar',preferences-desktop,,keep=1 refresh=1\n", text)
         self.assertIn("○ Floating top,", text)
+        open(presets.png("my bar"), "w").close()
+        text = bar.preset_menu(bar.load())
+        self.assertIn("^sep(◉ my bar)\nmy bar,mbwl-bar preset load 'my bar',", text)
+        self.assertIn(",,size=640 keep=1 refresh=1\n", text)
         self.assertIn("^tag(barpresetdelete)\nmy bar,", text)
-        self.assertNotIn("Floating top,mbwl-settings --do \"mbwl-bar preset delete", text)
+        self.assertNotIn("Floating top,mbwl-bar preset delete", text)
 
     def test_geometry(self):
         out = [{"name": "A", "enabled": True, "scale": 1, "position": {"x": 100, "y": 50}, "transform": "normal",

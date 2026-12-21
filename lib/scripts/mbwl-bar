@@ -9,7 +9,7 @@ usage: mbwl-bar status
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar restart    rebuild the bar and start waybar anew (workspace buttons, icons)
        mbwl-bar reset
-       mbwl-bar preset list|menu|new|save NAME|load NAME|rename OLD [NEW]|delete NAME|preview [NAME]   named sets of the settings
+       mbwl-bar preset list|panel|new|save NAME|load NAME|rename OLD [NEW]|delete NAME|preview [NAME]   named sets of the settings
 Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40 (the gap to the screen edge), floating true|false (false: no gap),
       thickness 20-120, scale 0.5-3 (icons), font_scale 0.5-3, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
@@ -403,7 +403,12 @@ def preview(cfg: dict[str, str], name: str, wait: float = 1.2) -> None:
     os.makedirs(presets.user_dir(), exist_ok=True)
     path = presets.png(name)
     tmp = f"{path}.{os.getpid()}.tmp.png"
-    if subprocess.run(["grim", "-g", area, tmp], capture_output=True, check=False).returncode == 0:
+    # a wide bar in pieces under each other, so the preview stays readable at the width of the preset menu
+    pieces = min(4, -(-int(area.split()[1].split("x")[0]) // 640))
+    ok = subprocess.run(["grim", "-g", area, tmp], capture_output=True, check=False).returncode == 0
+    if ok and shutil.which("magick"):
+        ok = subprocess.run(["magick", tmp, "-crop", f"{pieces}x1@", "+repage", "-bordercolor", "none", "-border", "0x1", "-append", tmp], capture_output=True, check=False).returncode == 0
+    if ok:
         os.replace(tmp, path)
     elif os.path.exists(tmp):
         os.remove(tmp)
@@ -441,24 +446,28 @@ def load_preset(name: str, cfg: dict[str, str], reload: bool) -> None:
 
 
 def preset_menu(cfg: dict[str, str]) -> str:
-    """csv for the settings panel: a row per preset with its preview, the active one marked, then the actions."""
+    """csv of the preset menu: a title and preview per preset, the active one marked, then the actions."""
     def label(n: str) -> str:
         return "~" + n if n[0] in "#@^." else n
 
     now = presets.active(cfg)
-    back = 'mbwl-settings --do "mbwl-bar preset {}" --tag barpresets,'
-    out = "^tag(barpresets)\n^sep(Presets)\n"
+    out = ""
     for n in presets.names():
         thumb = presets.png(n)
-        out += f"{'◉' if n == now else '○'} {label(n)},{back.format('load \'' + n + '\'')}{thumb if os.path.isfile(thumb) else 'preferences-desktop'},,size=240\n"
-    out += f"Save current as...,{back.format('new')}document-save\n"
+        mark = f"{'◉' if n == now else '○'} {label(n)}"
+        load = f"mbwl-bar preset load '{n}'"
+        if os.path.isfile(thumb):  # a thumbnail row shows the image only, so the name is a title above it
+            out += f"^sep({mark})\n{label(n)},{load},{thumb},,size=640 keep=1 refresh=1\n"
+        else:
+            out += f"{mark},{load},preferences-desktop,,keep=1 refresh=1\n"
+    out += "^sep(Actions)\nSave current as...,mbwl-bar preset new,document-save\n"
     if now:
-        out += f"Refresh preview of {label(now)},{back.format('preview \'' + now + '\'')}view-refresh\n"
+        out += f"Refresh preview of {label(now)},mbwl-bar preset preview '{now}',view-refresh,,keep=1 refresh=1\n"
     own = [n for n in presets.names() if not presets.builtin(n)]
     if own:
         out += "Rename,^checkout(barpresetrename),accessories-text-editor\nDelete,^checkout(barpresetdelete),edit-delete\n"
-        out += "^tag(barpresetrename)\n" + "".join(f"{label(n)},{back.format('rename \'' + n + '\'')}accessories-text-editor\n" for n in own)
-        out += "^tag(barpresetdelete)\n" + "".join(f"{label(n)},{back.format('delete \'' + n + '\'')}edit-delete\n" for n in own)
+        out += "^tag(barpresetrename)\n" + "".join(f"{label(n)},mbwl-bar preset rename '{n}',accessories-text-editor\n" for n in own)
+        out += "^tag(barpresetdelete)\n" + "".join(f"{label(n)},mbwl-bar preset delete '{n}',edit-delete\n" for n in own)
     return out
 
 
@@ -469,6 +478,8 @@ def preset_cmd(args: list[str], cfg: dict[str, str], reload: bool) -> None:
             print("\n".join(presets.names()))
         elif sub == "menu" and not a:
             print(preset_menu(cfg), end="")
+        elif sub == "panel" and not a:
+            os.execvp("mbwl-menu", ["mbwl-menu", "--place", "other", "--width", "640", "--max-height", "900", "--csv-cmd", "mbwl-bar preset menu"])
         elif sub == "new" and not a:
             name = ask_name("New bar preset", "Name of the preset (the current bar is saved under it):")
             if name:

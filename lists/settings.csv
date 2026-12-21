@@ -25,7 +25,7 @@ System,^checkout(system),computer
 
 ^tag(bar)
 ^sep(Presets)
-Bar presets,^checkout(barpresets),emblem-favorite
+Bar presets,mbwl-bar preset panel,emblem-favorite
 Basics,^checkout(barbasics),preferences-desktop
 ^sep(Bar)
 {bar:taskbar} Running apps,^checkout(tasks),view-list-details
@@ -64,7 +64,6 @@ Choose width,^checkout(barwidth),view-restore
 Size and text,^checkout(barsize),zoom-original
 Look,^checkout(barlook),object-select
 
-{bar_presets}
 ^tag(barsize)
 ^sep(Height)
 {bar:thickness=26} Small,mbwl-settings --do "mbwl-bar set thickness=26" --tag barsize,zoom-out
