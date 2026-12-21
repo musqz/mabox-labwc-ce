@@ -9,7 +9,7 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper dir add|remove|use [DIR]   use: random draws only from DIR; no DIR = all folders
        mbwl-wallpaper autotheme on|off|toggle
        mbwl-wallpaper icon [FILE]   make the bar button icon from FILE or the current wallpaper
-       mbwl-wallpaper menu [--at-pointer]   full menu, centered unless --at-pointer
+       mbwl-wallpaper menu [--at-pointer]   full menu, opens where "other menus" is set unless --at-pointer
        mbwl-wallpaper click left|right|up|down   what the bar button does (bar_left, bar_right, bar_up, bar_down in [wallpaper] of mbwl.conf:
                                   random, favorite, picker, menu or none)
        Frame of the bar button: bar_border in [wallpaper] of mbwl.conf, a color name or #rrggbb (default white), then `mbwl-wallpaper icon`.
@@ -390,10 +390,10 @@ def main(argv: list[str]) -> None:
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
         set_autotheme(args[0] == "on" or (args[0] == "toggle" and not autotheme_on()))
     elif cmd == "menu":
-        where = "--at-pointer" if "--at-pointer" in args else "--center"
-        os.execvp("mbwl-menu", ["mbwl-menu", where, "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --menu-csv"])
+        where = ["--at-pointer"] if "--at-pointer" in args else ["--place", "other"]
+        os.execvp("mbwl-menu", ["mbwl-menu", *where, "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --menu-csv"])
     elif not cmd:
-        os.execvp("mbwl-menu", ["mbwl-menu", "--center", "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --csv"])
+        os.execvp("mbwl-menu", ["mbwl-menu", "--place", "other", "--width", "340", "--max-height", "560", "--csv-cmd", f"{me} --csv"])
     else:
         sys.exit(__doc__)
 

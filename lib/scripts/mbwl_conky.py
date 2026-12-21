@@ -622,7 +622,7 @@ def manage(argv: list[str]) -> None:
 def open_manager(delay: bool = False, delay_s: float = 1.5) -> None:
     """The menu is shown again after a choice so several conkies can be switched in one go."""
     wait = f"sleep {delay_s}; " if delay else ""
-    subprocess.Popen(["sh", "-c", wait + "exec mbwl-menu --center --csv-cmd 'mbwl-conky manager-csv'"], start_new_session=True,
+    subprocess.Popen(["sh", "-c", wait + "exec mbwl-menu --place other --csv-cmd 'mbwl-conky manager-csv'"], start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

@@ -10,7 +10,7 @@ DEFAULTS = {
     "menu_border": "1", "item_margin_y": "2", "item_padding_x": "8", "item_radius": "0",
     "sep_height": "5", "sep_thickness": "1", "sep_halign": "left", "menu_margin_x": "4", "menu_margin_y": "32",
     "menu_halign": "left", "menu_valign": "top", "position_mode": "fixed",
-    "place_root": "pointer", "place_settings": "top", "place_exit": "top",
+    "place_root": "pointer", "place_settings": "top", "place_exit": "top", "place_other": "center",
     "terminal_exec": "mbwl-term", "terminal_args": "-e",
     "color_menu_bg": "#2b303b 100", "color_menu_border": "#eeeeee 8",
     "color_norm_fg": "#8fa1b3 100", "color_sel_bg": "#8fa1b3 60",
@@ -55,7 +55,7 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["title_font"] = m["title_font"]
     if m.get("title_size", "").isdigit() and 8 <= int(m["title_size"]) <= 24:
         cfg["title_size"] = m["title_size"]
-    for k in ("place_root", "place_settings", "place_exit"):
+    for k in ("place_root", "place_settings", "place_exit", "place_other"):
         if m.get(k) in ("top", "center", "pointer"):
             cfg[k] = m[k]
     if m.get("frame_color") in ("accent", "fg"):

@@ -8,5 +8,5 @@ Music,xdg-open ~/Music,folder-music
 ^sep(Tools)
 Notes,mbwl-notes,accessories-text-editor
 System info,mbwl-sysinfo,utilities-system-monitor
-Keybindings,mbwl-menu --center --csv-cmd mbwl-keys,input-keyboard
+Keybindings,mbwl-menu --place other --csv-cmd mbwl-keys,input-keyboard
 Wallpaper,mbwl-wallpaper,preferences-desktop-wallpaper
