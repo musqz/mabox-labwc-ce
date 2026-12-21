@@ -20,6 +20,8 @@
 - Open the music menu 420 px wide so station titles fit.
 - Show the playing artist and title in the bar (`mbwl-bar music on`), with a length setting (`mbwl-bar set music_width=10-150`) and an optional track time (`mbwl-bar music_time on`); both under Settings → Bar → Now playing.
 - Remove the track lengths from the music menu.
+- Make the flat bar blocks one opaque blue, put a 2px gap between all blocks, and give the logo, workspace and taskbar buttons the same padding and width.
+- Close the bar preset menu on Delete and open it again without the deleted preset.
 
 ## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
