@@ -13,6 +13,12 @@ Created and developed with claude-code pro.
 git clone https://github.com/musqz/mabox-labwc-ce
 cd mabox-labwc-ce
 ./install.sh
+
+# or
+
+cd packaging
+makepkg -si
+
 ```
 
 - `./install.sh` Installs the missing packages and `mabox-labwc-ce`.
