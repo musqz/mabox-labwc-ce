@@ -203,10 +203,14 @@ CAPSULE_CSS = """
 
 
 BLOCKS_CSS = """
-/* flat bar of blocks (mbwl-bar blocks=true) */
+/* flat bar of blocks (mbwl-bar blocks=true): the bar is a tinted strip, the blocks stand out of it */
+window#waybar {
+  background-color: alpha(mix(@mb_bg, @mb_fg, 0.18), @mb_opacity);
+}
+
 #image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music,
 #custom-captureicon, #custom-updates, #custom-power {
-  background-color: alpha(@mb_bg_alt, 0.9);
+  background-color: alpha(mix(@mb_bg, @mb_fg, 0.34), 0.92);
   border-radius: 0;
   margin: 0 1px;
 }
@@ -222,6 +226,10 @@ BLOCKS_CSS = """
   color: @mb_accent_fg;
 }
 
+#image.startmenu, #image.power {
+  border-radius: 0;
+}
+
 #taskbar button.active {
   background-color: alpha(@mb_accent, 0.35);
 }
@@ -232,7 +240,7 @@ BLOCKS_CSS = """
 }
 
 #clock {
-  background-color: alpha(@mb_fg, 0.25);
+  background-color: alpha(@mb_fg, 0.4);
   padding: 0 12px;
   margin: 0 1px;
 }
