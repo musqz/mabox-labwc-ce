@@ -145,7 +145,6 @@ Doel: `mbwl-menu` gedraagt zich als jgmenu in Mabox.
 - [x] Menu bij de muis (`--at-pointer`; rechtsklik op het bureaublad): een transparant oppervlak leest de muispositie; onder de helft van het scherm groeit het menu omhoog, rechts openen flyouts naar links.
 - [x] Zijpanelen: `mbwl-menu --side left|right` (volle hoogte langs de rand, flyouts naar het midden). `C-W-Left` opent het instellingenpaneel als linker paneel, `C-W-Right` de plaatsen en tools (`jgmenu/right.csv`).
 - [ ] Rechtsklik op het bureaublad opent `mbwl-menu`; middelste klik toont de vensterlijst (nog in een echte sessie testen) (zoals Openbox), het labwc-rootmenu blijft er alleen voor over.
-- [ ] Kleuren, afronding en schaduw naast een Mabox-screenshot leggen.
 
 **Klaar als:** een screenshot van het hoofdmenu met een open submenu lijkt op Mabox Openbox.
 
@@ -158,10 +157,7 @@ Doel: de Mabox-wallpaperkeuze zonder `jgwallpaperchanger` en tint2. Menu via `mb
 - [x] `mbwl-wallpaper menu`: root met Random, Kiezen (thumbnails), Favorieten, Mappen, Slideshow, Autotheming aan/uit (Slideshow volgt).
 - [x] Favorieten: toevoegen, verwijderen, random uit favorieten.
 - [x] Mappen beheren (`wallpaper-dirs` bewerken vanuit het menu).
-- [ ] Slideshow: interval en map, start/stop (service of `sleep`-lus in autostart; kiezen bij de bouw).
 - [x] Bar-knop (tint2-thumbnail): bar-knop met thumbnail van de huidige wallpaper. Links = instelbare actie (random/favoriet/kiezer/menu/slideshow), rechts = menu, scroll = instelbaar. Aan/uit met `mbwl-bar wallpaper`. `mbwl-wallpaper` maakt het icoon (`wpicon*.png`) bij elke wissel opnieuw.
-- [ ] pcmanfm-qt: actie "Set as wallpaper" en "Add to favorites" in de context-menu (`~/.local/share/file-manager/actions`), roept `mbwl-wallpaper set FILE` aan. `mbwl-wallpaper dirs` opent pcmanfm-qt in de wallpaper-mappen (zoals `pcmanwp`).
-- [ ] Generator (ImageMagick) zoals in jgwallpaperchanger.
 - [ ] Instellingenpaneel: items verwijzen naar dit menu.
 - Buiten scope v1: kleurtuning-submenu's.
 
@@ -173,8 +169,6 @@ Flow nu: `mbwl-colors wall IMG` schrijft `colors.conf`, `waybar/style.css`, `the
 **Taken**
 - [ ] Uitleg in `docs/`: wallpaper → `mbwl-colors` → bestanden → `labwc -r`; wat volgt wel en niet.
 - [ ] Testset van 10 uiteenlopende wallpapers (licht, donker, grijs, felle kleur) door `mbwl-colors wall`; contrast fg/bg boven een drempel; screenshot per run in een geneste labwc.
-- [ ] Schakelaar autotheming aan/uit, standaard aan (uit = wallpaper wisselt, palet blijft).
-- [ ] Palet, accent en licht/donker kiezen in het instellingenpaneel, naast wallpaper-kleuren (open punt fase 2b).
 - [ ] Cava en muziekpaneel volgen `colors.conf` (fase 10 en 11).
 - [ ] GTK/Qt alleen opt-in, nooit standaard.
 
@@ -292,7 +286,6 @@ Doel: links- en rechtsklik op een conky doen wat ze in Mabox Openbox doen, zonde
 - [x] 16b rechtsklikmenu, basis: conky stoppen, opnieuw laden, config bewerken, positie (9 uitlijningen, `gap_x`/`gap_y`), doorzichtig, rand (breedte, streepjes), schaduw/omtrek, lettertype en -grootte. Wijzigt het `*.conkyrc` en start alleen die conky opnieuw (wacht tot de oude weg is, anders blijft het venster leeg).
 - [x] 16c kleuren: submenu Colors met desktopkleuren (`colors.conf`), paletten (`lists/palettes`), kleuren uit de wallpaper, eigen schema's (opslaan en verwijderen in `~/.local/share/mabox-labwc-ce/conky-schemes`) en losse kleuren (tekst, color0-3, achtergrond, schaduw, omtrek) met `yad --color`. Een schema zet alleen de kleuren die de conky al heeft.
 - [x] 16d per soort conky, herkend aan wat de conky toont: klok (tijd- en datumformaat, seconden en datum aan/uit via `menuscripts/.seconds` en `.date`, lettertypen, groottes), logo (afbeelding, grootte), netwerk (apparaat uit `ip link`). Quoter heeft genoeg aan het algemene Font-menu en Reload.
-- [ ] 16e alle conkies verplaatsen (Alt-slepen in labwc, daarna posities opslaan in `alignment`/`gap_x`/`gap_y`), conkies kleuren met W-Links, uitzetten van links- of rechtsklik in `mbwl.conf`.
 
 **Klaar als:** per conky links- en rechtsklik de Mabox-menu's tonen en elke keuze de conky aanpast en hem zichtbaar en leesbaar achterlaat.
 
