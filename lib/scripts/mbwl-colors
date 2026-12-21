@@ -223,22 +223,40 @@ def block_color(c: dict[str, str], t: float, need: float = 4.5) -> str:
 
 def blocks_css(c: dict[str, str]) -> str:
     """A flat bar of blocks tinted by the theme accent (mbwl-bar blocks=true); the text keeps its contrast."""
-    strip, block, clock, lit = mix(c["bg"], c["accent"], 0.18), block_color(c, 0.42), block_color(c, 0.62), block_color(c, 0.55)
-    ink = max((c["fg"], c["bg"]), key=lambda i: contrast(clock, i))
+    strip, block, lit = mix(c["bg"], c["accent"], 0.18), block_color(c, 0.42), block_color(c, 0.55)
     return f"""
 window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 
-#image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music, #custom-musictime,
+#image, #custom-wsedit, #tray, #wireplumber, #custom-music, #custom-musictime,
 #custom-capture, #custom-captureicon, #custom-updates, #custom-power {{
-  background-color: alpha({block}, 0.95);
+  background-color: {block};
   border-radius: 0;
   margin: 0 1px;
 }}
 
-#workspaces button, #taskbar button {{
+#workspaces, #taskbar {{
   background-color: transparent;
-  border-radius: 0;
   margin: 0;
+  padding: 0;
+}}
+
+#workspaces button, #taskbar button {{
+  background-color: {block};
+  border-radius: 0;
+  border-bottom: none;
+  margin: 0 1px;
+}}
+
+#image, #workspaces button, #taskbar button, #custom-wsedit {{
+  padding: 0 6px;
+}}
+
+#workspaces button, #custom-wsedit {{
+  min-width: 20px;
+}}
+
+#custom-music, #custom-musictime {{
+  padding: 0 10px;
 }}
 
 #workspaces button {{
@@ -259,13 +277,13 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 }}
 
 #image:hover, #custom-wsedit:hover, #wireplumber:hover, #custom-music:hover, #custom-musictime:hover,
-#custom-capture:hover, #custom-captureicon:hover, #custom-updates:hover, #custom-power:hover {{
+#custom-capture:hover, #custom-captureicon:hover, #custom-updates:hover, #custom-power:hover,
+#workspaces button:hover, #taskbar button:hover {{
   background-color: {lit};
 }}
 
 #clock {{
-  background-color: {clock};
-  color: {ink};
+  background-color: {block};
   padding: 0 12px;
   margin: 0 1px;
 }}
