@@ -1,0 +1,14 @@
+ringcolor=cfe3f5cc
+insidecolor=2b2f3a99
+separatorcolor=cfe3f5cc
+ringvercolor=d9f2d0ff
+insidevercolor=2b2f3a99
+ringwrongcolor=f5cfd6ff
+insidewrongcolor=3a2b2f99
+keyhlcolor=f5e6cfff
+bshlcolor=f5cfd6ff
+timecolor=ffffffff
+time_format=%H:%M
+verifcolor=d9f2d0ff
+wrongcolor=f5cfd6ff
+modifcolor=f5e6cfff

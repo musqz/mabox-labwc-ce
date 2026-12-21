@@ -3,25 +3,42 @@
 
 usage: mbwl-lockcfg status
        mbwl-lockcfg set KEY=VALUE...
-       mbwl-lockcfg toggle indicator|attempts
+       mbwl-lockcfg toggle indicator|attempts|clock
+       mbwl-lockcfg theme list|import [DIR]|delete NAME|menu
        mbwl-lockcfg pick            choose the lock wallpaper with a file dialog
        mbwl-lockcfg args            the swaylock options for these settings, one per line (used by mbwl-lock)
-Keys: background color|wallpaper|blur, wallpaper (image path, empty = the desktop wallpaper), fill fill|fit|stretch|center|tile,
-      blur 1-30 (strength of the blurred wallpaper), indicator true|false (ring always visible), attempts true|false (show failed attempts).
-Settings: [lock] in ~/.config/mabox-labwc-ce/mbwl.conf. The colors come from mbwl-colors (swaylock.conf).
+Keys: background color|wallpaper|blur|screenshot, wallpaper (image path, empty = the desktop wallpaper), fill fill|fit|stretch|center|tile,
+      blur 1-30 (strength), dim 0-80 (percent, darkens the wallpaper), indicator true|false (ring always visible), attempts true|false (show failed attempts),
+      clock true|false, theme (name of a theme, empty = the session colors).
+screenshot and clock need swaylock-effects; with plain swaylock they are skipped.
+Themes: NAME.theme files in ~/.config/mabox-labwc-ce/lock-themes and /usr/share/mabox-labwc-ce/lock-themes, the format of betterlockscreen themes.
+Settings: [lock] in ~/.config/mabox-labwc-ce/mbwl.conf. The default colors come from mbwl-colors (swaylock.conf).
 """
 import hashlib
 import os
+import re
+import shutil
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
 
-DEFAULTS = {"background": "color", "wallpaper": "", "fill": "fill", "blur": "10", "indicator": "false", "attempts": "false"}
-CHOICES = {"background": ("color", "wallpaper", "blur"), "fill": ("fill", "fit", "stretch", "center", "tile"),
-           "indicator": ("true", "false"), "attempts": ("true", "false")}
+DEFAULTS = {"background": "color", "wallpaper": "", "fill": "fill", "blur": "10", "dim": "0", "indicator": "false", "attempts": "false", "clock": "false", "theme": ""}
+CHOICES = {"background": ("color", "wallpaper", "blur", "screenshot"), "fill": ("fill", "fit", "stretch", "center", "tile"),
+           "indicator": ("true", "false"), "attempts": ("true", "false"), "clock": ("true", "false")}
+RANGES = {"blur": (1, 30), "dim": (0, 80)}
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "lock")
+NAME = re.compile(r"[\w-]{1,30}")
+COLOR = re.compile(r"[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?")
+# betterlockscreen theme key -> swaylock option; the other keys of a theme (texts, login box) have no swaylock equivalent
+THEME_COLORS = {"ringcolor": "ring-color", "insidecolor": "inside-color", "separatorcolor": "separator-color",
+                "ringvercolor": "ring-ver-color", "insidevercolor": "inside-ver-color", "ringwrongcolor": "ring-wrong-color",
+                "insidewrongcolor": "inside-wrong-color", "keyhlcolor": "key-hl-color", "bshlcolor": "bs-hl-color",
+                "timecolor": "text-color", "verifcolor": "text-ver-color", "wrongcolor": "text-wrong-color",
+                "modifcolor": "text-caps-lock-color", "layoutcolor": "layout-text-color", "bgcolor": "color"}
+SHARED = ("/usr/share/mabox-labwc-ce/lock-themes", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lists", "lock-themes"))
+BETTERLOCK = os.path.expanduser("~/.config/betterlockscreen/themes")
 
 
 def settings() -> dict[str, str]:
@@ -33,8 +50,12 @@ def check(key: str, val: str) -> str:
         raise ValueError(f"unknown key {key}")
     if key in CHOICES and val not in CHOICES[key]:
         raise ValueError(f"{key}: use {'|'.join(CHOICES[key])}")
-    if key == "blur" and not (val.isascii() and val.isdigit() and 1 <= int(val) <= 30):
-        raise ValueError("blur: use a number from 1 to 30")
+    if key in RANGES:
+        lo, hi = RANGES[key]
+        if not (val.isascii() and val.isdigit() and lo <= int(val) <= hi):
+            raise ValueError(f"{key}: use a number from {lo} to {hi}")
+    if key == "theme" and val and val not in theme_files():
+        raise ValueError(f"theme: {val} not found")
     if key == "wallpaper":
         val = os.path.expanduser(val)
         if val and not os.path.isfile(val):
@@ -61,38 +82,141 @@ def wallpaper(cfg: dict[str, str]) -> str:
     return ""
 
 
-def blurred(src: str, strength: str) -> str:
-    """A blurred copy of src, cached until the picture or the strength changes."""
-    key = hashlib.sha1(f"{src}\0{os.path.getmtime(src)}\0{strength}".encode()).hexdigest()[:16]
-    out = os.path.join(CACHE, f"blur-{key}.png")
+def effects() -> bool:
+    """True when swaylock is swaylock-effects."""
+    try:
+        return "--clock" in subprocess.run(["swaylock", "--help"], capture_output=True, text=True).stderr
+    except OSError:
+        return False
+
+
+def rendered(src: str, blur: str, dim: str) -> str:
+    """A blurred and darkened copy of src, cached until the picture or a strength changes."""
+    key = hashlib.sha1(f"{src}\0{os.path.getmtime(src)}\0{blur}\0{dim}".encode()).hexdigest()[:16]
+    out = os.path.join(CACHE, f"img-{key}.png")
     if not os.path.isfile(out):
         os.makedirs(CACHE, exist_ok=True)
         # shrink first: blurring a 4K picture takes seconds and the result is soft anyway
+        cmd = ["magick", src + "[0]", "-resize", "1920x1920>"]
+        if blur != "0":
+            cmd += ["-blur", f"0x{blur}"]
+        if dim != "0":
+            cmd += ["-fill", "black", "-colorize", f"{dim}%"]
         tmp = f"{out}.{os.getpid()}.tmp.png"
-        r = subprocess.run(["magick", src + "[0]", "-resize", "1920x1920>", "-blur", f"0x{strength}", tmp], capture_output=True)
-        if r.returncode:
+        if subprocess.run([*cmd, tmp], capture_output=True).returncode:
             return ""
         os.replace(tmp, out)
         for old in os.listdir(CACHE):
-            if old.startswith("blur-") and old != os.path.basename(out):
+            if old.startswith("img-") and old != os.path.basename(out):
                 os.unlink(os.path.join(CACHE, old))
     return out
 
 
+def theme_files() -> dict[str, tuple[str, bool]]:
+    """name -> (path, is_own); an own theme hides a shipped one of the same name."""
+    out: dict[str, tuple[str, bool]] = {}
+    for folder, own in ((SHARED[1], False), (SHARED[0], False), (os.path.join(mbwl_conf.cfg_dir(), "lock-themes"), True)):
+        try:
+            for f in sorted(os.listdir(folder)):
+                if f.endswith(".theme") and NAME.fullmatch(f[:-6]):
+                    out[f[:-6]] = (os.path.join(folder, f), own)
+        except OSError:
+            pass
+    return out
+
+
+def theme_args(name: str, fx: bool) -> list[str]:
+    """swaylock options of a theme; values that do not look right are dropped."""
+    files = theme_files()
+    if name not in files:
+        return []
+    out = []
+    for line in open(files[name][0], encoding="utf-8", errors="replace"):
+        k, sep, v = line.partition("=")
+        k, v = k.strip(), v.strip().strip('"')
+        if not sep:
+            continue
+        if k in THEME_COLORS and COLOR.fullmatch(v):
+            out += [f"--{THEME_COLORS[k]}", v]
+        elif k == "font" and re.fullmatch(r"[A-Za-z0-9 _-]{1,40}", v):
+            out += ["--font", v]
+        elif k == "time_format" and fx and re.fullmatch(r"[%A-Za-z0-9:/ ._-]{1,30}", v):
+            out += ["--timestr", v]
+    return out
+
+
+def theme_import(src: str) -> None:
+    dest = os.path.join(mbwl_conf.cfg_dir(), "lock-themes")
+    try:
+        names = sorted(os.listdir(src))
+    except OSError:
+        sys.exit(f"mbwl-lockcfg: cannot read {src}")
+    n = 0
+    for f in names:
+        if f.endswith(".theme") and NAME.fullmatch(f[:-6]) and os.path.isfile(os.path.join(src, f)):
+            os.makedirs(dest, exist_ok=True)
+            shutil.copyfile(os.path.join(src, f), os.path.join(dest, f))
+            n += 1
+    print(f"{n} themes imported")
+
+
+def theme_menu() -> str:
+    """csv for the settings panel: the session colors, the themes, new, import and delete."""
+    files = theme_files()
+    now = settings()["theme"]
+    back = 'mbwl-settings --do "mbwl-lockcfg {}" --tag locktheme'
+    out = f"^tag(locktheme)\n^sep(Theme: {now or 'session colors'})\n"
+    out += f"Session colors,{back.format('set theme=')},preferences-desktop-theme\n"
+    out += "".join(f"{n},{back.format('set theme=' + n)},preferences-desktop-theme\n" for n in sorted(files))
+    out += "^sep()\nNew theme...,mbwl-lock-theme,document-new\n"
+    out += f"Import from betterlockscreen,{back.format('theme import')},document-open\n"
+    own = [n for n in sorted(files) if files[n][1]]
+    if own:
+        out += "Delete a theme,^checkout(lockthemedel),edit-delete\n^tag(lockthemedel)\n^sep(Delete a theme)\n"
+        out += "".join(f'{n},mbwl-settings --do "mbwl-lockcfg theme delete {n}" --tag locktheme,edit-delete\n' for n in own)
+    return out
+
+
+def theme(rest: list[str]) -> None:
+    cmd, arg = (rest + ["", ""])[:2]
+    if cmd == "list":
+        print("\n".join(theme_files()))
+    elif cmd == "import":
+        theme_import(os.path.expanduser(arg) if arg else BETTERLOCK)
+    elif cmd == "delete" and arg:
+        path = theme_files().get(arg, ("", False))
+        if not path[1]:
+            sys.exit(f"mbwl-lockcfg: {arg} is not one of your themes")
+        os.unlink(path[0])
+        if settings()["theme"] == arg:
+            save({"theme": ""})
+    elif cmd == "menu":
+        print(theme_menu(), end="")
+    else:
+        sys.exit(__doc__)
+
+
 def args() -> list[str]:
     cfg = settings()
-    out = []
+    fx = effects()
+    out = theme_args(cfg["theme"], fx) if cfg["theme"] else []
     img = ""
-    if cfg["background"] != "color":
+    if cfg["background"] == "screenshot":
+        if fx:
+            out += ["--screenshots", "--effect-blur", f"{cfg['blur']}x3"]
+    elif cfg["background"] != "color":
         src = wallpaper(cfg)
         if src and os.path.isfile(src):
-            img = src if cfg["background"] == "wallpaper" else blurred(src, cfg["blur"])
+            blur = cfg["blur"] if cfg["background"] == "blur" else "0"
+            img = src if blur == "0" and cfg["dim"] == "0" else rendered(src, blur, cfg["dim"])
     if img:
         out += ["--image", img, "--scaling", cfg["fill"]]
     if cfg["indicator"] == "true":
         out.append("--indicator-idle-visible")
     if cfg["attempts"] == "true":
         out.append("--show-failed-attempts")
+    if cfg["clock"] == "true" and fx:
+        out.append("--clock")
     return out
 
 
@@ -109,6 +233,7 @@ def main(argv: list[str]) -> None:
     cmd = argv[0] if argv else ""
     if cmd == "status":
         print("\n".join(f"{k}={v}" for k, v in settings().items()))
+        print(f"effects={'true' if effects() else 'false'}")
     elif cmd == "set" and len(argv) > 1:
         changes = {}
         for arg in argv[1:]:
@@ -120,7 +245,9 @@ def main(argv: list[str]) -> None:
             except ValueError as e:
                 sys.exit(f"mbwl-lockcfg: {e}")
         save(changes)
-    elif cmd == "toggle" and len(argv) == 2 and argv[1] in ("indicator", "attempts"):
+    elif cmd == "theme":
+        theme(argv[1:])
+    elif cmd == "toggle" and len(argv) == 2 and argv[1] in ("indicator", "attempts", "clock"):
         save({argv[1]: "false" if settings()[argv[1]] == "true" else "true"})
     elif cmd == "args":
         print("\n".join(args()))

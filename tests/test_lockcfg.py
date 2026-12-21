@@ -16,15 +16,47 @@ class Check(unittest.TestCase):
         self.assertEqual(lc.check("wallpaper", ""), "")
 
     def test_rejects_bad_values(self):
-        for key, val in (("background", "video"), ("blur", "0"), ("blur", "31"), ("fill", "zoom"), ("wallpaper", "/no/such.png"), ("color", "red")):
+        for key, val in (("background", "video"), ("blur", "0"), ("blur", "31"), ("fill", "zoom"), ("wallpaper", "/no/such.png"), ("dim", "81"), ("color", "red")):
             with self.assertRaises(ValueError):
                 lc.check(key, val)
+
+
+class Theme(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.mkdtemp()
+        open(os.path.join(self.dir, "t.theme"), "w").write(
+            'ringcolor=ff00ffcc\nfont=Ubuntu\ntime_format=%H:%M\nlocktext="Hi"\nkeyhlcolor=nothex\nbgcolor=000000ff\n')
+        lc.theme_files = lambda: {"t": (os.path.join(self.dir, "t.theme"), True)}
+
+    def test_maps_known_keys_and_drops_the_rest(self):
+        self.assertEqual(lc.theme_args("t", False), ["--ring-color", "ff00ffcc", "--font", "Ubuntu", "--color", "000000ff"])
+
+    def test_time_format_needs_effects(self):
+        self.assertEqual(lc.theme_args("t", True)[4:6], ["--timestr", "%H:%M"])
+
+    def test_import_copies_only_good_names(self):
+        import tempfile
+        src, dest = tempfile.mkdtemp(), tempfile.mkdtemp()
+        for n in ("a.theme", "bad name.theme", "c.txt"):
+            open(os.path.join(src, n), "w").write("x=1\n")
+        lc.mbwl_conf.cfg_dir = lambda: dest
+        lc.theme_import(src)
+        self.assertEqual(os.listdir(os.path.join(dest, "lock-themes")), ["a.theme"])
 
 
 class Args(unittest.TestCase):
     def test_color_background_has_no_image(self):
         lc.settings = lambda: {**lc.DEFAULTS, "indicator": "true"}
+        lc.effects = lambda: False
         self.assertEqual(lc.args(), ["--indicator-idle-visible"])
+
+    def test_effects_options_skipped_with_plain_swaylock(self):
+        lc.settings = lambda: {**lc.DEFAULTS, "clock": "true", "background": "screenshot"}
+        lc.effects = lambda: False
+        self.assertEqual(lc.args(), [])
+        lc.effects = lambda: True
+        self.assertEqual(lc.args(), ["--screenshots", "--effect-blur", "10x3", "--clock"])
 
 
 if __name__ == "__main__":

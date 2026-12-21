@@ -61,6 +61,8 @@ def render(header_on: bool = True, only: str = "") -> str:
 
     if "{updates_menu}\n" in text:  # before the dots: the entries have {updates:...} keys
         text = text.replace("{updates_menu}\n", output("mbwl-updates", "--menu"))
+    if "{lock_themes}\n" in text:
+        text = text.replace("{lock_themes}\n", output("mbwl-lockcfg", "theme", "menu"))
     if "{greeter_profiles}\n" in text:
         text = text.replace("{greeter_profiles}\n", output("mbwl-greeter", "profile", "menu"))
     if "{greeter_colors}\n" in text:

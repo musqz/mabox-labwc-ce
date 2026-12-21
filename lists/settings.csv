@@ -450,23 +450,36 @@ Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder
 ^tag(lock)
 ^sep(Lock screen)
 Lock now,mbwl-lock,system-lock-screen
+Themes,^checkout(locktheme),preferences-desktop-theme
 ^sep(Background)
 {lock:background=color} Session color,mbwl-settings --do "mbwl-lockcfg set background=color" --tag lock,preferences-desktop-theme
 {lock:background=wallpaper} Wallpaper,mbwl-settings --do "mbwl-lockcfg set background=wallpaper" --tag lock,preferences-desktop-wallpaper
 {lock:background=blur} Blurred wallpaper,mbwl-settings --do "mbwl-lockcfg set background=blur" --tag lock,preferences-desktop-wallpaper
+{lock:background=screenshot} Live screen blurred (swaylock-effects),mbwl-settings --do "mbwl-lockcfg set background=screenshot" --tag lock,video-display
 Blur strength,^checkout(lockblur),zoom-in
+Darken,^checkout(lockdim),weather-clear-night
 Pick wallpaper...,mbwl-settings --do "mbwl-lockcfg pick" --tag lock,preferences-desktop-wallpaper
 Use the desktop wallpaper,mbwl-settings --do "mbwl-lockcfg set wallpaper=" --tag lock,edit-undo
 Wallpaper fit,^checkout(lockfit),zoom-fit-best
 ^sep(Show)
 {lock:indicator} Ring always visible,mbwl-settings --do "mbwl-lockcfg toggle indicator" --tag lock,dialog-password
 {lock:attempts} Failed attempts,mbwl-settings --do "mbwl-lockcfg toggle attempts" --tag lock,dialog-warning
+{lock:clock} Clock (swaylock-effects),mbwl-settings --do "mbwl-lockcfg toggle clock" --tag lock,appointment-soon
 
 ^tag(lockblur)
 ^sep(Blur strength)
 {lock:blur=5} Light,mbwl-settings --do "mbwl-lockcfg set blur=5" --tag lockblur,zoom-out
 {lock:blur=10} Medium,mbwl-settings --do "mbwl-lockcfg set blur=10" --tag lockblur,zoom-original
 {lock:blur=20} Strong,mbwl-settings --do "mbwl-lockcfg set blur=20" --tag lockblur,zoom-in
+
+^tag(lockdim)
+^sep(Darken the wallpaper)
+{lock:dim=0} Off,mbwl-settings --do "mbwl-lockcfg set dim=0" --tag lockdim,weather-clear
+{lock:dim=25} Light,mbwl-settings --do "mbwl-lockcfg set dim=25" --tag lockdim,weather-few-clouds-night
+{lock:dim=50} Medium,mbwl-settings --do "mbwl-lockcfg set dim=50" --tag lockdim,weather-clear-night
+{lock:dim=75} Dark,mbwl-settings --do "mbwl-lockcfg set dim=75" --tag lockdim,weather-clear-night
+
+{lock_themes}
 
 ^tag(lockfit)
 ^sep(Wallpaper fit)
