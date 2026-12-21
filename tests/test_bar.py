@@ -249,6 +249,7 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(size(thickness="34", wallpaper_size="30"), 30)
         self.assertEqual(size(thickness="34", wallpaper_size="88"), 44)
         self.assertEqual(size(thickness="34", wallpaper_size="logo"), 41)
+        self.assertEqual(size(thickness="26", wallpaper_size="logo"), 41)
 
     def test_wallpaper_size_values(self):
         self.assertEqual(bar.check("wallpaper_size", "auto"), "auto")
