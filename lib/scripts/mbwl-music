@@ -27,6 +27,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_header  # noqa: E402
+import mbwl_logo  # noqa: E402
 
 HOME = os.path.expanduser("~")
 TRACKS = os.path.join(HOME, ".config/mabox/mb-music/yt_music_list.csv")
@@ -408,9 +409,10 @@ def menu():
     out = []
     ok = running()
     paused = mpv("get_property", "pause")[1] if ok else None
+    out.append("Music,,%s,,header=1 title=1" % mbwl_logo.path())
     banner = mbwl_header.row("music", bars=True, wallpaper=False, calm=paused is not False)
     if banner:
-        out.append(banner)
+        out.append(banner.replace(" header=1", ""))  # the title row is the header; the visualizer is a plain banner below it
     title = mpv("get_property", "media-title")[1] if ok else None
     if title:
         out.append("^sep(♪ %s)" % esc(str(title)))
