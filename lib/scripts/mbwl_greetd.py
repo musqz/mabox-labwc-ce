@@ -53,8 +53,11 @@ class Greetd:
         while True:
             kind = reply.get("type")
             if kind == "auth_message":
-                if reply["auth_message_type"] in ("secret", "visible"):
+                if reply.get("auth_message_type") == "secret":
                     reply = self.ask({"type": "post_auth_message_response", "response": password})
+                elif reply.get("auth_message_type") == "visible":
+                    self.ask({"type": "cancel_session"})
+                    return False, "This login asks for more than a password"
                 else:  # info and error messages need an empty answer
                     reply = self.ask({"type": "post_auth_message_response", "response": None})
             elif kind == "success":

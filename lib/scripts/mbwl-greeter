@@ -260,9 +260,13 @@ def read_profile(name: str) -> dict[str, str]:
     if name not in files:
         sys.exit(f"mbwl-greeter: no profile {name}")
     prof = {}
-    for line in open(files[name][0], encoding="utf-8"):
+    try:
+        lines = open(files[name][0], encoding="utf-8").read().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return prof
+    for line in lines:
         k, sep, v = line.strip().partition("=")
-        if sep and k in ALLOWED and k not in ("wallpaper", "profile", "monitor"):
+        if sep and k in ALLOWED and k not in ("wallpaper", "fill", "profile", "monitor"):
             try:
                 prof[k] = check(k, v)
             except ValueError:
@@ -317,8 +321,12 @@ def shoot(out: dict[str, str], todo: list[tuple[str, dict[str, str]]]) -> None:
         tmp = tempfile.mkdtemp(prefix="mbwl-greeter.", dir=os.environ.get("XDG_RUNTIME_DIR"))
         tmps.append(tmp)
         path = os.path.join(tmp, "greeter.conf")
+        try:
+            text = conf_text(tmp, cfg)
+        except SystemExit:  # a wallpaper that cannot be converted skips only this thumbnail
+            continue
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write(conf_text(tmp, cfg))
+            fh.write(text)
         jobs.append(subprocess.Popen([ui, "--conf", path, "--shot", out[name]], stderr=subprocess.DEVNULL))
     for j in jobs:
         j.wait()
@@ -369,7 +377,7 @@ def profile(args: list[str]) -> None:
             sys.exit("mbwl-greeter: a name of letters, digits, _ and -")
         cfg = settings()
         colors = {k: v for k, v in cfg.items() if k in COLORS and v}
-        keys = [k for k in DEFAULTS if k not in ("wallpaper", "profile", "monitor")]
+        keys = [k for k in DEFAULTS if k not in ("wallpaper", "fill", "profile", "monitor")]
         os.makedirs(own, exist_ok=True)
         with open(os.path.join(own, name + ".conf"), "w", encoding="utf-8") as fh:
             fh.write("".join(f"{k}={cfg[k]}\n" for k in keys if cfg.get(k)) + "".join(f"{k}={v}\n" for k, v in colors.items()))
@@ -463,7 +471,8 @@ def main(argv: list[str]) -> None:
                     changes[k] = check(k, v)
             except ValueError as e:
                 sys.exit(f"mbwl-greeter: {e}")
-        changes.setdefault("profile", "")
+        if any(k in LOOK or k in COLORS for k in changes):
+            changes.setdefault("profile", "")
         save(changes)
     elif cmd == "profile":
         profile(argv[1:])
