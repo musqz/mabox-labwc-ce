@@ -158,7 +158,7 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barm
 {bar:wallpaper_size=36} Medium,mbwl-settings --do "mbwl-bar set wallpaper_size=36" --tag barmore,zoom-original
 ^sep(Wallpaper frame)
 {bar:wallpaper_border=white} White,mbwl-settings --do "mbwl-bar set wallpaper_border=white" --tag barmore,zoom-original
-{bar:wallpaper_border=black} Black,mbwl-settings --do "mbwl-bar set wallpaper_border=black" --tag barmore,zoom-original
+{bar:wallpaper_border=bluegrey} Dark blue grey,mbwl-settings --do "mbwl-bar set wallpaper_border=bluegrey" --tag barmore,zoom-original
 
 ^tag(hwmon)
 ^sep(Monitor graphs)

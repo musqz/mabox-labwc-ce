@@ -17,7 +17,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       pager_label name|icon|dot (workspace buttons; names and icons: mbwl-workspaces),
       tray_icon_size 12-96 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the bar up to 96 px, ignores scale),
-      wallpaper_border white|black (frame of the wallpaper thumbnail),
+      wallpaper_border white|bluegrey (frame of the wallpaper thumbnail),
       icons glyph|theme (capture, updates and power buttons: Symbols Nerd Font glyphs in the bar colors, or icons from the icon theme; glyph needs ttf-nerd-fonts-symbols),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Workspace button ±: left click adds a workspace, right click removes the last (mbwl-workspaces).
@@ -50,7 +50,7 @@ DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper"
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "icon"}
 CHOICES = {"edge": ("top", "bottom"), "icons": ("glyph", "theme"), "task_text": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot"),
-           "layer": ("top", "bottom", "background", "overlay"), "wallpaper_border": ("white", "black")}
+           "layer": ("top", "bottom", "background", "overlay"), "wallpaper_border": ("white", "bluegrey")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 120), "scale": (0.5, 3.0),
           "font_scale": (0.5, 3.0), "radius": (0, 40), "opacity": (0.0, 1.0),
           "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400),
