@@ -215,7 +215,7 @@ def menu():
         out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
     out.append("^sep(Listen)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
-    out.append("Find stations,^search(mbwl-music find \"$1\"),system-search")
+    out.append("Find stations,mbwl-menu --center --csv-cmd \"mbwl-music finder\",system-search")
     tracks, stations = read_groups(TRACKS), read_groups(STATIONS, True)
     os.makedirs(PLAYLISTS, exist_ok=True)
     lists = playlist_files()
@@ -424,6 +424,11 @@ def radio_query(**params):
     return None
 
 
+def finder():
+    """Menu with only the online station search: type a name or tag, press Enter."""
+    print("Find stations,^search(mbwl-music find \"$1\"),system-search")
+
+
 def find(text):
     """Print stations whose name or tag matches text as menu rows; the rows open `result ID:N`."""
     hits = [radio_query(name=text), radio_query(tag=text)]
@@ -555,6 +560,8 @@ def main(argv):
         append("playing", "fav")
     elif cmd == "append":
         append(args[0], args[1])
+    elif cmd == "finder":
+        finder()
     elif cmd == "find":
         find(" ".join(args))
     elif cmd == "group-pick":
@@ -597,7 +604,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|find TEXT|add-station WHAT GROUP|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|list N [I|shuffle]|recent I|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":

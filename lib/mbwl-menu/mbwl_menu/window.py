@@ -312,7 +312,7 @@ class MenuWindow(Gtk.Window):
             for it in self.menus.get(col.tag, []):
                 if it.pipe:  # searchable like a listed menu: run the pipes of the first column, not nested ones
                     self.load("pipe:" + it.pipe)
-            rows = self.search_rows(query) + search_hits(self.menus, query, self.searches)
+            rows = search_hits(self.menus, query, self.searches) + self.search_rows(query)
         else:
             rows = [i for i in self.items(col.tag) if i.kind != "back" and not (col.tag == self.tag0 and self.is_header(i))]
         col.rows = rows
@@ -349,12 +349,10 @@ class MenuWindow(Gtk.Window):
 
     @staticmethod
     def select_first(col: Column) -> None:
-        # Enter on typed text still opens the first local hit; the online search row stays one key up
-        for skip_search in (True, False):
-            for i, it in enumerate(col.rows):
-                if not MenuWindow.is_static(it) and not (skip_search and it.search):
-                    col.list.select_row(col.list.get_row_at_index(i))
-                    return
+        for i, it in enumerate(col.rows):
+            if not MenuWindow.is_static(it):
+                col.list.select_row(col.list.get_row_at_index(i))
+                return
 
     def close_after(self, ci: int) -> None:
         if self.close_timer:
