@@ -65,6 +65,7 @@ ap.add_argument("--side", choices=("left", "right"), help="panel along a screen 
 ap.add_argument("--at-pointer", action="store_true", help="open at the mouse pointer")
 ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
 ap.add_argument("--tag", default=ROOT)
+ap.add_argument("--no-search", action="store_true", help="hide the search field")
 ap.add_argument("--dump", action="store_true", help="print the menu tree and exit")
 args = ap.parse_args()
 start_menu = not (args.csv or args.csv_cmd or args.side)  # only the root menu gets a header
@@ -112,6 +113,8 @@ try:
         cfg["glyph_icons"] = "true"
     if args.side:
         cfg["menu_side"] = args.side
+    if args.no_search:
+        cfg["search"] = "false"
     if args.center:
         cfg.update(menu_halign="center", menu_valign="center")
     config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))

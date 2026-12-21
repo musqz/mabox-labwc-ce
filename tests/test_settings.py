@@ -28,6 +28,14 @@ class SettingsTest(unittest.TestCase):
     def items(self, text, tag="barmore"):
         return {i.desc: i for i in parse(text)[tag] if i.kind == "item"}
 
+    def test_title_row_names_the_panel(self):
+        head = parse(self.render({}))["root"][0]
+        self.assertEqual((head.desc, "header=1" in head.meta, "title=1" in head.meta), ("Settings", True, True))
+
+    def test_no_header_leaves_out_the_title(self):
+        self.render({})
+        self.assertNotIn("title=1", st.render(header_on=False))
+
     def test_every_checkout_is_a_submenu_item(self):
         """A comma in an item name splits the csv line and loses the submenu."""
         text = self.render({})

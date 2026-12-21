@@ -179,10 +179,15 @@ class MenuWindow(Gtk.Window):
 
     def set_header(self) -> None:
         head = next((i for i in self.menus.get(self.tag0, []) if self.is_header(i)), None)
+        if not head and self.tag0 != ROOT:  # the panel reopened on a submenu keeps its title
+            head = next((i for i in self.menus.get(ROOT, []) if self.is_header(i) and "title=1" in i.meta), None)
         if head:  # a header row sits above the search field, outside the list
             try:
-                width = self.cols[0].width - 2 * (num(self.cfg, "menu_border") + num(self.cfg, "menu_padding_left"))
-                widget = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(head.icon, width, -1, True))
+                if re.search(r"\btitle=1\b", head.meta):
+                    widget = self.title_widget(head)
+                else:
+                    width = self.cols[0].width - 2 * (num(self.cfg, "menu_border") + num(self.cfg, "menu_padding_left"))
+                    widget = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(head.icon, width, -1, True))
             except Exception:
                 return
             if self.head_widget:
@@ -191,6 +196,24 @@ class MenuWindow(Gtk.Window):
             self.cols[0].box.pack_start(widget, False, False, 0)
             self.cols[0].box.reorder_child(widget, 0)
             widget.show()
+
+    def title_widget(self, it: Item) -> Gtk.Box:
+        """The name of the menu (header=1 title=1: desc is the name, icon an image path), as tall as the search field."""
+        height = max(self.entry.get_preferred_height()[0], num(self.cfg, "item_height"))
+        box = Gtk.Box(spacing=8)
+        box.get_style_context().add_class("paneltitle")
+        box.set_size_request(-1, height)
+        box.set_margin_start(num(self.cfg, "item_padding_x") + 2)
+        if it.icon:
+            try:
+                size = height
+                box.pack_start(Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(it.icon, size, size)), False, False, 0)
+            except GLib.Error:
+                pass
+        label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        label.set_markup(f"<b>{GLib.markup_escape_text(it.desc)}</b>")
+        box.pack_start(label, True, True, 0)
+        return box
 
     def schedule_refresh(self) -> None:
         """After a refresh=1 command: build the menu again, twice, since a player needs a moment to show its new state."""
