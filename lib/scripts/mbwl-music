@@ -554,7 +554,7 @@ def bar():
     artist = str(meta.get("artist") or meta.get("ARTIST") or "") if isinstance(meta, dict) else ""
     full = title if not artist or artist.lower() in title.lower() else "%s – %s" % (artist, title)
     paused = mpv("get_property", "pause")[1]
-    print(json.dumps({"text": "%s %s" % ("⏸" if paused else "♪", full), "tooltip": full.replace("&", "&amp;").replace("<", "&lt;"),
+    print(json.dumps({"text": full, "tooltip": full.replace("&", "&amp;").replace("<", "&lt;"),
                       "class": "paused" if paused else "playing"}))
 
 
