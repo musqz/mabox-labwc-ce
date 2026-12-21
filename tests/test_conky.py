@@ -292,7 +292,7 @@ class SettingsTest(unittest.TestCase):
 
     def test_position_clears_the_bar(self):
         xr = " 0: +HDMI-A-2 2560/600x1440/340+0+0  HDMI-A-2\n 1: +DP-1 1920/530x1080/300+2560+180  DP-1\n"
-        bar = {"edge": "top", "output": "HDMI-A-2", "thickness": "44", "margin": "4"}
+        bar = {"edge": "top", "output": "HDMI-A-2", "thickness": "44", "margin": "4", "floating": "true"}
         up = mock.Mock(returncode=0)
         with mock.patch.object(ck.subprocess, "run", lambda *a, **k: up), mock.patch.object(ck, "run", lambda *a: xr), \
                 mock.patch.object(ck.mbwl_conf, "get", lambda s, k, d: bar.get(k, d)):

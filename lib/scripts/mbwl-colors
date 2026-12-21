@@ -234,6 +234,10 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
   margin: 0;
 }}
 
+#workspaces button {{
+  color: @mb_fg;
+}}
+
 #workspaces button.active {{
   background-color: @mb_accent;
   color: @mb_accent_fg;
@@ -312,8 +316,9 @@ def write_bar_css(c: dict[str, str]) -> None:
         return
     os.makedirs(bar, exist_ok=True)
     tokens = {**c, **bar_tokens()}
+    blocks = mbwl_conf.get("bar", "blocks", "true") == "true"
     # the glyph rules are generated, so a bar.css copied by an older version still styles the glyph buttons
-    css = open(tpl, encoding="utf-8").read() + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" else "") + clock_css() + (blocks_css(c) + graph_css(c) if mbwl_conf.get("bar", "blocks", "false") == "true" else "")
+    css = open(tpl, encoding="utf-8").read() + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" and not blocks else "") + clock_css() + (blocks_css(c) + graph_css(c) if blocks else "")
     with open(os.path.join(bar, "style.css"), "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), css))
 

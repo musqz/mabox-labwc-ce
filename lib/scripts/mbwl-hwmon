@@ -34,8 +34,8 @@ DISK = re.compile(r"(sd[a-z]|nvme[0-9]+n[0-9]+|vd[a-z])")
 
 
 def span(color: str, text: str) -> str:
-    """In the blocks style the block carries the color and the glyph the contrast, set in the bar css."""
-    if mbwl_conf.get("bar", "blocks", "false") == "true":
+    # in the blocks style the bar css colors the block and sets the glyph for contrast
+    if mbwl_conf.get("bar", "blocks", "true") == "true":
         return text
     return f"<span color='{color}'>{text}</span>"
 
