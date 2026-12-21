@@ -28,6 +28,7 @@ Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
 | `mbwl-conky click left` | Left click on a conky (`Client` binding in `rc.xml`): its menu from `~/.config/conky/menuscripts` (executable `NAME`, else `NAME.csv`; one line runs it; NAME is the config name without `.conkyrc` and `_mb...`). `leftclick=off` in `[conky]` of `mbwl.conf` turns it off. Existing configs: `mbwl-reset-wl rc` |
 | `mbwl-keys` | Hotkey list as a menu csv (`W-k`) |
 | `mbwl-reset-wl` | Compare or reset the session config |
+| `mbwl-powercfg` | Idle settings: `status`, `set KEY=VALUE`, `toggle screen\|lock\|hide`, `start` (swayidle and the pointer hider; runs at login) |
 | `mbwl-screen-off`, `mbwl-screen-on` | Turn monitors off over DDC/CI |
 
 Capture folders: `~/.config/mabox/mb-capture.conf`.

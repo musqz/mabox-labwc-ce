@@ -1,4 +1,4 @@
-# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, notify:, lock:, greeter:, updates: or colorize: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, notify:, power:, lock:, greeter:, updates: or colorize: key in curly braces becomes a filled or empty dot.
 # {bar:key} is filled when the key is true, {bar:key=value} when it has that value.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {title}
@@ -14,6 +14,7 @@ Conky manager,mbwl-conky manager,preferences-system
 Cava,^checkout(cava),audio-x-generic
 ^sep(Session)
 Notifications,^checkout(notify),preferences-system-notifications
+Power,^checkout(power),system-shutdown
 Lock screen,^checkout(lock),system-lock-screen
 Login screen,^checkout(greeter),user-home
 Updates,^checkout(updates),system-software-update
@@ -408,6 +409,42 @@ Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 {updates:interval=360} 6 hours,mbwl-settings --do "mbwl-updates interval 360" --tag updatesint,appointment-soon
 {updates:interval=720} 12 hours,mbwl-settings --do "mbwl-updates interval 720" --tag updatesint,appointment-soon
 {updates:interval=1440} 24 hours,mbwl-settings --do "mbwl-updates interval 1440" --tag updatesint,appointment-soon
+
+^tag(power)
+^sep(Idle)
+{power:screen} Screens off,mbwl-settings --do "mbwl-powercfg toggle screen" --tag power,video-display
+Screens off after,^checkout(powerscreen),appointment-soon
+{power:lock} Lock screen,mbwl-settings --do "mbwl-powercfg toggle lock" --tag power,system-lock-screen
+Lock screen after,^checkout(powerlock),appointment-soon
+{power:hide} Hide pointer,mbwl-settings --do "mbwl-powercfg toggle hide" --tag power,input-mouse
+Hide pointer after,^checkout(powerhide),appointment-soon
+
+^tag(powerscreen)
+^sep(Screens off after)
+{power:screen_min=1} 1 minute,mbwl-settings --do "mbwl-powercfg set screen_min=1" --tag powerscreen,appointment-soon
+{power:screen_min=2} 2 minutes,mbwl-settings --do "mbwl-powercfg set screen_min=2" --tag powerscreen,appointment-soon
+{power:screen_min=5} 5 minutes,mbwl-settings --do "mbwl-powercfg set screen_min=5" --tag powerscreen,appointment-soon
+{power:screen_min=10} 10 minutes,mbwl-settings --do "mbwl-powercfg set screen_min=10" --tag powerscreen,appointment-soon
+{power:screen_min=15} 15 minutes,mbwl-settings --do "mbwl-powercfg set screen_min=15" --tag powerscreen,appointment-soon
+{power:screen_min=30} 30 minutes,mbwl-settings --do "mbwl-powercfg set screen_min=30" --tag powerscreen,appointment-soon
+{power:screen_min=60} 1 hour,mbwl-settings --do "mbwl-powercfg set screen_min=60" --tag powerscreen,appointment-soon
+
+^tag(powerlock)
+^sep(Lock screen after)
+{power:lock_min=1} 1 minute,mbwl-settings --do "mbwl-powercfg set lock_min=1" --tag powerlock,appointment-soon
+{power:lock_min=2} 2 minutes,mbwl-settings --do "mbwl-powercfg set lock_min=2" --tag powerlock,appointment-soon
+{power:lock_min=5} 5 minutes,mbwl-settings --do "mbwl-powercfg set lock_min=5" --tag powerlock,appointment-soon
+{power:lock_min=10} 10 minutes,mbwl-settings --do "mbwl-powercfg set lock_min=10" --tag powerlock,appointment-soon
+{power:lock_min=15} 15 minutes,mbwl-settings --do "mbwl-powercfg set lock_min=15" --tag powerlock,appointment-soon
+{power:lock_min=30} 30 minutes,mbwl-settings --do "mbwl-powercfg set lock_min=30" --tag powerlock,appointment-soon
+{power:lock_min=60} 1 hour,mbwl-settings --do "mbwl-powercfg set lock_min=60" --tag powerlock,appointment-soon
+
+^tag(powerhide)
+^sep(Hide pointer after)
+{power:hide_sec=2} 2 seconds,mbwl-settings --do "mbwl-powercfg set hide_sec=2" --tag powerhide,appointment-soon
+{power:hide_sec=5} 5 seconds,mbwl-settings --do "mbwl-powercfg set hide_sec=5" --tag powerhide,appointment-soon
+{power:hide_sec=10} 10 seconds,mbwl-settings --do "mbwl-powercfg set hide_sec=10" --tag powerhide,appointment-soon
+{power:hide_sec=30} 30 seconds,mbwl-settings --do "mbwl-powercfg set hide_sec=30" --tag powerhide,appointment-soon
 
 ^tag(notify)
 ^sep(Notifications)

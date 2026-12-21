@@ -63,18 +63,8 @@ if command -v cliphist >/dev/null; then
     wl-paste --type image --watch cliphist store >/dev/null 2>&1 &
 fi
 
-# Lock screen after 5 minutes; turn off display after another 5 minutes.
-#
-# Note that in the context of idle system power management, it is *NOT* a good
-# idea to turn off displays by 'disabling outputs' for example by
-# `wlr-randr --output <whatever> --off` because this re-arranges views
-# (since a837fef). Instead use a wlr-output-power-management client such as
-# https://git.sr.ht/~leon_plickat/wlopm
-swayidle -w \
-    timeout 300 'mbwl-lock' \
-    timeout 600 'wlopm --off \*' \
-    resume 'wlopm --on \*' \
-    before-sleep 'mbwl-lock' >/dev/null 2>&1 &
+# Idle: screens off, lock screen and pointer hide; Settings > Power sets the times.
+mbwl-powercfg start >/dev/null 2>&1 &
 
 # User additions
 [ -f "$HOME/.config/mabox-labwc-ce/autostart.local" ] && . "$HOME/.config/mabox-labwc-ce/autostart.local"
