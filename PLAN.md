@@ -326,8 +326,20 @@ Doel: een eigen greetd-greeter in de stijl van onze menu's (vlak kader voor gebr
 
 **Klaar als:** inloggen met de eigen greeter werkt, instellingen en wallpaper uit het paneel komen op het loginscherm, en `mbwl-greeter restore` zet de oude greeter terug.
 
-## Volgorde fases 8–18
-8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
+## Fase 19 — Bar-presets
+Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een voorbeeldplaatje.
+
+**Hoe:** `mbwl-bar preset list|panel|menu|new|save|load|rename|delete|preview`. Een preset is `~/.config/mabox-labwc-ce/bar-presets/NAAM.conf` (de `[bar]`-sleutels zonder `output`) met optioneel `NAAM.launchers.csv` en `NAAM.png` (`grim` van de bar). Drie ingebouwde looks (Round capsules, Square icons, Transparent capsules; elke look zet breedte, floating en marge, niet de kant; sleutels `capsules` en `capsule_radius`) staan in `configs/bar-presets` (buiten de map die bij de eerste start naar `~/.config` wordt gekopieerd) en worden uit `/usr/share/mabox-labwc-ce/bar-presets` gelezen; ze zijn niet te wijzigen of te wissen. Bar → Bar presets opent een eigen menu (`mbwl-bar preset panel`, 640 px breed, preview in drie stukken onder elkaar); Bar → Basics.
+
+**Taken**
+- [x] 19a `mbwl_barpreset.py`, `mbwl-bar preset`, ingebouwde presets, tests.
+- [x] 19b eigen presetmenu met previews, Save current as, Refresh preview, Rename, Delete; Basics.
+- [ ] 19c getest in een geneste labwc en door de gebruiker.
+
+**Klaar als:** een preset opslaan, de bar veranderen en de preset laden de bar terugbrengt, en het paneel de actieve preset markeert.
+
+## Volgorde fases 8–19
+8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
 
 ---
 

@@ -24,6 +24,9 @@ Keyboard,^checkout(keyboard),input-keyboard
 System,^checkout(system),computer
 
 ^tag(bar)
+^sep(Presets)
+Bar presets,mbwl-bar preset panel,emblem-favorite
+Basics,^checkout(barbasics),preferences-desktop
 ^sep(Bar)
 {bar:taskbar} Running apps,^checkout(tasks),view-list-details
 {bar:pager} Workspaces,mbwl-settings --do "mbwl-bar pager toggle" --tag bar,view-grid
@@ -43,6 +46,7 @@ Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag bar,go-bottom
 Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
 {bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
+{bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag bar,object-select
 Look,^checkout(barlook),object-select
 Border,^checkout(barborder),object-flip-horizontal
 Clock,^checkout(barclock),appointment-soon
@@ -52,6 +56,14 @@ Monitor graphs,^checkout(hwmon),utilities-system-monitor
 Reload bar,mbwl-settings --do "mbwl-bar restart" --tag bar,view-refresh
 ^sep(Danger)
 Reset bar...,mbwl-settings --do "yad --question --title='Reset bar' --text='Reset all bar settings to the defaults?' --button=Cancel:1 --button=Reset:0 && mbwl-bar reset" --tag bar,edit-undo
+
+^tag(barbasics)
+Top,mbwl-settings --do "mbwl-bar set edge=top" --tag barbasics,go-top
+Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barbasics,go-bottom
+Choose width,^checkout(barwidth),view-restore
+{bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag barbasics,view-restore
+Size and text,^checkout(barsize),zoom-original
+Look,^checkout(barlook),object-select
 
 ^tag(barsize)
 ^sep(Height)

@@ -2,14 +2,15 @@
 """Quick settings of the bar.
 
 usage: mbwl-bar status
-       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|music|capture|updates|task_text|floating on|off|toggle
+       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|music|capture|updates|task_text|floating|capsules on|off|toggle
        mbwl-bar set KEY=VALUE...
        mbwl-bar ask clock_format   ask for the clock format in a dialog
        mbwl-bar --fonts            the fonts for the clock as csv lines for the settings panel
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar restart    rebuild the bar and start waybar anew (workspace buttons, icons)
        mbwl-bar reset
-Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40 (the gap to the screen edge), floating true|false (false: no gap),
+       mbwl-bar preset list|panel|new|save NAME|load NAME|rename OLD [NEW]|delete NAME|preview [NAME]   named sets of the settings
+Keys: capsules true|false (every button group as a pill), capsule_radius 0-40 (corner of a pill; 20 or more is fully round), edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-40 (the gap to the screen edge), floating true|false (false: no gap),
       thickness 20-120, scale 0.5-3 (icons), font_scale 0.5-3, radius 0-40, opacity 0-1,
       layer top|bottom|background|overlay, border_width 0-10, widget_spacing 0-20 (between taskbar buttons),
       task_text true|false (titles in the taskbar), task_width 40-400 (taskbar button width), clock_format (strftime, e.g. "%a %H:%M"; 1-40 characters),
@@ -23,6 +24,7 @@ Keys: edge top|bottom, width 20-100 (percent of the screen, centered), margin 0-
 Workspace button ±: left click adds a workspace, right click removes the last (mbwl-workspaces).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
 Launcher buttons: one "icon,command,tooltip" per line in ~/.config/mabox-labwc-ce/launchers.csv.
+Presets: ~/.config/mabox-labwc-ce/bar-presets/NAME.conf (the keys except output, with NAME.launchers.csv and a preview NAME.png); built-in ones ship with the session.
 Settings: [bar] in ~/.config/mabox-labwc-ce/mbwl.conf. The monitor graphs have their own tool: mbwl-hwmon.
 The bar is waybar: config.jsonc and style.css in ~/.config/mabox-labwc-ce/waybar are rewritten by this tool and mbwl-colors.
 """
@@ -38,6 +40,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mbwl_barpreset as presets  # noqa: E402
 import mbwl_conf  # noqa: E402
 import mbwl_logo  # noqa: E402
 
@@ -45,7 +48,7 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "capture": "true", "updates": "true", "icons": "glyph", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "80", "margin": "4", "floating": "true",
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "capture": "true", "updates": "true", "icons": "glyph", "capsules": "false", "capsule_radius": "20", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "80", "margin": "4", "floating": "true",
             "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
             "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "icon"}
@@ -54,9 +57,9 @@ CHOICES = {"edge": ("top", "bottom"), "icons": ("glyph", "theme"), "task_text": 
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 120), "scale": (0.5, 3.0),
           "font_scale": (0.5, 3.0), "radius": (0, 40), "opacity": (0.0, 1.0),
           "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400),
-          "tray_icon_size": (12, 96), "wallpaper_size": (16, 96)}
-INTEGERS = ("width", "margin", "thickness", "radius", "border_width", "widget_spacing", "task_width", "tray_icon_size", "wallpaper_size")
-TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "music", "capture", "updates", "task_text")
+          "capsule_radius": (0, 40), "tray_icon_size": (12, 96), "wallpaper_size": (16, 96)}
+INTEGERS = ("width", "margin", "capsule_radius", "thickness", "radius", "border_width", "widget_spacing", "task_width", "tray_icon_size", "wallpaper_size")
+TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "music", "capture", "updates", "task_text", "capsules")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
@@ -365,6 +368,155 @@ def restart() -> None:
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def bar_geometry(cfg: dict[str, str]) -> str:
+    """The area of the bar on its screen as "x,y wxh" for grim; empty when wlr-randr cannot tell."""
+    try:
+        data = json.loads(subprocess.run(["wlr-randr", "--json"], capture_output=True, text=True, check=True, timeout=5).stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return ""
+    for o in data:
+        mode = next((m for m in o.get("modes", []) if m.get("current")), None)
+        if not o.get("enabled", True) or not mode or cfg["output"] not in ("*", o["name"]):
+            continue
+        scale = o.get("scale") or 1
+        turned = any(t in str(o.get("transform", "")) for t in ("90", "270"))
+        w, h = (round(mode["height"] / scale), round(mode["width"] / scale)) if turned else (round(mode["width"] / scale), round(mode["height"] / scale))
+        margin = int(cfg["margin"]) if cfg["floating"] == "true" else 0
+        full = int(cfg["width"]) == 100
+        bw = w - 2 * margin if full else round(w * int(cfg["width"]) / 100)
+        pos = o.get("position") or {}
+        x = pos.get("x", 0) + (margin if full else (w - bw) // 2)
+        thick = int(cfg["thickness"])
+        y = pos.get("y", 0) + (margin if cfg["edge"] == "top" else h - margin - thick)
+        return f"{x},{y} {bw}x{thick}"
+    return ""
+
+
+def preview(cfg: dict[str, str], name: str, wait: float = 1.2) -> None:
+    """A screenshot of the bar as preview of a preset; skipped without a screen or grim."""
+    if not os.environ.get("WAYLAND_DISPLAY") or cfg["layer"] not in ("top", "overlay") or not shutil.which("grim") or not presets.NAME.fullmatch(name):
+        return
+    area = bar_geometry(cfg)
+    if not area:
+        return
+    time.sleep(wait)  # the bar repaints after the reload
+    os.makedirs(presets.user_dir(), exist_ok=True)
+    path = presets.png(name)
+    tmp = f"{path}.{os.getpid()}.tmp.png"
+    # left, middle and right third under each other: the preview needs a third of the width
+    ok = subprocess.run(["grim", "-g", area, tmp], capture_output=True, check=False).returncode == 0
+    if ok and shutil.which("magick"):
+        ok = subprocess.run(["magick", tmp, "-crop", "3x1@", "+repage", "-background", "none", "-bordercolor", "none", "-border", "0x1", "-append", tmp], capture_output=True, check=False).returncode == 0
+    if ok:
+        os.replace(tmp, path)
+    elif os.path.exists(tmp):
+        os.remove(tmp)
+
+
+def ask_name(title: str, text: str, start: str = "") -> str:
+    try:
+        return subprocess.run(["yad", "--entry", f"--title={title}", f"--text={text}", f"--entry-text={start}"], capture_output=True, text=True, check=False).stdout.strip()
+    except OSError:
+        sys.exit("mbwl-bar: yad is not installed")
+
+
+def confirm(title: str, text: str, button: str) -> bool:
+    try:
+        return subprocess.run(["yad", "--question", f"--title={title}", f"--text={text}", "--button=Cancel:1", f"--button={button}:0"], check=False).returncode == 0
+    except OSError:
+        sys.exit("mbwl-bar: yad is not installed")
+
+
+def load_preset(name: str, cfg: dict[str, str], reload: bool) -> None:
+    saved = presets.read(name)
+    for k, v in saved.items():
+        if k not in DEFAULTS:
+            sys.exit(f"mbwl-bar: preset {name}: unknown setting: {k}")
+        if not valid(k, v):
+            sys.exit(f"mbwl-bar: preset {name}: bad value {k}={v}")
+        cfg[k] = v
+    keep_gap(cfg)
+    lst = presets.launchers(name)
+    if lst:
+        shutil.copyfile(lst, LAUNCHERS)
+    before = load()
+    mbwl_conf.save("bar", cfg)  # mbwl-wallpaper reads the frame from the file
+    if cfg["wallpaper_border"] != before["wallpaper_border"]:
+        subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
+    pager = cfg["pager_label"] != before["pager_label"]
+    write(cfg, reload and not pager)
+    if pager and reload and os.environ.get("WAYLAND_DISPLAY"):
+        restart()
+    if reload:
+        preview(cfg, name, 2.0 if pager else 1.2)
+
+
+def preset_menu(cfg: dict[str, str]) -> str:
+    """csv of the preset menu: a title and preview per preset, the active one marked, then the actions."""
+    now = presets.active(cfg)
+    out, used = "", set()
+    for i, n in enumerate(presets.names()):
+        mark = f"{'◉' if n == now else '○'} {n}"
+        load = f"mbwl-bar preset load '{n}'"
+        img, width = presets.card(n, n == now, i) if os.path.isfile(presets.png(n)) else ("", 0)
+        if img and img != presets.png(n):  # a thumbnail row shows the image only: the card carries the name
+            used.add(img)
+            out += f"{n},{load},{img},,size={min(width, 640)} keep=1 refresh=1\n"
+        else:
+            out += f"{mark},{load},preferences-desktop,,keep=1 refresh=1\n"
+    presets.prune_cards(used)
+    out += "^sep(Actions)\nSave current as...,mbwl-bar preset new,document-save\n"
+    if now:
+        out += f"Refresh preview of {now},mbwl-bar preset preview '{now}',view-refresh,,keep=1 refresh=1\n"
+    own = [n for n in presets.names() if not presets.builtin(n)]
+    if own:
+        out += "Rename,^checkout(barpresetrename),accessories-text-editor\nDelete,^checkout(barpresetdelete),edit-delete\n"
+        out += "^tag(barpresetrename)\n" + "".join(f"{n},mbwl-bar preset rename '{n}',accessories-text-editor\n" for n in own)
+        out += "^tag(barpresetdelete)\n" + "".join(f"{n},mbwl-bar preset delete '{n}' --ask,edit-delete\n" for n in own)
+    return out
+
+
+def preset_cmd(args: list[str], cfg: dict[str, str], reload: bool) -> None:
+    sub, a = (args[0] if args else "list"), args[1:]
+    try:
+        if sub == "list" and not a:
+            print("\n".join(presets.names()))
+        elif sub == "menu" and not a:
+            print(preset_menu(cfg), end="")
+        elif sub == "panel" and not a:
+            os.execvp("mbwl-menu", ["mbwl-menu", "--place", "other", "--width", "640", "--max-height", "900", "--csv-cmd", "mbwl-bar preset menu"])
+        elif sub == "new" and not a:
+            name = ask_name("New bar preset", "Name of the preset (the current bar is saved under it):")
+            if name and name in presets.names() and not confirm("New bar preset", f"Replace the preset {name}?", "Replace"):
+                name = ""
+            if name:
+                preset_cmd(["save", name], cfg, reload)
+        elif sub == "save" and len(a) == 1:
+            if presets.builtin(a[0]):
+                raise presets.PresetError(f"{a[0]} is built in; save under another name")
+            presets.save(a[0], cfg, LAUNCHERS)
+            if reload:
+                preview(cfg, a[0], 0)
+        elif sub == "load" and len(a) == 1:
+            load_preset(a[0], cfg, reload)
+        elif sub == "rename" and len(a) in (1, 2):
+            to = a[1] if len(a) > 1 else ask_name("Rename preset", "New name:", a[0])
+            if to and to != a[0]:
+                presets.rename(a[0], to)
+        elif sub == "delete" and len(a) in (1, 2) and a[1:] in ([], ["--ask"]):
+            if a[1:] == [] or confirm("Delete preset", f"Delete the preset {a[0]}?", "Delete"):
+                presets.delete(a[0])
+        elif sub == "preview" and len(a) <= 1:
+            name = a[0] if a else presets.active(cfg)
+            if name:
+                presets.read(name)
+                preview(cfg, name, 0)
+        else:
+            sys.exit(__doc__)
+    except presets.PresetError as exc:
+        sys.exit(f"mbwl-bar: {exc}")
+
+
 def main(argv: list[str]) -> None:
     reload = "--no-reload" not in argv
     args = [a for a in argv if a != "--no-reload"]
@@ -412,6 +564,8 @@ def main(argv: list[str]) -> None:
         write(cfg, reload and not pager)
         if pager and reload and os.environ.get("WAYLAND_DISPLAY"):
             restart()
+    elif cmd == "preset":
+        preset_cmd(args[1:], cfg, reload)
     elif cmd in TOGGLES and len(args) == 2 and args[1] in ("on", "off", "toggle"):
         cfg[cmd] = {"on": "true", "off": "false", "toggle": "false" if cfg[cmd] == "true" else "true"}[args[1]]
         if cmd == "floating":

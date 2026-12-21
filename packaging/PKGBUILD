@@ -59,6 +59,7 @@ package() {
   install -Dm644 "$root/configs/greeter/rc.xml" -t "$share/greeter"
   install -Dm644 "$root"/lists/greeter-profiles/*.conf -t "$share/greeter-profiles"
   install -Dm644 "$root"/lists/lock-themes/*.theme -t "$share/lock-themes"
+  install -Dm644 "$root"/configs/bar-presets/*.conf -t "$share/bar-presets"
   install -dm755 "$share/config"
   cp -r "$root/configs/mabox-labwc-ce/." "$share/config/"
   chmod 755 "$share/config/autostart"
