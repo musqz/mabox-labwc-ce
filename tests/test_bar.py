@@ -30,12 +30,12 @@ def tearDownModule():
 
 class CheckTest(unittest.TestCase):
     def test_accepts(self):
-        for key, val in (("layer", "overlay"), ("task_text", "false"), ("task_width", "200"), ("border_width", "0"),
+        for key, val in (("layer", "overlay"), ("task_text", "false"), ("task_width", "200"), ("music_width", "70"), ("border_width", "0"),
                          ("widget_spacing", "8"), ("clock_format", "%a %d %H:%M"), ("clock_command", "rencal --small"), ("clock_font", "Digital-7"), ("clock_font", ""), ("clock_size", "18"), ("clock_size", "")):
             self.assertEqual(bar.check(key, val), val)
 
     def test_rejects(self):
-        for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_width", "5"),
+        for key, val in (("layer", "middle"), ("task_text", "yes"), ("task_width", "5"), ("music_width", "2"),
                          ("widget_spacing", "1.5"), ("clock_format", 'a"b'), ("clock_format", "{%H}"), ("clock_format", "<%H>"), ("clock_format", "%H & %M"), ("clock_format", ""), ("clock_command", ""), ("clock_font", 'a"b'), ("clock_size", "7"), ("clock_size", "²"), ("clock_size", "97"), ("clock_size", "big"),
                          ("autohide", "800"), ("nonsense", "1")):
             with self.assertRaises(SystemExit, msg=f"{key}={val}"):
@@ -191,8 +191,15 @@ class WriteTest(unittest.TestCase):
     def test_music_button(self):
         self.assertNotIn("custom/music", self.bars()[0])
         m = self.bars(music="true")[0]["custom/music"]
-        self.assertEqual(m["exec"], "mbwl-music status")
+        self.assertEqual(m["exec"], "mbwl-music bar")
         self.assertIn("mbwl-music menu", m["on-click-right"])
+        self.assertEqual(self.bars(music="true")[0]["modules-right"][0], "custom/music")
+        self.assertEqual(m["max-length"], 40)
+        self.assertNotIn("custom/musictime", self.bars(music="true")[0])
+        b = self.bars(music="true", music_time="true")[0]
+        self.assertEqual(b["custom/musictime"]["exec"], "mbwl-music time")
+        self.assertEqual(b["modules-right"][:2], ["custom/music", "custom/musictime"])
+        self.assertEqual(self.bars(music="true", music_width="70")[0]["custom/music"]["max-length"], 70)
 
     def test_capture_button(self):
         b = self.bars()[0]

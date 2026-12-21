@@ -97,7 +97,8 @@ tooltip {
 }
 
 #wireplumber,
-#custom-music {
+#custom-music,
+#custom-musictime {
   padding: 0 6px;
 }
 
@@ -107,6 +108,10 @@ tooltip {
 
 #custom-capture.recording {
   color: #e53935;
+}
+
+#custom-music.paused {
+  color: alpha(@mb_fg, 0.6);
 }
 
 #wireplumber.muted {

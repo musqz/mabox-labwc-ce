@@ -42,7 +42,6 @@ RECENT_MAX = 15
 STEP = os.path.join(STATE, "step")
 PLAYON = os.path.join(STATE, "play-off")  # the file exists when play-on is off
 STEPS = (10, 30, 60)
-LENGTHS = os.path.join(STATE, "lengths.json")
 DEAD = os.path.join(STATE, "dead.json")
 MPRIS = "/usr/lib/mpv-mpris/mpris.so"
 
@@ -271,56 +270,6 @@ def detach(*args):
                      stderr=subprocess.DEVNULL, start_new_session=True)
 
 
-def track_length(url):
-    try:
-        out = subprocess.run(["yt-dlp", "--skip-download", "--no-warnings", "--print", "duration", url],
-                             capture_output=True, text=True, timeout=40, check=False).stdout.strip()
-        return int(float(out))
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return None
-
-
-def items_of(kind, n):
-    return read_groups(TRACKS)[int(n)][1] if kind == "cat" else read_m3u(playlist_files()[int(n)])
-
-
-def lengths_run(kind, n):
-    """Read the lengths of the tracks of a category or playlist with yt-dlp and keep them in lengths.json."""
-    cache = load_json(LENGTHS, {})
-    todo = [u for _, u in items_of(kind, n) if u not in cache and "://" in u]
-    if not todo:
-        return
-    if not shutil.which("yt-dlp"):
-        notify("yt-dlp is not installed")
-        return
-    notify("Reading %d track lengths" % len(todo))
-    with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        for url, secs in zip(todo, pool.map(track_length, todo)):
-            cache[url] = secs or 0  # 0: unreadable, not tried again
-            update_json(LENGTHS, {}, lambda data, url=url, secs=secs: {**data, url: secs or 0})
-    read = sum(1 for u in todo if cache.get(u))
-    if not read:
-        notify("No track lengths could be read (yt-dlp may need YouTube cookies)")
-        return
-    notify("Read %d of %d lengths, total time %s" % (read, len(todo), clock(sum(cache.get(u, 0) for _, u in items_of(kind, n)))))
-
-
-def length_rows(items, kind, n):
-    """Rows heading a flyout: the total time, and a row that reads the lengths still unknown."""
-    cache = load_json(LENGTHS, {})
-    known = [cache[u] for _, u in items if cache.get(u)]
-    rows = []
-    if known:
-        rows.append("^sep(%d tracks · %s%s)" % (len(items), clock(sum(known)), "" if all(cache.get(u) for _, u in items) else "+"))
-    if any(u not in cache and "://" in u for _, u in items):
-        rows.append("Read lengths,mbwl-music lengths %s %d,view-refresh" % (kind, n))
-    return rows
-
-
-def title_with_length(title, url, cache):
-    return "%s  %s" % (esc(title), clock(cache[url])) if cache.get(url) else esc(title)
-
-
 def stream_alive(url):
     """True, False, or None when the scheme is not http(s) and cannot be tried."""
     if not url.lower().startswith(("http://", "https://")):
@@ -432,7 +381,7 @@ def menu():
     os.makedirs(PLAYLISTS, exist_ok=True)
     lists = playlist_files()
     recent = read_m3u(RECENT)
-    lengths, dead = load_json(LENGTHS, {}), set(load_json(DEAD, []))
+    dead = set(load_json(DEAD, []))
     fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
     out.append("^sep(Listen)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
@@ -459,10 +408,9 @@ def menu():
         for n, (_, items) in enumerate(tracks):
             out.append("^tag(cat-%d)" % n)
             out.append("Shuffle category,mbwl-music shuffle %d,media-playlist-shuffle" % n)
-            out += length_rows(items, "cat", n)
             out.append("^sep()")
             for i, (t, u) in enumerate(items):
-                out.append("%s,mbwl-music track %d %d" % (title_with_length(t, u, lengths), n, i))
+                out.append("%s,mbwl-music track %d %d" % (esc(t), n, i))
     if recent:
         out.append("^tag(recent)")
         for i, (t, _) in enumerate(recent):
@@ -477,10 +425,9 @@ def menu():
             out.append("^tag(pl-%d)" % n)
             out.append("Shuffle playlist,mbwl-music list %d shuffle,media-playlist-shuffle" % n)
             out.append("Manage,^checkout(pm-%d),folder" % n)
-            out += length_rows(items, "pl", n)
             out.append("^sep()")
             for i, (t, u) in enumerate(items):
-                out.append("%s,mbwl-music list %d %d" % (title_with_length(t, u, lengths), n, i))
+                out.append("%s,mbwl-music list %d %d" % (esc(t), n, i))
             out.append("^tag(pm-%d)" % n)
             out.append("Remove track,^checkout(pr-%d),folder" % n)
             out.append("Move track,^checkout(pv-%d),folder" % n)
@@ -531,14 +478,28 @@ def menu():
     print("\n".join(keep_open(line) for line in out))
 
 
-def status():
-    """One line for the bar: the playing title, empty when nothing plays."""
+def bar():
+    """JSON for the waybar title module: artist and title, class playing or paused, empty when nothing plays."""
     if not running():
+        print(json.dumps({"text": ""}))
         return
-    title = mpv("get_property", "media-title")[1]
-    if title:
-        paused = mpv("get_property", "pause")[1]
-        print("%s %s" % ("⏸" if paused else "♪", str(title).replace("\n", " ")[:40]))
+    title = str(mpv("get_property", "media-title")[1] or "").replace("\n", " ")
+    if not title:
+        print(json.dumps({"text": ""}))
+        return
+    meta = mpv("get_property", "metadata")[1]
+    artist = str(meta.get("artist") or meta.get("ARTIST") or "") if isinstance(meta, dict) else ""
+    full = title if not artist or artist.lower() in title.lower() else "%s – %s" % (artist, title)
+    paused = mpv("get_property", "pause")[1]
+    print(json.dumps({"text": full, "tooltip": full.replace("&", "&amp;").replace("<", "&lt;"),
+                      "class": "paused" if paused else "playing"}))
+
+
+def bar_time():
+    """JSON for the waybar time module: position / length of the playing track, empty for a stream."""
+    pos, length = (mpv("get_property", p)[1] for p in ("time-pos", "duration"))
+    ok = isinstance(pos, (int, float)) and isinstance(length, (int, float)) and length > 0
+    print(json.dumps({"text": "%s / %s" % (clock(pos), clock(length)) if ok else ""}))
 
 
 def sleep_state():
@@ -911,18 +872,16 @@ def main(argv):
         pl_delete(args[0])
     elif cmd == "pick":
         pick_menu(args[0])
-    elif cmd == "status":
-        status()
+    elif cmd == "bar":
+        bar()
+    elif cmd == "time":
+        bar_time()
     elif cmd == "sleep":
         sleep_cancel() if args[0] == "off" else sleep_start(int(args[0]))
     elif cmd == "sleep-wait":
         sleep_wait(int(args[0]))
     elif cmd == "watch":
         watch()
-    elif cmd == "lengths":
-        detach("lengths-run", args[0], args[1])
-    elif cmd == "lengths-run":
-        lengths_run(args[0], args[1])
     elif cmd == "check":
         detach("check-run", args[0])
     elif cmd == "check-run":
@@ -957,7 +916,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|status|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|lengths cat|pl N|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|bar|time|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
 
 
 if __name__ == "__main__":

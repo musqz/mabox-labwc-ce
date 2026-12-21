@@ -221,5 +221,32 @@ class DeadTest(unittest.TestCase):
         self.assertEqual((music.clock(75), music.clock(3725)), ("1:15", "1:02:05"))
 
 
+class BarTest(unittest.TestCase):
+    def out(self, fn, props, running=True):
+        data = {"media-title": (True, props.get("title")), "pause": (True, props.get("pause", False)),
+                "metadata": (True, props.get("meta")), "time-pos": (True, props.get("pos")), "duration": (True, props.get("len"))}
+        with mock.patch.object(music, "running", lambda: running), \
+                mock.patch.object(music, "mpv", lambda cmd, name: data[name]), \
+                mock.patch("builtins.print") as pr:
+            fn()
+        return __import__("json").loads(pr.call_args[0][0])
+
+    def test_artist_and_title(self):
+        j = self.out(music.bar, {"title": "Song", "meta": {"artist": "Band"}})
+        self.assertEqual((j["text"], j["class"]), ("Band – Song", "playing"))
+
+    def test_artist_already_in_title(self):
+        self.assertEqual(self.out(music.bar, {"title": "Band - Song", "meta": {"artist": "Band"}})["text"], "Band - Song")
+
+    def test_paused_and_nothing_playing(self):
+        self.assertEqual(self.out(music.bar, {"title": "Song", "pause": True})["class"], "paused")
+        self.assertEqual(self.out(music.bar, {}, running=False)["text"], "")
+        self.assertEqual(self.out(music.bar, {"title": ""})["text"], "")
+
+    def test_time_of_a_track_and_a_stream(self):
+        self.assertEqual(self.out(music.bar_time, {"pos": 62.4, "len": 185.0})["text"], "1:02 / 3:05")
+        self.assertEqual(self.out(music.bar_time, {"pos": 5.0, "len": None})["text"], "")
+
+
 if __name__ == "__main__":
     unittest.main()
