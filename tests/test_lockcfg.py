@@ -46,6 +46,15 @@ class Theme(unittest.TestCase):
             lc.theme_import(src)
         self.assertEqual(os.listdir(os.path.join(dest, "lock-themes")), ["a.theme"])
 
+    def test_import_keeps_own_themes(self):
+        src, dest = tempfile.mkdtemp(), tempfile.mkdtemp()
+        os.makedirs(os.path.join(dest, "lock-themes"))
+        open(os.path.join(dest, "lock-themes", "a.theme"), "w").write("own\n")
+        open(os.path.join(src, "a.theme"), "w").write("other\n")
+        with mock.patch.object(lc.mbwl_conf, "cfg_dir", lambda: dest):
+            lc.theme_import(src)
+        self.assertEqual(open(os.path.join(dest, "lock-themes", "a.theme")).read(), "own\n")
+
 
 class Args(unittest.TestCase):
     def args(self, fx, **cfg):

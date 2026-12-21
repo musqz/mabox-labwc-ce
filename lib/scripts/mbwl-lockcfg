@@ -97,13 +97,16 @@ def rendered(src: str, blur: str, dim: str) -> str:
     if not os.path.isfile(out):
         os.makedirs(CACHE, exist_ok=True)
         # shrink first: blurring a 4K picture takes seconds and the result is soft anyway
-        cmd = ["magick", src + "[0]", "-resize", "1920x1920>"]
+        cmd = ["magick", src, "-delete", "1--1", "-resize", "1920x1920>"]
         if blur != "0":
             cmd += ["-blur", f"0x{blur}"]
         if dim != "0":
             cmd += ["-fill", "black", "-colorize", f"{dim}%"]
         tmp = f"{out}.{os.getpid()}.tmp.png"
-        if subprocess.run([*cmd, tmp], capture_output=True).returncode:
+        try:
+            if subprocess.run([*cmd, tmp], capture_output=True, timeout=8).returncode:
+                return ""
+        except subprocess.TimeoutExpired:
             return ""
         os.replace(tmp, out)
         for old in os.listdir(CACHE):
@@ -130,8 +133,12 @@ def theme_args(name: str, fx: bool) -> list[str]:
     files = theme_files()
     if name not in files:
         return []
+    try:
+        lines = open(files[name][0], encoding="utf-8", errors="replace").read().splitlines()
+    except OSError:
+        return []
     out = []
-    for line in open(files[name][0], encoding="utf-8", errors="replace"):
+    for line in lines:
         k, sep, v = line.partition("=")
         k, v = k.strip(), v.strip().strip('"')
         if not sep:
@@ -153,7 +160,7 @@ def theme_import(src: str) -> None:
         sys.exit(f"mbwl-lockcfg: cannot read {src}")
     n = 0
     for f in names:
-        if f.endswith(".theme") and NAME.fullmatch(f[:-6]) and os.path.isfile(os.path.join(src, f)):
+        if f.endswith(".theme") and NAME.fullmatch(f[:-6]) and os.path.isfile(os.path.join(src, f)) and not os.path.exists(os.path.join(dest, f)):
             os.makedirs(dest, exist_ok=True)
             shutil.copyfile(os.path.join(src, f), os.path.join(dest, f))
             n += 1
@@ -188,7 +195,7 @@ def theme(rest: list[str]) -> None:
         if not path[1]:
             sys.exit(f"mbwl-lockcfg: {arg} is not one of your themes")
         os.unlink(path[0])
-        if settings()["theme"] == arg:
+        if settings()["theme"] == arg and arg not in theme_files():
             save({"theme": ""})
     elif cmd == "menu":
         print(theme_menu(), end="")
@@ -223,10 +230,14 @@ def args() -> list[str]:
 def pick() -> None:
     start = settings()["wallpaper"] or wallpaper(settings())
     r = subprocess.run(["yad", "--file", "--title=Lock wallpaper", "--width=900", "--height=600", f"--filename={start}",
-                        "--file-filter=Images | *.jpg *.jpeg *.png *.webp *.bmp"], capture_output=True, text=True)
+                        "--file-filter=Images | *.jpg *.JPG *.jpeg *.JPEG *.png *.PNG *.webp *.WEBP *.bmp *.BMP"], capture_output=True, text=True)
     path = r.stdout.strip().split("|")[0]
     if r.returncode == 0 and path:
-        save({"wallpaper": check("wallpaper", path)})
+        try:
+            save({"wallpaper": check("wallpaper", path)})
+        except ValueError as e:
+            sys.exit(f"mbwl-lockcfg: {e}")
+        args()  # renders the blurred copy now, not at the first lock
 
 
 def main(argv: list[str]) -> None:
@@ -245,12 +256,14 @@ def main(argv: list[str]) -> None:
             except ValueError as e:
                 sys.exit(f"mbwl-lockcfg: {e}")
         save(changes)
+        args()  # renders the blurred copy now, not at the first lock
     elif cmd == "theme":
         theme(argv[1:])
     elif cmd == "toggle" and len(argv) == 2 and argv[1] in ("indicator", "attempts", "clock"):
         save({argv[1]: "false" if settings()[argv[1]] == "true" else "true"})
     elif cmd == "args":
-        print("\n".join(args()))
+        for a in args():
+            print(a)
     elif cmd == "pick":
         pick()
     else:

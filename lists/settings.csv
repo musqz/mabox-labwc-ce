@@ -459,7 +459,7 @@ Themes,^checkout(locktheme),preferences-desktop-theme
 {lock:background=blur} Blurred wallpaper,mbwl-settings --do "mbwl-lockcfg set background=blur" --tag lock,preferences-desktop-wallpaper
 {lock:background=screenshot} Live screen blurred (swaylock-effects),mbwl-settings --do "mbwl-lockcfg set background=screenshot" --tag lock,video-display
 Blur strength,^checkout(lockblur),zoom-in
-Darken,^checkout(lockdim),preferences-desktop-color
+Darken wallpaper,^checkout(lockdim),preferences-desktop-color
 Pick wallpaper...,mbwl-settings --do "mbwl-lockcfg pick" --tag lock,preferences-desktop-wallpaper
 Use the desktop wallpaper,mbwl-settings --do "mbwl-lockcfg set wallpaper=" --tag lock,edit-undo
 Wallpaper fit,^checkout(lockfit),zoom-fit-best
