@@ -36,6 +36,8 @@ def hide_state() -> tuple[str, str]:
         state, sec = open(HIDE, encoding="utf-8").read().split()[:2]
     except (OSError, ValueError):
         return "off", "5"
+    if not (sec.isascii() and sec.isdigit() and 1 <= int(sec) <= 3600):
+        sec = "5"
     return state, sec
 
 
@@ -45,18 +47,23 @@ def number(val: str, lo: int, hi: int) -> str:
     return str(int(val))
 
 
-def swayidle_args(cfg: dict[str, str]) -> list[str]:
+def swayidle_args(cfg: dict[str, str], hide_sec: int = 0) -> list[str]:
+    """The pointer hider's F20 restarts the idle timers once, so its seconds come off the timeouts."""
+    def secs(key: str) -> str:
+        return str(max(1, int(cfg[key]) * 60 - hide_sec))
+
     args = ["swayidle", "-w"]
     if cfg["screen"] == "on":
-        args += ["timeout", str(int(cfg["screen_min"]) * 60), "mbwl-screen-off", "resume", "mbwl-screen-on"]
+        args += ["timeout", secs("screen_min"), "mbwl-screen-off", "resume", "mbwl-screen-on"]
     if cfg["lock"] == "on":
-        args += ["timeout", str(int(cfg["lock_min"]) * 60), "mbwl-lock"]
-    return args + ["before-sleep", "mbwl-lock"]
+        args += ["timeout", secs("lock_min"), "mbwl-lock", "before-sleep", "mbwl-lock"]
+    return args
 
 
 def restart_idle() -> None:
     subprocess.run(["pkill", "-x", "swayidle"], capture_output=True)
-    subprocess.Popen(swayidle_args(load()), start_new_session=True, stdin=subprocess.DEVNULL,
+    state, sec = hide_state()
+    subprocess.Popen(swayidle_args(load(), int(sec) if state == "on" else 0), start_new_session=True, stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -85,12 +92,16 @@ def main(argv: list[str]) -> None:
                 elif key in ("screen_min", "lock_min"):
                     cfg[key] = number(val, 1, 1440)
                 elif key == "hide_sec":
-                    hide = ["on", number(val, 1, 3600)]
+                    sec = number(val, 1, 3600)
+                    hide = ["on", sec] if hide_state()[0] == "on" else ["off", sec]
                 else:
                     raise ValueError(f"unknown key or value {item}")
             mbwl_conf.save("power", cfg)
-            if hide:
-                subprocess.run(["mbwl-hide-cursor", hide[0] if len(hide) == 1 else "on", *hide[1:]], check=False)
+            if hide and hide[0] == "off" and len(hide) == 2:  # only the seconds change, the hider stays off
+                os.makedirs(os.path.dirname(HIDE), exist_ok=True)
+                open(HIDE, "w", encoding="utf-8").write(f"off {hide[1]}\n")
+            elif hide:
+                subprocess.run(["mbwl-hide-cursor", *hide], check=False)
             restart_idle()
         elif cmd == "toggle" and rest and rest[0] in FLAGS:
             cur = hide_state()[0] if rest[0] == "hide" else load()[rest[0]]
@@ -100,7 +111,7 @@ def main(argv: list[str]) -> None:
             subprocess.run(["mbwl-hide-cursor"], check=False)
         else:
             sys.exit(__doc__)
-    except ValueError as exc:
+    except (ValueError, OSError) as exc:
         sys.exit(f"mbwl-powercfg: {exc}")
 
 

@@ -445,7 +445,6 @@ Hide pointer after,^checkout(powerhide),appointment-soon
 {power:hide_sec=5} 5 seconds,mbwl-settings --do "mbwl-powercfg set hide_sec=5" --tag powerhide,appointment-soon
 {power:hide_sec=10} 10 seconds,mbwl-settings --do "mbwl-powercfg set hide_sec=10" --tag powerhide,appointment-soon
 {power:hide_sec=30} 30 seconds,mbwl-settings --do "mbwl-powercfg set hide_sec=30" --tag powerhide,appointment-soon
-{power:hide_sec=60} 1 minute,mbwl-settings --do "mbwl-powercfg set hide_sec=60" --tag powerhide,appointment-soon
 
 ^tag(notify)
 ^sep(Notifications)
