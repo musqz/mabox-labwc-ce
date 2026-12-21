@@ -1,7 +1,9 @@
 import importlib.machinery
 import importlib.util
 import os
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -31,6 +33,16 @@ def tearDownModule():
     for k, v in env.items():
         os.environ.pop(k, None) if v is None else os.environ.update({k: v})
     shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _has_card_font() -> bool:
+    if not shutil.which("magick"):
+        return False
+    out = subprocess.run(["magick", "-list", "font"], capture_output=True, text=True, check=False).stdout
+    return re.search(r"^\s*Font: Noto-Sans-Bold$", out, re.M) is not None
+
+
+HAS_CARD_FONT = _has_card_font()
 
 
 class PresetTest(unittest.TestCase):
@@ -138,7 +150,7 @@ class PresetTest(unittest.TestCase):
         self.assertIn("^tag(barpresetdelete)\nmy bar,", text)
         self.assertNotIn("Round capsules,mbwl-bar preset delete", text)
 
-    @unittest.skipUnless(shutil.which("magick") and "Noto-Sans-Bold" in __import__("subprocess").run(["magick", "-list", "font"], capture_output=True, text=True).stdout, "needs imagemagick and the Noto Sans Bold font")
+    @unittest.skipUnless(HAS_CARD_FONT, "needs imagemagick and the Noto Sans Bold font")
     def test_card_is_cached_and_follows_the_state(self):
         os.makedirs(presets.user_dir())
         os.environ["XDG_CACHE_HOME"] = os.path.join(tmp, "cache")
