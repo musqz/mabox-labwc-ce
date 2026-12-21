@@ -59,13 +59,13 @@ def render(header_on: bool = True, only: str = "") -> str:
                      "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
                      "{workspace_icons}\n": workspace_icons}
     # every status and generated block is a tool run of 30-60 ms: run them together
-    with ThreadPoolExecutor(max_workers=16) as pool:
+    with ThreadPoolExecutor(max_workers=20) as pool:
         loading = {k: pool.submit(loaders[k]) for k in wanted}
-        blocks = {k: pool.submit(f) for k, f in blocks_wanted.items() if k in text}
-        head = pool.submit(header) if header_on and "{header}\n" in text else None
+        pending = {k: pool.submit(f) for k, f in blocks_wanted.items() if k in text}
+        banner = pool.submit(header) if header_on and "{header}\n" in text and mbwl_conf.get("menu", "header", "thumb") != "off" else None
         state = {k: f.result() for k, f in loading.items()}
-        blocks = {k: f.result() for k, f in blocks.items()}
-        head = head.result() if head else ""
+        blocks = {k: f.result() for k, f in pending.items()}
+        head = banner.result() if banner else ""
 
     def mark(m: re.Match) -> str:
         # {bar:key} is on when the key is true; {bar:key=value} is on when the key has that value
