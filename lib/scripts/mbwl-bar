@@ -48,10 +48,10 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "capture": "true", "updates": "true", "icons": "glyph", "capsules": "false", "blocks": "false", "capsule_radius": "20", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "80", "margin": "4", "floating": "true",
-            "thickness": "34", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.85", "output": "*",
-            "layer": "top", "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120",
-            "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "icon"}
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "capture": "true", "updates": "true", "icons": "glyph", "capsules": "false", "blocks": "true", "capsule_radius": "20", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "100", "margin": "0", "floating": "false",
+            "thickness": "30", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.6", "output": "*",
+            "layer": "top", "border_width": "0", "widget_spacing": "1", "task_text": "true", "task_width": "120",
+            "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "numdot"}
 CHOICES = {"edge": ("top", "bottom"), "icons": ("glyph", "theme"), "task_text": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot", "numdot"),
            "layer": ("top", "bottom", "background", "overlay"), "wallpaper_border": ("white", "bluegrey")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 120), "scale": (0.5, 3.0),
@@ -171,15 +171,13 @@ def load() -> dict[str, str]:
     for k, v in saved.items():
         if k in cfg and valid(k, v):
             cfg[k] = v
-    if "floating" not in saved and cfg["margin"] == "0":
-        cfg["floating"] = "false"  # saved before the floating switch: no gap meant not floating
     return cfg
 
 
 def keep_gap(cfg: dict[str, str]) -> None:
     """Floating with a gap of 0 would change nothing."""
     if cfg["floating"] == "true" and cfg["margin"] == "0":
-        cfg["margin"] = DEFAULTS["margin"]
+        cfg["margin"] = "4"
 
 
 def valid(key: str, val: str) -> bool:

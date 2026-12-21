@@ -127,8 +127,8 @@ def write_block(path: str, body: str) -> None:
         fh.write(text)
 
 
-BAR_DEFAULTS = {"thickness": "34", "font_scale": "1.0", "scale": "1.0", "radius": "0", "capsule_radius": "20", "opacity": "0.85",
-                "border_width": "1", "widget_spacing": "1", "task_text": "true", "task_width": "120"}
+BAR_DEFAULTS = {"thickness": "30", "font_scale": "1.0", "scale": "1.0", "radius": "0", "capsule_radius": "20", "opacity": "0.6",
+                "border_width": "0", "widget_spacing": "1", "task_text": "true", "task_width": "120"}
 
 
 def bar_tokens() -> dict[str, str]:
