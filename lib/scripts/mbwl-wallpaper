@@ -12,7 +12,7 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper menu [--at-pointer]   full menu, opens where "other menus" is set unless --at-pointer
        mbwl-wallpaper click left|right|up|down   what the bar button does (bar_left, bar_right, bar_up, bar_down in [wallpaper] of mbwl.conf:
                                   random, favorite, picker, menu or none)
-       Frame of the bar button: bar_border in [wallpaper] of mbwl.conf, a color name or #rrggbb (default white), then `mbwl-wallpaper icon`.
+       Frame of the bar button: `mbwl-bar set wallpaper_border=white|black`.
        mbwl-wallpaper --csv       print the picker as menu csv
        mbwl-wallpaper --menu-csv  print the full menu as csv
 Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line, relative paths from $HOME), else ~/Pictures/wallpapers and /usr/share/backgrounds.
@@ -302,8 +302,7 @@ RUN = {"random": ["random"], "favorite": ["fav", "random"], "picker": [], "menu"
 
 
 def border_color() -> str:
-    v = conf("bar_border", "white")
-    return v if re.fullmatch(r"#[0-9a-fA-F]{3,8}|[A-Za-z]+", v) else "white"
+    return "black" if mbwl_conf.get("bar", "wallpaper_border", "white") == "black" else "white"
 
 
 def make_icon(wall: str = "") -> None:
