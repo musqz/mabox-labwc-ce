@@ -158,8 +158,9 @@ class MenuWindow(Gtk.Window):
         self.fixed = Gtk.Fixed()
         self.add(self.fixed)
         # a narrow thumbnail column must not be held open by the entry
-        self.entry = Gtk.Entry(placeholder_text="Type to search", width_chars=1)
+        self.entry = Gtk.Entry(width_chars=1)
         self.entry.connect("changed", self.on_search)
+        self.entry.connect_after("draw", self.draw_hint)  # GTK hides a placeholder while the entry has focus
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
         self.connect("destroy", Gtk.main_quit)
@@ -180,6 +181,15 @@ class MenuWindow(Gtk.Window):
         self.entry.set_no_show_all(cfg.get("search") == "false")
         self.show_all()
         self.layout()
+
+    @staticmethod
+    def draw_hint(entry, cr) -> bool:
+        if not entry.get_text():
+            color = entry.get_style_context().get_color(Gtk.StateFlags.NORMAL)
+            cr.set_source_rgba(color.red, color.green, color.blue, 0.45)
+            cr.move_to(*entry.get_layout_offsets())
+            PangoCairo.show_layout(cr, entry.create_pango_layout("Search"))
+        return False
 
     def _layer_shell(self) -> None:
         GtkLayerShell.init_for_window(self)
