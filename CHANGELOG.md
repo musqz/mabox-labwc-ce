@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Add an own greetd login screen: Settings → Login screen sets styles, profiles with thumbnails, colors and wallpaper; `mbwl-greeter switch` turns it on and `restore` puts the old one back.
+- Keep the workspace buttons inside the bar frame.
 - Add playlist management to the music menu: New playlist, and Manage per playlist to remove or move a track, or delete the playlist.
 - Add Back and Forward to the music menu, with a step of 10, 30 or 60 seconds under Tools → Jump step.
 - Add a Play on switch under Tools: off plays only the track you pick.
