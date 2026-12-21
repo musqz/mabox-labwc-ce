@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <theme>
+    <name></name>
+    <cornerRadius>0</cornerRadius>
+  </theme>
+  <!-- No <default />, and at least one keybind: labwc loads its defaults (W-Return starts a terminal) when none exist. -->
+  <keyboard>
+    <keybind key="W-Return" />
+  </keyboard>
+  <!-- Same for the mouse: without a mousebind labwc loads its defaults, and a right click on a bare output opens a menu with a terminal. -->
+  <mouse>
+    <context name="Root">
+      <mousebind button="Left" action="Press" />
+      <mousebind button="Middle" action="Press" />
+      <mousebind button="Right" action="Press" />
+    </context>
+  </mouse>
+</labwc_config>

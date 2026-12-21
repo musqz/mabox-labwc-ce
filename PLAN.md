@@ -3,7 +3,7 @@
 ## Doel
 Mabox Openbox (jgmenu + tint2) nabouwen op labwc/Wayland. Hoofdcriterium: een desktop-screenshot van Mabox Openbox en een van mabox-labwc-ce zien er bijna hetzelfde uit en werken bijna hetzelfde.
 
-- tint2-vervanger: bar met dezelfde indeling, kleuren en gedrag (sfwbar of waybar, zie Beslissingen). tint2 zelf draait niet native op Wayland.
+- tint2-vervanger: bar met dezelfde indeling, kleuren en gedrag (waybar, zie Beslissingen). tint2 zelf draait niet native op Wayland.
 - Menu: eigen Wayland-native menu (layer-shell, geen X11, geen jgmenu-binary). Leest bestaande jgmenu-CSV en een `jgmenurc`-achtige config, ook voor zijpanelen en exit-dialoog.
 - Zelfde keybinds (`lists/keys.csv`), thema, iconen en tools als Mabox Openbox.
 - Ideeën en tools uit de zustersessie  overnemen waar ze passen, zonder die shell.
@@ -25,7 +25,7 @@ docs/      mdBook (intro, install, keys, tools)
 tests/     keys.sh, session.sh
 install.sh
 ```
-Nieuw: `lib/mbwl-settings` (instellingenpaneel), `lists/settings.csv`, `configs/mabox-labwc-ce/waybar/` of sfwbar-config (zie Beslissingen), `LICENSE`.
+Nieuw: `lib/mbwl-settings` (instellingenpaneel), `lists/settings.csv`, `configs/mabox-labwc-ce/waybar/`, `LICENSE`.
 
 ---
 
@@ -34,14 +34,14 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 
 | Onderdeel | Status | Opmerking |
 |---|---|---|
-| `lib/mabox-labwc-ce` | aanpassen | kopieert nu uit `/etc/skel/.config/mabox-labwc` en `sfwbar`; zet `MABOX_CE_SESSION`, PATH naar `/usr/lib/mabox-ce` |
-| `lib/scripts/*` (18 tools) | houden, nalopen | `mbwl-cava`, `mbwl-session`, `mbwl-sysreport` noemen `mabox-ce` of `sfwbar`; `mbwl-reset-wl` is al lokaal |
+| `lib/mabox-labwc-ce` | aanpassen | kopieert nu uit `/etc/skel/.config/mabox-labwc`; zet `MABOX_CE_SESSION`, PATH naar `/usr/lib/mabox-ce` |
+| `lib/scripts/*` (18 tools) | houden, nalopen | `mbwl-cava`, `mbwl-session`, `mbwl-sysreport` noemen `mabox-ce`; `mbwl-reset-wl` is al lokaal |
 | `configs/mabox-labwc-ce/rc.xml` | aanpassen | ~25 `mabox-ce <tool>`-calls; `brightness-primary`, `mbwl-fitts`, `mpv-play-stream`, `capture-stop` bestaan hier niet |
-| `configs/.../autostart` | aanpassen | start `sfwbar --config mabox.config`; config komt uit het weggelaten pakket |
+| `configs/.../autostart` | aanpassen | start `waybar`; config door `mbwl-bar` geschreven |
 | `configs/.../jgmenu/control.csv` | aanpassen | `mabox-ce mbwl-eq` → `mbwl-eq` |
 | `lists/pacman.txt` | aanpassen | haal `mabox-labwc-files`, `mabox-scripts-labwc` weg; `mabox-snapshot` en `mabox-persistence-usb` verwijderd (snapshot-tool komt later, eigen tool) |
 | `lists/session-apps.csv` | aanpassen | regel met `mb-files` hangt aan `mabox-ce-common` |
-| `packaging/PKGBUILD` | aanpassen | depends zonder de drie Mabox-pakketten; `sfwbar` hangt aan de bar-keuze |
+| `packaging/PKGBUILD` | aanpassen | depends zonder de drie Mabox-pakketten; `waybar` als bar |
 | `install.sh` | aanpassen | bouwt `mabox-ce-common` uit `../mabox-ce-common`; dat deel eruit |
 | `README.md`, `docs/intro.md`, `docs/tools.md` | aanpassen | "Needs Mabox labwc packages" en "run as `mabox-ce <tool>`" vervallen |
 | Shell-binary, plugins, shell-config, qt6ct-kleuren, `mb-migrate`, `mb-umbriel-*` | niet overnemen | shell-specifiek |
@@ -52,8 +52,8 @@ Markering: **houden** / **aanpassen** / **schrappen** / **niet overnemen**.
 
 ## Fase 0 — Mabox-pakketafhankelijkheden eruit
 **Taken**
-- [x] `lib/mabox-labwc-ce`: eigen config uit `/usr/share/mabox-labwc-ce/config` kopiëren (`cp -rn`), geen `/etc/skel`, geen sfwbar-kopie. PATH zonder `/usr/lib/mabox-ce`.
-- [ ] Bar-config meeleveren (sfwbar-config uit het weggelaten pakket is niet op deze machine; zelf schrijven) onder `configs/mabox-labwc-ce/` en vanuit `autostart` starten.
+- [x] `lib/mabox-labwc-ce`: eigen config uit `/usr/share/mabox-labwc-ce/config` kopiëren (`cp -rn`), geen `/etc/skel`. PATH zonder `/usr/lib/mabox-ce`.
+- [ ] Bar-config meeleveren (zelf schrijven) onder `configs/mabox-labwc-ce/` en vanuit `autostart` starten.
 - [x] Alle `mabox-ce <tool>` in `rc.xml`, `control.csv`, `session-apps.csv`, scripts en docs vervangen door de toolnaam; PATH zorgt voor `/usr/lib/mabox-labwc-ce`.
 - [x] Keybinds naar tools die ontbreken: tool toevoegen of bind weghalen (`brightness-primary`, `mbwl-fitts`, `mpv-play-stream`, `capture-stop`, `mb-files`).
 - [x] `PKGBUILD`, `lists/pacman.txt`, `install.sh`: Mabox-pakketten eruit.
@@ -84,9 +84,9 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 
 **Taken**
 - [x] `lib/scripts/mbwl-colors`: `wall IMAGE` leidt bg, bg_alt, fg, accent en border af uit de wallpaper (ImageMagick); `pal NAME` gebruikt `lists/palettes/*.pal`; `restore` start de opgeslagen wallpaper.
-- [x] Output: `~/.config/mabox-labwc-ce/colors.conf`, `sfwbar/mabox.css` en een blok in `themerc-override` (randen, titelbalk, labwc-menu, osd), daarna `labwc -r`.
+- [x] Output: `~/.config/mabox-labwc-ce/colors.conf`, `waybar/style.css` en een blok in `themerc-override` (randen, titelbalk, labwc-menu, osd), daarna `labwc -r`.
 - [x] `mbwl-menu` leest `colors.conf` bovenop `mbwl-menurc`.
-- [x] Bar (sfwbar) volgt de kleuren via `sfwbar/mabox.css` (sfwbar accepteert geen `@define_color`, dus de tokens `@mb_*` worden vervangen door hex).
+- [x] Bar (waybar) volgt de kleuren via `waybar/style.css`, geschreven uit `bar.css` (de tokens `@mb_*` worden vervangen door hex).
 - [x] Hardware-monitor in de bar: `mbwl-hwmon` (cpu, mem, swap, net, io als grafiekjes; aan/uit en keuze per grafiek; dezelfde `phwmon_*`-sleutels als Mabox in `hwmon.conf`).
 - [x] Taakbalk (draaiende apps) en werkbladen staan standaard aan en zijn uit te zetten met `mbwl-bar` (Mabox-gebruikers verwachten ze).
 - [x] Snelle bar-instellingen zoals de tint2-paneelinstellingen: `mbwl-bar set` (positie, breedte, uitlijning, marge, hoogte, icoon- en fontschaal, afronding, doorzichtigheid) en `reset`. `mabox.config` wordt uit `mabox.config.in` gegenereerd.
@@ -159,7 +159,7 @@ Doel: de Mabox-wallpaperkeuze zonder `jgwallpaperchanger` en tint2. Menu via `mb
 - [x] Favorieten: toevoegen, verwijderen, random uit favorieten.
 - [x] Mappen beheren (`wallpaper-dirs` bewerken vanuit het menu).
 - [ ] Slideshow: interval en map, start/stop (service of `sleep`-lus in autostart; kiezen bij de bouw).
-- [x] Bar-knop (tint2-thumbnail): sfwbar-knop met thumbnail van de huidige wallpaper. Links = instelbare actie (random/favoriet/kiezer/menu/slideshow), rechts = menu, scroll = instelbaar. Aan/uit met `mbwl-bar wallpaper`. `mbwl-wallpaper` maakt het icoon (`wpicon*.png`) bij elke wissel opnieuw.
+- [x] Bar-knop (tint2-thumbnail): bar-knop met thumbnail van de huidige wallpaper. Links = instelbare actie (random/favoriet/kiezer/menu/slideshow), rechts = menu, scroll = instelbaar. Aan/uit met `mbwl-bar wallpaper`. `mbwl-wallpaper` maakt het icoon (`wpicon*.png`) bij elke wissel opnieuw.
 - [ ] pcmanfm-qt: actie "Set as wallpaper" en "Add to favorites" in de context-menu (`~/.local/share/file-manager/actions`), roept `mbwl-wallpaper set FILE` aan. `mbwl-wallpaper dirs` opent pcmanfm-qt in de wallpaper-mappen (zoals `pcmanwp`).
 - [ ] Generator (ImageMagick) zoals in jgwallpaperchanger.
 - [ ] Instellingenpaneel: items verwijzen naar dit menu.
@@ -168,7 +168,7 @@ Doel: de Mabox-wallpaperkeuze zonder `jgwallpaperchanger` en tint2. Menu via `mb
 **Klaar als:** wisselen, favorieten, slideshow en bar-knop werken zonder jgwallpaperchanger of tint2.
 
 ## Fase 9 — Autotheming controleren en afmaken
-Flow nu: `mbwl-colors wall IMG` schrijft `colors.conf`, `sfwbar/mabox.css`, `themerc-override`, foot, mako en swaylock; het menu leest `colors.conf`.
+Flow nu: `mbwl-colors wall IMG` schrijft `colors.conf`, `waybar/style.css`, `themerc-override`, foot, mako en swaylock; het menu leest `colors.conf`.
 
 **Taken**
 - [ ] Uitleg in `docs/`: wallpaper → `mbwl-colors` → bestanden → `labwc -r`; wat volgt wel en niet.
@@ -217,8 +217,8 @@ Doel: de instellingen die de gebruiker zelf bewerkt in één bestand met secties
 - Blijven zoals ze zijn: `mbwl-menurc` (jgmenurc-formaat), `launchers.csv`, `wp_fav.csv`.
 - Migratie: eerst `mbwl.conf` lezen, dan terugvallen op `bar.conf`, `wallpaper.conf` en `hwmon.conf`; `mbwl-reset-wl` zet de oude bestanden over.
 
-**Nieuwe `[bar]`-sleutels** (getest op sfwbar 1.0_beta17 in een geneste labwc)
-- [x] `icon_theme` (`IconTheme = "naam"` bovenaan `mabox.config`; zonder `=` negeert sfwbar de regel), `layer` (top, bottom, background, overlay), `task_text` (`labels`), `task_width` (`title_width`), `clock_format` (`time_format`), `border_width` (CSS), `widget_spacing` (CSS).
+**Nieuwe `[bar]`-sleutels** (eerst op sfwbar getest; zie fase 15 voor wat bij waybar vervalt)
+- [x] `icon_theme` (vervallen bij waybar), `layer` (top, bottom, background, overlay), `task_text` (`labels`), `task_width` (`title_width`), `clock_format` (`time_format`), `border_width` (CSS), `widget_spacing` (CSS).
 - [ ] `autohide` in ms: `sensor` en `sensor_delay`. Met autohide aan de balk op `exclusive_zone = "0"` zetten: met `"auto"` schuiven maximale vensters mee bij elke show of hide, met `"0"` blijven ze staan en overlapt de balk.
 - Niet haalbaar op labwc: `taskbar_mode = workspace` (`filter = "workspace"` doet niets; vensters van alle werkbladen blijven zichtbaar), `hide_inactive` (geen filter), `shadow` (CSS valt buiten het venster).
 
@@ -266,7 +266,7 @@ Doel: de tray in de bar instelbaar en getest. De balk heeft `tray { rows = 1 }` 
 - [x] `nm-applet --indicator` in de standaard-autostart (alleen als het is geïnstalleerd; optdepends `network-manager-applet`).
 - [x] Klembord: `wl-paste --watch cliphist store` (tekst en afbeeldingen) in de standaard-autostart, alleen als `cliphist` is geïnstalleerd; optdepends `cliphist`.
 - [x] Klembordgeschiedenis kiezen in een menu: `mbwl-clip` (`W-S-v` en het instellingenpaneel), `pick ID` en `wipe`.
-- [ ] Niet haalbaar op sfwbar of labwc: noteren in fase 12.
+- [ ] Niet haalbaar op labwc: noteren in fase 12.
 
 **Klaar als:** een tray-app een icoon in de bar toont en de sleutels werken.
 
@@ -310,8 +310,24 @@ Doel: één lijst kleurprofielen waaruit elke tool kiest, in plaats van aparte o
 
 **Klaar als:** een profiel maken, aan één tool koppelen en daar de kleuren zien, terwijl de andere tools de desktopkleuren houden.
 
-## Volgorde fases 8–17
-8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
+## Fase 18 — Loginscherm (mbwl-greeter)
+Doel: een eigen greetd-greeter in de stijl van onze menu's (vlak kader voor gebruiker en wachtwoord, dunne lijnen), met instellingen in het paneel. De noctalia-greeter laat zijn uiterlijk niet aanpassen.
+
+**Hoe:** `mbwl-greeter-ui` (Python + GTK3) draait in een kale labwc (`mbwl-greeter-session`, `configs/greeter`) als gebruiker `greeter` en praat met greetd via `$GREETD_SOCK` (`mbwl_greetd.py`). Instellingen staan onder `[greeter]` in `mbwl.conf`; `mbwl-greeter apply` kopieert ze met de kleuren en de wallpaper naar `/var/lib/mbwl-greeter/` (pkexec). Paneel: Settings → Login screen.
+
+**Taken**
+- [x] 18a greetd-IPC + tests met een socketpair.
+- [x] 18b greeter-UI met preview (`mbwl-greeter preview`), ESC reset, F3 sessie, F12 power.
+- [x] 18c `mbwl-greeter` (status, set, pick, apply, switch, restore) en de kaart in het paneel.
+- [x] 18d getest in een geneste labwc met een nep-greetd (start en verbindt).
+- [ ] 18e getest op de echte login (door de gebruiker: `mbwl-greeter switch`, reboot).
+- [x] 18f stijlen `frame`, `tui`, `line`, `side`, `bar` en profielen (`lists/greeter-profiles`, eigen in `greeter-profiles/`), thumbnails per profiel (`mbwl-greeter-ui --shot`, cache in `~/.cache`), kaart Profiles/Style/Colors in het paneel.
+- [ ] 18g F4 achtergrond wisselen op het loginscherm.
+
+**Klaar als:** inloggen met de eigen greeter werkt, instellingen en wallpaper uit het paneel komen op het loginscherm, en `mbwl-greeter restore` zet de oude greeter terug.
+
+## Volgorde fases 8–18
+8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18. Elke fase een eigen branch en PR; `/code-review` voor de push. Voor elke fase eerst laten zien wat er gebouwd wordt en bevestiging vragen.
 
 ---
 

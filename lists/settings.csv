@@ -1,4 +1,4 @@
-# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, notify:, updates: or colorize: key in curly braces becomes a filled or empty dot.
+# Settings panel. jgmenu csv. A bar:, hwmon:, menu:, volume:, cava:, notify:, greeter:, updates: or colorize: key in curly braces becomes a filled or empty dot.
 # {bar:key} is filled when the key is true, {bar:key=value} when it has that value.
 # mbwl-settings --do "CMD" --tag TAG runs CMD and reopens the panel on TAG.
 {header}
@@ -12,6 +12,7 @@ Conky manager,mbwl-conky manager,preferences-system
 Cava,^checkout(cava),audio-x-generic
 ^sep(Session)
 Notifications,^checkout(notify),preferences-system-notifications
+Login screen,^checkout(greeter),user-home
 Updates,^checkout(updates),system-software-update
 Autostart,^checkout(autostart),system-run
 Keyboard,^checkout(keyboard),input-keyboard
@@ -305,7 +306,7 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 ^sep(Item font)
 Choose font,^pipe(mbwl-menucfg --fonts),preferences-desktop-font
 {menu:font=} Same as the desktop,mbwl-settings --do "mbwl-menucfg set font=" --tag menufont,edit-undo
-^sep(Size)
+^sep(Text size)
 {menu:font_size=10} Small,mbwl-settings --do "mbwl-menucfg set font_size=10" --tag menufont,format-text-bold
 {menu:font_size=12} Normal,mbwl-settings --do "mbwl-menucfg set font_size=12" --tag menufont,format-text-bold
 {menu:font_size=14} Large,mbwl-settings --do "mbwl-menucfg set font_size=14" --tag menufont,format-text-bold
@@ -315,7 +316,7 @@ Choose font,^pipe(mbwl-menucfg --fonts),preferences-desktop-font
 ^sep(Title font)
 Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 {menu:title_font=} Same as items,mbwl-settings --do "mbwl-menucfg set title_font=" --tag menutitle,edit-undo
-^sep(Size)
+^sep(Text size)
 {menu:title_size=0} Same as items,mbwl-settings --do "mbwl-menucfg set title_size=0" --tag menutitle,format-text-bold
 {menu:title_size=10} Small,mbwl-settings --do "mbwl-menucfg set title_size=10" --tag menutitle,format-text-bold
 {menu:title_size=12} Normal,mbwl-settings --do "mbwl-menucfg set title_size=12" --tag menutitle,format-text-bold
@@ -443,3 +444,58 @@ Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder
 {workspace_icons}
 {colorize_panel}
+
+^tag(greeter)
+^sep(Login screen)
+Preview,mbwl-greeter preview,view-fullscreen
+Apply to the login screen,mbwl-term --hold mbwl-greeter apply,document-save
+^sep(Look)
+Profiles,^checkout(greeterprofiles),preferences-desktop-theme
+Style,^checkout(greeterstyle),preferences-desktop
+Colors,^checkout(greetercolors),preferences-desktop-theme
+Pick wallpaper...,mbwl-settings --do "mbwl-greeter pick" --tag greeter,preferences-desktop-wallpaper
+Use the desktop wallpaper,mbwl-settings --do "mbwl-greeter set wallpaper=" --tag greeter,edit-undo
+Wallpaper fit,^checkout(greeterfit),zoom-fit-best
+Clock,^checkout(greeterclock),appointment-soon
+Frame width,^checkout(greeterwidth),zoom-original
+^sep(Setup)
+Use this login screen,mbwl-term --hold mbwl-greeter switch,system-log-out
+Back to the earlier login screen,mbwl-term --hold mbwl-greeter restore,edit-undo
+
+^tag(greeterfit)
+^sep(Wallpaper fit)
+{greeter:fill=crop} Fill the screen,mbwl-settings --do "mbwl-greeter set fill=crop" --tag greeterfit,zoom-fit-best
+{greeter:fill=fit} Whole picture,mbwl-settings --do "mbwl-greeter set fill=fit" --tag greeterfit,zoom-fit-best
+{greeter:fill=stretch} Stretch,mbwl-settings --do "mbwl-greeter set fill=stretch" --tag greeterfit,zoom-fit-best
+{greeter:fill=center} Centered,mbwl-settings --do "mbwl-greeter set fill=center" --tag greeterfit,zoom-fit-best
+
+^tag(greeterclock)
+^sep(Clock)
+{greeter:clock=true} Show the clock,mbwl-settings --do "mbwl-greeter set clock=true" --tag greeterclock,appointment-soon
+{greeter:clock=false} Hide the clock,mbwl-settings --do "mbwl-greeter set clock=false" --tag greeterclock,appointment-soon
+{greeter:clock_position=top-left} Top left,mbwl-settings --do "mbwl-greeter set clock_position=top-left" --tag greeterclock,go-top
+{greeter:clock_position=top-center} Top,mbwl-settings --do "mbwl-greeter set clock_position=top-center" --tag greeterclock,go-top
+{greeter:clock_position=top-right} Top right,mbwl-settings --do "mbwl-greeter set clock_position=top-right" --tag greeterclock,go-top
+{greeter:clock_position=bottom-left} Bottom left,mbwl-settings --do "mbwl-greeter set clock_position=bottom-left" --tag greeterclock,go-top
+{greeter:clock_position=bottom-center} Bottom,mbwl-settings --do "mbwl-greeter set clock_position=bottom-center" --tag greeterclock,go-top
+^sep(Text size)
+{greeter:font_size=11} Small,mbwl-settings --do "mbwl-greeter set font_size=11" --tag greeterclock,zoom-in
+{greeter:font_size=13} Normal,mbwl-settings --do "mbwl-greeter set font_size=13" --tag greeterclock,zoom-in
+{greeter:font_size=16} Large,mbwl-settings --do "mbwl-greeter set font_size=16" --tag greeterclock,zoom-in
+
+^tag(greeterwidth)
+^sep(Frame width)
+{greeter:width=260} Narrow,mbwl-settings --do "mbwl-greeter set width=260" --tag greeterwidth,zoom-original
+{greeter:width=320} Normal,mbwl-settings --do "mbwl-greeter set width=320" --tag greeterwidth,zoom-original
+{greeter:width=400} Wide,mbwl-settings --do "mbwl-greeter set width=400" --tag greeterwidth,zoom-original
+
+^tag(greeterstyle)
+^sep(Style)
+{greeter:style=frame} Frame,mbwl-settings --do "mbwl-greeter set style=frame" --tag greeterstyle,view-restore
+{greeter:style=tui} Terminal,mbwl-settings --do "mbwl-greeter set style=tui font=Monospace" --tag greeterstyle,utilities-terminal
+{greeter:style=line} Lines,mbwl-settings --do "mbwl-greeter set style=line" --tag greeterstyle,view-list-details
+{greeter:style=side} Side panel,mbwl-settings --do "mbwl-greeter set style=side" --tag greeterstyle,go-previous
+{greeter:style=bar} Bar,mbwl-settings --do "mbwl-greeter set style=bar" --tag greeterstyle,go-top
+
+{greeter_colors}
+{greeter_profiles}
