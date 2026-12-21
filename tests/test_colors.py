@@ -46,8 +46,15 @@ class WpthumbFailureTest(unittest.TestCase):
 
 
 class LogosTest(unittest.TestCase):
+    def setUp(self):
+        data = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, data)
+        patch = mock.patch.dict(os.environ, {"XDG_DATA_HOME": data})
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def test_logos_get_the_accent_and_text_colors(self):
-        c = {"accent": "#46b975", "fg": "#c9cacf"}
+        c = {"accent": "#46b975", "fg": "#c9cacf", "bg_alt": "#262626"}
         with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/mabox-logo"), mock.patch.object(mc.subprocess, "run") as run:
             mc.write_logos(c)
         self.assertEqual(run.call_args.args[0], ["mabox-logo", "colors", "#46b975", "#c9cacf"])
@@ -56,7 +63,7 @@ class LogosTest(unittest.TestCase):
         run.assert_not_called()
 
     def test_logo_foreground_background_reverse(self):
-        c = {"accent": "#46b975", "fg": "#c9cacf"}
+        c = {"accent": "#46b975", "fg": "#c9cacf", "bg_alt": "#262626"}
         for sec, want in (({}, ["#46b975", "#c9cacf"]), ({"logo_fg": "#112233"}, ["#112233", "#c9cacf"]),
                           ({"logo_bg": "#445566"}, ["#46b975", "#445566"]), ({"logo_reverse": "true"}, ["#c9cacf", "#46b975"]),
                           ({"logo_fg": "nonsense"}, ["#46b975", "#c9cacf"])):

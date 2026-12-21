@@ -7,6 +7,7 @@
 Bar,^checkout(bar),preferences-desktop
 Colors,^checkout(colors),preferences-desktop-theme
 Menu settings,^checkout(menus),applications-other
+Logo,^checkout(logo),image-x-generic
 ^sep(Tools)
 Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
 Conky manager,mbwl-conky manager,preferences-system
@@ -286,6 +287,8 @@ Reset main menu and favorites,mbwl-settings --do "mbwl-reset-wl prepend append f
 Reset right side panel,mbwl-settings --do "mbwl-reset-wl right" --tag menus,edit-undo
 Reset exit menu,mbwl-settings --do "mbwl-reset-wl exit" --tag menus,edit-undo
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
+
+{logo_panel}
 
 ^tag(menuheader)
 ^sep(Image above a menu)
