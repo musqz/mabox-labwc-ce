@@ -35,8 +35,6 @@ def apply(tools: tuple[str, ...] = P.TOOLS) -> None:
         subprocess.run([os.path.join(HERE, "mbwl-menucfg"), "apply"], check=False)
     if {"bar", "cava", "pyradio"} & set(tools):
         subprocess.run([os.path.join(HERE, "mbwl-colors"), "refresh"], check=False)
-    if "bar" in tools and os.environ.get("WAYLAND_DISPLAY"):
-        subprocess.run(["pkill", "-USR2", "-x", "waybar"], check=False)
 
 
 def users(name: str) -> tuple[str, ...]:
