@@ -189,6 +189,20 @@ class LookCssTest(unittest.TestCase):
     def test_a_font_with_css_in_it_is_ignored(self):
         self.assertEqual(self.css(font="x; } * { color: red"), "")
 
+    def test_dividers_follow_the_modules_of_the_bar(self):
+        with mock.patch.object(mc, "bar_modules", return_value=["image#updates", "custom/updates", "memory", "custom/hw-net", "clock"]):
+            css = self.css(dividers="true")
+        line = next(l for l in css.splitlines() if "border-left" in l)
+        for sel in ("#image.updates", "#memory", "#clock"):
+            self.assertIn(sel, line)
+        for sel in ("#custom-updates", "#cpu", "#custom-hw-net"):
+            self.assertNotIn(sel, line)
+
+    def test_solid_block_colors_cover_theme_icons(self):
+        css = mc.block_colors_css(self.C)
+        for sel in ("#image.capture", "#image.updates", "#image.power"):
+            self.assertIn(sel, css)
+
     def test_solid_block_colors_stay_readable(self):
         rules = re.findall(r"background-color: (#\w+); color: (#\w+)", mc.block_colors_css(self.C))
         self.assertEqual(len(rules), len(mc.TEXT_HUES) - 1)

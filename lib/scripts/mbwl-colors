@@ -11,6 +11,7 @@ usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors fr
        mbwl-colors refresh                    rewrite the files only
 """
 import colorsys
+import json
 import math
 import os
 import re
@@ -364,6 +365,15 @@ def graph_css(c: dict[str, str]) -> str:
     return "\n" + "\n".join(rules) + "\n"
 
 
+def bar_modules() -> list[str]:
+    """The right side of the generated waybar config, in order; empty before mbwl-bar has written one."""
+    try:
+        with open(os.path.join(CFG, "waybar", "config.jsonc"), encoding="utf-8") as fh:
+            return json.loads("".join(l for l in fh if not l.startswith("//")))[0]["modules-right"]
+    except (OSError, ValueError, LookupError, TypeError):
+        return []
+
+
 def block_colors_css(c: dict[str, str]) -> str:
     """Each module a solid color of its own (mbwl-bar set block_colors=multi, with blocks)."""
     rules = []
@@ -373,6 +383,10 @@ def block_colors_css(c: dict[str, str]) -> str:
         color = pastel(hue, c)
         text = max(("#101418", "#ffffff"), key=lambda i: contrast(color, i))
         hover = ", ".join(s + ":hover" for s in sel.split(", "))
+        # with theme icons these buttons are images, and they belong to the same block
+        for glyph, image in (("#custom-captureicon", "#image.capture"), ("#custom-updates", "#image.updates"), ("#custom-power", "#image.power")):
+            if glyph in sel:
+                sel, hover = f"{sel}, {image}", f"{hover}, {image}:hover"
         rules.append(f"{sel} {{ background-color: {color}; color: {text}; }}")
         rules.append(f"{hover} {{ background-color: {mix(color, '#ffffff' if text == '#101418' else '#000000', 0.2)}; }}")
         if "#custom-music" in sel:
@@ -392,9 +406,13 @@ def look_css(c: dict[str, str]) -> str:
         rules.append(f"window#waybar {{ border-color: {border}; }}")
     if bar.get("dividers") == "true":
         line = f"1px solid alpha({c['fg']}, 0.25)"
-        # the first module of each group on the right; with theme icons the updates group starts at its image
-        updates = "#custom-updates" if bar.get("icons", "glyph") == "glyph" else "#image.updates"
-        first = f"#custom-captureicon, #image.capture, {updates}, #cpu, #tray, #wireplumber, #clock"
+        # the first module of each group on the right: the icon image when there is one, and the first graph that is on
+        mods = bar_modules()
+        graphs = {"cpu", "memory", "custom/hw-swap", "custom/hw-net", "custom/hw-io"}
+        starts = ["image#capture" if "image#capture" in mods else "custom/captureicon",
+                  "image#updates" if "image#updates" in mods else "custom/updates",
+                  next((m for m in mods if m in graphs), "cpu"), "tray", "wireplumber", "clock"]
+        first = ", ".join("#" + m.replace("image#", "image.").replace("custom/", "custom-") for m in starts)
         rules.append(f"#image.startmenu, #custom-wsedit {{ border-right: {line}; }}")
         rules.append(f"{first} {{ border-left: {line}; }}")
     if bar.get("islands") == "true":

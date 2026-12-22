@@ -571,6 +571,8 @@ def main(argv: list[str]) -> None:
             cfg[k] = check(k, v)
         if any(a.startswith("floating=") for a in args[1:]) and not any(a.startswith("margin=") for a in args[1:]):
             keep_gap(cfg)
+        if any(a in ("text=accent", "text=multi") for a in args[1:]) and not any(a.startswith("block_colors=") for a in args[1:]):
+            cfg["block_colors"] = "theme"  # solid module colors carry their own text color
         pager = any(a.startswith("pager_label=") for a in args[1:])
         if any(a.startswith("wallpaper_border=") for a in args[1:]):
             mbwl_conf.save("bar", cfg)  # mbwl-wallpaper reads the frame from the file
