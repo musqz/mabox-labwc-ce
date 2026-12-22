@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+# Videos or a folder of videos to AVIF frames. Usage: mbwl-ripper
+# A running job outlives the window; opening the tool again shows its progress.
+set -u
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}/mabox-labwc-ce/ripper
+self=$(readlink -f "$0")
+title=Ripper
+
+note() { notify-send -a Ripper "$@" 9>&-; }
+running() { ! flock -n "$state/lock" true; }
+read_state() { cat "$state/$1" 2>/dev/null; }
+frames() { find "$1" -name '*.avif' | wc -l; }
+duration() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/dev/null; }
+length() { awk -v d="${1:-0}" -v a="$2" -v b="$3" 'BEGIN{x=d-a-b; print (x>0?x:0)}'; }
+sq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
+
+# The videos behind the form's first field: a folder, one file, or files joined with "|".
+sources() {
+    if [[ -d $1 ]]; then
+        find "$1" -maxdepth 1 -xtype f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mov' -o -iname '*.avi' \)
+    elif [[ -e $1 ]]; then
+        printf '%s\n' "$1"
+    else
+        tr '|' '\n' <<< "$1"
+    fi
+}
+
+# By name, or by creation date (modification date when the filesystem has none).
+sorted() {
+    if [[ $1 == name ]]; then
+        sort -V
+    else
+        xargs -r -d '\n' stat -c '%.W %.Y %n' |
+            awk '{t=$1; if (t+0<=0) t=$2; sub(/^[^ ]+ [^ ]+ /, ""); printf "%s\t%s\n", t, $0}' |
+            sort -n | cut -f2-
+    fi
+}
+
+# Every listed video exists.
+found() {
+    local v
+    [[ -n $1 ]] || return 1
+    while IFS= read -r v; do [[ -e $v ]] || return 1; done < <(sources "$1")
+}
+
+# job VIDEO OUT PROJECT FPS SKIP_START SKIP_END FILTER BLACK WHITE DEDUP QUALITY ORDER
+job() {
+    local video=$1 out=$2 project=$3 fps=$4 ss=$5 se=$6 filter=$7 black=$8 white=$9 dedup=${10} q=${11} order=${12}
+    local d n v total=0 bad=0 vf crf wd offset dur len vids=()
+    mkdir -p "$state"
+    rm -f "$state/total" "$state/start" "$state/dir" "$state/done"
+    echo 0 > "$state/count"
+    echo $$ > "$state/pid"
+    for n in ffmpeg ffprobe; do
+        command -v "$n" >/dev/null || { note -u critical "Ripper" "$n is not installed"; return 1; }
+    done
+
+    found "$video" || { note -u critical "Ripper failed" "$video does not exist"; return 1; }
+    mapfile -t vids < <(sources "$video" | sorted "$order")
+    ((${#vids[@]})) || { note -u critical "Ripper failed" "No videos found in $video"; return 1; }
+    for v in "${vids[@]}"; do
+        total=$(awk -v t="$total" -v x="$(length "$(duration "$v")" "$ss" "$se")" -v f="$fps" 'BEGIN{y=x*f; c=int(y); if (c<y) c++; print t+c}')
+    done
+    ((total > 0)) || { note -u critical "Ripper failed" "Unreadable video, no duration in the file (remux it first), or nothing left after the skips"; return 1; }
+
+    d=$out/$project n=2
+    while [[ -e $d ]]; do d=$out/$project-$n; n=$((n + 1)); done
+    mkdir -p "$d/avif" || { note -u critical "Ripper failed" "Cannot write to $out"; return 1; }
+    echo "$d" > "$state/dir"
+    echo "$total" > "$state/total"
+    date +%s > "$state/start"
+
+    vf=fps=$fps
+    [[ $dedup == 1 ]] && vf+=,mpdecimate
+    if [[ $filter == 1 ]]; then
+        # 8 bit first: with 10-bit video black is 64 and white 940.
+        vf+=,format=yuv420p,signalstats
+        vf+=",metadata=select:key=lavfi.signalstats.YMAX:value=$((16 + black)):function=greater"
+        vf+=",metadata=select:key=lavfi.signalstats.YMIN:value=$((235 - white)):function=less"
+        # Title cards: text or a logo on a frame that is 90% pure black or white.
+        vf+=,metadata=select:key=lavfi.signalstats.YHIGH:value=18:function=greater
+        vf+=,metadata=select:key=lavfi.signalstats.YLOW:value=233:function=less
+    fi
+    crf=$(((100 - q) * 63 / 100))
+
+    (while :; do frames "$d/avif" > "$state/count"; sleep 1; done) &
+    wd=$!
+    trap 'kill "$wd" 2>/dev/null; rm -f "$state/start"; exit 1' TERM INT
+
+    for v in "${vids[@]}"; do
+        dur=$(duration "$v")
+        [[ $dur == [0-9]* ]] || { bad=$((bad + 1)); continue; }
+        len=$(length "$dur" "$ss" "$se")
+        [[ $len == 0 ]] && continue
+        offset=$(frames "$d/avif")
+        # The segment time is below the frame spacing, so every frame becomes its own file.
+        ffmpeg -nostdin -v error -ss "$ss" -i "$v" -t "$len" -vf "$vf" -fps_mode vfr \
+            -c:v libaom-av1 -still-picture 1 -crf "$crf" -b:v 0 -cpu-used 6 -row-mt 1 \
+            -f segment -segment_format avif -segment_time 0.01 -reset_timestamps 1 -segment_start_number $((offset + 1)) \
+            "${d//\%/%%}/avif/${project}_%06d.avif" || bad=$((bad + 1))
+    done
+    kill "$wd" 2>/dev/null
+    trap - TERM INT
+
+    n=$(frames "$d/avif")
+    echo "$n" > "$state/count"
+    echo "$n" > "$state/total"
+    rm -f "$state/start"
+    if ((n == 0)); then
+        rm -f "$state/dir"
+        rmdir "$d/avif" "$d" 2>/dev/null
+        note -u critical "Ripper failed" "No frames written (unreadable video, or every frame was filtered out)"
+        return 1
+    fi
+    : > "$state/done"
+    local text="$n frames written to $d/avif" urgency=normal
+    ((bad)) && text+=" ($bad unreadable videos)" urgency=critical
+    if command -v notify-send.sh >/dev/null; then
+        notify-send.sh -a Ripper -u "$urgency" -o "Add to wallpapers:mbwl-wallpaper dir add $(sq "$d")" \
+            -o "Open folder:xdg-open $(sq "$d")" "Ripper" "$text" 9>&-
+    else
+        note -u "$urgency" "Ripper" "$text"
+    fi
+}
+
+# Fills form fields: "N:value" lines, N is the field number in form().
+pick() {
+    local p name
+    if [[ $1 == file ]]; then
+        p=$(yad --name=mbwl-ripper --file --multiple --separator='|' --width=1000 --height=650 --title="Ripper: videos" --filename="$HOME/Videos/" \
+            --file-filter='Video | *.mkv *.mp4 *.webm *.mov *.avi' --file-filter='All | *') || return 0
+    else
+        p=$(yad --name=mbwl-ripper --file --directory --width=1000 --height=650 --title="Ripper: folder" --filename="$HOME/Videos/") || return 0
+    fi
+    name=${p%/}
+    if [[ $1 == file && $p == *"|"* && ! -e $p ]]; then
+        # Several videos: name the project after their folder.
+        name=${p%%|*}
+        name=${name%/*}
+        name=${name##*/}
+    else
+        name=${name##*/}
+        [[ $1 == file ]] && name=${name%.*}
+    fi
+    printf '1:%s\n5:%s\n' "$p" "$name"
+}
+
+# Shows the settings window; Start launches the job.
+form() {
+    local video='' project='' out=$HOME/Pictures/ripper fps=2 ss=0 se=0 filter=1 black=12 white=12 dedup=0 q=80 order=date
+    local k v res err f orders
+    while IFS='=' read -r k v; do
+        case $k in
+            video | project | out | fps | ss | se | filter | black | white | dedup | q | order) printf -v "$k" '%s' "$v" ;;
+        esac
+    done < <(read_state last)
+
+    while :; do
+        mkdir -p "$out" 2>/dev/null
+        orders='Created!Name'
+        [[ $order == name ]] && orders='Created!^Name'
+        res=$(yad --form --center --width=560 --title="$title" --name=mbwl-ripper --separator=$'\x1f' \
+            --field="Videos or folder" "$video" \
+            --field="Pick videos...:FBTN" "@\"$self\" pick file" \
+            --field="Pick folder...:FBTN" "@\"$self\" pick dir" \
+            --field="Order:CB" "$orders" \
+            --field="Project name" "$project" \
+            --field="Output folder:DIR" "$out" \
+            --field="Frames per second:NUM" "$fps!1..3!1!0" \
+            --field="Skip start (s):NUM" "$ss!0..3600!10!0" \
+            --field="Skip end (s):NUM" "$se!0..3600!10!0" \
+            --field="Remove white and black frames!Also drops text or a logo on plain black or white (90% of the frame).:CHK" "$([[ $filter == 1 ]] && echo TRUE || echo FALSE)" \
+            --field="Black limit (0-40)!Drops a frame when its brightest pixel is not above the limit. 0 = pure black, 12 = 5%, 40 = 18%.:NUM" "$black!0..40!1!0" \
+            --field="White limit (0-40)!Drops a frame when its darkest pixel is not below the limit. 0 = pure white, 12 = 95%, 40 = 82%.:NUM" "$white!0..40!1!0" \
+            --field="Skip near-duplicate frames:CHK" "$([[ $dedup == 1 ]] && echo TRUE || echo FALSE)" \
+            --field="AVIF quality (0-100):NUM" "$q!0..100!5!0" \
+            --button=Close:1 --button=Start:0) || return 0
+
+        IFS=$'\x1f' read -r -a f <<< "$res"
+        video=${f[0]} project=${f[4]} out=${f[5]}
+        order='date'
+        [[ ${f[3]} == Name ]] && order=name
+        fps=${f[6]%%[.,]*} ss=${f[7]%%[.,]*} se=${f[8]%%[.,]*}
+        black=${f[10]%%[.,]*} white=${f[11]%%[.,]*} q=${f[13]%%[.,]*}
+        filter=0 dedup=0
+        [[ ${f[9]} == TRUE ]] && filter=1
+        [[ ${f[12]} == TRUE ]] && dedup=1
+        video=${video/#\~\//$HOME/}
+        out=${out/#\~\//$HOME/}
+        [[ -n $out ]] || out=$HOME/Pictures/ripper
+        printf '%s\n' "video=$video" "project=$project" "out=$out" "fps=$fps" "ss=$ss" "se=$se" \
+            "filter=$filter" "black=$black" "white=$white" "dedup=$dedup" "q=$q" "order=$order" > "$state/last"
+
+        err=
+        if ! found "$video"; then
+            err="Pick videos or a folder first"
+        elif [[ -z $project || $project == */* || $project == *%* ]]; then
+            err="Give the project a name (no / or %)"
+        fi
+        [[ -z $err ]] && break
+        yad --name=mbwl-ripper --image=dialog-error --center --title="$title" --text="$err" --button=OK:0
+    done
+
+    exec 9> "$state/lock"
+    if flock -n 9; then
+        rm -f "$state/total" "$state/start" "$state/dir" "$state/done"
+        echo 0 > "$state/count"
+        # The job inherits the lock, so it counts as running from this moment.
+        [[ -e $video ]] && video=$(readlink -f "$video")
+        setsid -f "$self" job "$video" "$out" "$project" "$fps" "$ss" "$se" \
+            "$filter" "$black" "$white" "$dedup" "$q" "$order"
+    else
+        yad --name=mbwl-ripper --image=dialog-error --center --title="$title" --text="A rip is already running; this one was not started." --button=OK:0 9>&-
+    fi
+    exec 9>&-
+    progress
+}
+
+feed() {
+    local count total start left
+    while running; do
+        count=$(read_state count) total=$(read_state total) start=$(read_state start)
+        if [[ -z $total || -z $start ]]; then
+            echo "# Reading the videos" || return
+        else
+            count=${count:-0} left=
+            if ((count > 0)); then
+                left=$((($(date +%s) - start) * (total > count ? total - count : 0) / count))
+                left=", about $((left / 60)) min $((left % 60)) s left"
+            fi
+            echo "$((count < total ? count * 100 / total : 99))" || return
+            echo "# $count of $total frames$left" || return
+        fi
+        sleep 1
+    done
+    if [[ -e $state/done ]]; then
+        echo 100
+        echo "# $(read_state count) frames in $(read_state dir)"
+    else
+        echo "# Stopped or failed"
+    fi
+}
+
+progress() {
+    feed 2>/dev/null | yad --progress --center --width=520 --title="$title" --name=mbwl-ripper \
+        --text="A season can take hours. This window can be closed." --button=Stop:2 --button=Close:1
+    if ((PIPESTATUS[1] == 2)) && running; then
+        pkill -s "$(read_state pid)" && note "Ripper" "Stopped"
+    fi
+}
+
+case ${1:-} in
+    job) shift; job "$@" ;;
+    pick) pick "${2:-file}" ;;
+    '')
+        command -v yad >/dev/null || { note -u critical "Ripper" "yad is not installed"; exit 1; }
+        mkdir -p "$state"
+        if running; then progress; else form; fi ;;
+    *) echo "usage: mbwl-ripper" >&2; exit 2 ;;
+esac
