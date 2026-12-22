@@ -29,6 +29,8 @@
 - Add separators to the wallpaper menu.
 - Fix the clock format and profile name errors not showing, and replacing a bar preset doing nothing.
 - Make the wallpaper thumbnail fill the whole bar button, and set its size and frame from the wallpaper button click menu.
+- Rename mabox-labwc-ce to musbox: package, config folder (`~/.config/musbox`), login entry and menus.
+- Save GIF animations in `Pictures/Musbox-Animations`.
 
 ## 0.2.0beta3 - 2026-12-21
 - Add a screen choice to the screenshot Timer menu: Screen in Ns and Screen... capture the chosen screen.
