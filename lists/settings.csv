@@ -11,6 +11,7 @@ Logo,^checkout(logo),image-x-generic
 ^sep(Tools)
 Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
 Conky manager,mbwl-conky manager,preferences-system
+Ripper,mbwl-ripper,folder-videos
 Cava,^checkout(cava),audio-x-generic
 ^sep(Session)
 Notifications,^checkout(notify),preferences-system-notifications

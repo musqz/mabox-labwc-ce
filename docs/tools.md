@@ -13,6 +13,7 @@ Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
 | `mbwl-shots-interval` | Interval screenshots; `capture-stop` stops them (`W-S-x`) |
 | `mbwl-gifmaker` | Make a GIF from a recording |
 | `mbwl-convert` | Convert media with ffmpeg |
+| `mbwl-ripper` | Video or folder of videos to AVIF frames (Settings → Tools → Ripper). Frames per second, skip start and end, black and white frame filter, near-duplicate filter. A running job continues with the window closed; open Ripper again for progress and Stop. Frames go to `~/Pictures/ripper/<project>/avif`; the notification can add the project to the wallpapers (needs `notify-send.sh`) |
 | `mbwl-session` | Save and start named sets of apps per workspace |
 | `mbwl-sysreport` | System report with personal data removed; `mbwl-sysinfo` shows the overview |
 | `mbwl-notes` | Scratch notes (`W-n`) |
