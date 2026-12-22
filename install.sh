@@ -76,7 +76,7 @@ build_pkg() {
     (cd "$t" && makepkg -fsi --skipchecksums)
 }
 
-# Packages outside the Arch repos, built from their own git repos: NAME URL PKGBUILD-DIR.
+# Packages outside the Arch repos, built from git or the AUR if pacman did not install them: NAME URL PKGBUILD-DIR.
 # fittsmon-wl-gui depends on fittsmon, so keep that order.
 while read -r name url sub <&3; do
     pacman -T "$name" >/dev/null 2>&1 && continue  # also true for a -bin or -git variant
@@ -88,12 +88,16 @@ while read -r name url sub <&3; do
         missing+=("$name")
     fi
 done 3<<'EOF'
+wlrctl https://aur.archlinux.org/wlrctl.git .
+gmrun https://aur.archlinux.org/gmrun.git .
 skippy-wl https://github.com/musqz/skippy-wl.git packaging
 fittsmon https://github.com/musqz/fittsmon.git packaging
 fittsmon-wl-gui https://github.com/musqz/fittsmon-wl-gui.git packaging
 tabdock https://github.com/musqz/tabdock.git packaging
 jumpapp-ng https://aur.archlinux.org/jumpapp-ng.git .
 EOF
+# drop the names a build has provided since
+(( ${#missing[@]} == 0 )) || mapfile -t missing < <(pacman -T "${missing[@]}" | sort -u)
 
 new=; pacman -Qq musbox >/dev/null 2>&1 || new=1
 build_pkg musbox "$dir"
