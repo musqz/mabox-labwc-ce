@@ -10,6 +10,7 @@
 - Remove the thin line across the notches of the Square logos.
 - Ship sysinfo, info, logo and shortcuts conkies; right click opens the conky manager.
 - Let sysinfo show the same image as the logo conky (right click → Logo).
+- Add Bar → Text color: bar text in the theme text color, the accent color or a color per module (`mbwl-bar set text=plain|accent|multi`).
 
 ## 0.2.0beta4 - 2026-12-22
 - Choose the logo in Settings → Logo: CE (default, follows the theme), Square, 3D, Circle or your own SVG (`mbwl-logo`); it shows in the settings title, the exit menu and the bar start button.
