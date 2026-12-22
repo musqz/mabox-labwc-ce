@@ -18,6 +18,7 @@
 - Draw menu titles as solid bars in a tint of the accent color.
 - Regroup the Bar menu: Buttons and Style submenus, Position under Basics, Presets at the bottom.
 - Choose one bar style at a time: Capsules, Blocks, Dividers or Islands.
+- Group the Lock screen menu into Background, Wallpaper, Effect and Show.
 - Add Color style to the wallpaper menu.
 - Put the wallpaper button right of the logo.
 - Give the text in bar boxes more room.
