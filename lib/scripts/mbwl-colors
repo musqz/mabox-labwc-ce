@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 PAL_DIRS = [os.path.join(CFG, "palettes"), "/usr/share/musbox/palettes",
             os.path.join(HERE, "..", "..", "lists", "palettes")]
 DEFAULT_PAL = "tokyo-night"
-DEFAULT_WALL = "/usr/share/backgrounds/labwall0-1920x1080.png"
+DEFAULT_WALL = "/usr/share/backgrounds/musbox/musbox-waves.png"
 BEGIN, END = "# mbwl-colors begin", "# mbwl-colors end"
 
 
