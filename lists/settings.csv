@@ -29,7 +29,6 @@ System,^checkout(system),computer
 Basics,^checkout(barbasics),preferences-desktop
 ^sep(Appearance)
 Buttons,^checkout(barbuttons),applications-other
-{bar:pager} Workspaces,^checkout(barpager),view-grid
 Style,^checkout(barstyle),object-select
 Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
@@ -66,6 +65,7 @@ Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
 ^tag(barbuttons)
 ^sep(Buttons)
 {bar:taskbar} Running apps,^checkout(tasks),view-list-details
+{bar:pager} Workspaces,^checkout(barpager),view-grid
 {bar:launchers} Launcher buttons,mbwl-settings --do "mbwl-bar launchers toggle" --tag barbuttons,applications-other
 {bar:wallpaper} Wallpaper button,^checkout(barwallpaper),preferences-desktop-wallpaper
 {bar:power} Power button,mbwl-settings --do "mbwl-bar power toggle" --tag barbuttons,system-shutdown
