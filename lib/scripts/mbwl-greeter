@@ -39,7 +39,7 @@ CHOICES = {"style": ("frame", "tui", "line", "side", "bar"), "fill": ("crop", "f
            "clock_position": ("top-left", "top-center", "top-right", "bottom-left", "bottom-center")}
 RANGES = {"font_size": (8, 30), "width": (200, 600)}
 COLORS = ("bg", "bg_alt", "fg", "accent", "accent_fg", "border")
-IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".avif")
 XKB = {"xkb_layout": "XKB_DEFAULT_LAYOUT", "xkb_variant": "XKB_DEFAULT_VARIANT", "xkb_options": "XKB_DEFAULT_OPTIONS"}
 ALLOWED = set(DEFAULTS) | set(COLORS) | set(XKB)
 LOOK = ("style", "font", "clock", "clock_position", "font_size", "width")
