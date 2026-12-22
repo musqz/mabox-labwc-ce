@@ -4,6 +4,30 @@ from .config import num, rgba
 ROW_MARGIN = 6  # set here, not left to the GTK theme: banners are sized to the selection bar
 
 
+def mix(a: str, b: str, t: float) -> str:
+    """t=0 gives a, t=1 gives b."""
+    return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (1, 3, 5))
+
+
+def contrast(a: str, b: str) -> float:
+    def lum(h: str) -> float:
+        parts = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        r, g, bl = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+
+    lo, hi = sorted((lum(a), lum(b)))
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def title_band(bg: str, accent: str, fg: str) -> tuple[str, str]:
+    """Fill and border of a title bar: the menu background tinted with the accent, paler until the text reads on it."""
+    t = 0.4
+    while t > 0.15 and contrast(mix(bg, accent, t), fg) < 4.5:
+        t -= 0.03
+    band = mix(bg, accent, t)
+    return band, mix(band, accent, 0.35)
+
+
 def css(cfg: dict[str, str]) -> str:
     fam = cfg["font"].replace("px", "").rsplit(" ", 1)
     font = f'font-family: "{fam[0]}"; font-size: {fam[1]}px;' if len(fam) == 2 and fam[1].isdigit() else ""
@@ -13,6 +37,7 @@ def css(cfg: dict[str, str]) -> str:
         title = f'font-family: "{cfg.get("title_font") or fam[0]}"; font-size: {size}px; font-weight: bold;'
     fg = cfg["color_norm_fg"].split()[0]
     accent = cfg["color_sel_bg"].split()[0]
+    band, edge = title_band(cfg["color_menu_bg"].split()[0], accent, fg)
     return f"""
 window {{ background: transparent; }}
 .menu {{
@@ -44,8 +69,8 @@ window {{ background: transparent; }}
 .menu .paneltitle label {{ color: {rgba(cfg['color_norm_fg'])}; }}
 .menu list row.sep separator.sepline {{ background: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_thickness')}px; min-width: 8px; border: none; margin: 0; }}
 .menu list row.sep, .menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; {title} }}
-.menu list row.sep.bar {{ background: {rgba(fg + " 12")}; border-radius: {num(cfg, 'item_radius')}px; min-height: {max(num(cfg, 'sep_height'), num(cfg, 'item_height') - 6)}px; margin: 3px 0 1px 0; }}
-.menu list row.sep.bar label {{ color: {rgba(accent + " 100")}; }}
+.menu list row.sep.bar {{ background: {band}; border: 1px solid {edge}; border-radius: {max(num(cfg, 'item_radius'), 2)}px; min-height: {num(cfg, 'item_height')}px; margin: 6px {ROW_MARGIN}px 2px {ROW_MARGIN}px; }}
+.menu list row.sep.bar label {{ color: {fg}; }}
 .menu list row label.glyph {{ color: {rgba(accent + " 100")}; }}
 .menu list row label.dot {{ color: {rgba(fg + " 45")}; }}
 .menu list row:selected label.glyph, .menu list row:selected label.dot {{ color: {rgba(cfg['color_sel_fg'])}; }}
