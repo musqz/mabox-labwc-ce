@@ -49,6 +49,8 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(self.items(self.render({}), "barborder")["<<< back"].cmd, "mbwl-settings --do true --tag bar")
         self.assertEqual(self.items(self.render({}), "bar")["<<< back"].cmd, "mbwl-settings --do true --tag root")
         self.assertNotIn("<<< back", {i.desc for i in menus["root"]})
+        for tag, parent in (("barwallpaper", "barbuttons"), ("bartray", "barbuttons"), ("barbuttons", "bar"), ("barposition", "bar")):
+            self.assertEqual(self.items(self.render({}), tag)["<<< back"].cmd, f"mbwl-settings --do true --tag {parent}")
 
     def test_menu_look_markers(self):
         items = {i.desc: i for i in parse(self.render({}))["menuicons"] if i.kind == "item"}

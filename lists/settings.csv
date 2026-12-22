@@ -31,16 +31,8 @@ Basics,^checkout(barbasics),preferences-desktop
 ^sep(Bar)
 {bar:taskbar} Running apps,^checkout(tasks),view-list-details
 {bar:pager} Workspaces,^checkout(barpager),view-grid
-^sep(Buttons)
-{bar:launchers} Launcher buttons,mbwl-settings --do "mbwl-bar launchers toggle" --tag bar,applications-other
-{bar:wallpaper} Wallpaper button,^checkout(barwallpaper),preferences-desktop-wallpaper
-{bar:power} Power button,mbwl-settings --do "mbwl-bar power toggle" --tag bar,system-shutdown
-{bar:tray} System tray,^checkout(bartray),preferences-system-notifications
-{bar:volume} Volume,mbwl-settings --do "mbwl-bar volume toggle" --tag bar,multimedia-volume-control
-{bar:music} Now playing,^checkout(nowplaying),audio-x-generic
-{bar:capture} Capture button,mbwl-settings --do "mbwl-bar capture toggle" --tag bar,camera-photo
-{bar:updates} Updates button,mbwl-settings --do "mbwl-bar updates toggle" --tag bar,system-software-update
 ^sep(Appearance)
+Buttons,^checkout(barbuttons),applications-other
 Position,^checkout(barposition),go-top
 Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
@@ -75,6 +67,17 @@ Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
 {bar:layer=overlay} Over everything,mbwl-settings --do "mbwl-bar set layer=overlay" --tag barposition,go-top
 ^sep()
 {bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag barposition,view-restore
+
+^tag(barbuttons)
+^sep(Buttons)
+{bar:launchers} Launcher buttons,mbwl-settings --do "mbwl-bar launchers toggle" --tag barbuttons,applications-other
+{bar:wallpaper} Wallpaper button,^checkout(barwallpaper),preferences-desktop-wallpaper
+{bar:power} Power button,mbwl-settings --do "mbwl-bar power toggle" --tag barbuttons,system-shutdown
+{bar:tray} System tray,^checkout(bartray),preferences-system-notifications
+{bar:volume} Volume,mbwl-settings --do "mbwl-bar volume toggle" --tag barbuttons,multimedia-volume-control
+{bar:music} Now playing,^checkout(nowplaying),audio-x-generic
+{bar:capture} Capture button,mbwl-settings --do "mbwl-bar capture toggle" --tag barbuttons,camera-photo
+{bar:updates} Updates button,mbwl-settings --do "mbwl-bar updates toggle" --tag barbuttons,system-software-update
 
 ^tag(barsize)
 ^sep(Height)
