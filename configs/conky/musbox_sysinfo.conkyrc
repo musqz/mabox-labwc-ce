@@ -83,11 +83,11 @@ ${color0}/ ${color1}${alignr}${fs_used /} / ${fs_size /}  ${color0}${fs_used_per
 ${color2}${fs_bar /} #${alignr}${color0}${font Sans:size=9}swap $swapmax - $swap
 
 ${if_existing /sys/class/power_supply/BAT0/model_name}${color0}${hr}
-${alignr}${color1}baterry: ${color0}${battery_percent BAT0}% 
+${alignr}${color1}battery: ${color0}${battery_percent BAT0}% 
 ${alignr}${color2}${battery_bar 4,80 BAT0}
 ${alignr}${color0}${battery_time BAT0}${endif}\
 ${if_existing /sys/class/power_supply/BAT1/model_name}
-${alignr}${color1}baterry: ${color0}${battery_percent BAT1}% 
+${alignr}${color1}battery: ${color0}${battery_percent BAT1}% 
 ${alignr}${color2}${battery_bar 4,80 BAT1}
 ${alignr}${color0}${battery_time BAT1}${endif}\
 ${voffset -36}
