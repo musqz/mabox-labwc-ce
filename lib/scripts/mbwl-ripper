@@ -31,7 +31,7 @@ sorted() {
     if [[ $1 == name ]]; then
         sort -V
     else
-        xargs -r -d '\n' stat -c '%W %Y %n' |
+        xargs -r -d '\n' stat -c '%.W %.Y %n' |
             awk '{t=$1; if (t+0<=0) t=$2; sub(/^[^ ]+ [^ ]+ /, ""); printf "%s\t%s\n", t, $0}' |
             sort -n | cut -f2-
     fi
