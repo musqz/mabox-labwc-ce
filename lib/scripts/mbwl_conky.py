@@ -752,7 +752,7 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         if kind:
             out.append(sub(kind.capitalize(), kind))
         out += ["^sep(Actions)", act("Edit " + title, "edit", path), act("Reload " + title, "reload", path),
-                act("Stop " + title, "stop", path)]
+                act("Stop " + title, "stop", path), act("Open conky manager", "manager")]
     return "\n".join(out) + "\n"
 
 
