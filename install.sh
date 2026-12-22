@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Install the packages mabox-labwc-ce needs, then build and install mabox-labwc-ce itself.
-# Already installed packages are skipped; mabox-labwc-ce is rebuilt on every run.
+# Install the packages musbox needs, then build and install musbox itself.
+# Already installed packages are skipped; musbox is rebuilt on every run.
 # --uninstall removes the packages this script installed.
-# --save-config backs up ~/.config/mabox-labwc-ce.
+# --save-config backs up ~/.config/musbox.
 # --reset-config backs it up, then replaces it with the defaults of this repo.
 set -euo pipefail
 
 dir=$(dirname "$(readlink -f "$0")")
-state="${XDG_DATA_HOME:-$HOME/.local/share}/mabox-labwc-ce/installed"
-conf="$HOME/.config/mabox-labwc-ce"
+state="${XDG_DATA_HOME:-$HOME/.local/share}/musbox/installed"
+conf="$HOME/.config/musbox"
 SUDO=${SUDO-sudo}
 
 backup_config() {
@@ -29,7 +29,7 @@ case ${1:-} in
         backup_config
         rm -rf "$conf"
         mkdir -p "$conf"
-        cp -r "$dir/configs/mabox-labwc-ce/." "$conf/"
+        cp -r "$dir/configs/musbox/." "$conf/"
         chmod 755 "$conf/autostart"
         labwc --reconfigure >/dev/null 2>&1 || true
         echo "Config reset from $dir/configs. Log out and back in to apply it all."
@@ -71,15 +71,15 @@ build_pkg() {
     (cd "$t" && makepkg -fsi --skipchecksums)
 }
 
-new=; pacman -Qq mabox-labwc-ce >/dev/null 2>&1 || new=1
-build_pkg mabox-labwc-ce "$dir"
-[[ -z $new ]] || echo mabox-labwc-ce >> "$state"
-pkgver=$(pacman -Q mabox-labwc-ce | cut -d' ' -f2)
+new=; pacman -Qq musbox >/dev/null 2>&1 || new=1
+build_pkg musbox "$dir"
+[[ -z $new ]] || echo musbox >> "$state"
+pkgver=$(pacman -Q musbox | cut -d' ' -f2)
 pkgver=${pkgver%-*}
 
-command -v mabox-labwc-ce >/dev/null || { echo "mabox-labwc-ce is not in PATH" >&2; exit 1; }
+command -v musbox >/dev/null || { echo "musbox is not in PATH" >&2; exit 1; }
 echo
-echo "Installed mabox-labwc-ce $pkgver."
-[[ -f /usr/share/wayland-sessions/mabox-labwc-ce.desktop ]] && echo "[todo] pick \"Mabox Labwc CE\" at the login screen"
+echo "Installed musbox $pkgver."
+[[ -f /usr/share/wayland-sessions/musbox.desktop ]] && echo "[todo] pick \"Musbox\" at the login screen"
 command -v kanshi >/dev/null && [[ ! -f $HOME/.config/kanshi/config ]] && echo "[todo] kanshi needs ~/.config/kanshi/config (optional)"
 echo "[todo] log out and back in"

@@ -347,7 +347,8 @@ Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een vo
 | Lockscreen | swaylock (nu) / gtklock | |
 | Menu-taal | Python+GTK3 (advies) / Rust / Go | Python+GTK3 |
 | Wallpaper, screenshots | `swaybg` + `grim`/`slurp` lokaal / Mabox-pakketten behouden | |
-| Config-map | `~/.config/mabox-labwc-ce` | vast |
+| Config-map | `~/.config/musbox` | vast |
+| Naam | `musbox` (voorheen `mabox-labwc-ce`), tools houden `mbwl-`; doel: alle Arch-gebaseerde distro's | 2026-12-22 |
 | Muziek | `mbwl-music` op mpv (IPC-socket in `$XDG_RUNTIME_DIR`, state in `~/.local/state/mabox-labwc-ce/music/`); zoeken via `^search()` in `mbwl-menu`; `mb-music-simple` blijft ongemoeid | Fase 11 |
 
 ## Buiten scope

@@ -11,8 +11,8 @@ Keys: background color|wallpaper|blur|screenshot, wallpaper (image path, empty =
       blur 1-30 (strength), dim 0-80 (percent, darkens the wallpaper), indicator true|false (ring always visible), attempts true|false (show failed attempts),
       clock true|false, theme (name of a theme, empty = the session colors).
 screenshot and clock need swaylock-effects; with plain swaylock they are skipped.
-Themes: NAME.theme files in ~/.config/mabox-labwc-ce/lock-themes and /usr/share/mabox-labwc-ce/lock-themes, the format of betterlockscreen themes.
-Settings: [lock] in ~/.config/mabox-labwc-ce/mbwl.conf. The default colors come from mbwl-colors (swaylock.conf).
+Themes: NAME.theme files in ~/.config/musbox/lock-themes and /usr/share/musbox/lock-themes, the format of betterlockscreen themes.
+Settings: [lock] in ~/.config/musbox/mbwl.conf. The default colors come from mbwl-colors (swaylock.conf).
 """
 import hashlib
 import os
@@ -28,7 +28,7 @@ DEFAULTS = {"background": "color", "wallpaper": "", "fill": "fill", "blur": "10"
 CHOICES = {"background": ("color", "wallpaper", "blur", "screenshot"), "fill": ("fill", "fit", "stretch", "center", "tile"),
            "indicator": ("true", "false"), "attempts": ("true", "false"), "clock": ("true", "false")}
 RANGES = {"blur": (1, 30), "dim": (0, 80)}
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "lock")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "musbox", "lock")
 NAME = re.compile(r"[\w-]{1,30}")
 COLOR = re.compile(r"[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?")
 # betterlockscreen theme key -> swaylock option; the other keys of a theme (texts, login box) have no swaylock equivalent
@@ -37,7 +37,7 @@ THEME_COLORS = {"ringcolor": "ring-color", "insidecolor": "inside-color", "separ
                 "insidewrongcolor": "inside-wrong-color", "keyhlcolor": "key-hl-color", "bshlcolor": "bs-hl-color",
                 "timecolor": "text-color", "verifcolor": "text-ver-color", "wrongcolor": "text-wrong-color",
                 "modifcolor": "text-caps-lock-color", "layoutcolor": "layout-text-color", "bgcolor": "color"}
-SHARED = ("/usr/share/mabox-labwc-ce/lock-themes", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lists", "lock-themes"))
+SHARED = ("/usr/share/musbox/lock-themes", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lists", "lock-themes"))
 BETTERLOCK = os.path.expanduser("~/.config/betterlockscreen/themes")
 
 

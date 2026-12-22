@@ -1,6 +1,6 @@
 """Bar presets: named sets of the [bar] keys of mbwl.conf.
 
-A preset is ~/.config/mabox-labwc-ce/bar-presets/NAME.conf (key=value), with an optional NAME.launchers.csv
+A preset is ~/.config/musbox/bar-presets/NAME.conf (key=value), with an optional NAME.launchers.csv
 and a preview NAME.png. Built-in presets ship in the config dir of the package and are read from there;
 they cannot be renamed, deleted or overwritten.
 """
@@ -16,7 +16,7 @@ import mbwl_profile
 
 NAME = re.compile(r"\w[\w. -]{0,39}")
 SKIP = ("output",)  # monitor specific
-SHIPPED = ["/usr/share/mabox-labwc-ce/bar-presets", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "configs", "bar-presets")]
+SHIPPED = ["/usr/share/musbox/bar-presets", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "configs", "bar-presets")]
 
 
 class PresetError(Exception):
@@ -155,7 +155,7 @@ def _png_size(path: str) -> tuple[int, int]:
 
 
 def cards_dir() -> str:
-    return os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "bar-preset-cards")
+    return os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "musbox", "bar-preset-cards")
 
 
 def card(name: str, active: bool, idx: int) -> tuple[str, int]:

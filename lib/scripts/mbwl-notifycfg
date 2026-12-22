@@ -7,7 +7,7 @@ usage: mbwl-notifycfg status
        mbwl-notifycfg center | clear | test
        mbwl-notifycfg init | reset | reload   reload reloads the config and the colors of a running swaync
 Keys: timeout 0-300 (seconds, 0 = until closed), position top|center|bottom-left|center|right (e.g. top-right), width 200-800 (px).
-Settings: ~/.config/mabox-labwc-ce/swaync/config.json. The colors come from mbwl-colors (swaync/style.css).
+Settings: ~/.config/musbox/swaync/config.json. The colors come from mbwl-colors (swaync/style.css).
 """
 import json
 import os
@@ -15,7 +15,7 @@ import shutil
 import subprocess
 import sys
 
-CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce", "swaync")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox", "swaync")
 FILE = os.path.join(CFG, "config.json")
 DEFAULT = {"ignore-gtk-theme": True, "cssPriority": "user", "positionX": "right", "positionY": "top",
            "timeout": 8, "timeout-low": 4, "timeout-critical": 0, "notification-window-width": 400}

@@ -4,7 +4,7 @@
 usage: mbwl-cal
 It opens next to the pointer on the screen that was clicked, below a top bar and above a bottom bar.
 Colors follow the session (colors.conf); radius and border follow [bar] of mbwl.conf.
-Settings: [cal] in ~/.config/mabox-labwc-ce/mbwl.conf
+Settings: [cal] in ~/.config/musbox/mbwl.conf
   font_size 8-40 (pixels, default 13), week_numbers true|false (default true).
 Esc or a click outside closes it.
 """

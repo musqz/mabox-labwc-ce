@@ -1,6 +1,6 @@
 [book]
-title = "Mabox Labwc CE manual"
-description = "Hotkeys and tools of the Mabox Labwc CE session"
+title = "Musbox manual"
+description = "Hotkeys and tools of the Musbox session"
 language = "en"
 src = "."
 
@@ -10,4 +10,4 @@ build-dir = "../_site"
 [output.html]
 default-theme = "navy"
 preferred-dark-theme = "navy"
-git-repository-url = "https://github.com/musqz/mabox-labwc-ce"
+git-repository-url = "https://github.com/musqz/musbox"

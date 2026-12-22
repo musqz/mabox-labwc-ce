@@ -271,7 +271,7 @@ def set_font(path: str, family: str = "", size: int = 0) -> None:
     conf_set(path, "font", f"{family or cur_family}:{rest}", quote=True)
 
 
-SCHEME_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "mabox-labwc-ce", "conky-schemes")
+SCHEME_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "musbox", "conky-schemes")
 COLOR_KEYS = [("default_color", "Border"), ("color0", "Text"), ("color1", "Text alt"), ("color2", "Bars and graphs"), ("color3", "Bigger text"),
               ("color8", "Extra 1"), ("color9", "Extra 2"), ("own_window_colour", "Background"), ("default_shade_color", "Shadow"),
               ("default_outline_color", "Outline")]

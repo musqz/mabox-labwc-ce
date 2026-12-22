@@ -5,7 +5,7 @@ usage: mbwl-workspaces add|remove|count|list
        mbwl-workspaces rename N NAME     name of workspace N (1-based), e.g. Web
        mbwl-workspaces icon N [GLYPH]    icon of workspace N for the bar label style "icon"; no GLYPH resets it
        mbwl-workspaces icons             name -> icon as JSON (used by mbwl-bar)
-Names live in <desktops><names> of ~/.config/mabox-labwc-ce/rc.xml, icons under [workspaces] of mbwl.conf.
+Names live in <desktops><names> of ~/.config/musbox/rc.xml, icons under [workspaces] of mbwl.conf.
 labwc is reloaded after a change. A removed workspace moves its windows to the last one. Keeps 1-9 workspaces.
 """
 import json

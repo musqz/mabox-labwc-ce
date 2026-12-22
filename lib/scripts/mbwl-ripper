@@ -3,7 +3,7 @@
 # A running job outlives the window; opening the tool again shows its progress.
 set -u
 
-state=${XDG_STATE_HOME:-$HOME/.local/state}/mabox-labwc-ce/ripper
+state=${XDG_STATE_HOME:-$HOME/.local/state}/musbox/ripper
 self=$(readlink -f "$0")
 title=Ripper
 

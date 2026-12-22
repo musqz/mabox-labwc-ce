@@ -323,13 +323,13 @@ Where menus open,^checkout(menuplace),view-restore
 Menu header (start menu and panels),^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
 ^sep(Edit)
-Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/jgmenu/favorites.csv,text-x-generic
-Main menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/prepend.csv,text-x-generic
-Main menu (end),geany $HOME/.config/mabox-labwc-ce/jgmenu/append.csv,text-x-generic
-Exit menu,geany $HOME/.config/mabox-labwc-ce/jgmenu/exit.csv,text-x-generic
-Right side panel,geany $HOME/.config/mabox-labwc-ce/jgmenu/right.csv,text-x-generic
-Menu look file,geany $HOME/.config/mabox-labwc-ce/mbwl-menurc,text-x-generic
-Desktop right-click menu,geany $HOME/.config/mabox-labwc-ce/menu.xml,text-x-generic
+Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/musbox/jgmenu/favorites.csv,text-x-generic
+Main menu,geany $HOME/.config/musbox/jgmenu/prepend.csv,text-x-generic
+Main menu (end),geany $HOME/.config/musbox/jgmenu/append.csv,text-x-generic
+Exit menu,geany $HOME/.config/musbox/jgmenu/exit.csv,text-x-generic
+Right side panel,geany $HOME/.config/musbox/jgmenu/right.csv,text-x-generic
+Menu look file,geany $HOME/.config/musbox/mbwl-menurc,text-x-generic
+Desktop right-click menu,geany $HOME/.config/musbox/menu.xml,text-x-generic
 ^sep(Reset)
 Reset main menu and favorites,mbwl-settings --do "mbwl-reset-wl prepend append favorites" --tag menus,edit-undo
 Reset right side panel,mbwl-settings --do "mbwl-reset-wl right" --tag menus,edit-undo
@@ -525,13 +525,13 @@ Reset notifications,mbwl-settings --do "mbwl-notifycfg reset" --tag notify,edit-
 
 ^tag(autostart)
 ^sep(Autostart)
-Edit autostart,geany $HOME/.config/mabox-labwc-ce/autostart,text-x-script
-Personal autostart,geany $HOME/.config/mabox-labwc-ce/autostart.local,text-x-script
+Edit autostart,geany $HOME/.config/musbox/autostart,text-x-script
+Personal autostart,geany $HOME/.config/musbox/autostart.local,text-x-script
 
 ^tag(keyboard)
 ^sep(Keyboard)
 Hotkey list,mbwl-menu --place other --csv-cmd mbwl-keys,input-keyboard
-Edit hotkeys,geany $HOME/.config/mabox-labwc-ce/rc.xml,text-x-generic
+Edit hotkeys,geany $HOME/.config/musbox/rc.xml,text-x-generic
 Reload labwc,labwc -r,view-refresh
 
 ^tag(system)
@@ -548,7 +548,7 @@ Displays,wdisplays,video-display
 Save screen layout,mbwl-displays save,document-save
 ^sep(Config)
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
-Config folder,pcmanfm $HOME/.config/mabox-labwc-ce,folder
+Config folder,pcmanfm $HOME/.config/musbox,folder
 ^sep()
 Reload labwc,labwc -r,view-refresh
 {workspace_icons}

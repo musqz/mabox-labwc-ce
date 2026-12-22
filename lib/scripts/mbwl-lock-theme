@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Make a lock screen theme: pick a color style, regenerate until it fits, save to ~/.config/mabox-labwc-ce/lock-themes.
+# Make a lock screen theme: pick a color style, regenerate until it fits, save to ~/.config/musbox/lock-themes.
 icon="system-lock-screen"
-dir="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/lock-themes"
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/musbox/lock-themes"
 
 style=$(yad --list --radiolist --title="Choose style" --text="Select a color style:" --window-icon="$icon" \
     --column=Select --column=Style TRUE Cyberpunk FALSE Vibrant FALSE Pastel --height=250 --width=300 --center --print-column=2 --separator="")

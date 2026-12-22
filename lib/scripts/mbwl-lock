@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # swaylock with the session colors (swaylock.conf is written by mbwl-colors) and the options of mbwl-lockcfg.
-cfg="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/swaylock.conf"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/musbox/swaylock.conf"
 mapfile -t opts < <(mbwl-lockcfg args 2>/dev/null)
 [[ -f $cfg ]] && exec swaylock -f -C "$cfg" "${opts[@]}" "$@"
 exec swaylock -f -c 000000 "${opts[@]}" "$@"

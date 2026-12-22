@@ -12,7 +12,7 @@ class LogoTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         t = self.tmp.name
-        os.makedirs(os.path.join(t, "cfg", "mabox-labwc-ce"))
+        os.makedirs(os.path.join(t, "cfg", "musbox"))
         os.makedirs(os.path.join(t, "home", ".icons"))
         self.old = {k: os.environ.get(k) for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "HOME")}
         os.environ.update(XDG_CONFIG_HOME=os.path.join(t, "cfg"), XDG_DATA_HOME=os.path.join(t, "data"), HOME=os.path.join(t, "home"))

@@ -1,6 +1,6 @@
 # Tools
 
-Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
+Tools live in `/usr/lib/musbox`, which the session puts in `PATH`.
 
 | Tool | Does |
 |---|---|
@@ -18,8 +18,8 @@ Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
 | `mbwl-sysreport` | System report with personal data removed; `mbwl-sysinfo` shows the overview |
 | `mbwl-notes` | Scratch notes (`W-n`) |
 | `mbwl-music` | Music menu on mpv (`W-m`, volume button in the bar): now playing, categories from `~/.config/mabox/mb-music/yt_music_list.csv`, radio from `~/.config/pyradio/stations.csv`, playlists, favourites, recent, a station finder (radio-browser.info, by name or tag), playlist management (new, remove, move, delete), jump back and forward, play-on, a stream check for radio groups, sleep timer; the bar can show the playing title (`mbwl-bar music on`, `mbwl-bar set music_width=10-150`) and the track time (`mbwl-bar music_time on`). `play-url` plays the clipboard URL (`C-S-1`), `add` saves the playing track to Favourites (`C-S-2`) |
-| `mbwl-bar preset` | Named sets of bar settings: `list`, `panel`, `save NAME`, `load NAME`, `rename OLD [NEW]`, `delete NAME`, `new` (asks for a name), `preview [NAME]` (screenshot of the bar). Stored in `~/.config/mabox-labwc-ce/bar-presets/`; four built-in looks ship with the session (Round capsules, Square icons, Transparent capsules, Flat blocks; each sets width, floating and margin, not the edge). `mbwl-bar capsules on\|off`, `set capsule_radius=0-40`. `panel` opens the preset menu with a preview per preset (Bar → Bar presets) |
-| `mbwl-capture` | Screenshot and recording menus (root menu, camera button in the bar: left = screenshot menu, middle = area screenshot, right = recording menu; red dot while recording). Format, frame rate, audio, timer, interval shots, GIF size and folders are saved in `~/.config/mabox/mb-capture.conf`. The menus show the newest screenshot or recording still as header (`mbwl-menucfg set header_capture=off` hides it) and thumbnails in the recent lists. `mbwl-bar capture on\|off` |
+| `mbwl-bar preset` | Named sets of bar settings: `list`, `panel`, `save NAME`, `load NAME`, `rename OLD [NEW]`, `delete NAME`, `new` (asks for a name), `preview [NAME]` (screenshot of the bar). Stored in `~/.config/musbox/bar-presets/`; four built-in looks ship with the session (Round capsules, Square icons, Transparent capsules, Flat blocks; each sets width, floating and margin, not the edge). `mbwl-bar capsules on\|off`, `set capsule_radius=0-40`. `panel` opens the preset menu with a preview per preset (Bar → Bar presets) |
+| `mbwl-capture` | Screenshot and recording menus (root menu, camera button in the bar: left = screenshot menu, middle = area screenshot, right = recording menu; red dot while recording). Format, frame rate, audio, timer, interval shots, GIF size and folders are saved in `~/.config/musbox/capture.conf`. The menus show the newest screenshot or recording still as header (`mbwl-menucfg set header_capture=off` hides it) and thumbnails in the recent lists. `mbwl-bar capture on\|off` |
 | `mbwl-logo set ce\|square\|3d\|circle\|custom` | Logo of the settings panel, exit menu and bar start button (Settings → Logo). `mbwl-logo add [FILE.svg]` uses your own SVG, `remove` deletes it, `path` prints the file in use |
 | `mbwl-wallpaper slideshow on\|off` | A random wallpaper every interval (wallpaper menu, or Settings → Colors). `slideshow interval SECONDS` sets it, at least 5. Draws from the folder chosen under Folders. With Autotheming on the desktop colors change with every wallpaper |
 | `mbwl-header NAME [--bars]` | Picture above the start menu, over the search field (the settings panel has one too): wallpaper with the menu name and the theme colors. The music menu gets a visualizer instead of a wallpaper. `mbwl-menucfg set header=thumb\|off` (also `header_NAME`) |
@@ -34,4 +34,4 @@ Tools live in `/usr/lib/mabox-labwc-ce`, which the session puts in `PATH`.
 | `mbwl-powercfg` | Idle settings: `status`, `set KEY=VALUE`, `toggle screen\|lock\|hide`, `start` (swayidle and the pointer hider; runs at login) |
 | `mbwl-screen-off`, `mbwl-screen-on` | Turn monitors off over DDC/CI |
 
-Capture folders: `~/.config/mabox/mb-capture.conf`.
+Capture folders: `~/.config/musbox/capture.conf`.

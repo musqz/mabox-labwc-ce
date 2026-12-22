@@ -29,7 +29,7 @@ class CavaTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         t = self.tmp.name
         os.makedirs(os.path.join(t, "cava", "themes"))
-        os.makedirs(os.path.join(t, "mabox-labwc-ce"))
+        os.makedirs(os.path.join(t, "musbox"))
         self.old = os.environ.get("XDG_CONFIG_HOME")
         os.environ["XDG_CONFIG_HOME"] = t
         mbwl_cava.CAVA_CFG = os.path.join(t, "cava", "config")
@@ -38,7 +38,7 @@ class CavaTest(unittest.TestCase):
         mbwl_cava.restart_window = lambda: None
         with open(mbwl_cava.CAVA_CFG, "w", encoding="utf-8") as f:
             f.write(CONFIG)
-        with open(os.path.join(t, "mabox-labwc-ce", "colors.conf"), "w", encoding="utf-8") as f:
+        with open(os.path.join(t, "musbox", "colors.conf"), "w", encoding="utf-8") as f:
             f.write("accent=#eb1417\nfg=#cdcbcb\nborder=#591d31\n")
 
     def tearDown(self):

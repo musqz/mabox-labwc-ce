@@ -17,7 +17,7 @@
   mbwl-session menu                       labwc pipe menu
   mbwl-session csv                        mbwl-menu pipe menu
 
-Sessions: ~/.config/mabox-labwc-ce/sessions/NAME.session, first line
+Sessions: ~/.config/musbox/sessions/NAME.session, first line
 "# workspace N", then "app_id<TAB>command". start skips an app whose window is
 open on any workspace (labwc does not say which one). The workspace is reached with the
 W-A-C-F<N> binds of rc.xml (GoToDesktop), pressed with wtype.
@@ -32,9 +32,9 @@ import time
 from xml.sax.saxutils import quoteattr
 
 HOME = os.environ["HOME"]
-DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "mabox-labwc-ce", "sessions")
+DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "musbox", "sessions")
 HERE = os.path.dirname(os.path.realpath(__file__))
-LIST_PATHS = (os.path.join(HERE, "..", "..", "lists", "session-apps.csv"), "/usr/share/mabox-labwc-ce/session-apps.csv")
+LIST_PATHS = (os.path.join(HERE, "..", "..", "lists", "session-apps.csv"), "/usr/share/musbox/session-apps.csv")
 APP_DIRS = ("/usr/share/applications", HOME + "/.local/share/applications",
             "/var/lib/flatpak/exports/share/applications", HOME + "/.local/share/flatpak/exports/share/applications")
 BASELINE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-session-baseline")

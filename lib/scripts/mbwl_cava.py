@@ -16,7 +16,7 @@ HOME = os.path.expanduser("~")
 CAVA_CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "cava", "config")
 THEMES = os.path.join(os.path.dirname(CAVA_CFG), "themes")
 FOLLOW = "mbwl"  # name of the theme written from colors.conf
-LAYER_FILE = os.path.join(os.environ.get("XDG_STATE_HOME", HOME + "/.local/state"), "mabox-labwc-ce", "cava-layer")
+LAYER_FILE = os.path.join(os.environ.get("XDG_STATE_HOME", HOME + "/.local/state"), "musbox", "cava-layer")
 DEFAULT_CFG = "/usr/share/mabox/common/cava/config"
 SECTION = {"bar_width": "general", "bar_spacing": "general", "framerate": "general", "noise_reduction": "smoothing",
            "reverse": "output", "waveform": "output", "orientation": "output", "method": "output", "fragment_shader": "output",
@@ -403,7 +403,7 @@ def window() -> tuple[int, int] | None:
     return int(w / (o.get("scale") or 1)) * pct // 100, height
 
 
-SWATCHES = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "mabox-labwc-ce", "cava-swatch")
+SWATCHES = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "musbox", "cava-swatch")
 
 
 def swatch(color: str) -> str:

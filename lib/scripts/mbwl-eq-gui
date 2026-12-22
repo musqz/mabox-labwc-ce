@@ -12,8 +12,8 @@ from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "pipewire/pipewire.conf.d/eq.conf")
-STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "mabox-labwc-ce/eq-gui.json")
-PRESETS = ["/usr/share/mabox-labwc-ce/eq-presets", os.path.join(HERE, "..", "..", "configs", "eq-presets")]
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "musbox/eq-gui.json")
+PRESETS = ["/usr/share/musbox/eq-presets", os.path.join(HERE, "..", "..", "configs", "eq-presets")]
 BANDS = ["Level", "31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
 RANGE = 12
 
@@ -155,7 +155,7 @@ class Window(Gtk.ApplicationWindow):
 
 class App(Gtk.Application):
     def __init__(self) -> None:
-        super().__init__(application_id="org.mabox.labwc.EqGui", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        super().__init__(application_id="org.musbox.EqGui", flags=Gio.ApplicationFlags.FLAGS_NONE)
         self.win = None
 
     def do_activate(self) -> None:

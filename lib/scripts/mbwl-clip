@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 LIMIT = 40
 WIDTH = 60
 THUMB = 64
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "clip")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "musbox", "clip")
 IMAGE = re.compile(r"\[\[ binary data (.*?) \]\]")
 
 

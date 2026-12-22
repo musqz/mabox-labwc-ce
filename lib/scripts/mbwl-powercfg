@@ -5,7 +5,7 @@ usage: mbwl-powercfg status
        mbwl-powercfg set KEY=VALUE...   screen|lock|hide = on|off, screen_min|lock_min = 1-1440, hide_sec = 1-3600
        mbwl-powercfg toggle screen|lock|hide
        mbwl-powercfg start              (re)start swayidle and the pointer hider; runs at login
-Settings: [power] in ~/.config/mabox-labwc-ce/mbwl.conf; the pointer hider keeps its own (mbwl-hide-cursor).
+Settings: [power] in ~/.config/musbox/mbwl.conf; the pointer hider keeps its own (mbwl-hide-cursor).
 Keep hide_sec below the screen and lock times: the hide counts as input for swayidle.
 """
 import os

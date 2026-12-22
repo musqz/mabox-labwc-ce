@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-cfg="$HOME/.config/mabox-labwc-ce"
-mkdir -p "$HOME/.config"
-[[ -d $cfg ]] || { mkdir -p "$cfg"; cp -rn /usr/share/mabox-labwc-ce/config/. "$cfg/"; }
-export PATH="$HOME/.local/bin:$HOME/bin:/usr/lib/mabox-labwc-ce:$PATH"
-exec labwc -C "$cfg"

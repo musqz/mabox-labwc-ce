@@ -4,7 +4,7 @@
 #   copy  put the image on the clipboard
 #   save  write it to the screenshot folder (mbwl-capture-dir shot) and copy it too
 #   area  drag a region; screen = all outputs; output = NAME, or click an output
-#   shot_format (png, jpg, webp) and annotate (on: open the saved file in satty) are set in ~/.config/mabox/mb-capture.conf
+#   shot_format (png, jpg, webp) and annotate (on: open the saved file in satty) are set in ~/.config/musbox/capture.conf
 set -euo pipefail
 
 delay=0
@@ -28,7 +28,7 @@ fi
 
 dir=$(mbwl-capture-dir shot)
 mkdir -p "$dir"
-format=$(sed -n 's/^shot_format=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf" 2>/dev/null | tail -n1) || format=
+format=$(sed -n 's/^shot_format=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/musbox/capture.conf" 2>/dev/null | tail -n1) || format=
 [[ $format == jpg || $format == webp ]] && command -v magick >/dev/null || format=png
 file=$dir/Shot-$(date +%Y%m%d-%H%M%S).$format
 if [[ $format == png ]]; then
@@ -41,7 +41,7 @@ else
     wl-copy --type image/png < "$tmp"
     magick "$tmp" "$file"
 fi
-annotate=$(sed -n 's/^annotate=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf" 2>/dev/null | tail -n1) || annotate=
+annotate=$(sed -n 's/^annotate=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/musbox/capture.conf" 2>/dev/null | tail -n1) || annotate=
 if [[ $annotate == on ]]; then
     if command -v satty >/dev/null; then
         # satty saves over the file and copies the result

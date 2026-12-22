@@ -10,7 +10,7 @@ import mbwl_header  # noqa: E402
 class HeaderTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        os.makedirs(os.path.join(self.tmp.name, "mabox-labwc-ce"))
+        os.makedirs(os.path.join(self.tmp.name, "musbox"))
         self.old = {k: os.environ.get(k) for k in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME")}
         os.environ["XDG_CONFIG_HOME"] = self.tmp.name
         mbwl_header.CACHE = os.path.join(self.tmp.name, "cache")
@@ -21,7 +21,7 @@ class HeaderTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def conf(self, text):
-        with open(os.path.join(self.tmp.name, "mabox-labwc-ce", "mbwl.conf"), "w", encoding="utf-8") as f:
+        with open(os.path.join(self.tmp.name, "musbox", "mbwl.conf"), "w", encoding="utf-8") as f:
             f.write("[menu]\n" + text)
 
     def test_default_is_the_picture(self):

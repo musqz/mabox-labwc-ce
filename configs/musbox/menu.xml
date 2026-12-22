@@ -5,7 +5,7 @@
   <!-- Make client-list-combined-menu a submenu of root-menu 
        You must supply a label or it will not appear in root-menu -->
  
-  <separator label="Mabox Labwc" />
+  <separator label="Musbox" />
   <item label="File Manager">
     <action name="Execute" command="pcmanfm" />
   </item>

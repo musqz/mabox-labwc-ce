@@ -8,7 +8,7 @@
 #: keep N below the screen-off and lock times.
 set -euo pipefail
 
-conf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/hide-cursor
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/musbox/hide-cursor
 run=${XDG_RUNTIME_DIR:-/tmp}
 flag=$run/mbwl-hide-cursor.flag
 now() { date +%s%N; }

@@ -25,7 +25,7 @@ POSITIONS = ("top-left", "top", "top-right", "center", "bottom-left", "bottom", 
 RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 FIFO = os.path.join(RUN, "wob.sock")
 INI = os.path.join(RUN, "wob.ini")
-CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox")
 
 
 def wpctl(*args: str) -> str:

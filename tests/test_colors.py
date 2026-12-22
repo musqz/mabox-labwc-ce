@@ -256,7 +256,7 @@ class ClockCssTest(unittest.TestCase):
 
 class GraphBlocksTest(unittest.TestCase):
     def test_a_graph_block_has_its_color_and_a_readable_glyph(self):
-        d = os.path.join(tmp, "config", "mabox-labwc-ce")
+        d = os.path.join(tmp, "config", "musbox")
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "hwmon.conf"), "w") as fh:
             fh.write("phwmon_netcolor=#0a1a3a\nphwmon_cpucolor=#70b433\nphwmon_iocolor=bad\n")

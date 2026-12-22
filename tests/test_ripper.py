@@ -39,7 +39,7 @@ class RipperTest(unittest.TestCase):
     def rip(self, video, filter="1", dedup="0"):
         args = [video, self.out, "clip", "1", "0", "0", filter, "12", "12", dedup, "60", "date"]
         subprocess.run([SCRIPT, "job", *args], env=self.env, check=True, capture_output=True)
-        with open(os.path.join(self.tmp, "state", "mabox-labwc-ce", "ripper", "dir")) as f:
+        with open(os.path.join(self.tmp, "state", "musbox", "ripper", "dir")) as f:
             project = f.read().strip()
         return project, sorted(os.listdir(os.path.join(project, "avif")))
 

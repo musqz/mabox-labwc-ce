@@ -23,10 +23,10 @@ Keys: capsules true|false (every button group as a pill), blocks true|false (fla
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Workspace button ±: left click adds a workspace, right click removes the last (mbwl-workspaces).
 Wallpaper button: thumbnail of the current wallpaper; clicks are set in [wallpaper] of mbwl.conf (see `mbwl-wallpaper`).
-Launcher buttons: one "icon,command,tooltip" per line in ~/.config/mabox-labwc-ce/launchers.csv.
-Presets: ~/.config/mabox-labwc-ce/bar-presets/NAME.conf (the keys except output, with NAME.launchers.csv and a preview NAME.png); built-in ones ship with the session.
-Settings: [bar] in ~/.config/mabox-labwc-ce/mbwl.conf. The monitor graphs have their own tool: mbwl-hwmon.
-The bar is waybar: config.jsonc and style.css in ~/.config/mabox-labwc-ce/waybar are rewritten by this tool and mbwl-colors.
+Launcher buttons: one "icon,command,tooltip" per line in ~/.config/musbox/launchers.csv.
+Presets: ~/.config/musbox/bar-presets/NAME.conf (the keys except output, with NAME.launchers.csv and a preview NAME.png); built-in ones ship with the session.
+Settings: [bar] in ~/.config/musbox/mbwl.conf. The monitor graphs have their own tool: mbwl-hwmon.
+The bar is waybar: config.jsonc and style.css in ~/.config/musbox/waybar are rewritten by this tool and mbwl-colors.
 """
 import functools
 import glob
@@ -44,7 +44,7 @@ import mbwl_barpreset as presets  # noqa: E402
 import mbwl_conf  # noqa: E402
 import mbwl_logo  # noqa: E402
 
-CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox")
 HERE = os.path.dirname(os.path.realpath(__file__))
 WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
@@ -113,7 +113,7 @@ def launcher_modules(size: int) -> dict[str, dict]:
     return out
 
 
-ICON = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "wpicon.png")
+ICON = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "musbox", "wpicon.png")
 
 
 def wallpaper_module(size: int) -> dict:
