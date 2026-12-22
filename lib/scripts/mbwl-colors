@@ -300,14 +300,14 @@ TEXT_HUES = {"#custom-music, #custom-musictime": "#2ec4b6", "#wireplumber": "#70
              "#custom-wsedit, #workspaces button label, #taskbar button label": "#368aeb"}
 
 
-def ink(color: str, c: dict[str, str], back: str) -> str:
-    """A saturated text color with the hue of color, moved toward white or black until it reads on back."""
+def ink(color: str, c: dict[str, str], backs: list[str]) -> str:
+    """A saturated text color with the hue of color, moved toward white or black until it reads on every background."""
     h, sat, _ = hsl(color)
     light = luminance(c["fg"]) > luminance(c["bg"])
     if sat >= 0.15:  # a gray accent stays gray
         sat = max(sat, 0.85)
     lit = 0.7 if light else 0.4
-    while 0 < lit < 1 and contrast(hexc(h, sat, lit), back) < 4.5:
+    while 0 < lit < 1 and min(contrast(hexc(h, sat, lit), b) for b in backs) < 4.5:
         lit = clamp(lit + (0.02 if light else -0.02), 0, 1)
     return hexc(h, sat, lit)
 
@@ -318,14 +318,21 @@ def text_css(c: dict[str, str], blocks: bool) -> str:
     if mode not in ("accent", "multi"):
         return ""
     if blocks:
-        back = block_color(c, 0.42)
+        backs = [block_color(c, 0.42)]
+    elif mbwl_conf.get("bar", "capsules", "false") == "true":
+        backs = [c["bg_alt"]]
     else:
-        back = c["bg_alt"] if mbwl_conf.get("bar", "capsules", "false") == "true" else c["bg"]
-    rules = []
+        backs = [c["bg"], c["bg_alt"]]  # workspace and taskbar buttons are bg_alt
+    rules, paused, plain = [], "", []
     for sel, hue in TEXT_HUES.items():
-        color = ink(c["accent"] if mode == "accent" else mix(hue, c["accent"], 0.2), c, back)
+        color = ink(c["accent"] if mode == "accent" else mix(hue, c["accent"], 0.2), c, backs)
         rules.append(f"{sel} {{ color: {color}; }}")
-    return "\n" + "\n".join(rules) + "\n"
+        if "#custom-music" in sel:
+            paused = f"#custom-music.paused {{ color: alpha({color}, 0.6); }}"
+        # hover and the focused window have accent backgrounds: the theme text color there
+        plain += [s.replace(" label", ":hover label") if s.endswith(" label") else s + ":hover" for s in sel.split(", ")]
+    plain.append("#taskbar button.active label")
+    return "\n" + "\n".join(rules + [paused, f"{', '.join(plain)} {{ color: {c['fg']}; }}"]) + "\n"
 
 
 GRAPH_IDS = {"cpu": "cpu", "mem": "memory", "swap": "custom-hw-swap", "net": "custom-hw-net", "io": "custom-hw-io"}
