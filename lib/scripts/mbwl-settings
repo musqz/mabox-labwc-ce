@@ -119,7 +119,7 @@ def workspace_icons() -> str:
 
 
 def logo_panel() -> str:
-    """Submenu: the logo styles, your own SVG and its removal."""
+    """Submenu: the MUS styles, your own SVG and its removal."""
     have = mbwl_logo.status()["custom"] == "true"
     out = "^tag(logo)\n^sep(Logo)\n"
     for name, label in mbwl_logo.LABELS.items():
@@ -181,7 +181,7 @@ def cava_colors() -> str:
 
 
 def title() -> str:
-    """The name of the panel with the Mabox logo, above the search field."""
+    """The name of the panel with the logo, above the search field."""
     return f"Settings,,{mbwl_logo.path()},,header=1 title=1\n"
 
 

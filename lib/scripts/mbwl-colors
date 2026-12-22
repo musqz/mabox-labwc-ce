@@ -428,26 +428,15 @@ HEX = re.compile(r"#[0-9a-f]{6}", re.I)
 
 
 def logo_settings() -> tuple[str, str, bool]:
-    """Foreground and background of the logo: "follow" or a color, and whether they are swapped."""
+    """Foreground and background of the logo: "follow" (the default) or a color, and whether they are swapped."""
     sec = mbwl_conf.section("colors")
     fg, bg = (sec.get(k, "follow").lower() for k in ("logo_fg", "logo_bg"))
     return (fg if HEX.fullmatch(fg) else "follow"), (bg if HEX.fullmatch(bg) else "follow"), sec.get("logo_reverse", "false") == "true"
 
 
 def write_logos(c: dict[str, str]) -> bool:
-    """The Mabox logos in ~/.icons (conky, bar, menus) have two colors; they follow the accent and text colors unless set."""
     fg, bg, reverse = logo_settings()
-    inner, outer = (c["accent"] if fg == "follow" else fg), (c["fg"] if bg == "follow" else bg)
-    if reverse:
-        inner, outer = outer, inner
-    # the CE logo: the accent on the panel color
-    ce_in, ce_out = (c["accent"] if fg == "follow" else fg), (c["bg_alt"] if bg == "follow" else bg)
-    mbwl_logo.write_ce(*((ce_out, ce_in) if reverse else (ce_in, ce_out)))
-    if shutil.which("mabox-logo"):
-        try:
-            subprocess.run(["mabox-logo", "colors", inner, outer], check=False, capture_output=True, timeout=20)
-        except (OSError, subprocess.SubprocessError):
-            pass
+    mbwl_logo.write_logo(c["accent"], "" if fg == "follow" else fg, "" if bg == "follow" else bg, reverse)
     return mbwl_logo.sync_conky()
 
 

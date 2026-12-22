@@ -53,24 +53,13 @@ class LogosTest(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def test_logos_get_the_accent_and_text_colors(self):
-        c = {"accent": "#46b975", "fg": "#c9cacf", "bg_alt": "#262626"}
-        with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/mabox-logo"), mock.patch.object(mc.subprocess, "run") as run:
-            mc.write_logos(c)
-        self.assertEqual(run.call_args.args[0], ["mabox-logo", "colors", "#46b975", "#c9cacf"])
-        with mock.patch.object(mc.shutil, "which", return_value=None), mock.patch.object(mc.subprocess, "run") as run:
-            mc.write_logos(c)
-        run.assert_not_called()
-
     def test_logo_foreground_background_reverse(self):
-        c = {"accent": "#46b975", "fg": "#c9cacf", "bg_alt": "#262626"}
-        for sec, want in (({}, ["#46b975", "#c9cacf"]), ({"logo_fg": "#112233"}, ["#112233", "#c9cacf"]),
-                          ({"logo_bg": "#445566"}, ["#46b975", "#445566"]), ({"logo_reverse": "true"}, ["#c9cacf", "#46b975"]),
-                          ({"logo_fg": "nonsense"}, ["#46b975", "#c9cacf"])):
-            with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/mabox-logo"), mock.patch.object(mc.subprocess, "run") as run, \
-                    mock.patch.object(mc.mbwl_conf, "section", return_value=sec):
-                mc.write_logos(c)
-            self.assertEqual(run.call_args.args[0], ["mabox-logo", "colors"] + want)
+        for sec, want in (({}, ("", "", False)), ({"logo_fg": "#112233"}, ("#112233", "", False)),
+                          ({"logo_bg": "#445566"}, ("", "#445566", False)), ({"logo_reverse": "true"}, ("", "", True)),
+                          ({"logo_fg": "nonsense"}, ("", "", False))):
+            with mock.patch.object(mc.mbwl_logo, "write_logo") as write, mock.patch.object(mc.mbwl_conf, "section", return_value=sec):
+                mc.write_logos({"accent": "#46b975"})
+            write.assert_called_once_with("#46b975", *want)
 
     def test_set_logo_saves_and_rewrites(self):
         with mock.patch.object(mc.mbwl_conf, "section", side_effect=lambda n: {"logo_reverse": "false"}), mock.patch.object(mc.mbwl_conf, "save") as save, \

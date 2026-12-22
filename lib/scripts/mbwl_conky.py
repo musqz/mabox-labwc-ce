@@ -693,7 +693,7 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         fg, bg, reverse = colors_module().logo_settings()
         out.append("^sep(Logo colors)")
         for key, label, cur in (("fg", "Foreground", fg), ("bg", "Background", bg)):
-            out += [act(radio(cur == "follow") + f"{label}: follow desktop colors", "logo-colors", path, key, "follow"),
+            out += [act(radio(cur == "follow") + f"{label}: default", "logo-colors", path, key, "follow"),
                     act(radio(cur != "follow") + f"{label}: pick a color...", "logo-colors", path, key, "pick")]
         out.append(act(mark(reverse) + "Reverse", "logo-colors", path, "reverse"))
     elif view == "network":

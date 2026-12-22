@@ -1,6 +1,6 @@
-"""The Mabox logo of the settings panel, exit menu and bar: a themed style or your own SVG.
+"""The logo of the bar, menus and conkies: square MUS, Solar MUS or your own SVG.
 
-[logo] style = ce (default) | square | 3d | circle | custom in mbwl.conf. The themed files in ~/.icons are written by mabox-logo.
+[logo] style = square (default) | solar | custom in mbwl.conf. mbwl-colors writes both MUS files.
 """
 import glob
 import os
@@ -12,14 +12,40 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
 
-STYLES = {"square": "mabox-logo-square.svg", "3d": "mabox-logo-3d.svg", "circle": "mabox-logo-circle.svg"}
-LABELS = {"square": "Square", "3d": "3D", "circle": "Circle", "ce": "CE", "custom": "Custom"}
-CE = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
-  <rect width="256" height="256" fill="{surface}"/>
-  <path fill="{accent}" d="M80 240H16V16h224v224h-64V80h-16v160H96V80H80z"/>
-  <path fill="{surface}" d="M0 0v256h256V0Zm16 16h224v224h-64V80h-16v160H96V80H80v160H16Z"/>
-  <rect x="28" y="150" width="200" height="68" rx="6" fill="{surface}"/>
-  <text x="128" y="208" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="62" font-weight="700" letter-spacing="6" text-anchor="middle" fill="{accent}">CE</text>
+LABELS = {"square": "Square", "solar": "Solar", "custom": "Custom"}
+SOLAR = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 22 22">
+  <defs>
+  <linearGradient id="g" x1="11" y1="22" x2="11" y2="0" gradientUnits="userSpaceOnUse">
+    <stop stop-color="{lo}"/>
+    <stop offset="1" stop-color="{hi}"/></linearGradient>
+  <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="22" height="22">
+  <rect x="3" y="3" width="16" height="7.6" rx="1.2" fill="white"/>
+  <rect x="7" y="5.8" width="1.6" height="5" fill="black"/>
+  <rect x="13.4" y="5.8" width="1.6" height="5" fill="black"/>
+  <rect x="10.2" y="2.9" width="1.6" height="3.2" fill="black"/>
+  <rect x="3" y="12" width="7.5" height="7" rx="1.2" fill="white"/>
+  <rect x="5.95" y="11.9" width="1.6" height="5" fill="black"/>
+  <rect x="11.5" y="12" width="7.5" height="7" rx="1.2" fill="white"/>
+  <rect x="14.2" y="13.8" width="4.9" height="1.2" fill="black"/>
+  <rect x="11.4" y="16" width="4.9" height="1.2" fill="black"/>
+  </mask>
+  </defs>
+  <path opacity="{opacity}" d="M0 11C0 5.81 0 3.22 1.61 1.61C3.22 0 5.81 0 11 0C16.19 0 18.78 0 20.39 1.61C22 3.22 22 5.81 22 11C22 16.19 22 18.78 20.39 20.39C18.78 22 16.19 22 11 22C5.81 22 3.22 22 1.61 20.39C0 18.78 0 16.19 0 11Z" fill="{tile}"/>
+  <rect width="22" height="22" fill="{letters}" mask="url(#m)"/>
+  </svg>
+"""
+
+SQUARE = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="0" y="0" width="256" height="256" fill="{back}"/>
+  <rect x="16" y="16" width="224" height="104" fill="{accent}"/>
+  <rect x="77.92" y="57.6" width="24" height="62.4" fill="{back}"/>
+  <rect x="154.08" y="57.6" width="24" height="62.4" fill="{back}"/>
+  <rect x="116.0" y="16" width="24" height="39.52" fill="{back}"/>
+  <rect x="16" y="136" width="104" height="104" fill="{accent}"/>
+  <rect x="56.0" y="136" width="24" height="76.96" fill="{back}"/>
+  <rect x="136" y="136" width="104" height="104" fill="{accent}"/>
+  <rect x="173.44" y="154.16" width="66.56" height="24" fill="{back}"/>
+  <rect x="136" y="197.84" width="66.56" height="24" fill="{back}"/>
 </svg>
 """
 
@@ -33,29 +59,43 @@ def data_dir() -> str:
     return os.path.dirname(custom_file())
 
 
-def ce_file() -> str:
-    return os.path.join(data_dir(), "logo-ce.svg")
+def logo_file(name: str) -> str:
+    return custom_file() if name == "custom" else os.path.join(data_dir(), f"logo-{name}.svg")
 
 
-def write_ce(accent: str, surface: str) -> None:
+def _write(dest: str, body: str) -> None:
     os.makedirs(data_dir(), exist_ok=True)
-    tmp = f"{ce_file()}.{os.getpid()}.tmp"  # readers must not see a half-written file
+    tmp = f"{dest}.{os.getpid()}.tmp"  # readers must not see a half-written file
     with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(CE.format(accent=accent, surface=surface))
-    os.replace(tmp, ce_file())
+        fh.write(body)
+    os.replace(tmp, dest)
+
+
+def write_logo(accent: str, fg: str = "", bg: str = "", reverse: bool = False) -> None:
+    """fg and bg are picked colors. Without them Solar is orange and Square is the accent on dark grey."""
+    solar = [fg or "url(#g)", bg or "url(#g)"]
+    square = [fg or accent, bg or "#333333"]
+    if reverse:
+        solar.reverse()
+        square.reverse()
+        if not (fg or bg):
+            solar[0] = "#333333"  # both are the gradient, the letters would vanish
+    opacity = "1" if bg or reverse else "0.4"  # the gradient tile is see-through behind gradient letters
+    _write(logo_file("solar"), SOLAR.format(lo="#ff2d00", hi="#ffb340", letters=solar[0], tile=solar[1], opacity=opacity))
+    _write(logo_file("square"), SQUARE.format(accent=square[0], back=square[1]))
 
 
 def style() -> str:
-    s = mbwl_conf.get("logo", "style", "ce")
-    return s if s in LABELS else "ce"
+    s = mbwl_conf.get("logo", "style", "square")
+    return s if s in LABELS else "square"
 
 
 def path(s: str = "") -> str:
-    """The file to show (of style s, else of the chosen style; the square logo stands in for a missing one), or "" when there is none."""
-    own = {"custom": custom_file(), "ce": ce_file()}.get(s or style(), os.path.join(os.path.expanduser("~/.icons"), STYLES.get(s or style(), "")))
+    """The file to show (of style s, else of the chosen style; Square stands in for a missing one), or "" when there is none."""
+    own = logo_file(s or style())
     if os.path.isfile(own):
         return own
-    square = os.path.join(os.path.expanduser("~/.icons"), STYLES["square"])
+    square = logo_file("square")
     return square if not s and os.path.isfile(square) else ""
 
 
@@ -64,11 +104,11 @@ def use(name: str) -> None:
         raise ValueError("no custom logo yet: mbwl-logo add FILE.svg")
     if name not in LABELS:
         raise ValueError(f"unknown style {name}: use {', '.join(LABELS)}")
-    if name == "ce" and not os.path.isfile(ce_file()):
+    if not os.path.isfile(logo_file(name)):
         try:
             subprocess.run(["mbwl-colors", "refresh"], check=False, capture_output=True, timeout=60)
         except (OSError, subprocess.SubprocessError) as exc:
-            raise ValueError(f"could not make the CE logo: {exc}") from exc
+            raise ValueError(f"could not make the logo: {exc}") from exc
     mbwl_conf.save("logo", {"style": name})
 
 
@@ -88,7 +128,7 @@ def remove() -> None:
     except OSError:
         pass
     if style() == "custom":
-        use("ce")
+        use("square")
 
 
 def pick() -> str:

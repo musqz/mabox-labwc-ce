@@ -1,5 +1,10 @@
 <h1 align="center">musbox</h1>
 
+<p align="center">
+  <img src="docs/img/logo-square.svg" width="96" alt="Square logo">&nbsp;&nbsp;&nbsp;
+  <img src="docs/img/logo-solar.svg" width="96" alt="Solar logo">
+</p>
+
 <h3 align="center">My labwc session for Arch-based systems, inspired by Mabox: waybar, mbwl-menu, conky.</h3>
 
 <h4 align="center">Beta: config files and hotkeys can change between releases. Test list: <a href="docs/testing.md">docs/testing.md</a>.</h4>

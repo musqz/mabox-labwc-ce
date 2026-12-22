@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The Mabox logo of the settings panel, exit menu and bar.
+"""The logo of the settings panel, exit menu and bar.
 
 usage: mbwl-logo status          style=... and custom=true|false
        mbwl-logo path            the file in use, empty when there is none
-       mbwl-logo set STYLE       ce, square, 3d, circle or custom
+       mbwl-logo set STYLE       square, solar or custom
        mbwl-logo add [FILE.svg]  use your own SVG (asks for one without FILE)
-       mbwl-logo remove          delete the custom logo, back to ce
+       mbwl-logo remove          delete the custom logo, back to square
 The bar and the conkies are restarted after a change (--no-reload leaves it).
 """
 import os
