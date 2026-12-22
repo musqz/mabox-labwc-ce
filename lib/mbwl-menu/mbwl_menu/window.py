@@ -162,6 +162,19 @@ def locate_pointer(timeout_ms: int = 400):
     return found[0] if found else None
 
 
+def column_offsets(widths: list[int], room: int) -> list[int]:
+    """Distance of each column from the anchored edge. A column that does not fit goes to the other side of its
+    parent, so the parent row under the pointer stays uncovered; it overlaps the parent only when neither side fits."""
+    offs: list[int] = []
+    for i, w in enumerate(widths):
+        x = offs[i - 1] + widths[i - 1] + GAP if i else 0
+        if x + w > room:
+            back = offs[i - 1] - w - GAP if i else -1
+            x = back if back >= 0 else max(0, room - w)
+        offs.append(x)
+    return offs
+
+
 class MenuWindow(Gtk.Window):
     def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None, reload=None, mon=None):
         super().__init__()
@@ -345,6 +358,8 @@ class MenuWindow(Gtk.Window):
                 GtkLayerShell.set_monitor(self, mon)
             h, mx = "left", (mon.get_geometry().width - self.col_width(self.tag0)) // 2
         self.halign, self.valign = h, v
+        mon = self.at[2] if self.at else self.mon or Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
+        self.margin_x, self.room_x = mx, mon.get_geometry().width - mx
         for edge, on, margin in (
             (GtkLayerShell.Edge.LEFT, h == "left", mx), (GtkLayerShell.Edge.RIGHT, h == "right", mx),
             (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom" or full, 0 if side else my),
@@ -547,16 +562,19 @@ class MenuWindow(Gtk.Window):
             for i in range(1, n):
                 ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), maxh - hs[i]))
             total = max(y + h for y, h in zip(ys, hs))
-        width = sum(ws) + (n - 1) * GAP
+        win = self.get_window()
+        if win and self.get_mapped() and not (self.at or self.mon):  # the compositor chose the output
+            self.room_x = win.get_display().get_monitor_at_window(win).get_geometry().width - self.margin_x
+        offs = column_offsets(ws, self.room_x)
+        width = max(o + w for o, w in zip(offs, ws))
         if self.valign == "center":
             self.fixed.set_size_request(width, total)
         region = cairo.Region()
         for i, col in enumerate(self.cols):
-            x = width - sum(ws[:i + 1]) - i * GAP if self.halign == "right" else sum(ws[:i]) + i * GAP
+            x = width - offs[i] - ws[i] if self.halign == "right" else offs[i]
             self.fixed.move(col.box, x, ys[i])
             region.union(cairo.RectangleInt(x, ys[i], ws[i], hs[i]))
         self.resize(1, 1)
-        win = self.get_window()
         if win:
             win.input_shape_combine_region(region, 0, 0)
 
