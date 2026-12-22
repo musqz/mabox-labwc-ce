@@ -58,7 +58,7 @@ def render(header_on: bool = True, only: str = "") -> str:
     wanted = set(loaders) if not only else set(re.findall(r"\{(\w+):", text)) & set(loaders) | {"menu"}
     blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"),
                      "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
-                     "{cava_banner}\n": cava_banner, "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
+                     "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": cava_banner, "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
                      "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel, "{frame_colors}\n": frame_colors}
     # every status and generated block is a tool run of 30-60 ms: run them together
     with ThreadPoolExecutor(max_workers=20) as pool:
@@ -139,6 +139,10 @@ def greeter_colors() -> str:
     out += "".join(f'{n.replace(",", " ")},mbwl-settings --do "mbwl-greeter set colors={shlex.quote(n)}" --tag greetercolors,preferences-desktop-theme\n'
                    for n in mbwl_profile.names() if "," not in n)
     return out
+
+
+def cava_title() -> str:
+    return f"Cava,,{mbwl_logo.path()},,header=1 title=1\n"
 
 
 def cava_banner() -> str:

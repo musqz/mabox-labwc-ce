@@ -682,6 +682,10 @@ class MenuWindow(Gtk.Window):
     def _row(self, it: Item, col_width: int) -> Gtk.ListBoxRow:
         if it.kind != "sep" and self.is_static(it):
             return self._static_row(it, col_width)
+        if self.is_header(it) and re.search(r"\btitle=1\b", it.meta):  # a submenu title, shown in a flyout
+            row = Gtk.ListBoxRow(selectable=False, activatable=False)
+            row.add(self.title_widget(it))
+            return row
         row = Gtk.ListBoxRow()
         if it.kind == "sep":
             row.get_style_context().add_class("sep")
@@ -737,6 +741,9 @@ class MenuWindow(Gtk.Window):
             box.pack_start(label, True, True, 0)
         if it.submenu:
             box.pack_end(Gtk.Label(label="▸"), False, False, 0)
+        if re.search(r"\bbutton=1\b", it.meta):  # a main action: framed, icon and label centered
+            row.get_style_context().add_class("button")
+            box.set_halign(Gtk.Align.CENTER)
         row.add(box)
         return row
 
