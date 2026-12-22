@@ -102,6 +102,10 @@ GLYPHS = {
     "emblem-favorite": "\U000F02D1",  # md-heart
     "color-picker": "\U000F020B",  # md-eyedropper_variant
     "help-about": "\U000F0625",  # md-help_circle_outline
+    "pacman": "\U000F0BAF",  # md-pac_man
+    "ghost": "\U000F02A0",  # md-ghost
+    "package-x-generic": "\U000F03D6",  # md-package_variant
+    "applications-internet": "\U000F01E7",  # md-earth
     "folder-open": "\U000F0770",  # md-folder_open
     "format-justify-left": "\U000F0262",  # md-format_align_left
     "format-justify-center": "\U000F0260",  # md-format_align_center

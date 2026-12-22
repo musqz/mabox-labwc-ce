@@ -285,27 +285,27 @@ menu() {
     sum=$(summary)
     if (( n )); then echo "^sep($n updates: ${sum//, / / })"; else echo "^sep(System up to date)"; fi
     (( n )) && echo "View updates ($n),mbwl-updates list,view-list-details"
-    echo "Update all,mbwl-updates upgrade all,system-software-update"
-    echo "Repo only (pacman),mbwl-updates upgrade repo,system-software-update"
-    [[ -n $(helper) ]] && echo "AUR only,mbwl-updates upgrade aur,system-software-update"
+    echo "Update all,mbwl-updates upgrade all,system-software-install"
+    echo "Repo only (pacman),mbwl-updates upgrade repo,pacman"
+    [[ -n $(helper) ]] && echo "AUR only,mbwl-updates upgrade aur,ghost"
     for s in flatpak snap npm pipx; do
-        (( $(count "$dir/$s") )) && echo "${s^} ($(count "$dir/$s")),mbwl-updates upgrade $s,system-software-update"
+        (( $(count "$dir/$s") )) && echo "${s^} ($(count "$dir/$s")),mbwl-updates upgrade $s,package-x-generic"
     done
     echo "^sep()"
     run "Check now" "mbwl-updates check" view-refresh
     (( orph )) && echo "Remove orphans ($orph),mbwl-updates orphans,user-trash"
     mirror_entries() {
         if command -v pacman-mirrors >/dev/null; then
-            echo "Fasttrack,mbwl-updates mirrors fasttrack,network-wired"
-            echo "Continent,mbwl-updates mirrors continent,network-wired"
-            echo "Choose (all),mbwl-updates mirrors all,network-wired"
+            echo "Fasttrack,mbwl-updates mirrors fasttrack,applications-internet"
+            echo "Continent,mbwl-updates mirrors continent,applications-internet"
+            echo "Choose (all),mbwl-updates mirrors all,applications-internet"
         elif command -v reflector >/dev/null; then
-            echo "Reflector,mbwl-updates mirrors reflector,network-wired"
+            echo "Reflector,mbwl-updates mirrors reflector,applications-internet"
         fi
     }
     mirrors_here=$(mirror_entries)
     if [[ -n $mirrors_here ]]; then
-        if [[ $bar ]]; then echo "^sep(Mirrors)"; echo "$mirrors_here"; else echo "Mirrors,^checkout(updatesmirrors),network-wired"; fi
+        if [[ $bar ]]; then echo "^sep(Mirrors)"; echo "$mirrors_here"; else echo "Mirrors,^checkout(updatesmirrors),applications-internet"; fi
     fi
     echo "About the update checker,mbwl-updates info,help-about"
     echo "^sep()"
