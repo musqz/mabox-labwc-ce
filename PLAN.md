@@ -353,6 +353,11 @@ Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een vo
 | Conky's | `configs/conky/`: `musbox_sysinfo`, `musbox_info`, `musbox_logo`, `musbox_shortcuts`; alleen bij de eerste start gekopieerd; sneltoetsen in `musbox_shortcuts` later bijwerken | 2026-12-22 |
 | Muziek | `mbwl-music` op mpv (IPC-socket in `$XDG_RUNTIME_DIR`, state in `~/.local/state/musbox/music/`); zoeken via `^search()` in `mbwl-menu`; `mb-music-simple` blijft ongemoeid | Fase 11 |
 
+Menu en balk (2026-12-22):
+- Titels in het menu zijn een dichte balk in een tint van de accentkleur; positie links, midden of rechts.
+- Bar-menu: Buttons, Workspaces en Style staan onder Appearance; Position alleen onder Basics; Presets onderaan.
+- Capsules, Blocks, Dividers en Islands sluiten elkaar uit in het menu; `mbwl-bar set` kan ze nog combineren.
+
 ## Buiten scope
 - Eigen DSL voor menu's.
 - Volledige jgmenu-widgetsupport (`@`-regels).

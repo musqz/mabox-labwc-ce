@@ -69,7 +69,7 @@ window {{ background: transparent; }}
 .menu .paneltitle label {{ color: {rgba(cfg['color_norm_fg'])}; }}
 .menu list row.sep separator.sepline {{ background: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_thickness')}px; min-width: 8px; border: none; margin: 0; }}
 .menu list row.sep, .menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; {title} }}
-.menu list row.sep.bar {{ background: {band}; border: 1px solid {edge}; border-radius: {max(num(cfg, 'item_radius'), 2)}px; min-height: {num(cfg, 'item_height')}px; margin: 6px {ROW_MARGIN}px 2px {ROW_MARGIN}px; }}
+.menu list row.sep.bar {{ background: {band}; border: 1px solid {edge}; border-radius: {max(num(cfg, 'item_radius'), 2)}px; min-height: {max(num(cfg, 'sep_height'), num(cfg, 'item_height'))}px; margin: 6px {ROW_MARGIN}px 2px {ROW_MARGIN}px; }}
 .menu list row.sep.bar label {{ color: {fg}; }}
 .menu list row label.glyph {{ color: {rgba(accent + " 100")}; }}
 .menu list row label.dot {{ color: {rgba(fg + " 45")}; }}

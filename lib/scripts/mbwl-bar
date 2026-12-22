@@ -3,6 +3,7 @@
 
 usage: mbwl-bar status
        mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|music|music_time|capture|updates|task_text|floating|capsules|blocks|dividers|islands on|off|toggle
+           (capsules, blocks, dividers and islands: one at a time; set can combine them)
        mbwl-bar set KEY=VALUE...
        mbwl-bar ask clock_format   ask for the clock format in a dialog
        mbwl-bar --fonts            the fonts for the clock as csv lines for the settings panel
