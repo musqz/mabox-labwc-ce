@@ -260,12 +260,12 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     sc = float(cfg["scale"])
     icon, start = round(20 * sc), round(24 * sc)
     left: dict[str, dict] = {"image#startmenu": {"path": icon_file(logo_icon(), start), "size": start, "signal": mbwl_conf.BAR_SIGNAL, "on-click": "mbwl-menu", "tooltip": False}}
-    if cfg["launchers"] == "true":
-        left.update(launcher_modules(icon))
     if cfg["wallpaper"] == "true":
         if not icon_is_current():
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
         left["image#wallpaper"] = wallpaper_module(wallpaper_width(cfg))
+    if cfg["launchers"] == "true":
+        left.update(launcher_modules(icon))
     if cfg["pager"] == "true":
         left["ext/workspaces"] = workspace_buttons(cfg["pager_label"])
         left["custom/wsedit"] = {"format": "±", "tooltip": False, "on-click": "mbwl-workspaces add", "on-click-right": "mbwl-workspaces remove"}

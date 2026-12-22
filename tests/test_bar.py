@@ -174,6 +174,12 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(b["layer"], "bottom")
         self.assertEqual(b["clock"]["format"], "{:%a}")
 
+    def test_the_wallpaper_button_sits_right_of_the_logo(self):
+        with mock.patch.object(bar, "launcher_modules", return_value={"image#launcher0": {"path": "/x.png"}}), \
+                mock.patch.object(bar, "icon_is_current", return_value=True), mock.patch.object(bar, "logo_icon", return_value=__file__):
+            left = self.bars(wallpaper="true", launchers="true")[0]["modules-left"]
+        self.assertEqual(left[:3], ["image#startmenu", "image#wallpaper", "image#launcher0"])
+
     def test_toggles(self):
         b = self.bars(tray="false", taskbar="false", pager="false")[0]
         self.assertFalse({"tray", "wlr/taskbar", "ext/workspaces"} & set(b["modules-left"] + b["modules-right"]))
