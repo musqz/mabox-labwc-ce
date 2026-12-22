@@ -369,7 +369,7 @@ def profile(args: list[str]) -> None:
         r = subprocess.run(["yad", "--entry", "--title=Save login profile", "--text=Name of the profile:"], capture_output=True, text=True)
         name = re.sub(r"[^\w-]", "", r.stdout.strip().replace(" ", "-"))[:30]
         if r.returncode == 0 and r.stdout.strip() and not name:
-            subprocess.run(["yad", "--error", "--title=Save login profile", "--text=Use letters, digits, _ and - in the name."])
+            subprocess.run(["yad", "--image=dialog-error", "--title=Save login profile", "--text=Use letters, digits, _ and - in the name.", "--button=OK:0"])
         elif r.returncode == 0 and name:
             profile(["save", name])
     elif cmd == "save":

@@ -428,7 +428,7 @@ def ask_name(title: str, text: str, start: str = "") -> str:
 
 def confirm(title: str, text: str, button: str) -> bool:
     try:
-        return subprocess.run(["yad", "--question", f"--title={title}", f"--text={text}", "--button=Cancel:1", f"--button={button}:0"], check=False).returncode == 0
+        return subprocess.run(["yad", "--image=dialog-question", f"--title={title}", f"--text={text}", "--button=Cancel:1", f"--button={button}:0"], check=False).returncode == 0
     except OSError:
         sys.exit("mbwl-bar: yad is not installed")
 
@@ -545,7 +545,7 @@ def main(argv: list[str]) -> None:
             try:
                 main(["set", f"clock_format={out}", *(["--no-reload"] if not reload else [])])
             except SystemExit as exc:
-                subprocess.run(["yad", "--error", "--title=Clock", f"--text={exc.code}"], check=False)
+                subprocess.run(["yad", "--image=dialog-error", "--title=Clock", f"--text={exc.code}", "--button=OK:0"], check=False)
     elif cmd == "restore":
         write(cfg, False)
     elif cmd == "reload":

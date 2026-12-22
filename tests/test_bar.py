@@ -133,7 +133,7 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(bar.load()["clock_format"], "%a %H:%M:%S")
         with mock.patch.object(bar.subprocess, "run", return_value=mock.Mock(stdout='a"b\n')) as run:
             bar.main(["ask", "clock_format", "--no-reload"])  # a bad format is shown in a dialog, not lost
-        self.assertIn("--error", run.call_args.args[0])
+        self.assertIn("--image=dialog-error", run.call_args.args[0])
         self.assertEqual(bar.load()["clock_format"], "%a %H:%M:%S")
 
     def test_clock_fonts_list(self):
