@@ -40,16 +40,10 @@ Basics,^checkout(barbasics),preferences-desktop
 {bar:music} Now playing,^checkout(nowplaying),audio-x-generic
 {bar:capture} Capture button,mbwl-settings --do "mbwl-bar capture toggle" --tag bar,camera-photo
 {bar:updates} Updates button,mbwl-settings --do "mbwl-bar updates toggle" --tag bar,system-software-update
-^sep(Position)
-Top,mbwl-settings --do "mbwl-bar set edge=top" --tag bar,go-top
-Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag bar,go-bottom
-{bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag bar,go-top
-{bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag bar,go-bottom
-{bar:layer=overlay} Over everything,mbwl-settings --do "mbwl-bar set layer=overlay" --tag bar,go-top
 ^sep(Appearance)
+Position,^checkout(barposition),go-top
 Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
-{bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 {bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag bar,object-select
 {bar:blocks} Blocks,mbwl-settings --do "mbwl-bar blocks toggle" --tag bar,object-select
 {bar:dividers} Dividers,mbwl-settings --do "mbwl-bar dividers toggle" --tag bar,object-select
@@ -65,13 +59,22 @@ Reload bar,mbwl-settings --do "mbwl-bar restart" --tag bar,view-refresh
 Reset bar...,mbwl-settings --do "yad --question --title='Reset bar' --text='Reset all bar settings to the defaults?' --button=Cancel:1 --button=Reset:0 && mbwl-bar reset" --tag bar,edit-undo
 
 ^tag(barbasics)
-Top,mbwl-settings --do "mbwl-bar set edge=top" --tag barbasics,go-top
-Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barbasics,go-bottom
+Position,^checkout(barposition),go-top
 Choose width,^checkout(barwidth),view-restore
-{bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag barbasics,view-restore
 Size and text,^checkout(barsize),zoom-original
 Look,^checkout(barlook),object-select
 Text color,^checkout(bartext),preferences-desktop-theme
+
+^tag(barposition)
+^sep(Position)
+Top,mbwl-settings --do "mbwl-bar set edge=top" --tag barposition,go-top
+Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
+^sep(Layer)
+{bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barposition,go-top
+{bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barposition,go-bottom
+{bar:layer=overlay} Over everything,mbwl-settings --do "mbwl-bar set layer=overlay" --tag barposition,go-top
+^sep()
+{bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag barposition,view-restore
 
 ^tag(barsize)
 ^sep(Height)

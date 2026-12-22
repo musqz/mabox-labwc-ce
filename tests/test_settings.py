@@ -74,8 +74,9 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("◉ Thin border", self.items(text, "barborder"))
         self.assertIn("◉ 90%", self.items(text, "barwidth"))
         self.assertIn("◉ Large", self.items(text, "barsize"))
-        self.assertIn("◉ Below windows", items)
-        self.assertIn("○ Above windows", items)
+        position = self.items(self.render({"layer": "bottom"}), "barposition")
+        self.assertIn("◉ Below windows", position)
+        self.assertIn("○ Above windows", position)
 
     def test_pager_label_markers(self):
         items = self.items(self.render({"pager_label": "dot"}), "barpager")
