@@ -40,7 +40,7 @@ optdepends=('swaylock-effects: lock screen clock and blurred live screen (replac
             'wdisplays: displays entry in the settings panel')
 install=musbox.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('1f7424d17a1fd0c4198a922deb64d7eedbfb104e3b6ebcc31874984fbafd7db3')
 
 package() {
   local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/musbox"
