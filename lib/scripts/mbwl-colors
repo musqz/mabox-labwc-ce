@@ -526,8 +526,8 @@ def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
 
 
 def write_wpthumb(img: str) -> None:
-    """Mabox conkies (mabox info) show ~/.config/mabox/wpthumb.png."""
-    out = os.path.expanduser("~/.config/mabox/wpthumb.png")
+    """The info conky shows ~/.config/musbox/wpthumb.png."""
+    out = os.path.expanduser("~/.config/musbox/wpthumb.png")
     if not os.path.isdir(os.path.dirname(out)):
         return
     tmp = f"{out}.{os.getpid()}.png"

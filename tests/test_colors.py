@@ -18,10 +18,10 @@ spec.loader.exec_module(mc)
 @unittest.skipUnless(shutil.which("magick"), "needs ImageMagick")
 @mock.patch.dict(os.environ, {"HOME": tmp})
 class WpthumbTest(unittest.TestCase):
-    def test_writes_the_mabox_thumbnail(self):
+    def test_writes_the_wallpaper_thumbnail(self):
         img = os.path.join(tmp, "wall.png")
         subprocess.run(["magick", "-size", "800x300", "xc:red", img], check=True)
-        out = os.path.join(tmp, ".config", "mabox", "wpthumb.png")
+        out = os.path.join(tmp, ".config", "musbox", "wpthumb.png")
         mc.write_wpthumb(img)
         self.assertFalse(os.path.exists(out))
         os.makedirs(os.path.dirname(out))
@@ -34,7 +34,7 @@ class WpthumbFailureTest(unittest.TestCase):
     def test_a_failing_magick_leaves_nothing_and_does_not_raise(self):
         home = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, home)
-        d = os.path.join(home, ".config", "mabox")
+        d = os.path.join(home, ".config", "musbox")
         os.makedirs(d)
         patch = mock.patch.dict(os.environ, {"HOME": home})
         patch.start()
