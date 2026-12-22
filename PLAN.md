@@ -1,7 +1,7 @@
-# Werkplan — mabox-labwc-ce
+# Werkplan — musbox
 
 ## Doel
-Mabox Openbox (jgmenu + tint2) nabouwen op labwc/Wayland. Hoofdcriterium: een desktop-screenshot van Mabox Openbox en een van mabox-labwc-ce zien er bijna hetzelfde uit en werken bijna hetzelfde.
+Mabox Openbox (jgmenu + tint2) nabouwen op labwc/Wayland. Hoofdcriterium: een desktop-screenshot van Mabox Openbox en een van musbox zien er bijna hetzelfde uit en werken bijna hetzelfde.
 
 - tint2-vervanger: bar met dezelfde indeling, kleuren en gedrag (waybar, zie Beslissingen). tint2 zelf draait niet native op Wayland.
 - Menu: eigen Wayland-native menu (layer-shell, geen X11, geen jgmenu-binary). Leest bestaande jgmenu-CSV en een `jgmenurc`-achtige config, ook voor zijpanelen en exit-dialoog.
@@ -11,21 +11,21 @@ Mabox Openbox (jgmenu + tint2) nabouwen op labwc/Wayland. Hoofdcriterium: een de
 
 ## Kernprincipes
 1. Geen nieuwe DSL. Menu-invoer blijft jgmenu-CSV, config lijkt op `jgmenurc`.
-2. Eigen config-map: `labwc -C ~/.config/mabox-labwc-ce`. Een gewone labwc-config blijft onaangeroerd.
+2. Eigen config-map: `labwc -C ~/.config/musbox`. Een gewone labwc-config blijft onaangeroerd.
 3. Alleen standaardprotocollen (wayland/wlr), `labwc -r` en scripts. Geen eigen IPC.
 4. X11-only tools vervangen door Wayland-equivalenten; geen X11-aannames in de sessie.
 
 ## Repo-structuur (bestaand)
 ```
 configs/   rc.xml, menu.xml, autostart, environment, shutdown, themerc-override, jgmenu/*.csv, .desktop, pipewire, eq-presets
-lib/       mabox-labwc-ce (sessiestart), scripts/* (tools)
+lib/       musbox (sessiestart), scripts/* (tools)
 lists/     keys.csv, session-apps.csv, pacman.txt
 packaging/ PKGBUILD, .install
 docs/      mdBook (intro, install, keys, tools)
 tests/     keys.sh, session.sh
 install.sh
 ```
-Nieuw: `lib/mbwl-settings` (instellingenpaneel), `lists/settings.csv`, `configs/mabox-labwc-ce/waybar/`, `LICENSE`.
+Nieuw: `lib/mbwl-settings` (instellingenpaneel), `lists/settings.csv`, `configs/musbox/waybar/`, `LICENSE`.
 
 ---
 
@@ -204,10 +204,10 @@ Basis: `mb-music-simple` (shuffle, mpv-IPC-socket, mpris, `yt_music_list.csv`, r
 Doel: de instellingen die de gebruiker zelf bewerkt in één bestand met secties, met een gedeelde leesfunctie.
 
 **Ontwerp**
-- `~/.config/mabox-labwc-ce/mbwl.conf` in INI-stijl, secties `[bar]`, `[wallpaper]`, `[hwmon]`. Python leest het met `configparser`; shell met een kleine helper.
+- `~/.config/musbox/mbwl.conf` in INI-stijl, secties `[bar]`, `[wallpaper]`, `[hwmon]`. Python leest het met `configparser`; shell met een kleine helper.
 - Eén module met `get(section, key, default)`; elke tool houdt zijn eigen controle van de waarden (bijvoorbeeld `bar_border`).
 - Standaardwaarden staan in de code. Het bestand bevat alleen wat de gebruiker wijzigde.
-- Door tools geschreven state blijft apart onder `~/.local/share/mabox-labwc-ce/`: `colors.conf`, `autotheme`, `wallpaper-dirs`, favorieten.
+- Door tools geschreven state blijft apart onder `~/.local/share/musbox/`: `colors.conf`, `autotheme`, `wallpaper-dirs`, favorieten.
 - Blijven zoals ze zijn: `mbwl-menurc` (jgmenurc-formaat), `launchers.csv`, `wp_fav.csv`.
 - Migratie: eerst `mbwl.conf` lezen, dan terugvallen op `bar.conf`, `wallpaper.conf` en `hwmon.conf`; `mbwl-reset-wl` zet de oude bestanden over.
 
@@ -292,7 +292,7 @@ Doel: links- en rechtsklik op een conky doen wat ze in Mabox Openbox doen, zonde
 ## Fase 17 — Colorize (gedeelde kleurprofielen)
 Doel: één lijst kleurprofielen waaruit elke tool kiest, in plaats van aparte opslag per tool.
 
-**Hoe:** een profiel is `~/.config/mabox-labwc-ce/profiles/NAAM.profile` met de zes rollen van `colors.conf` (bg, bg_alt, fg, accent, accent_fg, border). `[colorize]` in `mbwl.conf` zegt per tool (`menu`, `bar`, `cava`, `conky`, `pyradio`) welk profiel geldt, of `follow` (= `colors.conf`). `mbwl_profile.colors_for(tool)` is de enige plek die profielen leest. CLI: `mbwl-profile`. Paneel: Settings → Colors → Colorize.
+**Hoe:** een profiel is `~/.config/musbox/profiles/NAAM.profile` met de zes rollen van `colors.conf` (bg, bg_alt, fg, accent, accent_fg, border). `[colorize]` in `mbwl.conf` zegt per tool (`menu`, `bar`, `cava`, `conky`, `pyradio`) welk profiel geldt, of `follow` (= `colors.conf`). `mbwl_profile.colors_for(tool)` is de enige plek die profielen leest. CLI: `mbwl-profile`. Paneel: Settings → Colors → Colorize.
 
 **Taken**
 - [x] 17a `mbwl_profile` + `mbwl-profile` + tests.
@@ -322,7 +322,7 @@ Doel: een eigen greetd-greeter in de stijl van onze menu's (vlak kader voor gebr
 ## Fase 19 — Bar-presets
 Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een voorbeeldplaatje.
 
-**Hoe:** `mbwl-bar preset list|panel|menu|new|save|load|rename|delete|preview`. Een preset is `~/.config/mabox-labwc-ce/bar-presets/NAAM.conf` (de `[bar]`-sleutels zonder `output`) met optioneel `NAAM.launchers.csv` en `NAAM.png` (`grim` van de bar). Vier ingebouwde looks (Round capsules, Square icons, Transparent capsules, Flat blocks, de standaard met de stijl `blocks`; elke look zet breedte, floating en marge, niet de kant; sleutels `capsules` en `capsule_radius`) staan in `configs/bar-presets` (buiten de map die bij de eerste start naar `~/.config` wordt gekopieerd) en worden uit `/usr/share/mabox-labwc-ce/bar-presets` gelezen; ze zijn niet te wijzigen of te wissen. Bar → Bar presets opent een eigen menu (`mbwl-bar preset panel`, 640 px breed, preview in drie stukken onder elkaar); Bar → Basics.
+**Hoe:** `mbwl-bar preset list|panel|menu|new|save|load|rename|delete|preview`. Een preset is `~/.config/musbox/bar-presets/NAAM.conf` (de `[bar]`-sleutels zonder `output`) met optioneel `NAAM.launchers.csv` en `NAAM.png` (`grim` van de bar). Vier ingebouwde looks (Round capsules, Square icons, Transparent capsules, Flat blocks, de standaard met de stijl `blocks`; elke look zet breedte, floating en marge, niet de kant; sleutels `capsules` en `capsule_radius`) staan in `configs/bar-presets` (buiten de map die bij de eerste start naar `~/.config` wordt gekopieerd) en worden uit `/usr/share/musbox/bar-presets` gelezen; ze zijn niet te wijzigen of te wissen. Bar → Bar presets opent een eigen menu (`mbwl-bar preset panel`, 640 px breed, preview in drie stukken onder elkaar); Bar → Basics.
 
 **Taken**
 - [x] 19a `mbwl_barpreset.py`, `mbwl-bar preset`, ingebouwde presets, tests.
