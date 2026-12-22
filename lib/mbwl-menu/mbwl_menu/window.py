@@ -628,8 +628,10 @@ class MenuWindow(Gtk.Window):
     def _static_row(self, it: Item, col_width: int) -> Gtk.ListBoxRow:
         """Image banner (banner=1: icon is an image path) or color strip (swatch=#rrggbb,...), not selectable."""
         row = Gtk.ListBoxRow(selectable=False, activatable=False)
+        row.get_style_context().add_class("banner")
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        width = col_width - 2 * (num(self.cfg, "menu_padding_left") + num(self.cfg, "item_padding_x")) - 8  # the column grows for a long title
+        # as wide as the selection bar of the rows below
+        width = col_width - num(self.cfg, "menu_padding_left") - num(self.cfg, "menu_padding_right") - 2 * (num(self.cfg, "menu_border") + theme.ROW_MARGIN)
         m = re.search(r"\bswatch=([^\s]+)", it.meta)
         if m:
             strip = Gtk.Box(homogeneous=True)
@@ -654,6 +656,7 @@ class MenuWindow(Gtk.Window):
             if it.desc:
                 label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
                 label.set_markup(f"<b>{GLib.markup_escape_text(it.desc)}</b>")
+                label.set_margin_start(num(self.cfg, "item_padding_x"))
                 box.pack_start(label, False, False, 0)
         row.add(box)
         return row
