@@ -15,7 +15,7 @@ fps=1
 # Png location
 screenshot_dir=~/Pictures/shot_interval/
 # Output dir
-output_dir=~/Pictures/Mabox-Animations/
+output_dir=~/Pictures/Musbox-Animations/
 # Quality (1-100)
 quality=100
 
