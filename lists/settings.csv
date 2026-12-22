@@ -320,6 +320,7 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 ^tag(menus)
 ^sep(Colors)
 Color profiles (Colorize),^checkout(colorize),preferences-desktop-color
+Frame color,^checkout(framecolor),preferences-desktop-color
 ^sep(Fonts)
 Item font and size,^checkout(menufont),preferences-desktop-font
 Title font and size,^checkout(menutitle),preferences-desktop-font
@@ -327,10 +328,11 @@ Title font and size,^checkout(menutitle),preferences-desktop-font
 Shape and size,^checkout(menulook),applications-other
 Icons,^checkout(menuicons),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
-Side panel size,^checkout(menupanel),view-restore
 Where menus open,^checkout(menuplace),view-restore
 Menu header (start menu and panels),^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
+^sep(Panel)
+Size,^checkout(menupanel),view-restore
 ^sep(Edit)
 Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/musbox/jgmenu/favorites.csv,text-x-generic
 Main menu,geany $HOME/.config/musbox/jgmenu/prepend.csv,text-x-generic
@@ -402,6 +404,10 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 {menu:title_size=12} Normal,mbwl-settings --do "mbwl-menucfg set title_size=12" --tag menutitle,format-text-bold
 {menu:title_size=14} Large,mbwl-settings --do "mbwl-menucfg set title_size=14" --tag menutitle,format-text-bold
 
+^tag(framecolor)
+^sep(Menu frame color)
+{frame_colors}
+
 ^tag(menuicons)
 ^sep(Icons)
 {menu:icon_size=0} No icons,mbwl-settings --do "mbwl-menucfg set icon_size=0" --tag menuicons,image-missing
@@ -417,10 +423,6 @@ Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 {menu:menu_border=0} No frame,mbwl-settings --do "mbwl-menucfg set menu_border=0" --tag menulook,object-flip-horizontal
 {menu:menu_border=1} Thin frame,mbwl-settings --do "mbwl-menucfg set menu_border=1" --tag menulook,object-flip-horizontal
 {menu:menu_border=3} Thick frame,mbwl-settings --do "mbwl-menucfg set menu_border=3" --tag menulook,object-flip-horizontal
-^sep(Frame color)
-{menu:frame_color=} Theme border color,mbwl-settings --do "mbwl-menucfg set frame_color=" --tag menulook,object-select
-{menu:frame_color=accent} Accent color,mbwl-settings --do "mbwl-menucfg set frame_color=accent" --tag menulook,object-select
-{menu:frame_color=fg} Text color,mbwl-settings --do "mbwl-menucfg set frame_color=fg" --tag menulook,object-select
 ^sep(Line between groups)
 {menu:sep_thickness=0} No line,mbwl-settings --do "mbwl-menucfg set sep_thickness=0" --tag menulook,object-flip-horizontal
 {menu:sep_thickness=1} Thin,mbwl-settings --do "mbwl-menucfg set sep_thickness=1" --tag menulook,object-flip-horizontal

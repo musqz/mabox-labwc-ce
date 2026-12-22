@@ -13,6 +13,10 @@
 Only tested on Mabox so far. The goal is to work on all Arch-based distros.
 Created and developed with claude-code pro.
 
+<p align="center">
+  <img src="docs/img/screenshot.jpg" alt="Desktop with the bar, the exit menu, the logo conky and the audio visualizer">
+</p>
+
 ## Install
 
 ```sh
