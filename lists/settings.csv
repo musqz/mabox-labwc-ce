@@ -245,6 +245,7 @@ Slideshow interval,^checkout(slideshow),appointment-soon
 Other...,mbwl-settings --do "mbwl-wallpaper slideshow interval" --tag slideshow,appointment-soon
 
 ^tag(cava)
+{cava_banner}
 ^sep(Window)
 Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" --tag cava,audio-x-generic
 {cava:layer=normal} Normal window,mbwl-settings --do "mbwl-cavacfg set layer=normal" --tag cava,window
