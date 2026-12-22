@@ -22,7 +22,7 @@
   </placement>
   <!-- <font><theme> can be defined without an attribute to set all places -->
   <theme>
-    <name>Musbox</name>
+    <name>Mabox-Labwc</name>
     <icon/>
     <titlebar>
       <layout>icon:iconify,max,close</layout>
