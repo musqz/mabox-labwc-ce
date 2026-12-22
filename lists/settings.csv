@@ -328,10 +328,11 @@ Title font and size,^checkout(menutitle),preferences-desktop-font
 Shape and size,^checkout(menulook),applications-other
 Icons,^checkout(menuicons),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
-Side panel size,^checkout(menupanel),view-restore
 Where menus open,^checkout(menuplace),view-restore
 Menu header (start menu and panels),^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
+^sep(Panel)
+Size,^checkout(menupanel),view-restore
 ^sep(Edit)
 Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/musbox/jgmenu/favorites.csv,text-x-generic
 Main menu,geany $HOME/.config/musbox/jgmenu/prepend.csv,text-x-generic
