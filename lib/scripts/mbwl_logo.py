@@ -1,6 +1,6 @@
 """The logo of the settings panel, exit menu and bar: the Musbox sparrow or your own SVG.
 
-[logo] style = musbox (default) | custom in mbwl.conf. mbwl-colors writes the sparrow in the desktop colors.
+[logo] style = musbox (default) | custom in mbwl.conf. mbwl-colors writes the sparrow in the accent color on dark grey.
 """
 import glob
 import os
@@ -24,8 +24,8 @@ MUS = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBo
   <g transform="matrix(-1 0 0 1 256 0)"><path fill="{surface}" d="M50 142C66 132 92 138 112 154C118 168 112 182 100 186C76 190 54 170 50 142Z"/></g>
   <path fill="{accent}" d="M131 114C110 104 72 102 48 126C68 130 86 152 131 156Z"/>
   <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" d="M131 114C110 104 72 102 48 126C68 130 86 152 131 156Z"/></g>
-  <circle cx="86" cy="122" r="16" fill="{surface}"/><circle cx="89" cy="123" r="11" fill="{accent}"/><circle cx="93" cy="119" r="3.5" fill="{surface}"/>
-  <g transform="matrix(-1 0 0 1 256 0)"><circle cx="86" cy="122" r="16" fill="{surface}"/><circle cx="89" cy="123" r="11" fill="{accent}"/><circle cx="93" cy="119" r="3.5" fill="{surface}"/></g>
+  <circle cx="86" cy="122" r="18" fill="{surface}"/><circle cx="86" cy="122" r="12" fill="{accent}"/><circle cx="86" cy="122" r="7" fill="{surface}"/>
+  <g transform="matrix(-1 0 0 1 256 0)"><circle cx="86" cy="122" r="18" fill="{surface}"/><circle cx="86" cy="122" r="12" fill="{accent}"/><circle cx="86" cy="122" r="7" fill="{surface}"/></g>
   <path fill="{accent}" d="M131 166L110 168C94 184 92 208 104 224C114 220 122 226 131 226Z"/>
   <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" d="M131 166L110 168C94 184 92 208 104 224C114 220 122 226 131 226Z"/></g>
   <path fill="{accent}" stroke="{surface}" stroke-width="5" stroke-linejoin="round" d="M128 128C118 132 108 146 104 154C112 166 120 172 128 176"/>

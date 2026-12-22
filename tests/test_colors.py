@@ -55,9 +55,9 @@ class LogosTest(unittest.TestCase):
 
     def test_logo_foreground_background_reverse(self):
         c = {"accent": "#46b975", "fg": "#c9cacf"}
-        for sec, want in (({}, ("#46b975", "#c9cacf")), ({"logo_fg": "#112233"}, ("#112233", "#c9cacf")),
-                          ({"logo_bg": "#445566"}, ("#46b975", "#445566")), ({"logo_reverse": "true"}, ("#c9cacf", "#46b975")),
-                          ({"logo_fg": "nonsense"}, ("#46b975", "#c9cacf"))):
+        for sec, want in (({}, ("#46b975", "#333333")), ({"logo_fg": "#112233"}, ("#112233", "#333333")),
+                          ({"logo_bg": "#445566"}, ("#46b975", "#445566")), ({"logo_reverse": "true"}, ("#333333", "#46b975")),
+                          ({"logo_fg": "nonsense"}, ("#46b975", "#333333"))):
             with mock.patch.object(mc.mbwl_logo, "write_logo") as write, mock.patch.object(mc.mbwl_conf, "section", return_value=sec):
                 mc.write_logos(c)
             write.assert_called_once_with(*want)

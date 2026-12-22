@@ -435,10 +435,10 @@ def logo_settings() -> tuple[str, str, bool]:
 
 
 def write_logos(c: dict[str, str]) -> bool:
-    """The logo has two colors: the accent and the text color unless set."""
+    """The logo has two colors: the accent on dark grey unless set."""
     fg, bg, reverse = logo_settings()
-    accent, surface = (c["accent"] if fg == "follow" else fg), (c["fg"] if bg == "follow" else bg)
-    mbwl_logo.write_logo(*((surface, accent) if reverse else (accent, surface)))
+    accent, back = (c["accent"] if fg == "follow" else fg), ("#333333" if bg == "follow" else bg)
+    mbwl_logo.write_logo(*((back, accent) if reverse else (accent, back)))
     return mbwl_logo.sync_conky()
 
 
