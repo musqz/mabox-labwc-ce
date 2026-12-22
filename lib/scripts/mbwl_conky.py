@@ -357,6 +357,41 @@ def set_follow(path: str, mode: str) -> None:
     mbwl_conf.save("conky_colors", values)
 
 
+def has_badge(path: str) -> bool:
+    """A logo inside a bigger conky (sysinfo)."""
+    return "${image ${template0} -p " in text_of(path)
+
+
+def follows_logo(path: str) -> bool:
+    return mbwl_conf.section("conky_logo").get(follow_key(path)) == "on"
+
+
+def logo_conky() -> str:
+    """The running logo conky, else any in the conky folder, "" without one."""
+    found = running_configs() + sorted(glob.glob(os.path.join(CONKY_DIR, "*.conkyrc")), key=str.lower)
+    return next((p for p in found if kind_of(p) == "logo"), "")
+
+
+def sync_followers() -> list[str]:
+    """Give the following conkies the image of the logo conky; returns the ones that changed."""
+    followers = [p for p in glob.glob(os.path.join(CONKY_DIR, "*.conkyrc")) if has_badge(p) and follows_logo(p)]
+    source = logo_conky() if followers else ""
+    image = tpl_get(source, 0) if source else ""
+    return [p for p in followers if image and tpl_get(p, 0) != image and tpl_set(p, 0, image)]
+
+
+def set_logo_follow(path: str, on: bool) -> None:
+    values = dict(mbwl_conf.section("conky_logo"))
+    if on:
+        values[follow_key(path)] = "on"
+        mbwl_conf.save("conky_logo", values)
+        sync_followers()
+    else:
+        values.pop(follow_key(path), None)
+        mbwl_conf.save("conky_logo", values)
+        tpl_set(path, 0, mbwl_logo.conky_link())
+
+
 def wall_scheme(light: bool) -> dict[str, str]:
     mod = colors_module()
     wall = mod.saved_wall()
@@ -696,6 +731,10 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
             out += [act(radio(cur == "follow") + f"{label}: default", "logo-colors", path, key, "follow"),
                     act(radio(cur != "follow") + f"{label}: pick a color...", "logo-colors", path, key, "pick")]
         out.append(act(mark(reverse) + "Reverse", "logo-colors", path, "reverse"))
+    elif view == "badge":
+        on = follows_logo(path)
+        out += ["^sep(Logo)", act(radio(not on) + "Musbox logo", "logo-follow", path, "off"),
+                act(radio(on) + "Follow the logo conky", "logo-follow", path, "on")]
     elif view == "network":
         cur = net_device(path)
         out += ["^sep(Device)"] + [act(radio(d == cur) + d, "net", path, d) for d in net_devices()]
@@ -751,6 +790,8 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         kind = kind_of(path)
         if kind:
             out.append(sub(kind.capitalize(), kind))
+        if has_badge(path):
+            out.append(sub("Logo", "badge"))
         out += ["^sep(Actions)", act("Edit " + title, "edit", path), act("Reload " + title, "reload", path),
                 act("Stop " + title, "stop", path), act("Open conky manager", "manager")]
     return "\n".join(out) + "\n"
@@ -816,6 +857,8 @@ def apply_action(argv: list[str]) -> None:
         subprocess.run(["mbwl-colors", "logo", *argv[2:]], check=False)
         return
     elif cmd == "logo-style":  # mbwl-logo points every logo conky at the new style and starts them again
+        tpl_set(path, 0, mbwl_logo.conky_link())  # a chosen image would hide the style
+        sync_followers()
         subprocess.run(["mbwl-logo", "add" if argv[2] == "add" else "set", *([] if argv[2] == "add" else [argv[2]])], check=False)
         return
     elif cmd == "logo-image":
@@ -825,6 +868,11 @@ def apply_action(argv: list[str]) -> None:
             return
         if not tpl_set(path, 0, out):
             return
+        for other in sync_followers():
+            if other in running_configs():
+                restart_one(other)
+    elif cmd == "logo-follow":
+        set_logo_follow(path, argv[2] == "on")
     elif cmd == "net":
         set_net_device(path, argv[2])
     elif cmd == "scheme":

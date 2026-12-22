@@ -640,5 +640,23 @@ class ConkyProfileTest(unittest.TestCase):
         self.assertEqual(len({scheme["color1"], scheme["color2"], scheme["color3"]}), 3)
 
 
+class FollowLogoTest(unittest.TestCase):
+    def test_sysinfo_takes_the_logo_image_and_gives_it_back(self):
+        os.makedirs(ck.CONKY_DIR, exist_ok=True)
+        logo, info = (os.path.join(ck.CONKY_DIR, n + ".conkyrc") for n in ("logo", "info"))
+        open(logo, "w").write("template0 = [[/pics/own.svg]],\n${image ${template0} -s ${template1}}\n")
+        open(info, "w").write("template0 = [[/link.svg]],\n${image ${template0} -p 151,50 -s 64x64}\n")
+        self.addCleanup(os.remove, logo)
+        self.addCleanup(os.remove, info)
+        saved = {}
+        with mock.patch.object(ck.mbwl_conf, "section", lambda name: dict(saved)), \
+             mock.patch.object(ck.mbwl_conf, "save", lambda name, values: (saved.clear(), saved.update(values))), \
+             mock.patch.object(ck, "running_configs", lambda: []):
+            ck.set_logo_follow(info, True)
+            self.assertEqual(ck.tpl_get(info, 0), "/pics/own.svg")
+            ck.set_logo_follow(info, False)
+            self.assertEqual(ck.tpl_get(info, 0), ck.mbwl_logo.conky_link())
+
+
 if __name__ == "__main__":
     unittest.main()
