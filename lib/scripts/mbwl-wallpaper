@@ -19,7 +19,7 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper --csv       print the picker as menu csv
        mbwl-wallpaper --menu-csv  print the full menu as csv
 Folders: ~/.config/musbox/wallpaper-dirs (one per line, relative paths from $HOME), else ~/Pictures/wallpapers and /usr/share/backgrounds.
-Favorites: ~/.config/mabox/wp_fav.csv (LABEL,PATH), the file jgwallpaperchanger uses.
+Favorites: ~/.config/musbox/wp_fav.csv (LABEL,PATH).
 """
 import fcntl
 import glob
@@ -41,7 +41,7 @@ import mbwl_header  # noqa: E402
 HOME = os.path.expanduser("~")
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "musbox")
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "musbox", "thumbs")
-FAV = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox", "wp_fav.csv")
+FAV = os.path.join(CFG, "wp_fav.csv")
 EXT = (".jpg", ".jpeg", ".png", ".webp", ".avif")
 THUMB = 128
 

@@ -61,6 +61,7 @@ package() {
   install -Dm644 "$root"/lists/greeter-profiles/*.conf -t "$share/greeter-profiles"
   install -Dm644 "$root"/lists/lock-themes/*.theme -t "$share/lock-themes"
   install -Dm644 "$root"/configs/bar-presets/*.conf -t "$share/bar-presets"
+  install -Dm644 "$root/configs/themes/Musbox/openbox-3/themerc" -t "$pkgdir/usr/share/themes/Musbox/openbox-3"
   install -dm755 "$share/config"
   cp -r "$root/configs/musbox/." "$share/config/"
   chmod 755 "$share/config/autostart"

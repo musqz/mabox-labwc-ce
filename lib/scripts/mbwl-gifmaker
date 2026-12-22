@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # quality and fps come from the sourced config
 
-CONF_FILE="$HOME/.config/mabox/mbwl-gifmaker.conf"
+CONF_FILE="$HOME/.config/musbox/gifmaker.conf"
 
 mkdir -p "${CONF_FILE%/*}"
 
@@ -35,11 +35,7 @@ fi
 
 # shellcheck source=/dev/null
 source "$CONF_FILE"
-# Read the interval folder from the interval config, so both tools agree.
-icnf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-interval-shots.conf
-v=$(sed -n 's/^screenshot_dir=//p' "$icnf" 2>/dev/null | tail -n1)
-[[ -n $v ]] && screenshot_dir=${v/#\~/$HOME}
-# capture.conf folders win.
+# capture.conf folders win, so both tools agree on the interval folder.
 cap=${XDG_CONFIG_HOME:-$HOME/.config}/musbox/capture.conf
 v=$(sed -n 's/^iv_dir=//p' "$cap" 2>/dev/null | tail -n1) || v=
 [[ -n $v ]] && screenshot_dir=${v/#\~/$HOME}

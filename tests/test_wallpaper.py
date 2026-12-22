@@ -64,7 +64,7 @@ class WallpaperTest(unittest.TestCase):
         wp.fav_remove("/a/one.jpg")
         self.assertEqual([p for _n, p in wp.favorites()], ["/a/two, x.jpg"])
 
-    def test_reads_mabox_favorites(self):
+    def test_reads_hand_written_favorites(self):
         os.makedirs(os.path.dirname(wp.FAV), exist_ok=True)
         open(wp.FAV, "w").write("# Favorite wallpapers\n# LABEL(NAME),PATH\nBlue Lake,/x/lake.jpg\n")
         self.assertEqual(wp.favorites(), [("Blue Lake", "/x/lake.jpg")])

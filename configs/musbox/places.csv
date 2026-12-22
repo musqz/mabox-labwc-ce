@@ -1,0 +1,7 @@
+^sep(Places)
+Home,xdg-open ~,user-home
+Documents,xdg-open ~/Documents,folder-documents
+Downloads,xdg-open ~/Downloads,folder-download
+Pictures,xdg-open ~/Pictures,folder-pictures
+Videos,xdg-open ~/Videos,folder-videos
+Music,xdg-open ~/Music,folder-music

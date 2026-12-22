@@ -22,7 +22,7 @@
   </placement>
   <!-- <font><theme> can be defined without an attribute to set all places -->
   <theme>
-    <name>Mabox-Labwc</name>
+    <name>Musbox</name>
     <icon/>
     <titlebar>
       <layout>icon:iconify,max,close</layout>
@@ -421,7 +421,7 @@
       <action name="Execute" command="mbwl-conky toggle" />
     </keybind>
     <keybind key="W-p">
-      <action name="Execute" command="mbwl-menu --csv $HOME/.config/mabox/places.csv" />
+      <action name="Execute" command="mbwl-menu --csv ~/.config/musbox/places.csv" />
     </keybind>
     <keybind key="C-S-1">
       <action name="Execute" command="mbwl-music play-url" />
@@ -832,7 +832,7 @@
       <action name="Execute" command="mbwl-settings --side left" />
     </keybind>
     <keybind key="C-W-Right">
-      <action name="Execute" command="mbwl-menu --side right --width 260 --csv $HOME/.config/musbox/jgmenu/right.csv" />
+      <action name="Execute" command="mbwl-menu --side right --width 260 --csv ~/.config/musbox/jgmenu/right.csv" />
     </keybind>
     <keybind key="W-A-i">
       <action name="Execute" command="mbwl-sysinfo" />
