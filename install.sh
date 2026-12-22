@@ -46,8 +46,13 @@ esac
 
 mkdir -p "$(dirname "$state")"
 mapfile -t repo < <(grep -v '^\s*\(#\|$\)' "$dir/lists/pacman.txt")
-need=()
-for p in "${repo[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 || need+=("$p"); done
+need=() missing=()
+for p in "${repo[@]}"; do
+    pacman -Qq "$p" >/dev/null 2>&1 && continue
+    # one unknown name would abort the whole pacman -S
+    if pacman -Si "$p" >/dev/null 2>&1; then need+=("$p"); else missing+=("$p"); fi
+done
+(( ${#missing[@]} == 0 )) || echo "Not in your repos: ${missing[*]}"
 if (( ${#need[@]} )); then
     echo "Installing: ${need[*]}"
     $SUDO pacman -S --needed "${need[@]}"
@@ -71,6 +76,29 @@ build_pkg() {
     (cd "$t" && makepkg -fsi --skipchecksums)
 }
 
+# Packages outside the Arch repos, built from git or the AUR if pacman did not install them: NAME URL PKGBUILD-DIR.
+# fittsmon-wl-gui depends on fittsmon, so keep that order.
+while read -r name url sub <&3; do
+    pacman -T "$name" >/dev/null 2>&1 && continue  # also true for a -bin or -git variant
+    t=$(mktemp -d); tmps+=("$t")
+    echo "Building $name"
+    if git clone -q --depth 1 "$url" "$t/src" && (cd "$t/src/$sub" && makepkg -rsi); then
+        echo "$name" >> "$state"
+    else
+        missing+=("$name")
+    fi
+done 3<<'EOF'
+wlrctl https://aur.archlinux.org/wlrctl.git .
+gmrun https://aur.archlinux.org/gmrun.git .
+skippy-wl https://github.com/musqz/skippy-wl.git packaging
+fittsmon https://github.com/musqz/fittsmon.git packaging
+fittsmon-wl-gui https://github.com/musqz/fittsmon-wl-gui.git packaging
+tabdock https://github.com/musqz/tabdock.git packaging
+jumpapp-ng https://aur.archlinux.org/jumpapp-ng.git .
+EOF
+# drop the names a build has provided since
+(( ${#missing[@]} == 0 )) || mapfile -t missing < <(pacman -T "${missing[@]}" | sort -u)
+
 new=; pacman -Qq musbox >/dev/null 2>&1 || new=1
 build_pkg musbox "$dir"
 [[ -z $new ]] || echo musbox >> "$state"
@@ -80,6 +108,7 @@ pkgver=${pkgver%-*}
 command -v musbox >/dev/null || { echo "musbox is not in PATH" >&2; exit 1; }
 echo
 echo "Installed musbox $pkgver."
+(( ${#missing[@]} == 0 )) || echo "[todo] not installed: ${missing[*]}"
 [[ -f /usr/share/wayland-sessions/musbox.desktop ]] && echo "[todo] pick \"Musbox\" at the login screen"
 command -v kanshi >/dev/null && [[ ! -f $HOME/.config/kanshi/config ]] && echo "[todo] kanshi needs ~/.config/kanshi/config (optional)"
 echo "[todo] log out and back in"

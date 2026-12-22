@@ -30,9 +30,4 @@ gmrun
 pipewire
 wireplumber
 wl-clipboard
-fittsmon
-fittsmon-wl-gui
-skippy-wl
-tabdock
-jumpapp-ng
 luciole-git
