@@ -16,7 +16,7 @@ done < <(git ls-files -z -- . ':!*.png' ':!*.jpg' ':!docs')
 # SC2336: cp -r is fine on Linux. SC2337: grep -q after a pipe is fine here. SC1007: "var= other=" is intended.
 shellcheck -S warning -e SC2336,SC2337,SC1007 "${sh[@]}"
 # these have no shebang
-shellcheck -S warning -e SC2336,SC2337,SC1007 -s bash configs/mabox-labwc-ce/{autostart,shutdown}
+shellcheck -S warning -e SC2336,SC2337,SC1007 -s bash configs/musbox/{autostart,shutdown}
 
 python3 - "${py[@]}" <<'PY'
 import subprocess, sys

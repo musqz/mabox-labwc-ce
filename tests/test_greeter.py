@@ -38,8 +38,8 @@ class Check(unittest.TestCase):
 
     def test_conf_text_has_colors_and_settings(self):
         with tempfile.TemporaryDirectory() as home:
-            os.makedirs(os.path.join(home, "mabox-labwc-ce"))
-            with open(os.path.join(home, "mabox-labwc-ce", "colors.conf"), "w") as fh:
+            os.makedirs(os.path.join(home, "musbox"))
+            with open(os.path.join(home, "musbox", "colors.conf"), "w") as fh:
                 fh.write("bg=#101010\nfg=nonsense\naccent=#5581e8\n")
             old = os.environ.get("XDG_CONFIG_HOME")
             os.environ["XDG_CONFIG_HOME"] = home
@@ -149,8 +149,8 @@ class Keyboard(unittest.TestCase):
     def test_layout_comes_from_the_environment_file_and_variables(self):
         from unittest import mock
         with tempfile.TemporaryDirectory() as home:
-            os.makedirs(os.path.join(home, "mabox-labwc-ce"))
-            open(os.path.join(home, "mabox-labwc-ce", "environment"), "w").write('# XKB_DEFAULT_LAYOUT=se\nexport XKB_DEFAULT_LAYOUT="de"\nXKB_DEFAULT_OPTIONS=grp:alt_shift_toggle\n')
+            os.makedirs(os.path.join(home, "musbox"))
+            open(os.path.join(home, "musbox", "environment"), "w").write('# XKB_DEFAULT_LAYOUT=se\nexport XKB_DEFAULT_LAYOUT="de"\nXKB_DEFAULT_OPTIONS=grp:alt_shift_toggle\n')
             env = {k: v for k, v in os.environ.items() if not k.startswith("XKB_")}
             with mock.patch.dict(os.environ, {**env, "XDG_CONFIG_HOME": home}, clear=True):
                 self.assertEqual(gr.xkb_lines(), "xkb_layout=de\nxkb_options=grp:alt_shift_toggle\n")

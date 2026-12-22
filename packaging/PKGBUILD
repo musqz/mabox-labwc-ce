@@ -1,10 +1,10 @@
 # Maintainer: musqz
-pkgname=mabox-labwc-ce
+pkgname=musbox
 pkgver=0.2.0beta3
 pkgrel=1
-pkgdesc='Mabox-style labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools'
+pkgdesc='Labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools'
 arch=('any')
-url='https://github.com/musqz/mabox-labwc-ce'
+url='https://github.com/musqz/musbox'
 license=('GPL-3.0-or-later')
 depends=('python' 'python-gobject' 'python-pywayland' 'python-cairo' 'glib2' 'gdk-pixbuf2' 'pango' 'gtk3' 'gtk-layer-shell' 'labwc' 'waybar' 'conky' 'swaync' 'pacman-contrib'
          'swaybg' 'swayidle' 'swaylock' 'kanshi' 'kitty' 'grim' 'slurp' 'wf-recorder' 'wlr-randr' 'wlopm'
@@ -38,20 +38,20 @@ optdepends=('swaylock-effects: lock screen clock and blurred live screen (replac
             'wob: volume bar (mbwl-volume)'
             'blueman: bluetooth entry in the settings panel'
             'wdisplays: displays entry in the settings panel')
-install=mabox-labwc-ce.install
+install=musbox.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('7da66cc77c94e637dcfca2c7004e39fdd1facdf24ce4aa2ffb5bca53b6c8edaa')
 
 package() {
-  local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/mabox-labwc-ce"
+  local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/musbox"
 
-  install -Dm755 "$root/lib/mabox-labwc-ce" "$pkgdir/usr/bin/mabox-labwc-ce"
-  find "$root/lib/scripts" -maxdepth 1 -type f -exec install -Dm755 -t "$pkgdir/usr/lib/mabox-labwc-ce" {} +
-  install -Dm755 "$root/lib/mbwl-menu/mbwl-menu" "$pkgdir/usr/lib/mabox-labwc-ce/mbwl-menu/mbwl-menu"
-  install -Dm644 "$root"/lib/mbwl-menu/mbwl_menu/*.py -t "$pkgdir/usr/lib/mabox-labwc-ce/mbwl-menu/mbwl_menu"
+  install -Dm755 "$root/lib/musbox" "$pkgdir/usr/bin/musbox"
+  find "$root/lib/scripts" -maxdepth 1 -type f -exec install -Dm755 -t "$pkgdir/usr/lib/musbox" {} +
+  install -Dm755 "$root/lib/mbwl-menu/mbwl-menu" "$pkgdir/usr/lib/musbox/mbwl-menu/mbwl-menu"
+  install -Dm644 "$root"/lib/mbwl-menu/mbwl_menu/*.py -t "$pkgdir/usr/lib/musbox/mbwl-menu/mbwl_menu"
   install -dm755 "$pkgdir/usr/bin"
-  ln -s /usr/lib/mabox-labwc-ce/mbwl-menu/mbwl-menu "$pkgdir/usr/bin/mbwl-menu"
-  install -Dm644 "$root/configs/mabox-labwc-ce.desktop" -t "$pkgdir/usr/share/wayland-sessions"
+  ln -s /usr/lib/musbox/mbwl-menu/mbwl-menu "$pkgdir/usr/bin/mbwl-menu"
+  install -Dm644 "$root/configs/musbox.desktop" -t "$pkgdir/usr/share/wayland-sessions"
   install -Dm644 "$root/configs/mbwl-ripper.desktop" -t "$pkgdir/usr/share/applications"
   install -Dm644 "$root/configs/mbwl-ripper.svg" -t "$pkgdir/usr/share/icons/hicolor/scalable/apps"
   install -Dm644 "$root/lists/keys.csv" "$root/lists/session-apps.csv" "$root/lists/settings.csv" -t "$share"
@@ -63,6 +63,6 @@ package() {
   install -Dm644 "$root"/lists/lock-themes/*.theme -t "$share/lock-themes"
   install -Dm644 "$root"/configs/bar-presets/*.conf -t "$share/bar-presets"
   install -dm755 "$share/config"
-  cp -r "$root/configs/mabox-labwc-ce/." "$share/config/"
+  cp -r "$root/configs/musbox/." "$share/config/"
   chmod 755 "$share/config/autostart"
 }

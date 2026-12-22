@@ -16,7 +16,7 @@ hardware and all logs.
 
 Categories: full, hardware-only, audio, graphics, network, bluetooth, disks,
 boot, packages, power, desktop. Prints sanitized text. --save (report and
-categories) writes mabox-report-YYYYMMDD-HHMM.txt to the Documents folder
+categories) writes musbox-report-YYYYMMDD-HHMM.txt to the Documents folder
 and prints the path.
 """
 import collections
@@ -210,7 +210,7 @@ def overview():
         f"Labwc:         {run(['labwc', '-v'])}",
         f"Session:       {os.environ.get('XDG_SESSION_DESKTOP', '-')} ({os.environ.get('WAYLAND_DISPLAY', '-')})",
         "",
-        run(["pacman", "-Q", "mabox-labwc-ce", "labwc", "waybar"]),
+        run(["pacman", "-Q", "musbox", "labwc", "waybar"]),
         "",
         "Outputs:",
         outputs(),
@@ -383,7 +383,7 @@ def write_report(text, raw, save_dir):
         docs = run(["xdg-user-dir", "DOCUMENTS"])
         if docs.startswith("(") or not os.path.isdir(docs):
             docs = HOME
-    path = os.path.join(docs, f"mabox-report{'-private' if raw else ''}-{datetime.datetime.now():%Y%m%d-%H%M}.txt")
+    path = os.path.join(docs, f"musbox-report{'-private' if raw else ''}-{datetime.datetime.now():%Y%m%d-%H%M}.txt")
     try:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
@@ -435,10 +435,10 @@ def main():
     text, hits = (body, {}) if raw else scrub(body, hide)
     if full:
         removed = ", ".join(f"{k} {n}" for k, n in sorted(hits.items())) or "nothing found"
-        ver = run(["pacman", "-Q", "mabox-labwc-ce"])
+        ver = run(["pacman", "-Q", "musbox"])
         note = ("PRIVATE copy, nothing removed. Do not post it." if raw
                 else f"Removed: {sum(hits.values())} items ({removed}). Read before posting.")
-        head = (f"Mabox Labwc CE report, {datetime.datetime.now():%Y-%m-%d %H:%M}\n"
+        head = (f"Musbox report, {datetime.datetime.now():%Y-%m-%d %H:%M}\n"
                 f"{ver}\n{note}\n"
                 + (f"Included: {', '.join(parts)}\n" if parts and cmd == "report" else "") + "\n")
         text = (head if raw else scrub(head, hide)[0]) + text

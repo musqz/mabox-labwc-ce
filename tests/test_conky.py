@@ -82,7 +82,7 @@ class ConkyTest(unittest.TestCase):
         for f in os.listdir(MENUS):
             os.remove(os.path.join(MENUS, f))
         os.remove(self.cfg)
-        conf = os.path.join(os.environ["XDG_CONFIG_HOME"], "mabox-labwc-ce", "mbwl.conf")
+        conf = os.path.join(os.environ["XDG_CONFIG_HOME"], "musbox", "mbwl.conf")
         if os.path.exists(conf):
             os.remove(conf)
 
@@ -159,8 +159,8 @@ class ConkyTest(unittest.TestCase):
     def test_left_off(self):
         with open(os.path.join(MENUS, "demo.csv"), "w") as f:
             f.write("One,one\nTwo,two\n")
-        os.makedirs(os.path.join(os.environ["XDG_CONFIG_HOME"], "mabox-labwc-ce"), exist_ok=True)
-        with open(os.path.join(os.environ["XDG_CONFIG_HOME"], "mabox-labwc-ce", "mbwl.conf"), "w") as f:
+        os.makedirs(os.path.join(os.environ["XDG_CONFIG_HOME"], "musbox"), exist_ok=True)
+        with open(os.path.join(os.environ["XDG_CONFIG_HOME"], "musbox", "mbwl.conf"), "w") as f:
             f.write("[conky]\nleftclick = off\n")
         calls = []
         with popen(calls):

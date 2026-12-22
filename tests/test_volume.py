@@ -57,7 +57,7 @@ class VolumeTest(unittest.TestCase):
         self.assertEqual(self.run_cmd("up", wob=False), "")
 
     def test_colors_go_into_the_wob_config(self):
-        cfg = os.path.join(self.tmp, "mabox-labwc-ce")
+        cfg = os.path.join(self.tmp, "musbox")
         os.makedirs(cfg)
         with open(os.path.join(cfg, "colors.conf"), "w") as fh:
             fh.write("bg=#112233\naccent=#ff0000\nwallpaper=/x\n")

@@ -19,7 +19,7 @@ class CaptureTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.shots = os.path.join(self.tmp, "shots")
         os.makedirs(self.shots)
-        self.conf = os.path.join(self.tmp, "config", "mabox", "mb-capture.conf")
+        self.conf = os.path.join(self.tmp, "config", "musbox", "capture.conf")
         os.makedirs(os.path.dirname(self.conf))
         self.write_conf("shot_dir=%s\n" % self.shots)
         self.env = {**os.environ, "XDG_CONFIG_HOME": os.path.join(self.tmp, "config"), "XDG_RUNTIME_DIR": self.tmp,

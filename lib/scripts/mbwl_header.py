@@ -17,8 +17,8 @@ import mbwl_conf  # noqa: E402
 W = 480
 PHOTO_H, PLAIN_H, BARS_H = 270, 150, 110
 MODES = ("thumb", "off")
-TITLES = {"start": "Mabox", "music": "Music"}
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce")
+TITLES = {"start": "Musbox", "music": "Music"}
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "musbox")
 
 
 def mode(name: str) -> str:

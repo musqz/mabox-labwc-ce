@@ -18,7 +18,7 @@ usage: mbwl-wallpaper             open the picker
        Frame of the bar button: `mbwl-bar set wallpaper_border=white|bluegrey`.
        mbwl-wallpaper --csv       print the picker as menu csv
        mbwl-wallpaper --menu-csv  print the full menu as csv
-Folders: ~/.config/mabox-labwc-ce/wallpaper-dirs (one per line, relative paths from $HOME), else ~/Pictures/wallpapers and /usr/share/backgrounds.
+Folders: ~/.config/musbox/wallpaper-dirs (one per line, relative paths from $HOME), else ~/Pictures/wallpapers and /usr/share/backgrounds.
 Favorites: ~/.config/mabox/wp_fav.csv (LABEL,PATH), the file jgwallpaperchanger uses.
 """
 import fcntl
@@ -39,8 +39,8 @@ import mbwl_conf  # noqa: E402
 import mbwl_header  # noqa: E402
 
 HOME = os.path.expanduser("~")
-CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox-labwc-ce")
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "mabox-labwc-ce", "thumbs")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "musbox")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "musbox", "thumbs")
 FAV = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox", "wp_fav.csv")
 EXT = (".jpg", ".jpeg", ".png", ".webp", ".avif")
 THUMB = 128

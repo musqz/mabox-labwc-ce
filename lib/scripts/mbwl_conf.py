@@ -1,4 +1,4 @@
-"""User settings of the mbwl tools: ~/.config/mabox-labwc-ce/mbwl.conf (INI, one section per tool).
+"""User settings of the mbwl tools: ~/.config/musbox/mbwl.conf (INI, one section per tool).
 
 A section falls back to the old per-tool file (bar.conf, wallpaper.conf) for keys mbwl.conf does not set.
 """
@@ -12,7 +12,7 @@ LEGACY = {"bar": "bar.conf", "wallpaper": "wallpaper.conf"}
 
 
 def cfg_dir() -> str:
-    return os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+    return os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox")
 
 
 def _new() -> configparser.ConfigParser:

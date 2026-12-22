@@ -14,7 +14,7 @@
 set -euo pipefail
 
 dir="${XDG_RUNTIME_DIR:-/tmp}/mbwl-updates"
-conf="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/musbox"
 off_flag="$conf/updates-notify-off"
 interval_file="$conf/updates-interval"
 SOURCES=(repo aur flatpak snap npm pipx)

@@ -32,7 +32,7 @@ EOP
     fi
     # the per-screen widths come from the layout kanshi applied
     mbwl-bar restore
-    waybar -c "$HOME/.config/mabox-labwc-ce/waybar/config.jsonc" -s "$HOME/.config/mabox-labwc-ce/waybar/style.css" >/dev/null 2>&1 &
+    waybar -c "$HOME/.config/musbox/waybar/config.jsonc" -s "$HOME/.config/musbox/waybar/style.css" >/dev/null 2>&1 &
     sleep 1
     # the tray icon needs the StatusNotifier watcher of the bar
     if command -v nm-applet >/dev/null && mbwl-bar status | grep -qx 'tray=true'; then
@@ -44,7 +44,7 @@ EOP
 
 # Notification daemon: GNOME/KDE apps such as Thunderbird need one on org.freedesktop.Notifications.
 mbwl-notifycfg init
-swaync -c "$HOME/.config/mabox-labwc-ce/swaync/config.json" -s "$HOME/.config/mabox-labwc-ce/swaync/style.css" >/dev/null 2>&1 &
+swaync -c "$HOME/.config/musbox/swaync/config.json" -s "$HOME/.config/musbox/swaync/style.css" >/dev/null 2>&1 &
 
 # Pending updates: counts and a notification.
 mbwl-updates daemon >/dev/null 2>&1 &
@@ -67,4 +67,4 @@ fi
 mbwl-powercfg start >/dev/null 2>&1 &
 
 # User additions
-[ -f "$HOME/.config/mabox-labwc-ce/autostart.local" ] && . "$HOME/.config/mabox-labwc-ce/autostart.local"
+[ -f "$HOME/.config/musbox/autostart.local" ] && . "$HOME/.config/musbox/autostart.local"

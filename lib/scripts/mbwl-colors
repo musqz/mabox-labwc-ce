@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Desktop colors from a wallpaper or a palette: labwc theme, menu, bar, terminal, notifications and lock screen.
 
-usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it (colors stay as they are when ~/.config/mabox-labwc-ce/autotheme says off)
+usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors from it (colors stay as they are when ~/.config/musbox/autotheme says off)
        mbwl-colors pal NAME [--no-reload]     use a palette from lists/palettes
        mbwl-colors style [NAME]               how wallpaper colors are made (calm, vibrant, muted, monochrome, contrast); NAME also recolors from the current wallpaper
        mbwl-colors follow                     switch autotheming on and recolor everything from the current wallpaper (Colorize profiles are dropped)
@@ -23,9 +23,9 @@ import mbwl_conf  # noqa: E402
 import mbwl_logo  # noqa: E402
 import mbwl_profile  # noqa: E402
 
-CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox")
 HERE = os.path.dirname(os.path.realpath(__file__))
-PAL_DIRS = [os.path.join(CFG, "palettes"), "/usr/share/mabox-labwc-ce/palettes",
+PAL_DIRS = [os.path.join(CFG, "palettes"), "/usr/share/musbox/palettes",
             os.path.join(HERE, "..", "..", "lists", "palettes")]
 DEFAULT_PAL = "tokyo-night"
 DEFAULT_WALL = "/usr/share/backgrounds/labwall0-1920x1080.png"
@@ -340,7 +340,7 @@ def write_bar_css(c: dict[str, str]) -> None:
     bar = os.path.join(CFG, "waybar")
     tpl = os.path.join(bar, "bar.css")
     if not os.path.isfile(tpl):
-        tpl = "/usr/share/mabox-labwc-ce/config/waybar/bar.css"
+        tpl = "/usr/share/musbox/config/waybar/bar.css"
     if not os.path.isfile(tpl):
         return
     os.makedirs(bar, exist_ok=True)

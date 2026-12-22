@@ -23,8 +23,8 @@ fi
 
 output= fps= container=mp4 audio=none
 recdir=$HOME/Videos/Recordings
-# Defaults from mb-capture.conf (rec_container, rec_fps, rec_audio, rec_dir).
-saved=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf
+# Defaults from capture.conf (rec_container, rec_fps, rec_audio, rec_dir).
+saved=${XDG_CONFIG_HOME:-$HOME/.config}/musbox/capture.conf
 if [[ -f $saved ]]; then
     v=$(sed -n 's/^rec_container=//p' "$saved"); [[ $v == mp4 || $v == mkv ]] && container=$v
     v=$(sed -n 's/^rec_fps=//p' "$saved"); [[ $v =~ ^[0-9]+$ ]] && fps=$v

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # kitty with the session colors (kitty.conf is written by mbwl-colors). A leading -e is ignored.
-cfg="${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce/kitty.conf"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/musbox/kitty.conf"
 [[ ${1:-} == -e ]] && shift
 [[ -f $cfg ]] && exec kitty --config "$cfg" "$@"
 exec kitty "$@"

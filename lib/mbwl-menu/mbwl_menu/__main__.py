@@ -7,14 +7,14 @@ import sys
 from . import config, xdgapps
 from .csvparse import ROOT, dump, parse
 
-CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox")
 
 
 def read_csv(paths: list[str]) -> dict:
     text = ""
     for p in paths:
         if not os.path.exists(p) and p.startswith(CFG_DIR):  # a config copied before this file existed
-            p = "/usr/share/mabox-labwc-ce/config" + p[len(CFG_DIR):]
+            p = "/usr/share/musbox/config" + p[len(CFG_DIR):]
         if os.path.exists(p):
             with open(p, encoding="utf-8") as fh:
                 # each file starts in the root menu, whatever tag the previous one ended in

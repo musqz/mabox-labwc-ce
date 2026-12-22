@@ -16,7 +16,7 @@ path = os.path.join(root, "lib", "scripts", "mbwl-menucfg")
 spec = importlib.util.spec_from_loader("mbwl_menucfg", importlib.machinery.SourceFileLoader("mbwl_menucfg", path))
 mc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mc)
-CONF = os.path.join(tmp, "mabox-labwc-ce", "mbwl.conf")
+CONF = os.path.join(tmp, "musbox", "mbwl.conf")
 
 
 def setUpModule():

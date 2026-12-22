@@ -1,0 +1,8 @@
+post_install() {
+  echo "Pick \"Musbox\" at the login screen. The config is copied to ~/.config/musbox on the first start."
+}
+
+post_upgrade() {
+  echo "Log out and back in to use the new version."
+  echo "Config defaults may have changed: /usr/lib/musbox/mbwl-reset-wl lists the differences, mbwl-reset-wl <item> resets one."
+}

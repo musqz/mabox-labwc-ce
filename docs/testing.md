@@ -9,18 +9,18 @@
 
 ## Install
 ```sh
-git clone https://github.com/musqz/mabox-labwc-ce
-cd mabox-labwc-ce
+git clone https://github.com/musqz/musbox
+cd musbox
 ./install.sh
 ```
-- `command -v mabox-labwc-ce mbwl-menu` prints both paths.
-- Log out. Pick *Mabox Labwc CE* at the login screen.
+- `command -v musbox mbwl-menu` prints both paths.
+- Log out. Pick *Musbox* at the login screen.
 
 ## Check
 Tick each line; note the error text when one fails.
 
 Start
-- [ ] The session starts and `~/.config/mabox-labwc-ce/` exists.
+- [ ] The session starts and `~/.config/musbox/` exists.
 - [ ] The bar shows: menu button, workspaces, running apps, monitor graphs, tray, clock.
 - [ ] `W-Return` opens kitty in the session colors.
 

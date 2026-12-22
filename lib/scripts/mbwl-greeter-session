@@ -2,7 +2,7 @@
 # greetd session of the login screen: a bare labwc that runs mbwl-greeter-ui and ends with it.
 set -eu
 dir=$(dirname "$(readlink -f "$0")")
-cfg=/usr/share/mabox-labwc-ce/greeter
+cfg=/usr/share/musbox/greeter
 [ -d "$cfg" ] || cfg="$dir/../../configs/greeter"
 # PAM may not give the greeter user a writable runtime dir
 if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then

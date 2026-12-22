@@ -1,8 +1,0 @@
-post_install() {
-  echo "Pick \"Mabox Labwc CE\" at the login screen. The config is copied to ~/.config/mabox-labwc-ce on the first start."
-}
-
-post_upgrade() {
-  echo "Log out and back in to use the new version."
-  echo "Config defaults may have changed: /usr/lib/mabox-labwc-ce/mbwl-reset-wl lists the differences, mbwl-reset-wl <item> resets one."
-}

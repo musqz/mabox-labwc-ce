@@ -316,7 +316,7 @@
     </keybind>
   -->
 
-    <!-- mabox-labwc-ce binds -->
+    <!-- musbox binds -->
     <keybind key="W-space">
       <action name="Execute" command="mbwl-menu --place root" />
     </keybind>
@@ -832,7 +832,7 @@
       <action name="Execute" command="mbwl-settings --side left" />
     </keybind>
     <keybind key="C-W-Right">
-      <action name="Execute" command="mbwl-menu --side right --width 260 --csv $HOME/.config/mabox-labwc-ce/jgmenu/right.csv" />
+      <action name="Execute" command="mbwl-menu --side right --width 260 --csv $HOME/.config/musbox/jgmenu/right.csv" />
     </keybind>
     <keybind key="W-A-i">
       <action name="Execute" command="mbwl-sysinfo" />

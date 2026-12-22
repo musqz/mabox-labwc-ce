@@ -1,9 +1,9 @@
-pkgbase = mabox-labwc-ce
-	pkgdesc = Mabox-style labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools
+pkgbase = musbox
+	pkgdesc = Labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools
 	pkgver = 0.2.0beta3
 	pkgrel = 1
-	url = https://github.com/musqz/mabox-labwc-ce
-	install = mabox-labwc-ce.install
+	url = https://github.com/musqz/musbox
+	install = musbox.install
 	arch = any
 	license = GPL-3.0-or-later
 	depends = python
@@ -72,7 +72,7 @@ pkgbase = mabox-labwc-ce
 	optdepends = wob: volume bar (mbwl-volume)
 	optdepends = blueman: bluetooth entry in the settings panel
 	optdepends = wdisplays: displays entry in the settings panel
-	source = mabox-labwc-ce-0.2.0beta3.tar.gz::https://github.com/musqz/mabox-labwc-ce/archive/refs/tags/v0.2.0beta3.tar.gz
+	source = musbox-0.2.0beta3.tar.gz::https://github.com/musqz/musbox/archive/refs/tags/v0.2.0beta3.tar.gz
 	sha256sums = 7da66cc77c94e637dcfca2c7004e39fdd1facdf24ce4aa2ffb5bca53b6c8edaa
 
-pkgname = mabox-labwc-ce
+pkgname = musbox

@@ -3,7 +3,7 @@
 ## Uncomment lines starting with one '#' to suit your needs.
 ##
 
-LABWC_CONFIG_DIR=$HOME/.config/mabox-labwc-ce
+LABWC_CONFIG_DIR=$HOME/.config/musbox
 
 export PATH="$HOME/.local/bin:$HOME/bin:$PATH"
 

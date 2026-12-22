@@ -11,9 +11,9 @@ usage: mbwl-greeter status
        mbwl-greeter restore         put back the greetd config from before switch
 Keys: style frame|tui|line|side|bar, colors desktop|NAME (a color profile of mbwl-profile), font (family, empty = Sans), wallpaper (image path, empty = the desktop wallpaper), fill crop|fit|stretch|center, clock true|false,
       clock_position top-left|top-center|top-right|bottom-left|bottom-center, font_size 8-30, width 200-600, monitor (connector, empty = first).
-Profiles: NAME.conf files with the keys above (and bg, bg_alt, fg, accent, accent_fg, border); shipped ones in /usr/share/mabox-labwc-ce/greeter-profiles,
-own ones in ~/.config/mabox-labwc-ce/greeter-profiles. A profile never changes the wallpaper or the monitor.
-Settings: [greeter] in ~/.config/mabox-labwc-ce/mbwl.conf. They reach the login screen after apply.
+Profiles: NAME.conf files with the keys above (and bg, bg_alt, fg, accent, accent_fg, border); shipped ones in /usr/share/musbox/greeter-profiles,
+own ones in ~/.config/musbox/greeter-profiles. A profile never changes the wallpaper or the monitor.
+Settings: [greeter] in ~/.config/musbox/mbwl.conf. They reach the login screen after apply.
 """
 import fcntl
 import hashlib
@@ -32,8 +32,8 @@ import mbwl_profile  # noqa: E402
 TARGET = "/var/lib/mbwl-greeter"
 GREETD = "/etc/greetd/config.toml"
 DM_LINK = "/etc/systemd/system/display-manager.service"
-SESSION = "/usr/lib/mabox-labwc-ce/mbwl-greeter-session"
-STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "mabox-labwc-ce", "greeter-previous")
+SESSION = "/usr/lib/musbox/mbwl-greeter-session"
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "musbox", "greeter-previous")
 DEFAULTS = {"wallpaper": "", "style": "frame", "profile": "", "font": "", "fill": "crop", "clock": "true", "clock_position": "top-right", "font_size": "13", "width": "320", "monitor": ""}
 CHOICES = {"style": ("frame", "tui", "line", "side", "bar"), "fill": ("crop", "fit", "stretch", "center"), "clock": ("true", "false"),
            "clock_position": ("top-left", "top-center", "top-right", "bottom-left", "bottom-center")}
@@ -45,8 +45,8 @@ ALLOWED = set(DEFAULTS) | set(COLORS) | set(XKB)
 LOOK = ("style", "font", "clock", "clock_position", "font_size", "width")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 PNAME = re.compile(r"[\w-]{1,30}")
-CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "mabox-labwc-ce", "greeter-thumbs")
-SHARED = ("/usr/share/mabox-labwc-ce/greeter-profiles", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lists", "greeter-profiles"))
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "musbox", "greeter-thumbs")
+SHARED = ("/usr/share/musbox/greeter-profiles", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "lists", "greeter-profiles"))
 
 
 def settings() -> dict[str, str]:
@@ -401,7 +401,7 @@ def switch() -> None:
     if subprocess.run(["id", "greeter"], capture_output=True).returncode:
         sys.exit("mbwl-greeter: user 'greeter' not found; install greetd first")
     if not os.path.exists(SESSION):
-        sys.exit(f"mbwl-greeter: {SESSION} not found; install mabox-labwc-ce first")
+        sys.exit(f"mbwl-greeter: {SESSION} not found; install musbox first")
     if "mbwl-greeter-session" in (open(GREETD).read() if os.path.exists(GREETD) else ""):
         # a run that stopped after writing the config: only the enable step is left, and the state file stays as it is
         if os.path.basename(os.path.realpath(DM_LINK)) == "greetd.service":

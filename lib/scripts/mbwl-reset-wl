@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compare or reset the Mabox Labwc CE session configs to the shipped defaults.
+# Compare or reset the Musbox session configs to the shipped defaults.
 #   mbwl-reset-wl                  list items and their state
 #   mbwl-reset-wl -c <item>        show the difference (meld if installed, else diff)
 #   mbwl-reset-wl <item>...        overwrite with the default (backup: <file>.bak-DATE)
@@ -9,8 +9,8 @@
 # Never touched: autostart.local, themerc-override.
 set -euo pipefail
 
-skel=/usr/share/mabox-labwc-ce/config
-live=${XDG_CONFIG_HOME:-$HOME/.config}/mabox-labwc-ce
+skel=/usr/share/musbox/config
+live=${XDG_CONFIG_HOME:-$HOME/.config}/musbox
 
 items=(rc menu autostart environment shutdown prepend append favorites right exit)
 

@@ -39,8 +39,8 @@ source "$CONF_FILE"
 icnf=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-interval-shots.conf
 v=$(sed -n 's/^screenshot_dir=//p' "$icnf" 2>/dev/null | tail -n1)
 [[ -n $v ]] && screenshot_dir=${v/#\~/$HOME}
-# mb-capture.conf folders win.
-cap=${XDG_CONFIG_HOME:-$HOME/.config}/mabox/mb-capture.conf
+# capture.conf folders win.
+cap=${XDG_CONFIG_HOME:-$HOME/.config}/musbox/capture.conf
 v=$(sed -n 's/^iv_dir=//p' "$cap" 2>/dev/null | tail -n1) || v=
 [[ -n $v ]] && screenshot_dir=${v/#\~/$HOME}
 v=$(sed -n 's/^gif_dir=//p' "$cap" 2>/dev/null | tail -n1) || v=
@@ -55,7 +55,7 @@ while getopts s: opt; do
     esac
 done
 
-output_file="${output_dir}/mabox-animation-$(date +"%Y%m%d-%H-%M-%S").gif"
+output_file="${output_dir}/musbox-animation-$(date +"%Y%m%d-%H-%M-%S").gif"
 mkdir -p "$output_dir"
 basename="$(basename "$output_file")"
 

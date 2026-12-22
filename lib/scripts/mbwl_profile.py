@@ -1,6 +1,6 @@
 """Color profiles: named sets of the six desktop color roles, one tool may use each.
 
-A profile is ~/.config/mabox-labwc-ce/profiles/NAME.profile (key=value); [colorize] of mbwl.conf says
+A profile is ~/.config/musbox/profiles/NAME.profile (key=value); [colorize] of mbwl.conf says
 which profile a tool uses, "follow" (default) meaning the desktop colors of colors.conf.
 """
 import os

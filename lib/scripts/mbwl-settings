@@ -6,7 +6,7 @@ usage: mbwl-settings [--tag TAG] [--side left|right]   open the panel, centered 
        mbwl-settings --menu TAG        open one tag as a menu at the pointer (a choice runs and closes it)
        mbwl-settings --csv [--only TAG]   print the csv (used by the menu)
        mbwl-settings --palettes        print the color profiles as csv
-A copy of settings.csv in ~/.config/mabox-labwc-ce/ replaces the shipped list.
+A copy of settings.csv in ~/.config/musbox/ replaces the shipped list.
 """
 import json
 import os
@@ -17,7 +17,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox")
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
 import mbwl_cava  # noqa: E402
@@ -25,7 +25,7 @@ import mbwl_conf  # noqa: E402
 import mbwl_logo  # noqa: E402
 import mbwl_profile  # noqa: E402
 from mbwl_conky import strip  # noqa: E402
-LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/mabox-labwc-ce/settings.csv",
+LISTS = [os.path.join(CFG, "settings.csv"), "/usr/share/musbox/settings.csv",
          os.path.join(HERE, "..", "..", "lists", "settings.csv")]
 ON, OFF = "◉", "○"
 

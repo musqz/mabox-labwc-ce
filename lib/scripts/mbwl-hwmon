@@ -5,7 +5,7 @@ usage: mbwl-hwmon status
        mbwl-hwmon on | off | toggle
        mbwl-hwmon set cpu mem swap net io     show exactly these graphs
        mbwl-hwmon add|remove|toggle-graph cpu|mem|swap|net|io
-Settings: ~/.config/mabox-labwc-ce/hwmon.conf (same phwmon_* keys as Mabox).
+Settings: ~/.config/musbox/hwmon.conf (same phwmon_* keys as Mabox).
 """
 import json
 import os
@@ -18,7 +18,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
 
-CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "mabox-labwc-ce")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox")
 CONF = os.path.join(CFG, "hwmon.conf")
 KINDS = ["cpu", "mem", "swap", "net", "io"]
 DEFAULTS = {

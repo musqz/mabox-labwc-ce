@@ -28,7 +28,7 @@ import mbwl_greetd  # noqa: E402
 STATE = "/var/lib/mbwl-greeter"
 DEFAULTS = {"bg": "#1f2e33", "bg_alt": "#2c4249", "fg": "#d1dbe6", "accent": "#5581e8", "accent_fg": "#1f2e33", "border": "#3c5963",
             "style": "frame", "fill": "crop", "clock": "true", "clock_position": "top-right", "font": "Sans", "font_size": "13", "width": "320",
-            "command": "mabox-labwc-ce"}
+            "command": "musbox"}
 STYLES = ("frame", "tui", "line", "side", "bar")
 CORNERS = {"top-left": (Gtk.Align.START, Gtk.Align.START), "top-center": (Gtk.Align.CENTER, Gtk.Align.START),
            "top-right": (Gtk.Align.END, Gtk.Align.START), "bottom-left": (Gtk.Align.START, Gtk.Align.END),

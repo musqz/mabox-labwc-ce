@@ -26,7 +26,7 @@ CE = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
 
 def custom_file() -> str:
     data = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
-    return os.path.join(data, "mabox-labwc-ce", "logo-custom.svg")
+    return os.path.join(data, "musbox", "logo-custom.svg")
 
 
 def data_dir() -> str:
