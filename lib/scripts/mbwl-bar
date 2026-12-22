@@ -586,6 +586,9 @@ def main(argv: list[str]) -> None:
         cfg[cmd] = {"on": "true", "off": "false", "toggle": "false" if cfg[cmd] == "true" else "true"}[args[1]]
         if cmd == "floating":
             keep_gap(cfg)
+        other = {"capsules": "blocks", "blocks": "capsules"}.get(cmd)
+        if other and cfg[cmd] == "true":
+            cfg[other] = "false"  # capsules are not drawn while blocks is on
         write(cfg, reload)
     else:
         sys.exit(__doc__)

@@ -178,6 +178,14 @@ class WriteTest(unittest.TestCase):
         b = self.bars(tray="false", taskbar="false", pager="false")[0]
         self.assertFalse({"tray", "wlr/taskbar", "ext/workspaces"} & set(b["modules-left"] + b["modules-right"]))
 
+    def test_capsules_and_blocks_switch_each_other_off(self):
+        for on, off in (("capsules", "blocks"), ("blocks", "capsules")):
+            with mock.patch.object(bar, "load", return_value=dict(bar.DEFAULTS, **{on: "false", off: "true"})), \
+                    mock.patch.object(bar, "write") as write:
+                bar.main([on, "toggle"])
+            cfg = write.call_args.args[0]
+            self.assertEqual((cfg[on], cfg[off]), ("true", "false"))
+
     def test_volume_module(self):
         b = self.bars()[0]
         v = b["wireplumber"]
