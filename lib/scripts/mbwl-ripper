@@ -18,7 +18,7 @@ sq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 # The videos behind the form's first field: a folder, one file, or files joined with "|".
 sources() {
     if [[ -d $1 ]]; then
-        find "$1" -maxdepth 1 -type f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mov' -o -iname '*.avi' \)
+        find "$1" -maxdepth 1 -xtype f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mov' -o -iname '*.avi' \)
     elif [[ -e $1 ]]; then
         printf '%s\n' "$1"
     else
@@ -62,7 +62,7 @@ job() {
     for v in "${vids[@]}"; do
         total=$(awk -v t="$total" -v x="$(length "$(duration "$v")" "$ss" "$se")" -v f="$fps" 'BEGIN{y=x*f; c=int(y); if (c<y) c++; print t+c}')
     done
-    ((total > 0)) || { note -u critical "Ripper failed" "Unreadable video, or nothing left after the skips"; return 1; }
+    ((total > 0)) || { note -u critical "Ripper failed" "Unreadable video, no duration in the file (remux it first), or nothing left after the skips"; return 1; }
 
     d=$out/$project n=2
     while [[ -e $d ]]; do d=$out/$project-$n; n=$((n + 1)); done
@@ -199,7 +199,7 @@ form() {
             err="Give the project a name (no / or %)"
         fi
         [[ -z $err ]] && break
-        yad --name=mbwl-ripper --error --center --title="$title" --text="$err" --button=OK:0
+        yad --name=mbwl-ripper --image=dialog-error --center --title="$title" --text="$err" --button=OK:0
     done
 
     exec 9> "$state/lock"
@@ -211,7 +211,7 @@ form() {
         setsid -f "$self" job "$video" "$out" "$project" "$fps" "$ss" "$se" \
             "$filter" "$black" "$white" "$dedup" "$q" "$order"
     else
-        yad --name=mbwl-ripper --error --center --title="$title" --text="A rip is already running; this one was not started." --button=OK:0 9>&-
+        yad --name=mbwl-ripper --image=dialog-error --center --title="$title" --text="A rip is already running; this one was not started." --button=OK:0 9>&-
     fi
     exec 9>&-
     progress
