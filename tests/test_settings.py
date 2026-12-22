@@ -54,6 +54,12 @@ class SettingsTest(unittest.TestCase):
         items = {i.desc: i for i in parse(self.render({}))["menuicons"] if i.kind == "item"}
         self.assertIn("◉ No icons", items)
 
+    def test_frame_colors_have_a_dot_in_their_color(self):
+        items = [i for i in parse(self.render({}))["framecolor"] if i.kind == "item" and i.desc != "<<< back"]
+        self.assertEqual(len(items), 3)
+        for item in items:
+            self.assertRegex(item.desc, r"^[◉○] <span foreground='#[0-9a-fA-F]{6}'>●</span> ")
+
     def test_value_markers(self):
         items = self.items(self.render({"task_text": "true", "layer": "bottom", "clock_format": "%a %H:%M", "border_width": "1"}))
         tasks = {i.desc: i for i in parse(self.render({"task_text": "true", "task_width": "200", "widget_spacing": "4"}))["tasks"] if i.kind == "item"}

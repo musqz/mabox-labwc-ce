@@ -58,7 +58,7 @@ def render(header_on: bool = True, only: str = "") -> str:
     blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"),
                      "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
                      "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
-                     "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel}
+                     "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel, "{frame_colors}\n": frame_colors}
     # every status and generated block is a tool run of 30-60 ms: run them together
     with ThreadPoolExecutor(max_workers=20) as pool:
         loading = {k: pool.submit(loaders[k]) for k in wanted}
@@ -214,6 +214,16 @@ def palette_rows(command: str, icon: str = "preferences-desktop-theme") -> str:
             colors = [colors[i * len(colors) // 8] for i in range(8)]
         rows.append(f"{strip(colors)}  {name},{command.format(name)},{icon}\n")
     return "".join(rows)
+
+
+def frame_colors() -> str:
+    """The choices for the menu frame, each with a dot in the color it gives."""
+    c = mbwl_profile.colors_for("menu")
+    out = ""
+    for value, role, name in (("", "border", "Theme border color"), ("accent", "accent", "Accent color"), ("fg", "fg", "Text color")):
+        out += (f"{{menu:frame_color={value}}} <span foreground='{c[role]}'>\u25cf</span> {name},"
+                f'mbwl-settings --do "mbwl-menucfg set frame_color={value}" --tag framecolor,object-select\n')
+    return out
 
 
 def styles() -> str:
