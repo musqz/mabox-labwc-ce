@@ -22,6 +22,8 @@
 - Add Color style to the wallpaper menu.
 - Put the wallpaper button right of the logo.
 - Give the text in bar boxes more room.
+- Give the updates menu entries their own icons.
+- Rework the Cava menu: title, visualizer banner, larger show button, Position submenu; rename "Follow style" to "Desktop colors".
 
 ## 0.2.0beta4 - 2026-12-22
 - Choose the logo in Settings → Logo: CE (default, follows the theme), Square, 3D, Circle or your own SVG (`mbwl-logo`); it shows in the settings title, the exit menu and the bar start button.
