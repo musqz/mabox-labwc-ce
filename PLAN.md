@@ -350,6 +350,7 @@ Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een vo
 | Config-map | `~/.config/musbox` | vast |
 | Naam | `musbox` (voorheen `mabox-labwc-ce`), tools houden `mbwl-`; doel: alle Arch-gebaseerde distro's | 2026-12-22 |
 | Gebruikersbestanden | `places.csv`, `wp_fav.csv`, `wpthumb.png`, `music/`, `gifmaker.conf` in `~/.config/musbox/`, niet gedeeld met Mabox; labwc-thema `Musbox` wordt meegeleverd; conky's gaat musbox zelf leveren | 2026-12-22 |
+| Conky's | `configs/conky/`: `musbox_sysinfo`, `musbox_info`, `musbox_logo`, `musbox_shortcuts`; alleen bij de eerste start gekopieerd; sneltoetsen in `musbox_shortcuts` later bijwerken | 2026-12-22 |
 | Muziek | `mbwl-music` op mpv (IPC-socket in `$XDG_RUNTIME_DIR`, state in `~/.local/state/musbox/music/`); zoeken via `^search()` in `mbwl-menu`; `mb-music-simple` blijft ongemoeid | Fase 11 |
 
 ## Buiten scope

@@ -666,6 +666,7 @@ def main(argv: list[str]) -> None:
         print("\n".join(f"{n} {' '.join(pal_colors(find_pal(n)))}" if "--colors" in rest else n for n in sorted(names)))
     elif cmd == "restore":
         restore_files()
+        write_logos(mbwl_profile.desktop())  # the logo conkies need the logo link
         wall = saved_wall()
         if os.path.isfile(wall):
             set_wall(wall)

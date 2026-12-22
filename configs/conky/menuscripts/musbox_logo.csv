@@ -1,0 +1,7 @@
+Menu,mbwl-menu
+Settings,mbwl-settings
+System info,mbwl-sysinfo
+Keybindings,mbwl-menu --place other --csv-cmd mbwl-keys
+Conkies,mbwl-conky manager
+^sep()
+Website,xdg-open https://github.com/musqz/musbox

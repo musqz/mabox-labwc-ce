@@ -15,7 +15,6 @@ optdepends=('swaylock-effects: lock screen clock and blurred live screen (replac
             'polkit: applying the login screen settings'
             'ttf-nerd-fonts-symbols: glyph icons in the bar and the menus'
             'notify-send.sh: action buttons in notifications'
-            'mabox-i18n-files: the conky widgets and their menus'
             'firefox: browser entries'
             'pix: open screenshots from the notification and C-Insert'
             'pcmanfm-qt: file manager entries'
@@ -62,7 +61,8 @@ package() {
   install -Dm644 "$root"/lists/lock-themes/*.theme -t "$share/lock-themes"
   install -Dm644 "$root"/configs/bar-presets/*.conf -t "$share/bar-presets"
   install -Dm644 "$root/configs/themes/Musbox/openbox-3/themerc" -t "$pkgdir/usr/share/themes/Musbox/openbox-3"
-  install -dm755 "$share/config"
+  install -dm755 "$share/config" "$share/conky"
+  cp -r "$root/configs/conky/." "$share/conky/"
   cp -r "$root/configs/musbox/." "$share/config/"
   chmod 755 "$share/config/autostart"
 }

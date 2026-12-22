@@ -413,10 +413,11 @@ class SettingsTest(unittest.TestCase):
             out = ck.menu_csv(path, "logo")
         self.assertIn(f"{ck.radio(True)}Solar,mbwl-conky logo-style {path} solar,", out)
         self.assertIn(f"Add SVG...,mbwl-conky logo-style {path} add,list-add", out)
-        with mock.patch.object(ck.subprocess, "run") as run:
+        with mock.patch.object(ck.subprocess, "run") as run, mock.patch.object(ck.mbwl_logo, "pick", side_effect=["", "/a.svg"]):
             ck.apply_action(["logo-style", path, "solar"])
+            ck.apply_action(["logo-style", path, "add"])  # cancelled
             ck.apply_action(["logo-style", path, "add"])
-        self.assertEqual([c.args[0] for c in run.call_args_list], [["mbwl-logo", "set", "solar"], ["mbwl-logo", "add"]])
+        self.assertEqual([c.args[0] for c in run.call_args_list], [["mbwl-logo", "set", "solar"], ["mbwl-logo", "add", "/a.svg"]])
         with mock.patch.object(ck.subprocess, "run") as run:
             ck.apply_action(["logo-colors", path, "bg", "pick"])
         self.assertEqual(run.call_args.args[0], ["mbwl-colors", "logo", "bg", "pick"])
@@ -638,6 +639,25 @@ class ConkyProfileTest(unittest.TestCase):
         self.assertEqual((scheme["own_window_colour"], scheme["color0"], scheme["default_color"]), ("#010203", "#fafbfc", "#050607"))
         self.assertEqual(ck.desktop_colors()[-1], "#aa0000")
         self.assertEqual(len({scheme["color1"], scheme["color2"], scheme["color3"]}), 3)
+
+
+class FollowLogoTest(unittest.TestCase):
+    def test_sysinfo_takes_the_logo_image_and_gives_it_back(self):
+        os.makedirs(ck.CONKY_DIR, exist_ok=True)
+        logo, info = (os.path.join(ck.CONKY_DIR, n + ".conkyrc") for n in ("logo", "info"))
+        open(logo, "w").write("template0 = [[/pics/own.svg]],\n${image ${template0} -s ${template1}}\n")
+        open(info, "w").write("template0 = [[/link.svg]],\n${image ${template0} -p 151,50 -s 64x64}\n")
+        self.addCleanup(os.remove, logo)
+        self.addCleanup(os.remove, info)
+        saved = {}
+        with mock.patch.object(ck.mbwl_conf, "section", lambda name: dict(saved)), \
+             mock.patch.object(ck.mbwl_conf, "save", lambda name, values: (saved.clear(), saved.update(values))), \
+             mock.patch.object(ck, "running_configs", lambda: []), \
+             mock.patch.object(ck, "restart_one", lambda path: None):
+            ck.main(["logo-follow", info, "on"])
+            self.assertEqual(ck.tpl_get(info, 0), "/pics/own.svg")
+            ck.main(["logo-follow", info, "off"])
+            self.assertEqual(ck.tpl_get(info, 0), ck.mbwl_logo.conky_link())
 
 
 if __name__ == "__main__":

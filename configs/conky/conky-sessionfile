@@ -1,0 +1,1 @@
+conky -c ~/.config/conky/musbox_sysinfo.conkyrc & sleep .5

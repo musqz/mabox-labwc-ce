@@ -2,5 +2,11 @@
 cfg="$HOME/.config/musbox"
 mkdir -p "$HOME/.config"
 [[ -d $cfg ]] || { mkdir -p "$cfg"; cp -rn /usr/share/musbox/config/. "$cfg/"; }
+# once, so a conky you delete stays deleted
+if [[ ! -e $cfg/conkies-installed ]]; then
+    mkdir -p "$HOME/.config/conky"
+    cp -rn /usr/share/musbox/conky/. "$HOME/.config/conky/"
+    touch "$cfg/conkies-installed"
+fi
 export PATH="$HOME/.local/bin:$HOME/bin:/usr/lib/musbox:$PATH"
 exec labwc -C "$cfg"
