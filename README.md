@@ -6,7 +6,7 @@
   <img src="docs/img/logo-solar.svg" width="96" alt="Solar logo">
 </p>
 
-<h3 align="center">My labwc session for Arch-based systems, inspired by Mabox: waybar, mbwl-menu, conky.</h3>
+<h3 align="center">My labwc session for Mabox linux system: waybar, mbwl-menu, conky.</h3>
 
 <h4 align="center">Beta: config files and hotkeys can change between releases. Test list: <a href="docs/testing.md">docs/testing.md</a>.</h4>
 
