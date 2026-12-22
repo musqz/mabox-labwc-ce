@@ -413,10 +413,11 @@ class SettingsTest(unittest.TestCase):
             out = ck.menu_csv(path, "logo")
         self.assertIn(f"{ck.radio(True)}Solar,mbwl-conky logo-style {path} solar,", out)
         self.assertIn(f"Add SVG...,mbwl-conky logo-style {path} add,list-add", out)
-        with mock.patch.object(ck.subprocess, "run") as run:
+        with mock.patch.object(ck.subprocess, "run") as run, mock.patch.object(ck.mbwl_logo, "pick", side_effect=["", "/a.svg"]):
             ck.apply_action(["logo-style", path, "solar"])
+            ck.apply_action(["logo-style", path, "add"])  # cancelled
             ck.apply_action(["logo-style", path, "add"])
-        self.assertEqual([c.args[0] for c in run.call_args_list], [["mbwl-logo", "set", "solar"], ["mbwl-logo", "add"]])
+        self.assertEqual([c.args[0] for c in run.call_args_list], [["mbwl-logo", "set", "solar"], ["mbwl-logo", "add", "/a.svg"]])
         with mock.patch.object(ck.subprocess, "run") as run:
             ck.apply_action(["logo-colors", path, "bg", "pick"])
         self.assertEqual(run.call_args.args[0], ["mbwl-colors", "logo", "bg", "pick"])
