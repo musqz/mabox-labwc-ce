@@ -38,14 +38,14 @@ SOLAR = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" view
 SQUARE = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <rect x="0" y="0" width="256" height="256" fill="{back}"/>
   <rect x="16" y="16" width="224" height="104" fill="{accent}"/>
-  <rect x="77.92" y="57.6" width="24" height="62.4" fill="{back}"/>
-  <rect x="154.08" y="57.6" width="24" height="62.4" fill="{back}"/>
-  <rect x="116.0" y="16" width="24" height="39.52" fill="{back}"/>
+  <rect x="77.92" y="57.6" width="24" height="74.4" fill="{back}"/>
+  <rect x="154.08" y="57.6" width="24" height="74.4" fill="{back}"/>
+  <rect x="116" y="4" width="24" height="51.52" fill="{back}"/>
   <rect x="16" y="136" width="104" height="104" fill="{accent}"/>
-  <rect x="56.0" y="136" width="24" height="76.96" fill="{back}"/>
+  <rect x="56" y="124" width="24" height="88.96" fill="{back}"/>
   <rect x="136" y="136" width="104" height="104" fill="{accent}"/>
-  <rect x="173.44" y="154.16" width="66.56" height="24" fill="{back}"/>
-  <rect x="136" y="197.84" width="66.56" height="24" fill="{back}"/>
+  <rect x="173.44" y="154.16" width="78.56" height="24" fill="{back}"/>
+  <rect x="124" y="197.84" width="78.56" height="24" fill="{back}"/>
 </svg>
 """
 
