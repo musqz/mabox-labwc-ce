@@ -32,6 +32,18 @@ class WallpaperTest(unittest.TestCase):
         with mock.patch.object(wp.mbwl_header, "row", lambda name: ""):
             self.assertTrue(wp.csv().startswith("^sep(Wallpaper)"))
 
+    def test_slideshow_settings(self):
+        with mock.patch.object(wp.subprocess, "Popen") as popen:
+            wp.main(["slideshow", "on"])
+            self.assertIn("slideshow", popen.call_args[0][0])
+            wp.main(["slideshow", "toggle"])
+            self.assertFalse(wp.slideshow_on())
+            self.assertEqual(popen.call_count, 1)
+        wp.main(["slideshow", "interval", "90"])
+        self.assertEqual((wp.interval(), wp.duration(90)), (90, "1 min 30 sec"))
+        wp.main(["slideshow", "interval", "1"])
+        self.assertEqual(wp.interval(), wp.MIN_INTERVAL)
+
     def test_favorites_roundtrip(self):
         wp.fav_add("/a/one.jpg")
         wp.fav_add("/a/one.jpg")

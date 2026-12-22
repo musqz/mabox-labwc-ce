@@ -212,6 +212,19 @@ Profiles,^pipe(mbwl-settings --palettes),preferences-desktop-theme
 Wallpaper menu,mbwl-wallpaper menu,preferences-desktop-wallpaper
 Pick wallpaper,mbwl-wallpaper,preferences-desktop-wallpaper
 Random wallpaper,mbwl-wallpaper random,view-refresh
+{wallpaper:slideshow} Slideshow,mbwl-settings --do "mbwl-wallpaper slideshow toggle" --tag colors,media-playlist-shuffle
+Slideshow interval,^checkout(slideshow),appointment-soon
+
+^tag(slideshow)
+^sep(Change the wallpaper every)
+{wallpaper:slideshow_interval=10} 10 sec,mbwl-settings --do "mbwl-wallpaper slideshow interval 10" --tag slideshow,appointment-soon
+{wallpaper:slideshow_interval=30} 30 sec,mbwl-settings --do "mbwl-wallpaper slideshow interval 30" --tag slideshow,appointment-soon
+{wallpaper:slideshow_interval=60} 1 min,mbwl-settings --do "mbwl-wallpaper slideshow interval 60" --tag slideshow,appointment-soon
+{wallpaper:slideshow_interval=300} 5 min,mbwl-settings --do "mbwl-wallpaper slideshow interval 300" --tag slideshow,appointment-soon
+{wallpaper:slideshow_interval=900} 15 min,mbwl-settings --do "mbwl-wallpaper slideshow interval 900" --tag slideshow,appointment-soon
+{wallpaper:slideshow_interval=1800} 30 min,mbwl-settings --do "mbwl-wallpaper slideshow interval 1800" --tag slideshow,appointment-soon
+{wallpaper:slideshow_interval=3600} 60 min,mbwl-settings --do "mbwl-wallpaper slideshow interval 3600" --tag slideshow,appointment-soon
+Other...,mbwl-settings --do "mbwl-wallpaper slideshow interval" --tag slideshow,appointment-soon
 
 ^tag(cava)
 ^sep(Window)

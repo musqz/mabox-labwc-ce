@@ -8,6 +8,9 @@ usage: mbwl-wallpaper             open the picker
        mbwl-wallpaper fav add|random|remove FILE | clear
        mbwl-wallpaper dir add|remove|use [DIR]   use: random draws only from DIR; no DIR = all folders
        mbwl-wallpaper autotheme on|off|toggle
+       mbwl-wallpaper slideshow on|off|toggle|start   a random wallpaper every interval; start runs it when it is on
+       mbwl-wallpaper slideshow interval [SECONDS]    at least 5; without SECONDS a window asks for minutes and seconds
+       mbwl-wallpaper status      print the slideshow settings
        mbwl-wallpaper icon [FILE]   make the bar button icon from FILE or the current wallpaper
        mbwl-wallpaper menu [--at-pointer]   full menu, opens where "other menus" is set unless --at-pointer
        mbwl-wallpaper click left|right|up|down   what the bar button does (bar_left, bar_right, bar_up, bar_down in [wallpaper] of mbwl.conf:
@@ -28,6 +31,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
@@ -75,7 +79,7 @@ def source() -> str:
 
 
 def set_source(d: str) -> None:
-    mbwl_conf.save("wallpaper", {**mbwl_conf.section("wallpaper"), "source": d})
+    save_value("source", d)
 
 
 def images() -> list[str]:
@@ -155,6 +159,65 @@ def set_autotheme(on: bool) -> None:
     os.makedirs(CFG, exist_ok=True)
     with open(autotheme_file(), "w", encoding="utf-8") as fh:
         fh.write("on\n" if on else "off\n")
+
+
+INTERVALS = (10, 30, 60, 300, 900, 1800, 3600)
+MIN_INTERVAL = 5
+
+
+def slideshow_on() -> bool:
+    return conf("slideshow", "false") == "true"
+
+
+def interval() -> int:
+    v = conf("slideshow_interval", "300")
+    return max(int(v), MIN_INTERVAL) if v.isdigit() else 300
+
+
+def duration(seconds: int) -> str:
+    m, s = divmod(seconds, 60)
+    return " ".join(part for part in (f"{m} min" if m else "", f"{s} sec" if s else "") if part)
+
+
+def save_value(key: str, value: str) -> None:
+    mbwl_conf.save("wallpaper", {**mbwl_conf.section("wallpaper"), key: value})
+
+
+def set_interval(seconds: str) -> None:
+    if not seconds:
+        m, s = divmod(interval(), 60)
+        r = subprocess.run(["yad", "--form", "--center", "--title=Slideshow interval", "--separator=|",
+                            "--field=Minutes:NUM", f"{m}!0..1440!1!0", "--field=Seconds:NUM", f"{s}!0..59!5!0"], capture_output=True, text=True)
+        values = [re.split(r"[.,]", v)[0] for v in r.stdout.strip().split("|")[:2]]
+        if r.returncode != 0 or len(values) != 2 or not all(v.isdigit() for v in values):
+            return
+        seconds = str(int(values[0]) * 60 + int(values[1]))
+    if not seconds.isdigit():
+        sys.exit("mbwl-wallpaper: the interval is a number of seconds")
+    save_value("slideshow_interval", str(max(int(seconds), MIN_INTERVAL)))
+
+
+def slideshow_start() -> None:
+    if slideshow_on():
+        subprocess.Popen([os.path.realpath(__file__), "slideshow", "run"], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def slideshow_run() -> None:
+    """Changes the wallpaper every interval until it is switched off or the session ends; one per session."""
+    runtime = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+    display = os.environ.get("WAYLAND_DISPLAY", "")
+    lock = os.open(os.path.join(runtime, f"mbwl-slideshow-{os.path.basename(display)}.lock"), os.O_CREAT | os.O_WRONLY, 0o600)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
+    last = time.monotonic()
+    while slideshow_on() and os.path.exists(os.path.join(runtime, display)):
+        time.sleep(1)
+        if time.monotonic() - last >= interval():
+            subprocess.run([os.path.realpath(__file__), "random"], check=False)
+            last = time.monotonic()
 
 
 def thumb_path(img: str) -> str:
@@ -270,6 +333,8 @@ def menu_csv() -> str:
         f"Pick,^pipe({me()} --pick),preferences-desktop-wallpaper",
         "Favorites,^checkout(fav),emblem-favorite",
         "Folders,^checkout(dirs),folder",
+        f"Slideshow: {'on' if slideshow_on() else 'off'},{me()} slideshow toggle,media-playlist-shuffle",
+        f"Interval: {duration(interval())},^checkout(slide),appointment-soon",
         "Bar button,^checkout(barbtn),view-grid",
         f"Autotheming: {'on' if on else 'off'},{me()} autotheme toggle,preferences-desktop-theme",
         "^tag(fav)", f"Random favorite,{me()} fav random,view-refresh"]
@@ -284,6 +349,9 @@ def menu_csv() -> str:
         lines += [entry(n, p, t) for (n, p), t in zip(favs, fthumbs)]
         lines.append("^tag(favrm)")
         lines += [f"{label(n)},{cmd(me() + ' fav remove ' + shlex.quote(p))},{t},,size={THUMB}" for (n, p), t in zip(favs, fthumbs)]
+    lines.append("^tag(slide)")
+    lines += [f"{'* ' if n == interval() else ''}{duration(n)},{me()} slideshow interval {n},appointment-soon" for n in INTERVALS]
+    lines.append(f"Other...,{me()} slideshow interval,appointment-soon")
     lines.append("^tag(barbtn)")
     for key, choices in (("wallpaper_size", (("auto", "Follow bar height"), ("24", "Small"), ("36", "Medium"))),
                          ("wallpaper_border", (("white", "White frame"), ("bluegrey", "Dark blue grey frame")))):
@@ -392,6 +460,17 @@ def main(argv: list[str]) -> None:
         set_source(d)
         if shutil.which("notify-send"):
             subprocess.run(["notify-send", "-a", "mbwl-wallpaper", "Wallpaper source", d or "all folders"], check=False)
+    elif cmd == "status":
+        print(f"slideshow={'true' if slideshow_on() else 'false'}\nslideshow_interval={interval()}")
+    elif cmd == "slideshow" and args[:1] in (["on"], ["off"], ["toggle"]):
+        save_value("slideshow", "true" if args[0] == "on" or (args[0] == "toggle" and not slideshow_on()) else "false")
+        slideshow_start()
+    elif cmd == "slideshow" and args[:1] == ["start"]:
+        slideshow_start()
+    elif cmd == "slideshow" and args[:1] == ["run"]:
+        slideshow_run()
+    elif cmd == "slideshow" and args[:1] == ["interval"]:
+        set_interval(args[1] if len(args) > 1 else "")
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
         set_autotheme(args[0] == "on" or (args[0] == "toggle" and not autotheme_on()))
     elif cmd == "menu":

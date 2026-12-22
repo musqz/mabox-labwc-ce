@@ -682,6 +682,7 @@ def main(argv: list[str]) -> None:
             set_wall(wall)
         else:
             set_color(conf_color("bg"))
+        subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "slideshow", "start"], check=False)
     else:
         sys.exit(__doc__)
 
