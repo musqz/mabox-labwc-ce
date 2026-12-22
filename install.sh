@@ -52,6 +52,7 @@ for p in "${repo[@]}"; do
     # one unknown name would abort the whole pacman -S
     if pacman -Si "$p" >/dev/null 2>&1; then need+=("$p"); else missing+=("$p"); fi
 done
+(( ${#missing[@]} == 0 )) || echo "Not in your repos: ${missing[*]}"
 if (( ${#need[@]} )); then
     echo "Installing: ${need[*]}"
     $SUDO pacman -S --needed "${need[@]}"
@@ -78,10 +79,10 @@ build_pkg() {
 # Packages outside the Arch repos, built from their own git repos: NAME URL PKGBUILD-DIR.
 # fittsmon-wl-gui depends on fittsmon, so keep that order.
 while read -r name url sub <&3; do
-    pacman -Qq "$name" >/dev/null 2>&1 && continue
+    pacman -T "$name" >/dev/null 2>&1 && continue  # also true for a -bin or -git variant
     t=$(mktemp -d); tmps+=("$t")
     echo "Building $name"
-    if git clone -q --depth 1 "$url" "$t/src" && (cd "$t/src/$sub" && makepkg -si); then
+    if git clone -q --depth 1 "$url" "$t/src" && (cd "$t/src/$sub" && makepkg -rsi); then
         echo "$name" >> "$state"
     else
         missing+=("$name")
