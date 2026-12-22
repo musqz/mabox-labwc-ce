@@ -14,6 +14,13 @@
 - Add the Frame, Color blocks, Dock, Color text and Color islands bar presets (JetBrainsMono Nerd Font), and `mbwl-bar set font|border_color|block_colors`, `dividers` and `islands`.
 - Move the menu icon size next to the icon theme, under Menu settings → Icons.
 - Move Frame color to Menu settings → Colors, with a dot in the color of each choice, and give the panel size its own Panel section.
+- Change wallpaper and colors without rebuilding the bar or flashing the screen; run `mbwl-bar reload` once.
+- Draw menu titles as solid bars in a tint of the accent color.
+- Regroup the Bar menu: Buttons and Style submenus, Position under Basics, Presets at the bottom.
+- Choose one bar style at a time: Capsules, Blocks, Dividers or Islands.
+- Add Color style to the wallpaper menu.
+- Put the wallpaper button right of the logo.
+- Give the text in bar boxes more room.
 
 ## 0.2.0beta4 - 2026-12-22
 - Choose the logo in Settings → Logo: CE (default, follows the theme), Square, 3D, Circle or your own SVG (`mbwl-logo`); it shows in the settings title, the exit menu and the bar start button.
