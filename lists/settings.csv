@@ -33,7 +33,6 @@ Buttons,^checkout(barbuttons),applications-other
 Style,^checkout(barstyle),object-select
 Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
-{bar:dividers} Dividers,mbwl-settings --do "mbwl-bar dividers toggle" --tag bar,object-select
 Look,^checkout(barlook),object-select
 Text color,^checkout(bartext),preferences-desktop-theme
 Border,^checkout(barborder),object-flip-horizontal
@@ -80,6 +79,7 @@ Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
 ^sep(Style)
 {bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag barstyle,object-select
 {bar:blocks} Blocks,mbwl-settings --do "mbwl-bar blocks toggle" --tag barstyle,object-select
+{bar:dividers} Dividers,mbwl-settings --do "mbwl-bar dividers toggle" --tag barstyle,object-select
 {bar:islands} Islands,mbwl-settings --do "mbwl-bar islands toggle" --tag barstyle,object-select
 
 ^tag(barsize)
