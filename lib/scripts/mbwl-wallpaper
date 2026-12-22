@@ -344,10 +344,14 @@ def menu_csv() -> str:
         f"Random,{me()} random,view-refresh",
         f"Pick,^pipe({me()} --pick),preferences-desktop-wallpaper",
         "Favorites,^checkout(fav),emblem-favorite",
+        "^sep()",
         "Folders,^checkout(dirs),folder",
+        "^sep()",
         f"Slideshow: {'on' if slideshow_on() else 'off'},{me()} slideshow toggle,media-playlist-shuffle",
         f"Interval: {duration(interval())},^checkout(slide),appointment-soon",
+        "^sep()",
         "Bar button,^checkout(barbtn),view-grid",
+        "^sep()",
         f"Autotheming: {'on' if on else 'off'},{me()} autotheme toggle,preferences-desktop-theme",
         "^tag(fav)", f"Random favorite,{me()} fav random,view-refresh"]
     if os.path.isfile(cur):
@@ -374,6 +378,7 @@ def menu_csv() -> str:
     ds = folders()
     if ds:
         lines.append("Remove,^checkout(dirrm),list-remove")
+    lines.append("^sep()")
     src = source()
     lines.append(f"{'* ' if not src else ''}All folders,{cmd(me() + ' dir use')},folder")
     lines += [f"{'* ' if d == src else ''}{label(d)},{cmd(me() + ' dir use ' + shlex.quote(d))},folder" for d in ds]
