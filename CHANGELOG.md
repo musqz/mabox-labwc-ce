@@ -27,6 +27,7 @@
 - Add Settings → Tools → Ripper: save frames of videos or a folder of videos as AVIF, with a filter for black, white, title card and near-duplicate frames (`mbwl-ripper`).
 - Add a wallpaper slideshow with an interval, in the wallpaper menu and Settings → Colors (`mbwl-wallpaper slideshow on|off`).
 - Add separators to the wallpaper menu.
+- Fix the clock format and profile name errors not showing, and replacing a bar preset doing nothing.
 - Make the wallpaper thumbnail fill the whole bar button, and set its size and frame from the wallpaper button click menu.
 
 ## 0.2.0beta3 - 2026-12-21
