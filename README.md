@@ -2,6 +2,7 @@
 
 <p align="center">
   <img src="docs/img/logo-square.svg" width="96" alt="Square logo">&nbsp;&nbsp;&nbsp;
+  <img src="docs/img/logo-square-light.svg" width="96" alt="Square light logo">&nbsp;&nbsp;&nbsp;
   <img src="docs/img/logo-solar.svg" width="96" alt="Solar logo">
 </p>
 

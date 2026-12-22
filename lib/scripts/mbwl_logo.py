@@ -1,6 +1,6 @@
-"""The logo of the bar, menus and conkies: square MUS, Solar MUS or your own SVG.
+"""The logo of the bar, menus and conkies: square MUS (dark or light), Solar MUS or your own SVG.
 
-[logo] style = square (default) | solar | custom in mbwl.conf. mbwl-colors writes both MUS files.
+[logo] style = square (default) | light | solar | custom in mbwl.conf. mbwl-colors writes the MUS files.
 """
 import glob
 import os
@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
 
-LABELS = {"square": "Square", "solar": "Solar", "custom": "Custom"}
+LABELS = {"square": "Square", "light": "Square light", "solar": "Solar", "custom": "Custom"}
 SOLAR = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 22 22">
   <defs>
   <linearGradient id="g" x1="11" y1="22" x2="11" y2="0" gradientUnits="userSpaceOnUse">
@@ -72,17 +72,19 @@ def _write(dest: str, body: str) -> None:
 
 
 def write_logo(accent: str, fg: str = "", bg: str = "", reverse: bool = False) -> None:
-    """fg and bg are picked colors. Without them Solar is orange and Square is the accent on dark grey."""
+    """fg and bg are picked colors. Without them Solar is orange and the squares are the accent on dark or light grey."""
     solar = [fg or "url(#g)", bg or "url(#g)"]
-    square = [fg or accent, bg or "#333333"]
+    squares = {name: [fg or accent, bg or back] for name, back in (("square", "#333333"), ("light", "#eef0f6"))}
     if reverse:
         solar.reverse()
-        square.reverse()
+        for colors in squares.values():
+            colors.reverse()
         if not (fg or bg):
             solar[0] = "#333333"  # both are the gradient, the letters would vanish
     opacity = "1" if bg or reverse else "0.4"  # the gradient tile is see-through behind gradient letters
     _write(logo_file("solar"), SOLAR.format(lo="#ff2d00", hi="#ffb340", letters=solar[0], tile=solar[1], opacity=opacity))
-    _write(logo_file("square"), SQUARE.format(accent=square[0], back=square[1]))
+    for name, (letters, back) in squares.items():
+        _write(logo_file(name), SQUARE.format(accent=letters, back=back))
 
 
 def style() -> str:

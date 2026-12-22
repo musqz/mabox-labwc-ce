@@ -69,6 +69,12 @@ class LogoTest(unittest.TestCase):
         self.assertIn('fill="#445566"', square)
         self.assertNotIn("#010203", square)
 
+    def test_light_square_has_a_light_background(self):
+        mbwl_logo.write_logo("#010203")
+        mbwl_logo.use("light")
+        with open(mbwl_logo.path(), encoding="utf-8") as f:
+            self.assertIn('fill="#eef0f6"', f.read())
+
     def test_reverse_keeps_the_solar_letters_visible(self):
         mbwl_logo.write_logo("#010203", reverse=True)
         with open(mbwl_logo.path("solar"), encoding="utf-8") as f:
