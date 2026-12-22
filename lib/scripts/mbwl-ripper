@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Video or folder of videos to AVIF frames. Usage: mbwl-ripper
+# Videos or a folder of videos to AVIF frames. Usage: mbwl-ripper
 # A running job outlives the window; opening the tool again shows its progress.
 set -u
 
@@ -15,6 +15,35 @@ duration() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/
 length() { awk -v d="${1:-0}" -v a="$2" -v b="$3" 'BEGIN{x=d-a-b; print (x>0?x:0)}'; }
 sq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 
+# The videos behind the form's first field: a folder, one file, or files joined with "|".
+sources() {
+    if [[ -d $1 ]]; then
+        find "$1" -maxdepth 1 -type f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mov' -o -iname '*.avi' \)
+    elif [[ -e $1 ]]; then
+        printf '%s\n' "$1"
+    else
+        tr '|' '\n' <<< "$1"
+    fi
+}
+
+# By name, or by creation date (modification date when the filesystem has none).
+sorted() {
+    if [[ $1 == name ]]; then
+        sort -V
+    else
+        xargs -r -d '\n' stat -c '%W %Y %n' |
+            awk '{t=$1; if (t+0<=0) t=$2; sub(/^[^ ]+ [^ ]+ /, ""); printf "%s\t%s\n", t, $0}' |
+            sort -n | cut -f2-
+    fi
+}
+
+# Every listed video exists.
+found() {
+    local v
+    [[ -n $1 ]] || return 1
+    while IFS= read -r v; do [[ -e $v ]] || return 1; done < <(sources "$1")
+}
+
 # job VIDEO OUT PROJECT FPS SKIP_START SKIP_END FILTER BLACK WHITE DEDUP QUALITY ORDER
 job() {
     local video=$1 out=$2 project=$3 fps=$4 ss=$5 se=$6 filter=$7 black=$8 white=$9 dedup=${10} q=${11} order=${12}
@@ -27,16 +56,8 @@ job() {
         command -v "$n" >/dev/null || { note -u critical "Ripper" "$n is not installed"; return 1; }
     done
 
-    [[ -e $video ]] || { note -u critical "Ripper failed" "$video does not exist"; return 1; }
-    if [[ -d $video ]]; then
-        # Creation date, or modification date when the filesystem has none.
-        mapfile -t vids < <(
-            find "$video" -maxdepth 1 -type f \( -iname '*.mkv' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mov' -o -iname '*.avi' \) -printf '%B@ %T@ %p\n' |
-                awk '{t=$1; if (t+0<=0) t=$2; sub(/^[^ ]+ [^ ]+ /, ""); printf "%s\t%s\n", t, $0}' |
-                if [[ $order == name ]]; then cut -f2- | sort -V; else sort -n | cut -f2-; fi)
-    else
-        vids=("$video")
-    fi
+    found "$video" || { note -u critical "Ripper failed" "$video does not exist"; return 1; }
+    mapfile -t vids < <(sources "$video" | sorted "$order")
     ((${#vids[@]})) || { note -u critical "Ripper failed" "No videos found in $video"; return 1; }
     for v in "${vids[@]}"; do
         total=$(awk -v t="$total" -v x="$(length "$(duration "$v")" "$ss" "$se")" -v f="$fps" 'BEGIN{y=x*f; c=int(y); if (c<y) c++; print t+c}')
@@ -100,14 +121,21 @@ job() {
 pick() {
     local p name
     if [[ $1 == file ]]; then
-        p=$(yad --file --width=1000 --height=650 --title="Ripper: video" --filename="$HOME/Videos/" \
+        p=$(yad --file --multiple --separator='|' --width=1000 --height=650 --title="Ripper: videos" --filename="$HOME/Videos/" \
             --file-filter='Video | *.mkv *.mp4 *.webm *.mov *.avi' --file-filter='All | *') || return 0
     else
         p=$(yad --file --directory --width=1000 --height=650 --title="Ripper: folder" --filename="$HOME/Videos/") || return 0
     fi
     name=${p%/}
-    name=${name##*/}
-    [[ $1 == file ]] && name=${name%.*}
+    if [[ $1 == file && $p == *"|"* && ! -e $p ]]; then
+        # Several videos: name the project after their folder.
+        name=${p%%|*}
+        name=${name%/*}
+        name=${name##*/}
+    else
+        name=${name##*/}
+        [[ $1 == file ]] && name=${name%.*}
+    fi
     printf '1:%s\n5:%s\n' "$p" "$name"
 }
 
@@ -126,10 +154,10 @@ form() {
         orders='Created!Name'
         [[ $order == name ]] && orders='Created!^Name'
         res=$(yad --form --center --width=560 --title="$title" --window-icon=folder-videos --separator=$'\x1f' \
-            --field="Video or folder" "$video" \
-            --field="Pick video...:FBTN" "@\"$self\" pick file" \
+            --field="Videos or folder" "$video" \
+            --field="Pick videos...:FBTN" "@\"$self\" pick file" \
             --field="Pick folder...:FBTN" "@\"$self\" pick dir" \
-            --field="Folder order:CB" "$orders" \
+            --field="Order:CB" "$orders" \
             --field="Project name" "$project" \
             --field="Output folder:DIR" "$out" \
             --field="Frames per second:NUM" "$fps!1..3!1!0" \
@@ -158,8 +186,8 @@ form() {
             "filter=$filter" "black=$black" "white=$white" "dedup=$dedup" "q=$q" "order=$order" > "$state/last"
 
         err=
-        if [[ ! -e $video ]]; then
-            err="Pick a video or a folder first"
+        if ! found "$video"; then
+            err="Pick videos or a folder first"
         elif [[ -z $project || $project == */* || $project == *%* ]]; then
             err="Give the project a name (no / or %)"
         fi
@@ -172,7 +200,8 @@ form() {
         rm -f "$state/total" "$state/start" "$state/dir" "$state/done"
         echo 0 > "$state/count"
         # The job inherits the lock, so it counts as running from this moment.
-        setsid -f "$self" job "$(readlink -f "$video")" "$out" "$project" "$fps" "$ss" "$se" \
+        [[ -e $video ]] && video=$(readlink -f "$video")
+        setsid -f "$self" job "$video" "$out" "$project" "$fps" "$ss" "$se" \
             "$filter" "$black" "$white" "$dedup" "$q" "$order"
     else
         yad --error --center --title="$title" --text="A rip is already running; this one was not started." --button=OK:0 9>&-

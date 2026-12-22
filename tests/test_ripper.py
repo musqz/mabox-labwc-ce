@@ -66,6 +66,13 @@ class RipperTest(unittest.TestCase):
         with open(os.path.join(self.tmp, "note")) as f:
             self.assertIn("1 unreadable videos", f.read())
 
+    def test_several_videos(self):
+        first = os.path.join(self.tmp, "a one.mkv")
+        os.rename(self.video(["testsrc"]), first)
+        second = os.path.join(self.tmp, "b two.mkv")
+        os.rename(self.video(["testsrc", "testsrc"]), second)
+        self.assertEqual(len(self.rip(f"{second}|{first}")[1]), 3)
+
     def test_near_duplicates(self):
         video = self.video(["color=c=red", "color=c=red", "color=c=red"])
         self.assertEqual(len(self.rip(video)[1]), 3)
