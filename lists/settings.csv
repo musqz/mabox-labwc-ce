@@ -53,6 +53,7 @@ Choose width,^checkout(barwidth),view-restore
 {bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag bar,object-select
 {bar:blocks} Blocks,mbwl-settings --do "mbwl-bar blocks toggle" --tag bar,object-select
 Look,^checkout(barlook),object-select
+Text color,^checkout(bartext),preferences-desktop-theme
 Border,^checkout(barborder),object-flip-horizontal
 Clock,^checkout(barclock),appointment-soon
 ^sep(More)
@@ -68,6 +69,7 @@ Choose width,^checkout(barwidth),view-restore
 {bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag barbasics,view-restore
 Size and text,^checkout(barsize),zoom-original
 Look,^checkout(barlook),object-select
+Text color,^checkout(bartext),preferences-desktop-theme
 
 ^tag(barsize)
 ^sep(Height)
@@ -169,6 +171,11 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 Workspace icons,^checkout(wsicons),face-smile
 Add a workspace,mbwl-settings --do "mbwl-workspaces add" --tag barpager,list-add
 Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barpager,list-remove
+
+^tag(bartext)
+{bar:text=plain} Plain,mbwl-settings --do "mbwl-bar set text=plain" --tag bartext,preferences-desktop-theme
+{bar:text=accent} Accent,mbwl-settings --do "mbwl-bar set text=accent" --tag bartext,preferences-desktop-theme
+{bar:text=multi} A color per module,mbwl-settings --do "mbwl-bar set text=multi" --tag bartext,preferences-desktop-theme
 
 ^tag(barwallpaper)
 {bar:wallpaper} Show wallpaper button,mbwl-settings --do "mbwl-bar wallpaper toggle" --tag barwallpaper,preferences-desktop-wallpaper
