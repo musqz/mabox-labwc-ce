@@ -1,6 +1,9 @@
 from .config import num, rgba
 
 
+ROW_MARGIN = 6  # set here, not left to the GTK theme: banners are sized to the selection bar
+
+
 def css(cfg: dict[str, str]) -> str:
     fam = cfg["font"].replace("px", "").rsplit(" ", 1)
     font = f'font-family: "{fam[0]}"; font-size: {fam[1]}px;' if len(fam) == 2 and fam[1].isdigit() else ""
@@ -24,6 +27,8 @@ window {{ background: transparent; }}
 .menu list row {{
   color: {rgba(cfg['color_norm_fg'])};
   min-height: {num(cfg, 'item_height')}px;
+  margin-left: {ROW_MARGIN}px;
+  margin-right: {ROW_MARGIN}px;
   padding: {num(cfg, 'item_margin_y')}px {num(cfg, 'item_padding_x')}px;
   border-radius: {num(cfg, 'item_radius')}px;
 }}
@@ -34,6 +39,7 @@ window {{ background: transparent; }}
   color: {rgba(cfg['color_sel_fg'])};
 }}
 .menu list row:selected label {{ color: {rgba(cfg['color_sel_fg'])}; }}
+.menu list row.banner {{ padding-left: 0; padding-right: 0; padding-bottom: 8px; }}
 .menu .bannerframe {{ border: {num(cfg, 'menu_border')}px solid {rgba(cfg['color_menu_border'])}; }}
 .menu .paneltitle label {{ color: {rgba(cfg['color_norm_fg'])}; }}
 .menu list row.sep separator.sepline {{ background: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_thickness')}px; min-width: 8px; border: none; margin: 0; }}
