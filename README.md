@@ -15,6 +15,8 @@ Created and developed with claude-code pro.
 
 <p align="center">
   <img src="docs/img/screenshot.jpg" alt="Desktop with the bar, the exit menu, the logo conky and the audio visualizer">
+  <img src="docs/img/screenshot-blue.jpg" alt="Blue wallpaper colors with the settings menu">
+  <img src="docs/img/screenshot-green.jpg" alt="Green wallpaper colors with the updates menu">
 </p>
 
 ## Install
