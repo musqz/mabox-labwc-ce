@@ -1,0 +1,56 @@
+-- Based on the Mabox conky of the same kind (mabox-i18n-files, GPL).
+conky.config = {
+	xinerama_head = 0,
+
+	own_window = true,
+	own_window_type = 'desktop',
+	own_window_transparent = false,
+	own_window_hints = 'undecorated,below,sticky,skip_taskbar,skip_pager',
+	own_window_colour = '#33231f',
+	own_window_class = 'Conky',
+	own_window_title = 'Musbox Info',
+    
+    alignment = 'top_left',
+	gap_x = 30,
+	gap_y = 60,
+	minimum_width = 270,
+    minimum_height = 256,
+
+	use_xft = true,
+	font = 'Sans:size=8',
+	xftalpha = 1,
+	override_utf8_locale = true,
+    
+    
+	draw_shades = true,
+	default_shade_color = '#33231f',
+	draw_outline = false,
+	default_outline_color = '#33231f',
+    
+    default_color = '#63443c',
+	color0 = '#e3e7dd',
+    color1 = '#e7a155',
+	cpu_avg_samples = 2,
+
+	draw_borders = true,
+	stippled_borders = 0,
+	border_inner_margin = 9,
+	border_outer_margin = 1,
+	border_width = 2,
+    draw_graph_borders = true,
+
+	background = true,
+	no_buffers = true,
+	imlib_cache_size = 0,
+    short_units = true,
+	double_buffer = true,
+	update_interval = 2,
+};
+
+conky.text = [[
+${image ~/.local/share/musbox/logo-conky.svg -s 96x96 -p 174,0}${image ~/.config/musbox/wpthumb.png -s 270x150 -p 0,106}
+${goto 16}${color0}${execi 10000 . /etc/os-release; echo $PRETTY_NAME}
+${goto 16}${color0}${execi 10000 whoami}@${nodename}
+${goto 16}${color1}kernel: ${goto 90}${color0}${execi 10000 uname -r|cut -d"-" -f 1}
+${goto 16}${color1}pkgs: ${goto 90}${color0}${execi 10000 pacman -Q | wc -l}
+]];

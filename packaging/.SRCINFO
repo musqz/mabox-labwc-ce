@@ -49,7 +49,6 @@ pkgbase = musbox
 	optdepends = polkit: applying the login screen settings
 	optdepends = ttf-nerd-fonts-symbols: glyph icons in the bar and the menus
 	optdepends = notify-send.sh: action buttons in notifications
-	optdepends = mabox-i18n-files: the conky widgets and their menus
 	optdepends = firefox: browser entries
 	optdepends = pix: open screenshots from the notification and C-Insert
 	optdepends = pcmanfm-qt: file manager entries

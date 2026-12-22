@@ -1,0 +1,38 @@
+-- Based on the Mabox conky of the same kind (mabox-i18n-files, GPL).
+conky.config = {
+	default_color = '#e4edde',
+	xinerama_head = 0,
+-- WINDOW
+    own_window = true,
+    own_window_type = 'desktop',
+    own_window_transparent = true,
+    own_window_hints = 'undecorated,below,skip_taskbar,skip_pager,sticky',
+    own_window_class = 'Conky-nobg',
+    own_window_title = 'Musbox Logo',
+    
+    alignment = 'middle_middle',
+    gap_x = 0,
+    gap_y = 0,
+    minimum_height = 192,
+    minimum_width = 192,
+    template0 = [[~/.local/share/musbox/logo-conky.svg]],
+    template1 = [[192x192]],
+    -- drawn with cairo and rsvg (musbox_logo.lua)
+    lua_load = '~/.config/conky/scripts/musbox_logo.lua',
+    lua_draw_hook_pre = 'musbox_logo',
+    
+    
+    draw_borders = false,
+    border_inner_margin = 0,
+    border_outer_margin = 0,
+    border_width = 0,
+    background = true,
+    no_buffers = true,
+    imlib_cache_size = 0,
+    double_buffer = true,
+    update_interval = 0.6,
+};
+
+conky.text = [[
+${image ${template0} -s ${template1}}
+]];

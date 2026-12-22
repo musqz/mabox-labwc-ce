@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 cfg="$HOME/.config/musbox"
 mkdir -p "$HOME/.config"
-[[ -d $cfg ]] || { mkdir -p "$cfg"; cp -rn /usr/share/musbox/config/. "$cfg/"; }
+if [[ ! -d $cfg ]]; then
+    mkdir -p "$cfg" "$HOME/.config/conky"
+    cp -rn /usr/share/musbox/config/. "$cfg/"
+    cp -rn /usr/share/musbox/conky/. "$HOME/.config/conky/"
+fi
 export PATH="$HOME/.local/bin:$HOME/bin:/usr/lib/musbox:$PATH"
 exec labwc -C "$cfg"
