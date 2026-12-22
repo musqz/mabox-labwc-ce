@@ -13,12 +13,19 @@
 Only tested on Mabox so far. The goal is to work on all Arch-based distros.
 Created and developed with claude-code pro.
 
-<p align="center">
-  <img src="docs/img/screenshot.jpg" alt="Desktop with the bar, the exit menu, the logo conky and the audio visualizer">
-  <img src="docs/img/screenshot-blue.jpg" alt="Blue wallpaper colors with the settings menu">
-  <img src="docs/img/screenshot-green.jpg" alt="Green wallpaper colors with the updates menu">
-  <img src="docs/img/screenshot-wallpaper.jpg" alt="The wallpaper menu with folders and thumbnails">
-</p>
+<table>
+  <tr>
+    <td width="50%"><a href="docs/img/screenshot.jpg"><img src="docs/img/screenshot.jpg" width="100%" alt="Desktop with the bar, the exit menu, the logo conky and the audio visualizer"></a></td>
+    <td width="50%"><a href="docs/img/screenshot-music.jpg"><img src="docs/img/screenshot-music.jpg" width="100%" alt="The music menu with the visualizer, conky panels and a green wallpaper"></a></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/img/screenshot-blue.jpg"><img src="docs/img/screenshot-blue.jpg" width="100%" alt="Blue wallpaper colors with the settings menu"></a></td>
+    <td width="50%"><a href="docs/img/screenshot-green.jpg"><img src="docs/img/screenshot-green.jpg" width="100%" alt="Green wallpaper colors with the updates menu"></a></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><a href="docs/img/screenshot-wallpaper.jpg"><img src="docs/img/screenshot-wallpaper.jpg" width="50%" alt="The wallpaper menu with folders and thumbnails"></a></td>
+  </tr>
+</table>
 
 ## Install
 
