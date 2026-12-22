@@ -48,6 +48,7 @@ package() {
   find "$root/lib/scripts" -maxdepth 1 -type f -exec install -Dm755 -t "$pkgdir/usr/lib/musbox" {} +
   install -Dm755 "$root/lib/mbwl-menu/mbwl-menu" "$pkgdir/usr/lib/musbox/mbwl-menu/mbwl-menu"
   install -Dm644 "$root"/lib/mbwl-menu/mbwl_menu/*.py -t "$pkgdir/usr/lib/musbox/mbwl-menu/mbwl_menu"
+  install -Dm644 "$root"/lib/mbwl-menu/mbwl_menu/icons/*.svg -t "$pkgdir/usr/lib/musbox/mbwl-menu/mbwl_menu/icons"
   install -dm755 "$pkgdir/usr/bin"
   ln -s /usr/lib/musbox/mbwl-menu/mbwl-menu "$pkgdir/usr/bin/mbwl-menu"
   install -Dm644 "$root/configs/musbox.desktop" -t "$pkgdir/usr/share/wayland-sessions"

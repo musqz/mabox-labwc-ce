@@ -14,7 +14,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Pango", "1.0")
 gi.require_version("PangoCairo", "1.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
 
 from . import glyphs, theme  # noqa: E402
 from .config import num  # noqa: E402
@@ -719,6 +719,8 @@ class MenuWindow(Gtk.Window):
             # a name without a glyph leaves an empty slot: only the start menu shows icon theme images
             if it.icon == "text-x-generic":  # a plain entry gets a dot, icons stay for sections
                 icon = self._glyph("\u2022", size, "dot")
+            elif it.icon in glyphs.DRAWN:
+                icon = self._drawn(it.icon, size)
             else:
                 icon = self._glyph(glyphs.GLYPHS[it.icon], size, "glyph") if it.icon in glyphs.GLYPHS else None
         else:
@@ -773,6 +775,16 @@ class MenuWindow(Gtk.Window):
         if css:
             label.get_style_context().add_class(css)
         return label
+
+    @staticmethod
+    def _drawn(name: str, size: int) -> Gtk.Image:
+        """An icon the font lacks; GTK recolors a -symbolic file with the text color."""
+        path = os.path.join(os.path.dirname(__file__), "icons", name + "-symbolic.svg")
+        image = Gtk.Image.new_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(path)), Gtk.IconSize.MENU)
+        image.set_pixel_size(round(size * 0.9))
+        image.set_size_request(size, size)
+        image.get_style_context().add_class("glyph")
+        return image
 
     @staticmethod
     def _icon(name: str, size: int) -> Gtk.Image | None:

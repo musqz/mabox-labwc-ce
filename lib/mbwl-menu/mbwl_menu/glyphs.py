@@ -3,6 +3,9 @@
 # ttf-nerd-fonts-symbols-mono has the first family, ttf-nerd-fonts-symbols the second
 FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
 
+# not in the font: icons/NAME-symbolic.svg
+DRAWN = {"video-display-desktop"}
+
 GLYPHS = {
     "view-list-details": "\U000F0279",  # md-format_list_bulleted
     "appointment-soon": "\U000F0150",  # md-clock_outline
@@ -39,7 +42,6 @@ GLYPHS = {
     "drive-harddisk": "\U000F02CA",  # md-harddisk
     "view-refresh": "\U000F0450",  # md-refresh
     "video-display": "\U000F0379",  # md-monitor
-    "video-display-desktop": "\U000F0E51",  # md-monitor_screenshot
     "dialog-information": "\U000F02FC",  # md-information
     "text-x-script": "\U000F0BC2",  # md-script_text
     "utilities-terminal": "\U000F018D",  # md-console
