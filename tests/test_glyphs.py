@@ -6,7 +6,7 @@ import unittest
 
 root = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(root, "lib", "mbwl-menu"))
-from mbwl_menu.glyphs import GLYPHS  # noqa: E402
+from mbwl_menu.glyphs import DRAWN, GLYPHS  # noqa: E402
 
 
 class GlyphTable(unittest.TestCase):
@@ -17,8 +17,8 @@ class GlyphTable(unittest.TestCase):
 
     def test_settings_icons_have_a_glyph(self):
         text = open(os.path.join(root, "lists", "settings.csv"), encoding="utf-8").read()
-        names = set(re.findall(r",([a-z][a-z0-9-]*)$", text, re.M))
-        self.assertFalse(names - set(GLYPHS), "icon names without a glyph")
+        names = set(re.findall(r",([a-z][a-z0-9-]*)(?:,,[a-z]+=\w+)?$", text, re.M))
+        self.assertFalse(names - set(GLYPHS) - DRAWN, "icon names without a glyph")
 
 
     def test_script_menu_icons_have_a_glyph(self):
@@ -31,7 +31,7 @@ class GlyphTable(unittest.TestCase):
                 text = open(f, encoding="utf-8", errors="ignore").read()
                 names |= set(re.findall(r"[,\"']([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?=[\"'\\\s}]|$)", text))
         other = {"format-icons", "format-muted", "media-title", "text-color", "text-ver-color", "text-clear-color", "text-wrong-color", "text-caps-lock-color", "edit-menu"}  # waybar, swaylock and menu keys
-        self.assertFalse({n for n in names if style.match(n)} - set(GLYPHS) - other)
+        self.assertFalse({n for n in names if style.match(n)} - set(GLYPHS) - DRAWN - other)
 
 
 if __name__ == "__main__":

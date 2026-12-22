@@ -245,18 +245,18 @@ Slideshow interval,^checkout(slideshow),appointment-soon
 Other...,mbwl-settings --do "mbwl-wallpaper slideshow interval" --tag slideshow,appointment-soon
 
 ^tag(cava)
+{cava_title}
+{cava_banner}
+Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" --tag cava,audio-x-generic,,button=1
 ^sep(Window)
-Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" --tag cava,audio-x-generic
-{cava:layer=normal} Normal window,mbwl-settings --do "mbwl-cavacfg set layer=normal" --tag cava,window
-{cava:layer=top} Always on top,mbwl-settings --do "mbwl-cavacfg set layer=top" --tag cava,go-top
-{cava:layer=below} Always below,mbwl-settings --do "mbwl-cavacfg set layer=below" --tag cava,go-bottom
+Position,^checkout(cavapos),window
 Size,^checkout(cavasize),view-fullscreen
 ^sep(Style)
 Bars or waves,^checkout(cavastyle),audio-x-generic
 Shader window,^pipe(mbwl-cavacfg --shaders),video-display
 ^sep(Color)
-{cava:follow} Follow desktop colors,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,preferences-desktop-theme
-Follow style,^checkout(cavafollow),preferences-desktop-theme
+{cava:follow} Follow desktop colors,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,video-display
+Desktop colors,^checkout(cavafollow),video-display-desktop
 Theme,^pipe(mbwl-cavacfg --themes),preferences-desktop-theme
 Own colors,^checkout(cavacolors),preferences-desktop-color
 ^sep(Bars)
@@ -278,6 +278,12 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 {cava_colors}
 ^tag(cavafollow)
 {cava_follow}
+
+^tag(cavapos)
+^sep(Position)
+{cava:layer=normal} Normal window,mbwl-settings --do "mbwl-cavacfg set layer=normal" --tag cavapos,window
+{cava:layer=top} Always on top,mbwl-settings --do "mbwl-cavacfg set layer=top" --tag cavapos,go-top
+{cava:layer=below} Always below,mbwl-settings --do "mbwl-cavacfg set layer=below" --tag cavapos,go-bottom
 
 ^tag(cavasize)
 ^sep(Height)

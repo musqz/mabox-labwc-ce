@@ -64,6 +64,8 @@ window {{ background: transparent; }}
   color: {rgba(cfg['color_sel_fg'])};
 }}
 .menu list row:selected label {{ color: {rgba(cfg['color_sel_fg'])}; }}
+.menu list row.button {{ border: 1px solid {edge}; min-height: {num(cfg, 'item_height') * 3 // 2}px; margin-top: 2px; margin-bottom: 4px; }}
+.menu list row.button:not(:selected) {{ background: {band}; }}
 .menu list row.banner {{ padding-left: 0; padding-right: 0; padding-bottom: 8px; }}
 .menu .bannerframe {{ border: {num(cfg, 'menu_border')}px solid {rgba(cfg['color_menu_border'])}; }}
 .menu .paneltitle label {{ color: {rgba(cfg['color_norm_fg'])}; }}
@@ -71,7 +73,7 @@ window {{ background: transparent; }}
 .menu list row.sep, .menu list row.sep label {{ color: {rgba(cfg['color_sep_fg'])}; min-height: {num(cfg, 'sep_height')}px; padding-top: 0; padding-bottom: 0; {title} }}
 .menu list row.sep.bar {{ background: {band}; border: 1px solid {edge}; border-radius: {max(num(cfg, 'item_radius'), 2)}px; min-height: {max(num(cfg, 'sep_height'), num(cfg, 'item_height'))}px; margin: 6px {ROW_MARGIN}px 2px {ROW_MARGIN}px; }}
 .menu list row.sep.bar label {{ color: {fg}; }}
-.menu list row label.glyph {{ color: {rgba(accent + " 100")}; }}
+.menu list row label.glyph, .menu list row image.glyph {{ color: {rgba(accent + " 100")}; }}
 .menu list row label.dot {{ color: {rgba(fg + " 45")}; }}
-.menu list row:selected label.glyph, .menu list row:selected label.dot {{ color: {rgba(cfg['color_sel_fg'])}; }}
+.menu list row:selected label.glyph, .menu list row:selected image.glyph, .menu list row:selected label.dot {{ color: {rgba(cfg['color_sel_fg'])}; }}
 """

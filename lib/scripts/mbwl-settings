@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
 import mbwl_cava  # noqa: E402
 import mbwl_conf  # noqa: E402
+import mbwl_header  # noqa: E402
 import mbwl_logo  # noqa: E402
 import mbwl_profile  # noqa: E402
 from mbwl_conky import strip  # noqa: E402
@@ -57,7 +58,7 @@ def render(header_on: bool = True, only: str = "") -> str:
     wanted = set(loaders) if not only else set(re.findall(r"\{(\w+):", text)) & set(loaders) | {"menu"}
     blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"),
                      "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
-                     "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
+                     "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": lambda: cava_banner() if header_on else "", "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
                      "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel, "{frame_colors}\n": frame_colors}
     # every status and generated block is a tool run of 30-60 ms: run them together
     with ThreadPoolExecutor(max_workers=20) as pool:
@@ -92,7 +93,7 @@ def add_back(text: str) -> str:
         cur = m.group(1) if m else cur
         for sub in re.findall(r"\^checkout\((\w+)\)", line):
             parent.setdefault(sub, cur)
-    return re.sub(r"^\^tag\((\w+)\)\n", lambda m: m.group(0) + (f'<<< back,mbwl-settings --do true --tag {parent[m.group(1)]},go-previous\n' if m.group(1) in parent else ""),
+    return re.sub(r"^\^tag\((\w+)\)\n(?:[^\n]*\bheader=1\b[^\n]*\n)?", lambda m: m.group(0) + (f'<<< back,mbwl-settings --do true --tag {parent[m.group(1)]},go-previous\n' if m.group(1) in parent else ""),
                   text, flags=re.M)
 
 
@@ -140,12 +141,22 @@ def greeter_colors() -> str:
     return out
 
 
+def cava_title() -> str:
+    return f"Cava,,{mbwl_logo.path()},,header=1 title=1\n"
+
+
+def cava_banner() -> str:
+    """The visualizer of the music menu, in the cava bar colors."""
+    line = mbwl_header.row("cava", bars=True, wallpaper=False).replace(" header=1", "")
+    return line + "\n" if line else ""
+
+
 def cava_follow() -> str:
     """The follow styles and directions, each with the desktop colors it gives."""
     def row(key: str, value: str, label: str, icon: str, *args: str) -> str:
         colors = mbwl_cava.follow_stops(*args)
         return f'{{cava:{key}={value}}} {strip(colors)}  {label},mbwl-settings --do "mbwl-cavacfg set {key}={value}" --tag cavafollow,{icon}\n'
-    out = "^sep(Follow style)\n"
+    out = "^sep(Desktop colors)\n"
     for style, label in (("mono", "Mono: accent"), ("duo", "Duo: accent and text")):
         out += row("follow_style", style, label, "preferences-desktop-theme", style)
     style = mbwl_cava.mbwl_conf.section("cava").get("follow_style", mbwl_cava.DEFAULTS["follow_style"])

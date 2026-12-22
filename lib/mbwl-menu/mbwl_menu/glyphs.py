@@ -3,6 +3,12 @@
 # ttf-nerd-fonts-symbols-mono has the first family, ttf-nerd-fonts-symbols the second
 FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
 
+# not in the font: icons/NAME-symbolic.svg
+DRAWN = {"video-display-desktop"}
+
+# names no icon theme is sure to have, for menus without the glyph font
+THEME_FALLBACK = {"pacman": "system-software-update", "ghost": "system-software-update"}
+
 GLYPHS = {
     "view-list-details": "\U000F0279",  # md-format_list_bulleted
     "appointment-soon": "\U000F0150",  # md-clock_outline
@@ -102,6 +108,10 @@ GLYPHS = {
     "emblem-favorite": "\U000F02D1",  # md-heart
     "color-picker": "\U000F020B",  # md-eyedropper_variant
     "help-about": "\U000F0625",  # md-help_circle_outline
+    "pacman": "\U000F0BAF",  # md-pac_man
+    "ghost": "\U000F02A0",  # md-ghost
+    "package-x-generic": "\U000F03D6",  # md-package_variant
+    "applications-internet": "\U000F01E7",  # md-earth
     "folder-open": "\U000F0770",  # md-folder_open
     "format-justify-left": "\U000F0262",  # md-format_align_left
     "format-justify-center": "\U000F0260",  # md-format_align_center

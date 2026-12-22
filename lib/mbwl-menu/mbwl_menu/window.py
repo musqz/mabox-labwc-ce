@@ -14,7 +14,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Pango", "1.0")
 gi.require_version("PangoCairo", "1.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
 
 from . import glyphs, theme  # noqa: E402
 from .config import num  # noqa: E402
@@ -641,7 +641,7 @@ class MenuWindow(Gtk.Window):
 
     @staticmethod
     def is_static(it: Item) -> bool:
-        return it.kind == "sep" or bool(re.search(r"\b(banner|swatch)=", it.meta))
+        return it.kind == "sep" or bool(re.search(r"\b(banner|swatch)=|\btitle=1\b", it.meta))
 
     def _static_row(self, it: Item, col_width: int) -> Gtk.ListBoxRow:
         """Image banner (banner=1: icon is an image path) or color strip (swatch=#rrggbb,...), not selectable."""
@@ -680,6 +680,10 @@ class MenuWindow(Gtk.Window):
         return row
 
     def _row(self, it: Item, col_width: int) -> Gtk.ListBoxRow:
+        if self.is_header(it) and re.search(r"\btitle=1\b", it.meta):  # a submenu title, shown in a flyout
+            row = Gtk.ListBoxRow(selectable=False, activatable=False)
+            row.add(self.title_widget(it))
+            return row
         if it.kind != "sep" and self.is_static(it):
             return self._static_row(it, col_width)
         row = Gtk.ListBoxRow()
@@ -715,14 +719,16 @@ class MenuWindow(Gtk.Window):
         m = re.search(r"\bsize=(\d+)", it.meta)
         if m:
             size = int(m.group(1))
-        if self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
+        if it.icon in glyphs.DRAWN and size:
+            icon = self._drawn(it.icon, size)
+        elif self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
             # a name without a glyph leaves an empty slot: only the start menu shows icon theme images
             if it.icon == "text-x-generic":  # a plain entry gets a dot, icons stay for sections
                 icon = self._glyph("\u2022", size, "dot")
             else:
                 icon = self._glyph(glyphs.GLYPHS[it.icon], size, "glyph") if it.icon in glyphs.GLYPHS else None
         else:
-            icon = self._icon(it.icon, size) if it.icon and size else None
+            icon = self._icon(glyphs.THEME_FALLBACK.get(it.icon, it.icon), size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
@@ -735,6 +741,9 @@ class MenuWindow(Gtk.Window):
             box.pack_start(label, True, True, 0)
         if it.submenu:
             box.pack_end(Gtk.Label(label="▸"), False, False, 0)
+        if re.search(r"\bbutton=1\b", it.meta):  # a main action: framed, icon and label centered
+            row.get_style_context().add_class("button")
+            box.set_halign(Gtk.Align.CENTER)
         row.add(box)
         return row
 
@@ -773,6 +782,16 @@ class MenuWindow(Gtk.Window):
         if css:
             label.get_style_context().add_class(css)
         return label
+
+    @staticmethod
+    def _drawn(name: str, size: int) -> Gtk.Image:
+        """An icon the font lacks; GTK recolors a -symbolic file with the text color."""
+        path = os.path.join(os.path.dirname(__file__), "icons", name + "-symbolic.svg")
+        image = Gtk.Image.new_from_gicon(Gio.FileIcon.new(Gio.File.new_for_path(path)), Gtk.IconSize.MENU)
+        image.set_pixel_size(round(size * 0.9))
+        image.set_size_request(size, size)
+        image.get_style_context().add_class("glyph")
+        return image
 
     @staticmethod
     def _icon(name: str, size: int) -> Gtk.Image | None:
