@@ -6,6 +6,9 @@ FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
 # not in the font: icons/NAME-symbolic.svg
 DRAWN = {"video-display-desktop"}
 
+# names no icon theme is sure to have, for menus without the glyph font
+THEME_FALLBACK = {"pacman": "system-software-update", "ghost": "system-software-update"}
+
 GLYPHS = {
     "view-list-details": "\U000F0279",  # md-format_list_bulleted
     "appointment-soon": "\U000F0150",  # md-clock_outline

@@ -17,7 +17,7 @@ class GlyphTable(unittest.TestCase):
 
     def test_settings_icons_have_a_glyph(self):
         text = open(os.path.join(root, "lists", "settings.csv"), encoding="utf-8").read()
-        names = set(re.findall(r",([a-z][a-z0-9-]*)$", text, re.M))
+        names = set(re.findall(r",([a-z][a-z0-9-]*)(?:,,[a-z]+=\w+)?$", text, re.M))
         self.assertFalse(names - set(GLYPHS) - DRAWN, "icon names without a glyph")
 
 

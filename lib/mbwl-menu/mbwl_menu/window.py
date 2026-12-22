@@ -641,7 +641,7 @@ class MenuWindow(Gtk.Window):
 
     @staticmethod
     def is_static(it: Item) -> bool:
-        return it.kind == "sep" or bool(re.search(r"\b(banner|swatch)=", it.meta))
+        return it.kind == "sep" or bool(re.search(r"\b(banner|swatch)=|\btitle=1\b", it.meta))
 
     def _static_row(self, it: Item, col_width: int) -> Gtk.ListBoxRow:
         """Image banner (banner=1: icon is an image path) or color strip (swatch=#rrggbb,...), not selectable."""
@@ -680,12 +680,12 @@ class MenuWindow(Gtk.Window):
         return row
 
     def _row(self, it: Item, col_width: int) -> Gtk.ListBoxRow:
-        if it.kind != "sep" and self.is_static(it):
-            return self._static_row(it, col_width)
         if self.is_header(it) and re.search(r"\btitle=1\b", it.meta):  # a submenu title, shown in a flyout
             row = Gtk.ListBoxRow(selectable=False, activatable=False)
             row.add(self.title_widget(it))
             return row
+        if it.kind != "sep" and self.is_static(it):
+            return self._static_row(it, col_width)
         row = Gtk.ListBoxRow()
         if it.kind == "sep":
             row.get_style_context().add_class("sep")
@@ -719,16 +719,16 @@ class MenuWindow(Gtk.Window):
         m = re.search(r"\bsize=(\d+)", it.meta)
         if m:
             size = int(m.group(1))
-        if self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
+        if it.icon in glyphs.DRAWN and size:
+            icon = self._drawn(it.icon, size)
+        elif self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
             # a name without a glyph leaves an empty slot: only the start menu shows icon theme images
             if it.icon == "text-x-generic":  # a plain entry gets a dot, icons stay for sections
                 icon = self._glyph("\u2022", size, "dot")
-            elif it.icon in glyphs.DRAWN:
-                icon = self._drawn(it.icon, size)
             else:
                 icon = self._glyph(glyphs.GLYPHS[it.icon], size, "glyph") if it.icon in glyphs.GLYPHS else None
         else:
-            icon = self._icon(it.icon, size) if it.icon and size else None
+            icon = self._icon(glyphs.THEME_FALLBACK.get(it.icon, it.icon), size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
