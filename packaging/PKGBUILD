@@ -62,6 +62,7 @@ package() {
   install -Dm644 "$root"/lists/lock-themes/*.theme -t "$share/lock-themes"
   install -Dm644 "$root"/configs/bar-presets/*.conf -t "$share/bar-presets"
   install -Dm644 "$root/configs/themes/Musbox/openbox-3/themerc" -t "$pkgdir/usr/share/themes/Musbox/openbox-3"
+  install -Dm644 "$root"/configs/wallpapers/*.png -t "$pkgdir/usr/share/backgrounds/musbox"
   install -dm755 "$share/config" "$share/conky"
   cp -r "$root/configs/conky/." "$share/conky/"
   cp -r "$root/configs/musbox/." "$share/config/"
