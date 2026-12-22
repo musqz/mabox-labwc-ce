@@ -584,13 +584,15 @@ Lock now,mbwl-lock,system-lock-screen
 Themes,^checkout(locktheme),preferences-desktop-theme
 ^sep(Background)
 {lock:background=color} Session color,mbwl-settings --do "mbwl-lockcfg set background=color" --tag lock,preferences-desktop-theme
+{lock:background=screenshot} Live screen blurred (swaylock-effects),mbwl-settings --do "mbwl-lockcfg set background=screenshot" --tag lock,video-display
+^sep(Wallpaper)
 {lock:background=wallpaper} Wallpaper,mbwl-settings --do "mbwl-lockcfg set background=wallpaper" --tag lock,preferences-desktop-wallpaper
 {lock:background=blur} Blurred wallpaper,mbwl-settings --do "mbwl-lockcfg set background=blur" --tag lock,preferences-desktop-wallpaper
-{lock:background=screenshot} Live screen blurred (swaylock-effects),mbwl-settings --do "mbwl-lockcfg set background=screenshot" --tag lock,video-display
-Blur strength,^checkout(lockblur),zoom-in
-Darken wallpaper,^checkout(lockdim),preferences-desktop-color
 Pick wallpaper...,mbwl-settings --do "mbwl-lockcfg pick" --tag lock,preferences-desktop-wallpaper
 Use the desktop wallpaper,mbwl-settings --do "mbwl-lockcfg set wallpaper=" --tag lock,edit-undo
+^sep(Effect)
+Blur strength,^checkout(lockblur),zoom-in
+Darken wallpaper,^checkout(lockdim),preferences-desktop-color
 Wallpaper fit,^checkout(lockfit),zoom-fit-best
 ^sep(Show)
 {lock:indicator} Ring always visible,mbwl-settings --do "mbwl-lockcfg toggle indicator" --tag lock,system-lock-screen
