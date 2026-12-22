@@ -453,10 +453,6 @@ def write_bar_css(c: dict[str, str]) -> None:
         fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), css))
 
 
-def restart_bar() -> None:
-    subprocess.run(["pkill", "-USR2", "-x", "waybar"], check=False)
-
-
 def ansi(c: dict[str, str]) -> list[str]:
     """Eight normal ANSI colors: fixed hues at the lightness and saturation of the accent."""
     _, sat, lit = hsl(c["accent"])
@@ -568,7 +564,7 @@ def set_logo(args: list[str]) -> None:
     mbwl_conf.save("colors", sec)
     if write_logos(mbwl_profile.desktop()):  # a conky that was rewritten has to start again
         mbwl_conf.restart_conky()
-    restart_bar()
+    mbwl_conf.refresh_bar_images()
 
 
 def desktop_hex(role: str) -> str:
@@ -621,7 +617,7 @@ def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
         subprocess.run([os.path.join(HERE, "mbwl-conky"), "recolor"], check=False)
         mbwl_conf.restart_conky()
         subprocess.run([os.path.join(HERE, "mbwl-notifycfg"), "reload"], check=False, stderr=subprocess.DEVNULL)
-        restart_bar()
+        mbwl_conf.refresh_bar_images()  # waybar reads a changed style.css by itself
         if shutil.which("mbwl-volume"):
             subprocess.run(["mbwl-volume", "restart"], check=False)  # wob takes its colors at start
 
@@ -644,13 +640,16 @@ def write_wpthumb(img: str) -> None:
 
 
 def set_wall(img: str) -> None:
-    write_wpthumb(img)
-    subprocess.run(["pkill", "-x", "swaybg"], check=False)
+    old = subprocess.run(["pgrep", "-x", "swaybg"], capture_output=True, text=True, check=False).stdout.split()
     try:
         subprocess.Popen(["swaybg", "-i", img, "-m", "fill"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError as exc:
         sys.exit(f"mbwl-colors: swaybg failed: {exc}")
+    if old:  # the old one stays until the new one has painted, else the screen flashes black
+        subprocess.Popen(["sh", "-c", 'sleep 1; kill "$@"', "sh", *old], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    write_wpthumb(img)
 
 
 def conf_value(key: str) -> str:
@@ -722,17 +721,24 @@ def main(argv: list[str]) -> None:
         img = os.path.abspath(os.path.expanduser(rest[0]))
         if not os.path.isfile(img):
             sys.exit(f"mbwl-colors: no such file: {img}")
-        if reload:
-            set_wall(img)  # first: the bar restart below can end a click started from the bar
         button = bar_button()
         if button:
-            subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon", img], check=False)  # before the bar restarts
-        if autotheme_on():
-            apply(derive(wall_colors(img), True, current_style()), "wallpaper", img, reload)
+            subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon", img], check=False)
+        auto = autotheme_on()
+        try:  # the slow part comes first, so wallpaper and colors change together
+            colors = derive(wall_colors(img), True, current_style()) if auto else None
+        except Exception:
+            if reload:
+                set_wall(img)
+            raise
+        if reload:
+            set_wall(img)
+        if colors:
+            apply(colors, "wallpaper", img, reload)
         else:
             restore_files(img)
             if button and reload and os.environ.get("WAYLAND_DISPLAY"):
-                restart_bar()
+                mbwl_conf.refresh_bar_images()
     elif cmd == "pal" and rest:
         apply(derive(pal_colors(find_pal(rest[0])), False), "palette:" + rest[0], saved_wall(), reload)
     elif cmd == "style" and len(rest) <= 1:

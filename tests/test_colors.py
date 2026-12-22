@@ -64,7 +64,7 @@ class LogosTest(unittest.TestCase):
 
     def test_set_logo_saves_and_rewrites(self):
         with mock.patch.object(mc.mbwl_conf, "section", side_effect=lambda n: {"logo_reverse": "false"}), mock.patch.object(mc.mbwl_conf, "save") as save, \
-                mock.patch.object(mc, "write_logos", return_value=False) as logos, mock.patch.object(mc, "restart_bar") as bar, \
+                mock.patch.object(mc, "write_logos", return_value=False) as logos, mock.patch.object(mc.mbwl_conf, "refresh_bar_images") as bar, \
                 mock.patch.object(mc.mbwl_conf, "restart_conky"):
             mc.set_logo(["reverse"])
             mc.set_logo(["fg", "#AABBCC".lower()])
@@ -77,13 +77,18 @@ class LogosTest(unittest.TestCase):
         c = {"accent": "#1", "fg": "#2"}
         for display, calls in (("wayland-1", 1), ("", 0)):
             with mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": display}), mock.patch.object(mc, "write_all"), mock.patch.object(mc, "write_logos") as logos, \
-                    mock.patch.object(mc.subprocess, "run"), mock.patch.object(mc, "restart_bar"), mock.patch.object(mc.mbwl_conf, "restart_conky"):
+                    mock.patch.object(mc.subprocess, "run"), mock.patch.object(mc.mbwl_conf, "refresh_bar_images"), mock.patch.object(mc.mbwl_conf, "restart_conky"):
                 mc.apply(c, "wallpaper", "/w.png", True)
             self.assertEqual(logos.call_count, calls)
 
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_the_old_swaybg_stays_until_the_new_one_has_painted(self):
+        pgrep = mock.Mock(stdout="11\n12\n")
+        with mock.patch.object(mc.subprocess, "run", return_value=pgrep), mock.patch.object(mc.subprocess, "Popen") as popen, \
+                mock.patch.object(mc, "write_wpthumb"):
+            mc.set_wall("/w.png")
+        new, later = (c.args[0] for c in popen.call_args_list)
+        self.assertEqual(new[:3], ["swaybg", "-i", "/w.png"])
+        self.assertEqual((later[2], later[-2:]), ('sleep 1; kill "$@"', ["11", "12"]))
 
 
 class NotifyStyleTest(unittest.TestCase):
@@ -339,3 +344,7 @@ class BlockContrastTest(unittest.TestCase):
                 col = mc.block_color(c, t)
                 self.assertGreaterEqual(mc.contrast(col, c["fg"]), 4.5, (c, t))
                 self.assertNotEqual(col, c["bg"])
+
+
+if __name__ == "__main__":
+    unittest.main()

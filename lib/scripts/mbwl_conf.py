@@ -77,6 +77,14 @@ def font_families() -> list[str]:
     return sorted({f for f in out.splitlines() if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", f)}, key=str.lower)
 
 
+# waybar redraws the bar's image buttons (logo, wallpaper) on SIGRTMIN+this
+BAR_SIGNAL = 8
+
+
+def refresh_bar_images() -> None:
+    subprocess.run(["pkill", f"-RTMIN+{BAR_SIGNAL}", "-x", "waybar"], check=False)
+
+
 # the generated session lines wait 0.5 s per conky; 0.1 s still paints them all. Other lines stay as they are.
 START_SESSION = r'''s=$(sed 's/& sleep \.5$/\& sleep .1/' "$1"); [ -n "$s" ] || exec sh "$1"; exec sh -c "$s" "$1"'''
 

@@ -125,7 +125,7 @@ def wallpaper_module(size: int) -> dict:
     if not os.path.isfile(wp):
         wp = "mbwl-wallpaper"
     wp = shlex.quote(wp)
-    return {"path": ICON, "size": size, "tooltip": False, "on-click": f"{wp} click left", "on-click-right": f"{wp} click right",
+    return {"path": ICON, "size": size, "signal": mbwl_conf.BAR_SIGNAL, "tooltip": False, "on-click": f"{wp} click left", "on-click-right": f"{wp} click right",
             "on-scroll-up": f"{wp} click up", "on-scroll-down": f"{wp} click down"}
 
 
@@ -258,7 +258,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     """One waybar bar per screen: the width is a percentage of that screen."""
     sc = float(cfg["scale"])
     icon, start = round(20 * sc), round(24 * sc)
-    left: dict[str, dict] = {"image#startmenu": {"path": icon_file(logo_icon(), start), "size": start, "on-click": "mbwl-menu", "tooltip": False}}
+    left: dict[str, dict] = {"image#startmenu": {"path": icon_file(logo_icon(), start), "size": start, "signal": mbwl_conf.BAR_SIGNAL, "on-click": "mbwl-menu", "tooltip": False}}
     if cfg["launchers"] == "true":
         left.update(launcher_modules(icon))
     if cfg["wallpaper"] == "true":
@@ -324,7 +324,7 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     margin = int(cfg["margin"]) if cfg["floating"] == "true" else 0
     edge = cfg["edge"]
     base = {"layer": "bottom" if cfg["layer"] == "background" else cfg["layer"], "position": edge, "height": int(cfg["thickness"]),
-            "spacing": 0, "modules-left": list(left), "modules-right": list(right), **left, **right}
+            "spacing": 0, "reload_style_on_change": True, "modules-left": list(left), "modules-right": list(right), **left, **right}
     if cfg["output"] != "*":
         screen_list = [s for s in screen_list if s[0] == cfg["output"]] or [(cfg["output"], 0)]
     full = int(cfg["width"]) == 100
