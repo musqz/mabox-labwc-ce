@@ -406,7 +406,7 @@ class SettingsTest(unittest.TestCase):
         with mock.patch.object(ck, "colors_module") as cm:
             cm.return_value.logo_settings.return_value = ("follow", "#112233", True)
             out = ck.menu_csv(path, "logo")
-        self.assertIn(ck.radio(True) + "Foreground: follow desktop colors,", out)
+        self.assertIn(ck.radio(True) + "Foreground: default,", out)
         self.assertIn(ck.radio(True) + "Background: pick a color...,", out)
         self.assertIn("Reverse,", out)
         with mock.patch.object(ck.mbwl_logo, "style", return_value="musbox"):

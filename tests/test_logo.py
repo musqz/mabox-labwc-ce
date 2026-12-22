@@ -48,13 +48,21 @@ class LogoTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             mbwl_logo.add(os.path.join(self.tmp.name, "missing.svg"))
 
-    def test_the_sparrow_follows_the_colors(self):
-        mbwl_logo.write_logo("#112233", "#445566")
-        body = open(mbwl_logo.path(), encoding="utf-8").read()
-        ET.fromstring(body)
-        self.assertIn('fill="#112233"', body)
+    def test_default_is_orange_and_picked_colors_replace_it(self):
+        def read(*args):
+            mbwl_logo.write_logo(*args)
+            with open(mbwl_logo.path(), encoding="utf-8") as f:
+                body = f.read()
+            ET.fromstring(body)
+            self.assertNotIn("{", body)
+            return body
+
+        self.assertIn('stop-color="#ff2d00"', read())
+        body = read("#112233", "#445566")
+        self.assertIn('opacity="1"', body)
         self.assertIn('fill="#445566"', body)
-        self.assertNotIn("{", body)
+        self.assertIn('fill="#112233" mask=', body)
+        self.assertIn('fill="#112233"/>', read("#112233", "#445566", True))
 
     def test_unknown_style(self):
         with self.assertRaises(ValueError):

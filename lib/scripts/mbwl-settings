@@ -119,7 +119,7 @@ def workspace_icons() -> str:
 
 
 def logo_panel() -> str:
-    """Submenu: the sparrow, your own SVG and its removal."""
+    """Submenu: the MUS tile, your own SVG and its removal."""
     have = mbwl_logo.status()["custom"] == "true"
     out = "^tag(logo)\n^sep(Logo)\n"
     for name, label in mbwl_logo.LABELS.items():

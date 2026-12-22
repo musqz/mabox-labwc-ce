@@ -1,6 +1,6 @@
-"""The logo of the settings panel, exit menu and bar: the Musbox sparrow or your own SVG.
+"""The logo of the settings panel, exit menu and bar: the MUS tile or your own SVG.
 
-[logo] style = musbox (default) | custom in mbwl.conf. mbwl-colors writes the sparrow in the accent color on dark grey.
+[logo] style = musbox (default) | custom in mbwl.conf. mbwl-colors writes the tile: orange, or the picked logo colors.
 """
 import glob
 import os
@@ -13,27 +13,26 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
 
 LABELS = {"musbox": "Musbox", "custom": "Custom"}
-MUS = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="34" fill="{accent}"/>
-  <rect x="14" y="14" width="228" height="228" rx="22" fill="{surface}"/>
-  <clipPath id="c"><rect x="14" y="14" width="228" height="228" rx="22"/></clipPath>
-  <g clip-path="url(#c)">
-  <path fill="{accent}" d="M131 52C78 52 44 92 44 138C44 156 50 168 58 178C44 196 34 220 30 250H131Z"/>
-  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" d="M131 52C78 52 44 92 44 138C44 156 50 168 58 178C44 196 34 220 30 250H131Z"/></g>
-  <path fill="{surface}" d="M50 142C66 132 92 138 112 154C118 168 112 182 100 186C76 190 54 170 50 142Z"/>
-  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{surface}" d="M50 142C66 132 92 138 112 154C118 168 112 182 100 186C76 190 54 170 50 142Z"/></g>
-  <path fill="{accent}" d="M131 114C110 104 72 102 48 126C68 130 86 152 131 156Z"/>
-  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" d="M131 114C110 104 72 102 48 126C68 130 86 152 131 156Z"/></g>
-  <circle cx="86" cy="122" r="18" fill="{surface}"/><circle cx="86" cy="122" r="12" fill="{accent}"/><circle cx="86" cy="122" r="7" fill="{surface}"/>
-  <g transform="matrix(-1 0 0 1 256 0)"><circle cx="86" cy="122" r="18" fill="{surface}"/><circle cx="86" cy="122" r="12" fill="{accent}"/><circle cx="86" cy="122" r="7" fill="{surface}"/></g>
-  <path fill="{accent}" d="M131 166L110 168C94 184 92 208 104 224C114 220 122 226 131 226Z"/>
-  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" d="M131 166L110 168C94 184 92 208 104 224C114 220 122 226 131 226Z"/></g>
-  <path fill="{accent}" stroke="{surface}" stroke-width="5" stroke-linejoin="round" d="M128 128C118 132 108 146 104 154C112 166 120 172 128 176"/>
-  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" stroke="{surface}" stroke-width="5" stroke-linejoin="round" d="M128 128C118 132 108 146 104 154C112 166 120 172 128 176"/></g>
-  <path fill="none" stroke="{surface}" stroke-width="3" stroke-linecap="round" d="M108 155Q118 160 128 160"/>
-  <g transform="matrix(-1 0 0 1 256 0)"><path fill="none" stroke="{surface}" stroke-width="3" stroke-linecap="round" d="M108 155Q118 160 128 160"/></g>
-  </g>
-</svg>
+MUS = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 22 22">
+  <defs>
+  <linearGradient id="g" x1="11" y1="22" x2="11" y2="0" gradientUnits="userSpaceOnUse">
+    <stop stop-color="{lo}"/>
+    <stop offset="1" stop-color="{hi}"/></linearGradient>
+  <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="22" height="22">
+  <rect x="3" y="3" width="16" height="7.6" rx="1.2" fill="white"/>
+  <rect x="7" y="5.8" width="1.6" height="5" fill="black"/>
+  <rect x="13.4" y="5.8" width="1.6" height="5" fill="black"/>
+  <rect x="10.2" y="2.9" width="1.6" height="3.2" fill="black"/>
+  <rect x="3" y="12" width="7.5" height="7" rx="1.2" fill="white"/>
+  <rect x="5.95" y="11.9" width="1.6" height="5" fill="black"/>
+  <rect x="11.5" y="12" width="7.5" height="7" rx="1.2" fill="white"/>
+  <rect x="14.2" y="13.8" width="4.9" height="1.2" fill="black"/>
+  <rect x="11.4" y="16" width="4.9" height="1.2" fill="black"/>
+  </mask>
+  </defs>
+  <path opacity="{opacity}" d="M0 11C0 5.81 0 3.22 1.61 1.61C3.22 0 5.81 0 11 0C16.19 0 18.78 0 20.39 1.61C22 3.22 22 5.81 22 11C22 16.19 22 18.78 20.39 20.39C18.78 22 16.19 22 11 22C5.81 22 3.22 22 1.61 20.39C0 18.78 0 16.19 0 11Z" fill="{tile}"/>
+  <rect width="22" height="22" fill="{letters}" mask="url(#m)"/>
+  </svg>
 """
 
 
@@ -50,11 +49,16 @@ def logo_file() -> str:
     return os.path.join(data_dir(), "logo-musbox.svg")
 
 
-def write_logo(accent: str, surface: str) -> None:
+def write_logo(fg: str = "", bg: str = "", reverse: bool = False) -> None:
+    """Letters and tile in fg and bg; "" is the orange gradient, which makes the tile see-through."""
+    paints = [fg or "url(#g)", bg or "url(#g)"]
+    if reverse:
+        paints.reverse()
+    opacity = "1" if bg or reverse else "0.4"
     os.makedirs(data_dir(), exist_ok=True)
     tmp = f"{logo_file()}.{os.getpid()}.tmp"  # readers must not see a half-written file
     with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(MUS.format(accent=accent, surface=surface))
+        fh.write(MUS.format(lo="#ff2d00", hi="#ffb340", letters=paints[0], tile=paints[1], opacity=opacity))
     os.replace(tmp, logo_file())
 
 
@@ -64,7 +68,7 @@ def style() -> str:
 
 
 def path(s: str = "") -> str:
-    """The file to show (of style s, else of the chosen style; the sparrow stands in for a missing one), or "" when there is none."""
+    """The file to show (of style s, else of the chosen style; the MUS tile stands in for a missing one), or "" when there is none."""
     own = custom_file() if (s or style()) == "custom" else logo_file()
     if os.path.isfile(own):
         return own
