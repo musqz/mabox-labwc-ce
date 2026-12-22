@@ -1,6 +1,6 @@
-"""The Mabox logo of the settings panel, exit menu and bar: a themed style or your own SVG.
+"""The logo of the settings panel, exit menu and bar: the Musbox sparrow or your own SVG.
 
-[logo] style = ce (default) | square | 3d | circle | custom in mbwl.conf. The themed files in ~/.icons are written by mabox-logo.
+[logo] style = musbox (default) | custom in mbwl.conf. mbwl-colors writes the sparrow in the desktop colors.
 """
 import glob
 import os
@@ -12,14 +12,27 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
 
-STYLES = {"square": "mabox-logo-square.svg", "3d": "mabox-logo-3d.svg", "circle": "mabox-logo-circle.svg"}
-LABELS = {"square": "Square", "3d": "3D", "circle": "Circle", "ce": "CE", "custom": "Custom"}
-CE = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
-  <rect width="256" height="256" fill="{surface}"/>
-  <path fill="{accent}" d="M80 240H16V16h224v224h-64V80h-16v160H96V80H80z"/>
-  <path fill="{surface}" d="M0 0v256h256V0Zm16 16h224v224h-64V80h-16v160H96V80H80v160H16Z"/>
-  <rect x="28" y="150" width="200" height="68" rx="6" fill="{surface}"/>
-  <text x="128" y="208" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="62" font-weight="700" letter-spacing="6" text-anchor="middle" fill="{accent}">CE</text>
+LABELS = {"musbox": "Musbox", "custom": "Custom"}
+MUS = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="34" fill="{accent}"/>
+  <rect x="14" y="14" width="228" height="228" rx="22" fill="{surface}"/>
+  <clipPath id="c"><rect x="14" y="14" width="228" height="228" rx="22"/></clipPath>
+  <g clip-path="url(#c)">
+  <path fill="{accent}" d="M131 52C78 52 44 92 44 138C44 156 50 168 58 178C44 196 34 220 30 250H131Z"/>
+  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" d="M131 52C78 52 44 92 44 138C44 156 50 168 58 178C44 196 34 220 30 250H131Z"/></g>
+  <path fill="{surface}" d="M50 142C66 132 92 138 112 154C118 168 112 182 100 186C76 190 54 170 50 142Z"/>
+  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{surface}" d="M50 142C66 132 92 138 112 154C118 168 112 182 100 186C76 190 54 170 50 142Z"/></g>
+  <path fill="{accent}" d="M131 114C110 104 72 102 48 126C68 130 86 152 131 156Z"/>
+  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" d="M131 114C110 104 72 102 48 126C68 130 86 152 131 156Z"/></g>
+  <circle cx="86" cy="122" r="16" fill="{surface}"/><circle cx="89" cy="123" r="11" fill="{accent}"/><circle cx="93" cy="119" r="3.5" fill="{surface}"/>
+  <g transform="matrix(-1 0 0 1 256 0)"><circle cx="86" cy="122" r="16" fill="{surface}"/><circle cx="89" cy="123" r="11" fill="{accent}"/><circle cx="93" cy="119" r="3.5" fill="{surface}"/></g>
+  <path fill="{accent}" d="M131 166L110 168C94 184 92 208 104 224C114 220 122 226 131 226Z"/>
+  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" d="M131 166L110 168C94 184 92 208 104 224C114 220 122 226 131 226Z"/></g>
+  <path fill="{accent}" stroke="{surface}" stroke-width="5" stroke-linejoin="round" d="M128 128C118 132 108 146 104 154C112 166 120 172 128 176"/>
+  <g transform="matrix(-1 0 0 1 256 0)"><path fill="{accent}" stroke="{surface}" stroke-width="5" stroke-linejoin="round" d="M128 128C118 132 108 146 104 154C112 166 120 172 128 176"/></g>
+  <path fill="none" stroke="{surface}" stroke-width="3" stroke-linecap="round" d="M108 155Q118 160 128 160"/>
+  <g transform="matrix(-1 0 0 1 256 0)"><path fill="none" stroke="{surface}" stroke-width="3" stroke-linecap="round" d="M108 155Q118 160 128 160"/></g>
+  </g>
 </svg>
 """
 
@@ -33,30 +46,29 @@ def data_dir() -> str:
     return os.path.dirname(custom_file())
 
 
-def ce_file() -> str:
-    return os.path.join(data_dir(), "logo-ce.svg")
+def logo_file() -> str:
+    return os.path.join(data_dir(), "logo-musbox.svg")
 
 
-def write_ce(accent: str, surface: str) -> None:
+def write_logo(accent: str, surface: str) -> None:
     os.makedirs(data_dir(), exist_ok=True)
-    tmp = f"{ce_file()}.{os.getpid()}.tmp"  # readers must not see a half-written file
+    tmp = f"{logo_file()}.{os.getpid()}.tmp"  # readers must not see a half-written file
     with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(CE.format(accent=accent, surface=surface))
-    os.replace(tmp, ce_file())
+        fh.write(MUS.format(accent=accent, surface=surface))
+    os.replace(tmp, logo_file())
 
 
 def style() -> str:
-    s = mbwl_conf.get("logo", "style", "ce")
-    return s if s in LABELS else "ce"
+    s = mbwl_conf.get("logo", "style", "musbox")
+    return s if s in LABELS else "musbox"
 
 
 def path(s: str = "") -> str:
-    """The file to show (of style s, else of the chosen style; the square logo stands in for a missing one), or "" when there is none."""
-    own = {"custom": custom_file(), "ce": ce_file()}.get(s or style(), os.path.join(os.path.expanduser("~/.icons"), STYLES.get(s or style(), "")))
+    """The file to show (of style s, else of the chosen style; the sparrow stands in for a missing one), or "" when there is none."""
+    own = custom_file() if (s or style()) == "custom" else logo_file()
     if os.path.isfile(own):
         return own
-    square = os.path.join(os.path.expanduser("~/.icons"), STYLES["square"])
-    return square if not s and os.path.isfile(square) else ""
+    return logo_file() if not s and os.path.isfile(logo_file()) else ""
 
 
 def use(name: str) -> None:
@@ -64,11 +76,11 @@ def use(name: str) -> None:
         raise ValueError("no custom logo yet: mbwl-logo add FILE.svg")
     if name not in LABELS:
         raise ValueError(f"unknown style {name}: use {', '.join(LABELS)}")
-    if name == "ce" and not os.path.isfile(ce_file()):
+    if name == "musbox" and not os.path.isfile(logo_file()):
         try:
             subprocess.run(["mbwl-colors", "refresh"], check=False, capture_output=True, timeout=60)
         except (OSError, subprocess.SubprocessError) as exc:
-            raise ValueError(f"could not make the CE logo: {exc}") from exc
+            raise ValueError(f"could not make the logo: {exc}") from exc
     mbwl_conf.save("logo", {"style": name})
 
 
@@ -88,7 +100,7 @@ def remove() -> None:
     except OSError:
         pass
     if style() == "custom":
-        use("ce")
+        use("musbox")
 
 
 def pick() -> str:

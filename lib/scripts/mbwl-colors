@@ -435,19 +435,10 @@ def logo_settings() -> tuple[str, str, bool]:
 
 
 def write_logos(c: dict[str, str]) -> bool:
-    """The Mabox logos in ~/.icons (conky, bar, menus) have two colors; they follow the accent and text colors unless set."""
+    """The logo has two colors: the accent and the text color unless set."""
     fg, bg, reverse = logo_settings()
-    inner, outer = (c["accent"] if fg == "follow" else fg), (c["fg"] if bg == "follow" else bg)
-    if reverse:
-        inner, outer = outer, inner
-    # the CE logo: the accent on the panel color
-    ce_in, ce_out = (c["accent"] if fg == "follow" else fg), (c["bg_alt"] if bg == "follow" else bg)
-    mbwl_logo.write_ce(*((ce_out, ce_in) if reverse else (ce_in, ce_out)))
-    if shutil.which("mabox-logo"):
-        try:
-            subprocess.run(["mabox-logo", "colors", inner, outer], check=False, capture_output=True, timeout=20)
-        except (OSError, subprocess.SubprocessError):
-            pass
+    accent, surface = (c["accent"] if fg == "follow" else fg), (c["fg"] if bg == "follow" else bg)
+    mbwl_logo.write_logo(*((surface, accent) if reverse else (accent, surface)))
     return mbwl_logo.sync_conky()
 
 
