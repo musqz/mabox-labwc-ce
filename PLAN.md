@@ -154,7 +154,7 @@ Doel: `mbwl-menu` gedraagt zich als jgmenu in Mabox.
 Doel: de Mabox-wallpaperkeuze zonder `jgwallpaperchanger` en tint2. Menu via `mbwl-menu` (dynamisch CSV, `mbwl-wallpaper --csv` bestaat al), indeling 1-op-1 als jgwallpaperchanger. Zelfde configbestanden als Mabox waar dat kan (`~/.config/mabox/wp_fav.csv`), zodat bestaande favorieten werken.
 
 **Taken**
-- [x] `mbwl-wallpaper menu`: root met Random, Kiezen (thumbnails), Favorieten, Mappen, Slideshow, Autotheming aan/uit (Slideshow volgt).
+- [x] `mbwl-wallpaper menu`: root met Random, Kiezen (thumbnails), Favorieten, Mappen, Slideshow, Autotheming aan/uit.
 - [x] Favorieten: toevoegen, verwijderen, random uit favorieten.
 - [x] Mappen beheren (`wallpaper-dirs` bewerken vanuit het menu).
 - [x] Bar-knop (tint2-thumbnail): bar-knop met thumbnail van de huidige wallpaper. Links = instelbare actie (random/favoriet/kiezer/menu/slideshow), rechts = menu, scroll = instelbaar. Aan/uit met `mbwl-bar wallpaper`. `mbwl-wallpaper` maakt het icoon (`wpicon*.png`) bij elke wissel opnieuw.
@@ -339,6 +339,7 @@ Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een vo
 ## Beslissingen (in te vullen)
 | Onderwerp | Opties | Keuze |
 |---|---|---|
+| Slideshow | eigen timer in `mbwl-wallpaper` / systemd-timer / swww | eigen timer, gestart door `mbwl-colors restore`; willekeurig uit de gekozen map, minimaal 5 s |
 | Licentie | GPL-2.0 / GPL-3.0 | GPL-3.0-or-later |
 | Bar (tint2-vervanger) | sfwbar / waybar | waybar (sfwbar 1.0_beta17 stuurt verouderde menu-ids naar tray-apps: Vorta Quit werkt niet, iconen staan bovenaan) |
 | Mabox-pakketten behouden | `mabox-labwc-files`, `mabox-scripts-labwc`, `mabox-ce-common` | Nee, alles zelf leveren |

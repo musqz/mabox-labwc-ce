@@ -44,6 +44,18 @@ class WallpaperTest(unittest.TestCase):
         wp.main(["slideshow", "interval", "1"])
         self.assertEqual(wp.interval(), wp.MIN_INTERVAL)
 
+    def test_slideshow_never_repeats_the_current_wallpaper(self):
+        with mock.patch.object(wp, "images", lambda: ["/a.jpg", "/b.jpg"]), mock.patch.object(wp, "current", lambda: "/a.jpg"), \
+                mock.patch.object(wp, "apply") as apply:
+            for _ in range(10):
+                wp.main(["slideshow", "next"])
+            self.assertEqual({c.args[0] for c in apply.call_args_list}, {"/b.jpg"})
+
+    def test_slideshow_needs_a_display(self):
+        with mock.patch.dict(os.environ, {"WAYLAND_DISPLAY": ""}), mock.patch.object(wp.time, "sleep") as sleep:
+            wp.slideshow_run()
+            sleep.assert_not_called()
+
     def test_favorites_roundtrip(self):
         wp.fav_add("/a/one.jpg")
         wp.fav_add("/a/one.jpg")

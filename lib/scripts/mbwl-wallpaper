@@ -207,17 +207,29 @@ def slideshow_run() -> None:
     """Changes the wallpaper every interval until it is switched off or the session ends; one per session."""
     runtime = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
     display = os.environ.get("WAYLAND_DISPLAY", "")
+    if not display:  # over ssh or on a tty it would kill the session's swaybg and never end
+        return
     lock = os.open(os.path.join(runtime, f"mbwl-slideshow-{os.path.basename(display)}.lock"), os.O_CREAT | os.O_WRONLY, 0o600)
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         return
-    last = time.monotonic()
+    last, seen = time.monotonic(), current()
     while slideshow_on() and os.path.exists(os.path.join(runtime, display)):
         time.sleep(1)
-        if time.monotonic() - last >= interval():
-            subprocess.run([os.path.realpath(__file__), "random"], check=False)
-            last = time.monotonic()
+        if current() != seen:  # picked by hand: that one gets a full interval too
+            last, seen = time.monotonic(), current()
+        elif time.monotonic() - last >= interval():
+            subprocess.run([os.path.realpath(__file__), "slideshow", "next"], check=False)
+            last, seen = time.monotonic(), current()
+
+
+def slideshow_next() -> None:
+    """A random wallpaper other than the current one: changing to the same one still reloads the desktop."""
+    imgs = images()
+    others = [p for p in imgs if p != current()]
+    if others:
+        apply(random.choice(others))
 
 
 def thumb_path(img: str) -> str:
@@ -469,6 +481,8 @@ def main(argv: list[str]) -> None:
         slideshow_start()
     elif cmd == "slideshow" and args[:1] == ["run"]:
         slideshow_run()
+    elif cmd == "slideshow" and args[:1] == ["next"]:
+        slideshow_next()
     elif cmd == "slideshow" and args[:1] == ["interval"]:
         set_interval(args[1] if len(args) > 1 else "")
     elif cmd == "autotheme" and args[:1] in (["on"], ["off"], ["toggle"]):
