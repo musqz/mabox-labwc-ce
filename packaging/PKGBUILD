@@ -22,7 +22,7 @@ optdepends=('swaylock-effects: lock screen clock and blurred live screen (replac
             'pcmanfm-qt: file manager entries'
             'wl-screenrec: screen recording keybind'
             'ddcutil: mbwl-screen-off dims monitors over DDC/CI'
-            'ffmpeg: converter and gif maker'
+            'ffmpeg: converter, gif maker and ripper'
             'gifski: gif maker'
             'satty: annotate screenshots (capture menu)'
             'cava: audio visualizer (mbwl-cava)'

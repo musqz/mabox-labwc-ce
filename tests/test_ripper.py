@@ -54,6 +54,18 @@ class RipperTest(unittest.TestCase):
             self.assertEqual(len(self.rip(video)[1]), 1, pix_fmt)
             self.assertEqual(len(self.rip(video, filter="0")[1]), 3, pix_fmt)
 
+    def test_unreadable_video_is_reported(self):
+        folder = os.path.join(self.tmp, "season")
+        os.makedirs(folder)
+        shutil.move(self.video(["testsrc"]), folder)
+        with open(os.path.join(folder, "broken.mkv"), "w") as f:
+            f.write("not a video")
+        with open(os.path.join(self.tmp, "bin", "notify-send.sh"), "w") as f:
+            f.write(f'#!/bin/sh\necho "$@" > "{self.tmp}/note"\n')
+        self.assertEqual(len(self.rip(folder)[1]), 1)
+        with open(os.path.join(self.tmp, "note")) as f:
+            self.assertIn("1 unreadable videos", f.read())
+
     def test_near_duplicates(self):
         video = self.video(["color=c=red", "color=c=red", "color=c=red"])
         self.assertEqual(len(self.rip(video)[1]), 3)

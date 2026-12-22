@@ -18,9 +18,9 @@ sq() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 # job VIDEO OUT PROJECT FPS SKIP_START SKIP_END FILTER BLACK WHITE DEDUP QUALITY ORDER
 job() {
     local video=$1 out=$2 project=$3 fps=$4 ss=$5 se=$6 filter=$7 black=$8 white=$9 dedup=${10} q=${11} order=${12}
-    local d n v total=0 bad=0 vf crf wd offset len vids=()
+    local d n v total=0 bad=0 vf crf wd offset dur len vids=()
     mkdir -p "$state"
-    rm -f "$state/total" "$state/start" "$state/dir"
+    rm -f "$state/total" "$state/start" "$state/dir" "$state/done"
     echo 0 > "$state/count"
     echo $$ > "$state/pid"
     for n in ffmpeg ffprobe; do
@@ -61,7 +61,9 @@ job() {
     trap 'kill "$wd" 2>/dev/null; rm -f "$state/start"; exit 1' TERM INT
 
     for v in "${vids[@]}"; do
-        len=$(length "$(duration "$v")" "$ss" "$se")
+        dur=$(duration "$v")
+        [[ $dur == [0-9]* ]] || { bad=$((bad + 1)); continue; }
+        len=$(length "$dur" "$ss" "$se")
         [[ $len == 0 ]] && continue
         offset=$(frames "$d/avif")
         # The segment time is below the frame spacing, so every frame becomes its own file.
@@ -83,6 +85,7 @@ job() {
         note -u critical "Ripper failed" "No frames written (unreadable video, or every frame was filtered out)"
         return 1
     fi
+    : > "$state/done"
     local text="$n frames written to $d/avif" urgency=normal
     ((bad)) && text+=" ($bad unreadable videos)" urgency=critical
     if command -v notify-send.sh >/dev/null; then
@@ -166,11 +169,13 @@ form() {
 
     exec 9> "$state/lock"
     if flock -n 9; then
-        rm -f "$state/total" "$state/start" "$state/dir"
+        rm -f "$state/total" "$state/start" "$state/dir" "$state/done"
         echo 0 > "$state/count"
         # The job inherits the lock, so it counts as running from this moment.
         setsid -f "$self" job "$(readlink -f "$video")" "$out" "$project" "$fps" "$ss" "$se" \
             "$filter" "$black" "$white" "$dedup" "$q" "$order"
+    else
+        yad --error --center --title="$title" --text="A rip is already running; this one was not started." --button=OK:0 9>&-
     fi
     exec 9>&-
     progress
@@ -193,11 +198,11 @@ feed() {
         fi
         sleep 1
     done
-    if [[ -n $(read_state dir) ]]; then
+    if [[ -e $state/done ]]; then
         echo 100
         echo "# $(read_state count) frames in $(read_state dir)"
     else
-        echo "# Failed, see the notification"
+        echo "# Stopped or failed"
     fi
 }
 
