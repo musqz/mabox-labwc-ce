@@ -230,7 +230,7 @@ def args() -> list[str]:
 def pick() -> None:
     start = settings()["wallpaper"] or wallpaper(settings())
     r = subprocess.run(["yad", "--file", "--title=Lock wallpaper", "--width=900", "--height=600", f"--filename={start}",
-                        "--file-filter=Images | *.jpg *.JPG *.jpeg *.JPEG *.png *.PNG *.webp *.WEBP *.bmp *.BMP"], capture_output=True, text=True)
+                        "--file-filter=Images | *.jpg *.JPG *.jpeg *.JPEG *.png *.PNG *.webp *.WEBP *.avif *.AVIF *.bmp *.BMP"], capture_output=True, text=True)
     path = r.stdout.strip().split("|")[0]
     if r.returncode == 0 and path:
         try:

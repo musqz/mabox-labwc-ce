@@ -38,7 +38,7 @@ HOME = os.path.expanduser("~")
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox-labwc-ce")
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "mabox-labwc-ce", "thumbs")
 FAV = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "mabox", "wp_fav.csv")
-EXT = (".jpg", ".jpeg", ".png", ".webp")
+EXT = (".jpg", ".jpeg", ".png", ".webp", ".avif")
 THUMB = 128
 
 
