@@ -372,10 +372,10 @@ def logo_conky() -> str:
     return next((p for p in found if kind_of(p) == "logo"), "")
 
 
-def sync_followers() -> list[str]:
+def sync_followers(source: str = "") -> list[str]:
     """Give the following conkies the image of the logo conky; returns the ones that changed."""
     followers = [p for p in glob.glob(os.path.join(CONKY_DIR, "*.conkyrc")) if has_badge(p) and follows_logo(p)]
-    source = logo_conky() if followers else ""
+    source = source or (logo_conky() if followers else "")
     image = tpl_get(source, 0) if source else ""
     return [p for p in followers if image and tpl_get(p, 0) != image and tpl_set(p, 0, image)]
 
@@ -857,9 +857,15 @@ def apply_action(argv: list[str]) -> None:
         subprocess.run(["mbwl-colors", "logo", *argv[2:]], check=False)
         return
     elif cmd == "logo-style":  # mbwl-logo points every logo conky at the new style and starts them again
+        args = ["set", argv[2]]
+        if argv[2] == "add":  # ask first: a cancel must leave the conkies alone
+            src = mbwl_logo.pick()
+            if not src:
+                return
+            args = ["add", src]
         tpl_set(path, 0, mbwl_logo.conky_link())  # a chosen image would hide the style
-        sync_followers()
-        subprocess.run(["mbwl-logo", "add" if argv[2] == "add" else "set", *([] if argv[2] == "add" else [argv[2]])], check=False)
+        sync_followers(path)
+        subprocess.run(["mbwl-logo", *args], check=False)
         return
     elif cmd == "logo-image":
         out = subprocess.run(["yad", "--file", "--title=Choose an image", "--file-filter=Images | *.svg *.png *.jpg *.jpeg *.webp"],
@@ -868,7 +874,7 @@ def apply_action(argv: list[str]) -> None:
             return
         if not tpl_set(path, 0, out):
             return
-        for other in sync_followers():
+        for other in sync_followers(path):
             if other in running_configs():
                 restart_one(other)
     elif cmd == "logo-follow":
@@ -942,7 +948,7 @@ def main(argv: list[str]) -> None:
             (left_click if argv[1] == "left" else right_click)(config)
     elif argv[:1] == ["menu"] and len(argv) > 1:
         sys.stdout.write(menu_csv(argv[1], *argv[2:4]))
-    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["follow"], ["tpl"], ["clock-size"], ["logo-size"], ["logo-colors"], ["logo-style"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
+    elif argv[:1] in (["pos"], ["set"], ["border-width"], ["shades"], ["font"], ["color"], ["scheme"], ["follow"], ["tpl"], ["clock-size"], ["logo-size"], ["logo-colors"], ["logo-style"], ["toggle-file"], ["tpl-font"], ["logo-image"], ["logo-follow"], ["net"], ["edit-menu"], ["edit"], ["stop"], ["reload"]) and len(argv) > 1:
         apply_action(argv)
     elif argv[:1] == ["toggle"]:
         toggle()

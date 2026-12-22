@@ -651,10 +651,11 @@ class FollowLogoTest(unittest.TestCase):
         saved = {}
         with mock.patch.object(ck.mbwl_conf, "section", lambda name: dict(saved)), \
              mock.patch.object(ck.mbwl_conf, "save", lambda name, values: (saved.clear(), saved.update(values))), \
-             mock.patch.object(ck, "running_configs", lambda: []):
-            ck.set_logo_follow(info, True)
+             mock.patch.object(ck, "running_configs", lambda: []), \
+             mock.patch.object(ck, "restart_one", lambda path: None):
+            ck.main(["logo-follow", info, "on"])
             self.assertEqual(ck.tpl_get(info, 0), "/pics/own.svg")
-            ck.set_logo_follow(info, False)
+            ck.main(["logo-follow", info, "off"])
             self.assertEqual(ck.tpl_get(info, 0), ck.mbwl_logo.conky_link())
 
 
