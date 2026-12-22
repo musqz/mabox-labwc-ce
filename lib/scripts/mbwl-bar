@@ -144,7 +144,7 @@ def icon_is_current() -> bool:
 
 def logo_icon() -> str:
     """The logo chosen with mbwl-logo, else the Mabox icon, else start-here."""
-    chosen = mbwl_logo.bar_path()
+    chosen = mbwl_logo.path()
     if chosen:
         return chosen
     has = glob.glob("/usr/share/icons/*/*/apps/distributor-logo-mabox.*") or glob.glob("/usr/share/pixmaps/distributor-logo-mabox.*")

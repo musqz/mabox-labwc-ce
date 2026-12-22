@@ -409,14 +409,14 @@ class SettingsTest(unittest.TestCase):
         self.assertIn(ck.radio(True) + "Foreground: default,", out)
         self.assertIn(ck.radio(True) + "Background: pick a color...,", out)
         self.assertIn("Reverse,", out)
-        with mock.patch.object(ck.mbwl_logo, "style", return_value="musbox"):
+        with mock.patch.object(ck.mbwl_logo, "style", return_value="solar"):
             out = ck.menu_csv(path, "logo")
-        self.assertIn(f"{ck.radio(True)}Musbox,mbwl-conky logo-style {path} musbox,", out)
+        self.assertIn(f"{ck.radio(True)}Solar,mbwl-conky logo-style {path} solar,", out)
         self.assertIn(f"Add SVG...,mbwl-conky logo-style {path} add,list-add", out)
         with mock.patch.object(ck.subprocess, "run") as run:
-            ck.apply_action(["logo-style", path, "musbox"])
+            ck.apply_action(["logo-style", path, "solar"])
             ck.apply_action(["logo-style", path, "add"])
-        self.assertEqual([c.args[0] for c in run.call_args_list], [["mbwl-logo", "set", "musbox"], ["mbwl-logo", "add"]])
+        self.assertEqual([c.args[0] for c in run.call_args_list], [["mbwl-logo", "set", "solar"], ["mbwl-logo", "add"]])
         with mock.patch.object(ck.subprocess, "run") as run:
             ck.apply_action(["logo-colors", path, "bg", "pick"])
         self.assertEqual(run.call_args.args[0], ["mbwl-colors", "logo", "bg", "pick"])

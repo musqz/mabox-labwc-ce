@@ -1,6 +1,6 @@
-"""The logos: a MUS tile for menus and conkies, a square MUS for the bar button, or your own SVG for both.
+"""The logo of the bar, menus and conkies: square MUS, Solar MUS or your own SVG.
 
-[logo] style = musbox (default) | custom in mbwl.conf. mbwl-colors writes both Musbox files.
+[logo] style = square (default) | solar | custom in mbwl.conf. mbwl-colors writes both MUS files.
 """
 import glob
 import os
@@ -12,8 +12,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
 
-LABELS = {"musbox": "Musbox", "custom": "Custom"}
-MUS = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 22 22">
+LABELS = {"square": "Square", "solar": "Solar", "custom": "Custom"}
+SOLAR = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 22 22">
   <defs>
   <linearGradient id="g" x1="11" y1="22" x2="11" y2="0" gradientUnits="userSpaceOnUse">
     <stop stop-color="{lo}"/>
@@ -35,7 +35,7 @@ MUS = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBo
   </svg>
 """
 
-BAR = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+SQUARE = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <rect x="0" y="0" width="256" height="256" fill="{back}"/>
   <rect x="16" y="16" width="224" height="104" fill="{accent}"/>
   <rect x="77.92" y="57.6" width="24" height="62.4" fill="{back}"/>
@@ -59,12 +59,8 @@ def data_dir() -> str:
     return os.path.dirname(custom_file())
 
 
-def logo_file() -> str:
-    return os.path.join(data_dir(), "logo-musbox.svg")
-
-
-def bar_file() -> str:
-    return os.path.join(data_dir(), "logo-bar.svg")
+def logo_file(name: str) -> str:
+    return custom_file() if name == "custom" else os.path.join(data_dir(), f"logo-{name}.svg")
 
 
 def _write(dest: str, body: str) -> None:
@@ -76,35 +72,29 @@ def _write(dest: str, body: str) -> None:
 
 
 def write_logo(accent: str, fg: str = "", bg: str = "", reverse: bool = False) -> None:
-    """fg and bg are picked colors. Without them the menu tile is orange and the bar logo is accent on dark grey."""
-    paints = [fg or "url(#g)", bg or "url(#g)"]
-    bar = [fg or accent, bg or "#333333"]
+    """fg and bg are picked colors. Without them Solar is orange and Square is the accent on dark grey."""
+    solar = [fg or "url(#g)", bg or "url(#g)"]
+    square = [fg or accent, bg or "#333333"]
     if reverse:
-        paints.reverse()
-        bar.reverse()
+        solar.reverse()
+        square.reverse()
     opacity = "1" if bg or reverse else "0.4"  # the gradient tile is see-through behind gradient letters
-    _write(logo_file(), MUS.format(lo="#ff2d00", hi="#ffb340", letters=paints[0], tile=paints[1], opacity=opacity))
-    _write(bar_file(), BAR.format(accent=bar[0], back=bar[1]))
+    _write(logo_file("solar"), SOLAR.format(lo="#ff2d00", hi="#ffb340", letters=solar[0], tile=solar[1], opacity=opacity))
+    _write(logo_file("square"), SQUARE.format(accent=square[0], back=square[1]))
 
 
 def style() -> str:
-    s = mbwl_conf.get("logo", "style", "musbox")
-    return s if s in LABELS else "musbox"
+    s = mbwl_conf.get("logo", "style", "square")
+    return s if s in LABELS else "square"
 
 
 def path(s: str = "") -> str:
-    """The file to show (of style s, else of the chosen style; the MUS tile stands in for a missing one), or "" when there is none."""
-    own = custom_file() if (s or style()) == "custom" else logo_file()
+    """The file to show (of style s, else of the chosen style; Square stands in for a missing one), or "" when there is none."""
+    own = logo_file(s or style())
     if os.path.isfile(own):
         return own
-    return logo_file() if not s and os.path.isfile(logo_file()) else ""
-
-
-def bar_path() -> str:
-    """The file for the bar button, or "" when there is none."""
-    if style() == "custom" and os.path.isfile(custom_file()):
-        return custom_file()
-    return bar_file() if os.path.isfile(bar_file()) else ""
+    square = logo_file("square")
+    return square if not s and os.path.isfile(square) else ""
 
 
 def use(name: str) -> None:
@@ -112,7 +102,7 @@ def use(name: str) -> None:
         raise ValueError("no custom logo yet: mbwl-logo add FILE.svg")
     if name not in LABELS:
         raise ValueError(f"unknown style {name}: use {', '.join(LABELS)}")
-    if name == "musbox" and not (os.path.isfile(logo_file()) and os.path.isfile(bar_file())):
+    if not os.path.isfile(logo_file(name)):
         try:
             subprocess.run(["mbwl-colors", "refresh"], check=False, capture_output=True, timeout=60)
         except (OSError, subprocess.SubprocessError) as exc:
@@ -136,7 +126,7 @@ def remove() -> None:
     except OSError:
         pass
     if style() == "custom":
-        use("musbox")
+        use("square")
 
 
 def pick() -> str:

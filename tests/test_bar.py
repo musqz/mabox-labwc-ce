@@ -93,7 +93,7 @@ class LogoTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"HOME": home, "XDG_CONFIG_HOME": os.path.join(home, "cfg"), "XDG_DATA_HOME": os.path.join(home, "data")}):
             self.assertNotIn(home, bar.logo_icon())
             bar.mbwl_logo.write_logo("#112233")
-            self.assertEqual(bar.logo_icon(), bar.mbwl_logo.bar_file())
+            self.assertEqual(bar.logo_icon(), bar.mbwl_logo.logo_file("square"))
 
 
 class WriteTest(unittest.TestCase):

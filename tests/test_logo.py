@@ -12,7 +12,7 @@ class LogoTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         t = self.tmp.name
-        os.makedirs(os.path.join(t, "cfg", "musbox"))
+        os.makedirs(os.path.join(t, "cfg", "square"))
         os.makedirs(os.path.join(t, "home"))
         self.old = {k: os.environ.get(k) for k in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "HOME")}
         os.environ.update(XDG_CONFIG_HOME=os.path.join(t, "cfg"), XDG_DATA_HOME=os.path.join(t, "data"), HOME=os.path.join(t, "home"))
@@ -26,10 +26,10 @@ class LogoTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_default_is_the_sparrow(self):
-        self.assertEqual(mbwl_logo.style(), "musbox")
+        self.assertEqual(mbwl_logo.style(), "square")
         self.assertEqual(mbwl_logo.path(), "")
         mbwl_logo.write_logo("#112233")
-        self.assertEqual(mbwl_logo.path(), mbwl_logo.logo_file())
+        self.assertEqual(mbwl_logo.path(), mbwl_logo.logo_file("square"))
 
     def test_custom_needs_a_file(self):
         with self.assertRaises(ValueError):
@@ -41,38 +41,38 @@ class LogoTest(unittest.TestCase):
         self.assertEqual(mbwl_logo.style(), "custom")
         self.assertEqual(open(mbwl_logo.path(), encoding="utf-8").read(), "<svg/>")
         mbwl_logo.remove()
-        self.assertEqual((mbwl_logo.style(), mbwl_logo.path()), ("musbox", mbwl_logo.logo_file()))
+        self.assertEqual((mbwl_logo.style(), mbwl_logo.path()), ("square", mbwl_logo.path("square")))
         self.assertEqual(mbwl_logo.status()["custom"], "false")
 
     def test_add_refuses_other_files(self):
         with self.assertRaises(ValueError):
             mbwl_logo.add(os.path.join(self.tmp.name, "missing.svg"))
 
-    def test_menu_logo_is_orange_and_bar_logo_follows_the_accent(self):
+    def test_solar_is_orange_and_square_follows_the_accent(self):
         def read(*args):
             mbwl_logo.write_logo(*args)
             out = []
-            for name in (mbwl_logo.path(), mbwl_logo.bar_path()):
-                with open(name, encoding="utf-8") as f:
+            for name in ("solar", "square"):
+                with open(mbwl_logo.path(name), encoding="utf-8") as f:
                     body = f.read()
                 ET.fromstring(body)
                 self.assertNotIn("{", body)
                 out.append(body)
             return out
 
-        menu, bar = read("#010203")
-        self.assertIn('stop-color="#ff2d00"', menu)
-        self.assertIn('fill="#010203"', bar)
-        menu, bar = read("#010203", "#112233", "#445566")
-        self.assertIn('opacity="1"', menu)
-        self.assertIn('fill="#112233" mask=', menu)
-        self.assertIn('fill="#445566"', bar)
-        self.assertNotIn("#010203", bar)
+        solar, square = read("#010203")
+        self.assertIn('stop-color="#ff2d00"', solar)
+        self.assertIn('fill="#010203"', square)
+        solar, square = read("#010203", "#112233", "#445566")
+        self.assertIn('opacity="1"', solar)
+        self.assertIn('fill="#112233" mask=', solar)
+        self.assertIn('fill="#445566"', square)
+        self.assertNotIn("#010203", square)
 
-    def test_custom_svg_serves_menu_and_bar(self):
+    def test_the_chosen_style_is_used_everywhere(self):
         mbwl_logo.write_logo("#010203")
-        mbwl_logo.add(self.svg)
-        self.assertEqual(mbwl_logo.bar_path(), mbwl_logo.path())
+        mbwl_logo.use("solar")
+        self.assertEqual(mbwl_logo.path(), mbwl_logo.logo_file("solar"))
 
     def test_unknown_style(self):
         with self.assertRaises(ValueError):
@@ -91,7 +91,7 @@ class LogoTest(unittest.TestCase):
         mbwl_logo.write_logo("#112233")
         self.assertTrue(mbwl_logo.sync_conky())
         link = mbwl_logo.conky_link()
-        self.assertEqual(os.path.realpath(link), os.path.realpath(mbwl_logo.logo_file()))
+        self.assertEqual(os.path.realpath(link), os.path.realpath(mbwl_logo.path("square")))
         text = open(yellow, encoding="utf-8").read()
         self.assertEqual(text.count(link), 2)
         self.assertIn("/pics/own.png", open(mine, encoding="utf-8").read())
