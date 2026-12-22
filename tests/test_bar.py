@@ -178,13 +178,16 @@ class WriteTest(unittest.TestCase):
         b = self.bars(tray="false", taskbar="false", pager="false")[0]
         self.assertFalse({"tray", "wlr/taskbar", "ext/workspaces"} & set(b["modules-left"] + b["modules-right"]))
 
-    def test_capsules_and_blocks_switch_each_other_off(self):
-        for on, off in (("capsules", "blocks"), ("blocks", "capsules")):
-            with mock.patch.object(bar, "load", return_value=dict(bar.DEFAULTS, **{on: "false", off: "true"})), \
+    def test_one_style_at_a_time(self):
+        off = dict.fromkeys(bar.STYLES, "false")
+        for start, click, want in (({"blocks": "true"}, "capsules", ["capsules"]),
+                                   ({"capsules": "true"}, "capsules", []),
+                                   (dict.fromkeys(bar.STYLES, "true"), "islands", ["islands"])):
+            with mock.patch.object(bar, "load", return_value=dict(bar.DEFAULTS, **{**off, **start})), \
                     mock.patch.object(bar, "write") as write:
-                bar.main([on, "toggle"])
+                bar.main([click, "toggle"])
             cfg = write.call_args.args[0]
-            self.assertEqual((cfg[on], cfg[off]), ("true", "false"))
+            self.assertEqual([k for k in bar.STYLES if cfg[k] == "true"], want)
 
     def test_volume_module(self):
         b = self.bars()[0]

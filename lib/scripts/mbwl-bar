@@ -64,6 +64,7 @@ RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 120), "scale"
           "capsule_radius": (0, 40), "tray_icon_size": (12, 96), "wallpaper_size": (16, 96)}
 INTEGERS = ("width", "margin", "capsule_radius", "thickness", "radius", "border_width", "widget_spacing", "task_width", "music_width", "tray_icon_size", "wallpaper_size")
 TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "music", "music_time", "capture", "updates", "task_text", "capsules", "blocks", "dividers", "islands")
+STYLES = ("capsules", "blocks", "dividers", "islands")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
@@ -586,9 +587,12 @@ def main(argv: list[str]) -> None:
         cfg[cmd] = {"on": "true", "off": "false", "toggle": "false" if cfg[cmd] == "true" else "true"}[args[1]]
         if cmd == "floating":
             keep_gap(cfg)
-        other = {"capsules": "blocks", "blocks": "capsules"}.get(cmd)
-        if other and cfg[cmd] == "true":
-            cfg[other] = "false"  # capsules are not drawn while blocks is on
+        if cmd in STYLES:  # one style at a time; picking one of several that are on keeps it
+            others = [k for k in STYLES if k != cmd]
+            if args[1] == "toggle" and any(cfg[k] == "true" for k in others):
+                cfg[cmd] = "true"
+            if cfg[cmd] == "true":
+                cfg.update(dict.fromkeys(others, "false"))
         write(cfg, reload)
     else:
         sys.exit(__doc__)
