@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Replace the CE, Square, 3D and Circle logos with Musbox logos: Square (default, follows the accent), Square light and Solar (orange); choose in Settings → Logo, your own SVG still works.
+- Drop `mabox-tools` as an optional dependency; the Mabox logos in `~/.icons` are no longer recolored.
 
 ## 0.2.0beta4 - 2026-12-22
 - Choose the logo in Settings → Logo: CE (default, follows the theme), Square, 3D, Circle or your own SVG (`mbwl-logo`); it shows in the settings title, the exit menu and the bar start button.
