@@ -11,6 +11,7 @@ usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors fr
        mbwl-colors refresh                    rewrite the files only
 """
 import colorsys
+import fcntl
 import json
 import math
 import os
@@ -711,6 +712,13 @@ def restore_files(wall: str = "") -> None:
         write_all(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, wall or DEFAULT_WALL)
 
 
+def wait_for_turn() -> int:
+    """One wallpaper change at a time, else a slow earlier pick overrides a later one. Held until this process ends."""
+    lock = os.open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-colors.lock"), os.O_CREAT | os.O_WRONLY, 0o600)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    return lock
+
+
 def main(argv: list[str]) -> None:
     reload = "--no-reload" not in argv
     args = [a for a in argv if a != "--no-reload"]
@@ -721,6 +729,7 @@ def main(argv: list[str]) -> None:
         img = os.path.abspath(os.path.expanduser(rest[0]))
         if not os.path.isfile(img):
             sys.exit(f"mbwl-colors: no such file: {img}")
+        wait_for_turn()
         button = bar_button()
         if button:
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon", img], check=False)
