@@ -29,7 +29,9 @@ class RipperTest(unittest.TestCase):
         path = os.path.join(self.tmp, "clip.mkv")
         cmd = ["ffmpeg", "-v", "error", "-y"]
         for part in parts:
-            cmd += ["-f", "lavfi", "-i", f"{part}{':' if '=' in part else '='}size=64x64:rate=5:duration=1"]
+            src, comma, extra = part.partition(",")
+            src += f"{':' if '=' in src else '='}size=64x64:rate=5:duration=1"
+            cmd += ["-f", "lavfi", "-i", src + comma + extra]
         cmd += ["-filter_complex", f"concat=n={len(parts)}", "-c:v", "ffv1", "-pix_fmt", pix_fmt, path]
         subprocess.run(cmd, check=True)
         return path
@@ -65,6 +67,11 @@ class RipperTest(unittest.TestCase):
         self.assertEqual(len(self.rip(folder)[1]), 1)
         with open(os.path.join(self.tmp, "note")) as f:
             self.assertIn("1 unreadable videos", f.read())
+
+    def test_title_cards_are_dropped(self):
+        video = self.video(["color=c=black,drawbox=0:0:12:12:white:fill", "testsrc",
+                            "color=c=white,drawbox=0:0:12:12:black:fill"])
+        self.assertEqual(len(self.rip(video)[1]), 1)
 
     def test_several_videos(self):
         first = os.path.join(self.tmp, "a one.mkv")

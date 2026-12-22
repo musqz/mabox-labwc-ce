@@ -73,8 +73,15 @@ job() {
 
     vf=fps=$fps
     [[ $dedup == 1 ]] && vf+=,mpdecimate
-    # 8 bit first: with 10-bit video black is 64 and white 940.
-    [[ $filter == 1 ]] && vf+=",format=yuv420p,signalstats,metadata=select:key=lavfi.signalstats.YMAX:value=$((16 + black)):function=greater,metadata=select:key=lavfi.signalstats.YMIN:value=$((235 - white)):function=less"
+    if [[ $filter == 1 ]]; then
+        # 8 bit first: with 10-bit video black is 64 and white 940.
+        vf+=,format=yuv420p,signalstats
+        vf+=",metadata=select:key=lavfi.signalstats.YMAX:value=$((16 + black)):function=greater"
+        vf+=",metadata=select:key=lavfi.signalstats.YMIN:value=$((235 - white)):function=less"
+        # Title cards: text or a logo on a frame that is 90% pure black or white.
+        vf+=,metadata=select:key=lavfi.signalstats.YHIGH:value=18:function=greater
+        vf+=,metadata=select:key=lavfi.signalstats.YLOW:value=233:function=less
+    fi
     crf=$(((100 - q) * 63 / 100))
 
     (while :; do frames "$d/avif" > "$state/count"; sleep 1; done) &
@@ -163,8 +170,8 @@ form() {
             --field="Frames per second:NUM" "$fps!1..3!1!0" \
             --field="Skip start (s):NUM" "$ss!0..3600!10!0" \
             --field="Skip end (s):NUM" "$se!0..3600!10!0" \
-            --field="Remove white and black frames:CHK" "$([[ $filter == 1 ]] && echo TRUE || echo FALSE)" \
-            --field="Black limit (0-40)!Drops a frame when its brightest pixel is not above the limit. 0 = pure black, 12 = 5%, 40 = 18%. One bright pixel (credits) keeps the frame.:NUM" "$black!0..40!1!0" \
+            --field="Remove white and black frames!Also drops text or a logo on plain black or white (90% of the frame).:CHK" "$([[ $filter == 1 ]] && echo TRUE || echo FALSE)" \
+            --field="Black limit (0-40)!Drops a frame when its brightest pixel is not above the limit. 0 = pure black, 12 = 5%, 40 = 18%.:NUM" "$black!0..40!1!0" \
             --field="White limit (0-40)!Drops a frame when its darkest pixel is not below the limit. 0 = pure white, 12 = 95%, 40 = 82%.:NUM" "$white!0..40!1!0" \
             --field="Skip near-duplicate frames:CHK" "$([[ $dedup == 1 ]] && echo TRUE || echo FALSE)" \
             --field="AVIF quality (0-100):NUM" "$q!0..100!5!0" \
