@@ -16,6 +16,8 @@ import mbwl_profile
 
 NAME = re.compile(r"\w[\w. -]{0,39}")
 SKIP = ("output",)  # monitor specific
+# the keys that make a look: a preset without them means these values, not whatever the last preset left
+LOOK = {"text": "plain", "font": "", "dividers": "false", "islands": "false", "border_color": "theme", "block_colors": "theme"}
 SHIPPED = ["/usr/share/musbox/bar-presets", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "configs", "bar-presets")]
 
 
@@ -125,7 +127,7 @@ def active(cfg: dict[str, str]) -> str:
     """The preset whose keys all equal the current settings (the first when several do), or empty."""
     for n in names():
         try:
-            p = read(n)
+            p = {**LOOK, **read(n)}
         except PresetError:
             continue
         if all(cfg.get(k) == v for k, v in p.items() if k not in SKIP):

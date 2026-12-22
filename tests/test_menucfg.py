@@ -143,7 +143,7 @@ class MenuCfgTest(unittest.TestCase):
         names = [i.desc for i in items]
         self.assertEqual(names[:2], ["Same as the desktop", "Papirus"])
         install = next(i for i in items if i.desc == "Install Sardi icons")
-        self.assertEqual(install.cmd, "mbwl-settings --do \"mbwl-term -e sh -c 'sudo pacman -S --needed sardi-icons; read -r'\" --tag menus")
+        self.assertEqual(install.cmd, "mbwl-settings --do \"mbwl-term -e sh -c 'sudo pacman -S --needed sardi-icons; read -r'\" --tag menuicons")
 
     def test_toggle_search(self):
         mc.main(["toggle", "search"])

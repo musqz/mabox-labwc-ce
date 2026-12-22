@@ -51,7 +51,7 @@ class SettingsTest(unittest.TestCase):
         self.assertNotIn("<<< back", {i.desc for i in menus["root"]})
 
     def test_menu_look_markers(self):
-        items = {i.desc: i for i in parse(self.render({}))["menulook"] if i.kind == "item"}
+        items = {i.desc: i for i in parse(self.render({}))["menuicons"] if i.kind == "item"}
         self.assertIn("◉ No icons", items)
 
     def test_value_markers(self):

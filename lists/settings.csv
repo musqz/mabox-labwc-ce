@@ -52,6 +52,8 @@ Choose width,^checkout(barwidth),view-restore
 {bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag bar,view-restore
 {bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag bar,object-select
 {bar:blocks} Blocks,mbwl-settings --do "mbwl-bar blocks toggle" --tag bar,object-select
+{bar:dividers} Dividers,mbwl-settings --do "mbwl-bar dividers toggle" --tag bar,object-select
+{bar:islands} Islands,mbwl-settings --do "mbwl-bar islands toggle" --tag bar,object-select
 Look,^checkout(barlook),object-select
 Text color,^checkout(bartext),preferences-desktop-theme
 Border,^checkout(barborder),object-flip-horizontal
@@ -323,7 +325,7 @@ Item font and size,^checkout(menufont),preferences-desktop-font
 Title font and size,^checkout(menutitle),preferences-desktop-font
 ^sep(Look)
 Shape and size,^checkout(menulook),applications-other
-Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
+Icons,^checkout(menuicons),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
 Side panel size,^checkout(menupanel),view-restore
 Where menus open,^checkout(menuplace),view-restore
@@ -400,13 +402,17 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 {menu:title_size=12} Normal,mbwl-settings --do "mbwl-menucfg set title_size=12" --tag menutitle,format-text-bold
 {menu:title_size=14} Large,mbwl-settings --do "mbwl-menucfg set title_size=14" --tag menutitle,format-text-bold
 
-^tag(menulook)
+^tag(menuicons)
 ^sep(Icons)
-{menu:icon_size=0} No icons,mbwl-settings --do "mbwl-menucfg set icon_size=0" --tag menulook,image-missing
-{menu:icon_size=16} Small,mbwl-settings --do "mbwl-menucfg set icon_size=16" --tag menulook,image-x-generic
-{menu:icon_size=20} Normal,mbwl-settings --do "mbwl-menucfg set icon_size=20" --tag menulook,image-x-generic
-{menu:icon_size=24} Large,mbwl-settings --do "mbwl-menucfg set icon_size=24" --tag menulook,image-x-generic
-{menu:icon_size=32} Extra large,mbwl-settings --do "mbwl-menucfg set icon_size=32" --tag menulook,image-x-generic
+{menu:icon_size=0} No icons,mbwl-settings --do "mbwl-menucfg set icon_size=0" --tag menuicons,image-missing
+{menu:icon_size=16} Small,mbwl-settings --do "mbwl-menucfg set icon_size=16" --tag menuicons,image-x-generic
+{menu:icon_size=20} Normal,mbwl-settings --do "mbwl-menucfg set icon_size=20" --tag menuicons,image-x-generic
+{menu:icon_size=24} Large,mbwl-settings --do "mbwl-menucfg set icon_size=24" --tag menuicons,image-x-generic
+{menu:icon_size=32} Extra large,mbwl-settings --do "mbwl-menucfg set icon_size=32" --tag menuicons,image-x-generic
+^sep()
+Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
+
+^tag(menulook)
 ^sep(Frame)
 {menu:menu_border=0} No frame,mbwl-settings --do "mbwl-menucfg set menu_border=0" --tag menulook,object-flip-horizontal
 {menu:menu_border=1} Thin frame,mbwl-settings --do "mbwl-menucfg set menu_border=1" --tag menulook,object-flip-horizontal

@@ -171,6 +171,45 @@ class TextCssTest(unittest.TestCase):
                 self.assertGreaterEqual(mc.contrast(color, light["bg_alt"]), 4.5)
 
 
+class LookCssTest(unittest.TestCase):
+    C = {"bg": "#1f2a33", "bg_alt": "#2c3c49", "fg": "#bfd1d9", "accent": "#55bee7", "border": "#3c5163"}
+
+    def css(self, **bar):
+        with mock.patch.object(mc.mbwl_conf, "section", return_value=bar):
+            return mc.look_css(self.C)
+
+    def test_nothing_set_adds_nothing(self):
+        self.assertEqual(self.css(), "")
+
+    def test_font_border_dividers_and_islands(self):
+        css = self.css(font="JetBrainsMono Nerd Font", border_color="text", dividers="true", islands="true")
+        for part in ('"JetBrainsMono Nerd Font"', "border-color: #bfd1d9", "border-left: 1px", ".modules-left, .modules-right"):
+            self.assertIn(part, css)
+
+    def test_a_font_with_css_in_it_is_ignored(self):
+        self.assertEqual(self.css(font="x; } * { color: red"), "")
+
+    def test_dividers_follow_the_modules_of_the_bar(self):
+        with mock.patch.object(mc, "bar_modules", return_value=["image#updates", "custom/updates", "memory", "custom/hw-net", "clock"]):
+            css = self.css(dividers="true")
+        line = next(l for l in css.splitlines() if "border-left" in l)
+        for sel in ("#image.updates", "#memory", "#clock"):
+            self.assertIn(sel, line)
+        for sel in ("#custom-updates", "#cpu", "#custom-hw-net"):
+            self.assertNotIn(sel, line)
+
+    def test_solid_block_colors_cover_theme_icons(self):
+        css = mc.block_colors_css(self.C)
+        for sel in ("#image.capture", "#image.updates", "#image.power"):
+            self.assertIn(sel, css)
+
+    def test_solid_block_colors_stay_readable(self):
+        rules = re.findall(r"background-color: (#\w+); color: (#\w+)", mc.block_colors_css(self.C))
+        self.assertEqual(len(rules), len(mc.TEXT_HUES) - 1)
+        for back, text in rules:
+            self.assertGreaterEqual(mc.contrast(back, text), 4.5)
+
+
 class StyleTest(unittest.TestCase):
     COLORS = ["#101820", "#f2e9d8", "#d94f30", "#2f6f8f", "#c9a227"]
 

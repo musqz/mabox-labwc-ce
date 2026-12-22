@@ -14,6 +14,7 @@ optdepends=('swaylock-effects: lock screen clock and blurred live screen (replac
             'greetd: the login screen of mbwl-greeter (mbwl-greeter switch)'
             'polkit: applying the login screen settings'
             'ttf-nerd-fonts-symbols: glyph icons in the bar and the menus'
+            'ttf-jetbrains-mono-nerd: font of the Frame, Color and Dock bar presets'
             'notify-send.sh: action buttons in notifications'
             'firefox: browser entries'
             'pix: open screenshots from the notification and C-Insert'

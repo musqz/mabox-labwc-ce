@@ -2,7 +2,7 @@
 """Quick settings of the bar.
 
 usage: mbwl-bar status
-       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|music|music_time|capture|updates|task_text|floating|capsules|blocks on|off|toggle
+       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|music|music_time|capture|updates|task_text|floating|capsules|blocks|dividers|islands on|off|toggle
        mbwl-bar set KEY=VALUE...
        mbwl-bar ask clock_format   ask for the clock format in a dialog
        mbwl-bar --fonts            the fonts for the clock as csv lines for the settings panel
@@ -17,6 +17,8 @@ Keys: capsules true|false (every button group as a pill), blocks true|false (fla
       clock_font (font family, empty = the bar font), clock_size 8-96 (pixels, empty = the bar font size),
       clock_command (run when the clock is clicked, default mbwl-cal; e.g. rencal),
       text plain|accent|multi (bar text in the theme text color, the accent color or a color per module),
+      font (bar font family, empty = Noto Sans), dividers true|false (lines between the groups), islands true|false (left and right side as two
+      rounded bars), border_color theme|text, block_colors theme|multi (with blocks: a solid color per module),
       pager_label name|icon|dot|numdot (workspace buttons; names and icons: mbwl-workspaces),
       tray_icon_size 12-96 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the whole button up to 96 px, ignores scale),
       wallpaper_border white|bluegrey (frame of the wallpaper thumbnail),
@@ -52,15 +54,16 @@ BAR = os.path.join(WAYBAR, "config.jsonc")
 DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "music_time": "false", "capture": "true", "updates": "true", "icons": "glyph", "capsules": "false", "blocks": "true", "capsule_radius": "20", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "100", "margin": "0", "floating": "false",
             "thickness": "30", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.6", "output": "*",
             "layer": "top", "border_width": "0", "widget_spacing": "1", "task_text": "true", "task_width": "120", "music_width": "40",
-            "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "numdot", "text": "plain"}
+            "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "numdot", **presets.LOOK}
 CHOICES = {"edge": ("top", "bottom"), "icons": ("glyph", "theme"), "task_text": ("true", "false"), "floating": ("true", "false"), "pager_label": ("name", "icon", "dot", "numdot"),
-           "layer": ("top", "bottom", "background", "overlay"), "wallpaper_border": ("white", "bluegrey"), "text": ("plain", "accent", "multi")}
+           "layer": ("top", "bottom", "background", "overlay"), "wallpaper_border": ("white", "bluegrey"), "text": ("plain", "accent", "multi"),
+           "dividers": ("true", "false"), "islands": ("true", "false"), "border_color": ("theme", "text"), "block_colors": ("theme", "multi")}
 RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 120), "scale": (0.5, 3.0),
           "font_scale": (0.5, 3.0), "radius": (0, 40), "opacity": (0.0, 1.0),
           "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400), "music_width": (10, 150),
           "capsule_radius": (0, 40), "tray_icon_size": (12, 96), "wallpaper_size": (16, 96)}
 INTEGERS = ("width", "margin", "capsule_radius", "thickness", "radius", "border_width", "widget_spacing", "task_width", "music_width", "tray_icon_size", "wallpaper_size")
-TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "music", "music_time", "capture", "updates", "task_text", "capsules", "blocks")
+TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "music", "music_time", "capture", "updates", "task_text", "capsules", "blocks", "dividers", "islands")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
@@ -212,6 +215,9 @@ def check(key: str, val: str) -> str:
     elif key == "clock_format":
         if not re.fullmatch(r"[^\"\\\n{}<>&]{1,40}", val):
             sys.exit("mbwl-bar: clock_format must be 1-40 characters without quotes, braces, backslashes, < > or &, e.g. %a %H:%M")
+    elif key == "font":
+        if not re.fullmatch(r"[A-Za-z0-9 _.+-]{0,40}", val):
+            sys.exit("mbwl-bar: font must be a font family name, e.g. JetBrainsMono Nerd Font, or empty")
     elif key == "clock_font":
         if not re.fullmatch(r"[A-Za-z0-9 _.+-]{0,40}", val):
             sys.exit("mbwl-bar: clock_font must be a font family name, e.g. Digital-7, or empty for the bar font")
@@ -435,7 +441,7 @@ def confirm(title: str, text: str, button: str) -> bool:
 
 
 def load_preset(name: str, cfg: dict[str, str], reload: bool) -> None:
-    saved = presets.read(name)
+    saved = {**presets.LOOK, **presets.read(name)}
     for k, v in saved.items():
         if k not in DEFAULTS:
             sys.exit(f"mbwl-bar: preset {name}: unknown setting: {k}")
@@ -565,6 +571,8 @@ def main(argv: list[str]) -> None:
             cfg[k] = check(k, v)
         if any(a.startswith("floating=") for a in args[1:]) and not any(a.startswith("margin=") for a in args[1:]):
             keep_gap(cfg)
+        if any(a in ("text=accent", "text=multi") for a in args[1:]) and not any(a.startswith("block_colors=") for a in args[1:]):
+            cfg["block_colors"] = "theme"  # solid module colors carry their own text color
         pager = any(a.startswith("pager_label=") for a in args[1:])
         if any(a.startswith("wallpaper_border=") for a in args[1:]):
             mbwl_conf.save("bar", cfg)  # mbwl-wallpaper reads the frame from the file
