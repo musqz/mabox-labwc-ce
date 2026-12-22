@@ -120,7 +120,7 @@ def icon_installs() -> str:
             seen.add(pkg)
             name = "Sardi" if pkg == "sardi-icons" else theme.replace("-", " ")
             cmd = f"mbwl-term -e sh -c 'sudo pacman -S --needed {pkg}; read -r'"
-            out += f'Install {name} icons,mbwl-settings --do "{cmd}" --tag menus,system-software-install\n'
+            out += f'Install {name} icons,mbwl-settings --do "{cmd}" --tag menuicons,system-software-install\n'
     return out
 
 
@@ -161,8 +161,8 @@ def main(argv: list[str]) -> None:
     elif cmd == "--title-fonts":
         print(choices("title_font", families(), "preferences-desktop-font", "menutitle"), end="")
     elif cmd == "--icon-themes":
-        print('Same as the desktop,mbwl-settings --do "mbwl-menucfg set icon_theme=" --tag menus,edit-undo')
-        print(choices("icon_theme", icon_themes(), "preferences-desktop-icons", "menus"), end="")
+        print('Same as the desktop,mbwl-settings --do "mbwl-menucfg set icon_theme=" --tag menuicons,edit-undo')
+        print(choices("icon_theme", icon_themes(), "preferences-desktop-icons", "menuicons"), end="")
         installs = icon_installs()
         print(f"^sep()\n{installs}" if installs else "", end="")
     elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow"):
