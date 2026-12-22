@@ -294,6 +294,47 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 """
 
 
+# base color of each module for [bar] text=multi
+TEXT_HUES = {"#custom-music, #custom-musictime": "#2ec4b6", "#wireplumber": "#70b433", "#clock": "#efc541",
+             "#custom-updates": "#ff5e56", "#custom-captureicon, #custom-power": "#b07cff",
+             "#custom-wsedit, #workspaces button label, #taskbar button label": "#368aeb"}
+
+
+def ink(color: str, c: dict[str, str], backs: list[str]) -> str:
+    """A saturated text color with the hue of color, moved toward white or black until it reads on every background."""
+    h, sat, _ = hsl(color)
+    light = luminance(c["fg"]) > luminance(c["bg"])
+    if sat >= 0.15:  # a gray accent stays gray
+        sat = max(sat, 0.85)
+    lit = 0.7 if light else 0.4
+    while 0 < lit < 1 and min(contrast(hexc(h, sat, lit), b) for b in backs) < 4.5:
+        lit = clamp(lit + (0.02 if light else -0.02), 0, 1)
+    return hexc(h, sat, lit)
+
+
+def text_css(c: dict[str, str], blocks: bool) -> str:
+    """Bar text in the accent color or in a color per module (mbwl-bar set text=accent|multi)."""
+    mode = mbwl_conf.get("bar", "text", "plain")
+    if mode not in ("accent", "multi"):
+        return ""
+    if blocks:
+        backs = [block_color(c, 0.42)]
+    elif mbwl_conf.get("bar", "capsules", "false") == "true":
+        backs = [c["bg_alt"]]
+    else:
+        backs = [c["bg"], c["bg_alt"]]  # workspace and taskbar buttons are bg_alt
+    rules, paused, plain = [], "", []
+    for sel, hue in TEXT_HUES.items():
+        color = ink(c["accent"] if mode == "accent" else mix(hue, c["accent"], 0.2), c, backs)
+        rules.append(f"{sel} {{ color: {color}; }}")
+        if "#custom-music" in sel:
+            paused = f"#custom-music.paused {{ color: alpha({color}, 0.6); }}"
+        # hover and the focused window have accent backgrounds: the theme text color there
+        plain += [s.replace(" label", ":hover label") if s.endswith(" label") else s + ":hover" for s in sel.split(", ")]
+    plain.append("#taskbar button.active label")
+    return "\n" + "\n".join(rules + [paused, f"{', '.join(plain)} {{ color: {c['fg']}; }}"]) + "\n"
+
+
 GRAPH_IDS = {"cpu": "cpu", "mem": "memory", "swap": "custom-hw-swap", "net": "custom-hw-net", "io": "custom-hw-io"}
 HWMON = {"phwmon_cpucolor": "#70b433", "phwmon_memcolor": "#efc541", "phwmon_swapcolor": "#ff81ca", "phwmon_netcolor": "#368aeb", "phwmon_iocolor": "#ff5e56"}
 
@@ -347,7 +388,7 @@ def write_bar_css(c: dict[str, str]) -> None:
     tokens = {**c, **bar_tokens()}
     blocks = mbwl_conf.get("bar", "blocks", "true") == "true"
     # the glyph rules are generated, so a bar.css copied by an older version still styles the glyph buttons
-    css = open(tpl, encoding="utf-8").read() + BUTTON_CSS + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" and not blocks else "") + clock_css() + (blocks_css(c) + graph_css(c) if blocks else "")
+    css = open(tpl, encoding="utf-8").read() + BUTTON_CSS + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" and not blocks else "") + clock_css() + (blocks_css(c) + graph_css(c) if blocks else "") + text_css(c, blocks)
     with open(os.path.join(bar, "style.css"), "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), css))
 

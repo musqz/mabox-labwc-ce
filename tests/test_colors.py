@@ -1,6 +1,7 @@
 import importlib.machinery
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -133,6 +134,41 @@ class ProfileColorsTest(unittest.TestCase):
         self.assertEqual(bar.call_args.args[0]["accent"], "#ff0000")
         self.assertEqual(pyr.call_args.args[0]["accent"], "#00ff00")
         self.assertEqual(term.call_args.args[0]["accent"], "#00ff00")
+
+
+class TextCssTest(unittest.TestCase):
+    C = {"bg": "#1f2a33", "bg_alt": "#2c3c49", "fg": "#bfd1d9", "accent": "#55bee7"}
+
+    def css(self, mode, blocks=True, c=None):
+        with mock.patch.object(mc.mbwl_conf, "get", side_effect=lambda s, k, d="": mode if k == "text" else d):
+            return mc.text_css(c or self.C, blocks)
+
+    def test_plain_adds_nothing(self):
+        self.assertEqual(self.css("plain"), "")
+
+    def test_accent_is_one_readable_color(self):
+        colors = set(re.findall(r"color: (#\w+)", self.css("accent"))) - {self.C["fg"]}
+        self.assertEqual(len(colors), 1)
+        self.assertGreaterEqual(mc.contrast(colors.pop(), mc.block_color(self.C, 0.42)), 4.5)
+
+    def test_multi_gives_modules_their_own_color(self):
+        self.assertEqual(len(set(re.findall(r"color: (#\w+)", self.css("multi"))) - {self.C["fg"]}), len(mc.TEXT_HUES))
+
+    def test_hover_and_focus_keep_the_theme_text_color(self):
+        last = self.css("multi").strip().splitlines()[-1]
+        for sel in ("#clock:hover", "#taskbar button:hover label", "#taskbar button.active label"):
+            self.assertIn(sel, last)
+        self.assertIn(self.C["fg"], last)
+
+    def test_square_bar_text_reads_on_the_buttons_too(self):
+        for color in set(re.findall(r"color: (#\w+)", self.css("accent", False))) - {self.C["fg"]}:
+            self.assertGreaterEqual(mc.contrast(color, self.C["bg_alt"]), 4.5)
+
+    def test_light_theme_gets_dark_text(self):
+        light = {"bg": "#eeeeee", "bg_alt": "#dddddd", "fg": "#222222", "accent": "#3366cc"}
+        for color in re.findall(r"color: (#\w+)", self.css("multi", False, light)):
+            if color != light["fg"]:
+                self.assertGreaterEqual(mc.contrast(color, light["bg_alt"]), 4.5)
 
 
 class StyleTest(unittest.TestCase):
