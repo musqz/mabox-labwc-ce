@@ -78,6 +78,8 @@ def write_logo(accent: str, fg: str = "", bg: str = "", reverse: bool = False) -
     if reverse:
         solar.reverse()
         square.reverse()
+        if not (fg or bg):
+            solar[0] = "#333333"  # both are the gradient, the letters would vanish
     opacity = "1" if bg or reverse else "0.4"  # the gradient tile is see-through behind gradient letters
     _write(logo_file("solar"), SOLAR.format(lo="#ff2d00", hi="#ffb340", letters=solar[0], tile=solar[1], opacity=opacity))
     _write(logo_file("square"), SQUARE.format(accent=square[0], back=square[1]))

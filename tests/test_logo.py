@@ -69,6 +69,11 @@ class LogoTest(unittest.TestCase):
         self.assertIn('fill="#445566"', square)
         self.assertNotIn("#010203", square)
 
+    def test_reverse_keeps_the_solar_letters_visible(self):
+        mbwl_logo.write_logo("#010203", reverse=True)
+        with open(mbwl_logo.path("solar"), encoding="utf-8") as f:
+            self.assertIn('fill="#333333" mask=', f.read())
+
     def test_the_chosen_style_is_used_everywhere(self):
         mbwl_logo.write_logo("#010203")
         mbwl_logo.use("solar")
