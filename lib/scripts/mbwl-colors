@@ -12,6 +12,7 @@ usage: mbwl-colors wall IMAGE [--no-reload]   set wallpaper and derive colors fr
 """
 import colorsys
 import fcntl
+import functools
 import json
 import math
 import os
@@ -200,6 +201,10 @@ CAPSULE_CSS = """
   margin: 4px 2px;
 }
 
+#custom-music, #custom-musictime, #wireplumber, #clock {
+  padding: 0 12px;
+}
+
 #taskbar button, #workspaces button {
   border-radius: @mb_capradius;
 }
@@ -261,8 +266,8 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
   min-width: 20px;
 }}
 
-#custom-music, #custom-musictime {{
-  padding: 0 10px;
+#custom-music, #custom-musictime, #wireplumber {{
+  padding: 0 12px;
 }}
 
 #workspaces button {{
@@ -712,6 +717,7 @@ def restore_files(wall: str = "") -> None:
         write_all(derive(pal_colors(find_pal(DEFAULT_PAL)), False), "palette:" + DEFAULT_PAL, wall or DEFAULT_WALL)
 
 
+@functools.lru_cache(maxsize=1)  # a second flock in the same process would wait for itself
 def wait_for_turn() -> int:
     """One wallpaper change at a time, else a slow earlier pick overrides a later one. Held until this process ends."""
     lock = os.open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-colors.lock"), os.O_CREAT | os.O_WRONLY, 0o600)
@@ -757,6 +763,7 @@ def main(argv: list[str]) -> None:
         if rest[0] not in STYLES:
             sys.exit("mbwl-colors: style must be one of: " + ", ".join(STYLES))
         mbwl_conf.save("colors", {**mbwl_conf.section("colors"), "style": rest[0]})
+        wait_for_turn()
         wall = saved_wall()
         if conf_value("source") != "wallpaper" or not autotheme_on():
             return  # palette colors and autotheming off stay as they are; the style is used by the next wallpaper
@@ -764,6 +771,7 @@ def main(argv: list[str]) -> None:
             sys.exit(f"mbwl-colors: wallpaper not found: {wall}")
         apply(derive(wall_colors(wall), True, rest[0]), "wallpaper", wall, reload)
     elif cmd == "follow" and not rest:
+        wait_for_turn()
         wall = saved_wall()
         if not os.path.isfile(wall):
             sys.exit(f"mbwl-colors: wallpaper not found: {wall}")

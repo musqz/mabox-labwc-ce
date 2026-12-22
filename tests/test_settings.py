@@ -49,6 +49,8 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(self.items(self.render({}), "barborder")["<<< back"].cmd, "mbwl-settings --do true --tag bar")
         self.assertEqual(self.items(self.render({}), "bar")["<<< back"].cmd, "mbwl-settings --do true --tag root")
         self.assertNotIn("<<< back", {i.desc for i in menus["root"]})
+        for tag, parent in (("barwallpaper", "barbuttons"), ("bartray", "barbuttons"), ("barbuttons", "bar"), ("barposition", "barbasics"), ("tasks", "barbuttons"), ("barpager", "bar"), ("barstyle", "bar")):
+            self.assertEqual(self.items(self.render({}), tag)["<<< back"].cmd, f"mbwl-settings --do true --tag {parent}")
 
     def test_menu_look_markers(self):
         items = {i.desc: i for i in parse(self.render({}))["menuicons"] if i.kind == "item"}
@@ -74,8 +76,9 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("◉ Thin border", self.items(text, "barborder"))
         self.assertIn("◉ 90%", self.items(text, "barwidth"))
         self.assertIn("◉ Large", self.items(text, "barsize"))
-        self.assertIn("◉ Below windows", items)
-        self.assertIn("○ Above windows", items)
+        position = self.items(self.render({"layer": "bottom"}), "barposition")
+        self.assertIn("◉ Below windows", position)
+        self.assertIn("○ Above windows", position)
 
     def test_pager_label_markers(self):
         items = self.items(self.render({"pager_label": "dot"}), "barpager")

@@ -37,6 +37,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_conf  # noqa: E402
 import mbwl_header  # noqa: E402
+import mbwl_profile  # noqa: E402
 
 HOME = os.path.expanduser("~")
 CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "musbox")
@@ -339,6 +340,7 @@ def menu_csv() -> str:
     favs = [(n, p) for n, p in favorites() if os.path.isfile(p)]
     cur = current()
     on = autotheme_on()
+    style = mbwl_profile.current_style()
     lines = [
         *(banner() + title()).splitlines(),
         f"Random,{me()} random,view-refresh",
@@ -353,6 +355,7 @@ def menu_csv() -> str:
         "Bar button,^checkout(barbtn),view-grid",
         "^sep()",
         f"Autotheming: {'on' if on else 'off'},{me()} autotheme toggle,preferences-desktop-theme",
+        f"Color style: {mbwl_profile.STYLES[style]['label']},^checkout(colstyle),preferences-desktop-theme",
         "^tag(fav)", f"Random favorite,{me()} fav random,view-refresh"]
     if os.path.isfile(cur):
         lines.append(f"Add current,{cmd(me() + ' fav add ' + shlex.quote(cur))},list-add")
@@ -373,6 +376,8 @@ def menu_csv() -> str:
                          ("wallpaper_border", (("white", "White frame"), ("bluegrey", "Dark blue grey frame")))):
         have = mbwl_conf.get("bar", key, "auto" if key == "wallpaper_size" else "white")
         lines += [f"{'* ' if have == v else ''}{name},mbwl-bar set {key}={v},zoom-original" for v, name in choices]
+    lines.append("^tag(colstyle)")
+    lines += [f"{'* ' if name == style else ''}{v['label']},mbwl-colors style {name},preferences-desktop-theme" for name, v in mbwl_profile.STYLES.items()]
     lines += ["^tag(favclear)", f"Really remove all favorites,{me()} fav clear,edit-delete"]
     lines += ["^tag(dirs)", f"Add folder...,{me()} dir add,list-add"]
     ds = folders()

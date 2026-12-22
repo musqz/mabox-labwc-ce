@@ -3,6 +3,7 @@
 
 usage: mbwl-bar status
        mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|music|music_time|capture|updates|task_text|floating|capsules|blocks|dividers|islands on|off|toggle
+           (capsules, blocks, dividers and islands: one at a time; set can combine them)
        mbwl-bar set KEY=VALUE...
        mbwl-bar ask clock_format   ask for the clock format in a dialog
        mbwl-bar --fonts            the fonts for the clock as csv lines for the settings panel
@@ -64,6 +65,7 @@ RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 120), "scale"
           "capsule_radius": (0, 40), "tray_icon_size": (12, 96), "wallpaper_size": (16, 96)}
 INTEGERS = ("width", "margin", "capsule_radius", "thickness", "radius", "border_width", "widget_spacing", "task_width", "music_width", "tray_icon_size", "wallpaper_size")
 TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "music", "music_time", "capture", "updates", "task_text", "capsules", "blocks", "dividers", "islands")
+STYLES = ("capsules", "blocks", "dividers", "islands")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
@@ -259,12 +261,12 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     sc = float(cfg["scale"])
     icon, start = round(20 * sc), round(24 * sc)
     left: dict[str, dict] = {"image#startmenu": {"path": icon_file(logo_icon(), start), "size": start, "signal": mbwl_conf.BAR_SIGNAL, "on-click": "mbwl-menu", "tooltip": False}}
-    if cfg["launchers"] == "true":
-        left.update(launcher_modules(icon))
     if cfg["wallpaper"] == "true":
         if not icon_is_current():
             subprocess.run([os.path.join(HERE, "mbwl-wallpaper"), "icon"], check=False)
         left["image#wallpaper"] = wallpaper_module(wallpaper_width(cfg))
+    if cfg["launchers"] == "true":
+        left.update(launcher_modules(icon))
     if cfg["pager"] == "true":
         left["ext/workspaces"] = workspace_buttons(cfg["pager_label"])
         left["custom/wsedit"] = {"format": "±", "tooltip": False, "on-click": "mbwl-workspaces add", "on-click-right": "mbwl-workspaces remove"}
@@ -586,6 +588,12 @@ def main(argv: list[str]) -> None:
         cfg[cmd] = {"on": "true", "off": "false", "toggle": "false" if cfg[cmd] == "true" else "true"}[args[1]]
         if cmd == "floating":
             keep_gap(cfg)
+        if cmd in STYLES:  # one style at a time; picking one of several that are on keeps it
+            others = [k for k in STYLES if k != cmd]
+            if args[1] == "toggle" and any(cfg[k] == "true" for k in others):
+                cfg[cmd] = "true"
+            if cfg[cmd] == "true":
+                cfg.update(dict.fromkeys(others, "false"))
         write(cfg, reload)
     else:
         sys.exit(__doc__)

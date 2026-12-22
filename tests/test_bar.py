@@ -174,9 +174,26 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(b["layer"], "bottom")
         self.assertEqual(b["clock"]["format"], "{:%a}")
 
+    def test_the_wallpaper_button_sits_right_of_the_logo(self):
+        with mock.patch.object(bar, "launcher_modules", return_value={"image#launcher0": {"path": "/x.png"}}), \
+                mock.patch.object(bar, "icon_is_current", return_value=True), mock.patch.object(bar, "logo_icon", return_value=__file__):
+            left = self.bars(wallpaper="true", launchers="true")[0]["modules-left"]
+        self.assertEqual(left[:3], ["image#startmenu", "image#wallpaper", "image#launcher0"])
+
     def test_toggles(self):
         b = self.bars(tray="false", taskbar="false", pager="false")[0]
         self.assertFalse({"tray", "wlr/taskbar", "ext/workspaces"} & set(b["modules-left"] + b["modules-right"]))
+
+    def test_one_style_at_a_time(self):
+        off = dict.fromkeys(bar.STYLES, "false")
+        for start, click, want in (({"blocks": "true"}, "capsules", ["capsules"]),
+                                   ({"capsules": "true"}, "capsules", []),
+                                   (dict.fromkeys(bar.STYLES, "true"), "islands", ["islands"])):
+            with mock.patch.object(bar, "load", return_value=dict(bar.DEFAULTS, **{**off, **start})), \
+                    mock.patch.object(bar, "write") as write:
+                bar.main([click, "toggle"])
+            cfg = write.call_args.args[0]
+            self.assertEqual([k for k in bar.STYLES if cfg[k] == "true"], want)
 
     def test_volume_module(self):
         b = self.bars()[0]
