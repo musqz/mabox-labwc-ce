@@ -200,6 +200,10 @@ CAPSULE_CSS = """
   margin: 4px 2px;
 }
 
+#custom-music, #custom-musictime, #wireplumber, #clock {
+  padding: 0 12px;
+}
+
 #taskbar button, #workspaces button {
   border-radius: @mb_capradius;
 }
@@ -261,8 +265,8 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
   min-width: 20px;
 }}
 
-#custom-music, #custom-musictime {{
-  padding: 0 10px;
+#custom-music, #custom-musictime, #wireplumber {{
+  padding: 0 12px;
 }}
 
 #workspaces button {{
