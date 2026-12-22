@@ -33,7 +33,6 @@ Basics,^checkout(barbasics),preferences-desktop
 {bar:pager} Workspaces,^checkout(barpager),view-grid
 ^sep(Appearance)
 Buttons,^checkout(barbuttons),applications-other
-Position,^checkout(barposition),go-top
 Size and text,^checkout(barsize),zoom-original
 Choose width,^checkout(barwidth),view-restore
 {bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag bar,object-select
