@@ -28,7 +28,7 @@ class LogoTest(unittest.TestCase):
     def test_default_is_the_sparrow(self):
         self.assertEqual(mbwl_logo.style(), "musbox")
         self.assertEqual(mbwl_logo.path(), "")
-        mbwl_logo.write_logo("#112233", "#445566")
+        mbwl_logo.write_logo("#112233")
         self.assertEqual(mbwl_logo.path(), mbwl_logo.logo_file())
 
     def test_custom_needs_a_file(self):
@@ -36,7 +36,7 @@ class LogoTest(unittest.TestCase):
             mbwl_logo.use("custom")
 
     def test_add_and_remove(self):
-        mbwl_logo.write_logo("#112233", "#445566")
+        mbwl_logo.write_logo("#112233")
         mbwl_logo.add(self.svg)
         self.assertEqual(mbwl_logo.style(), "custom")
         self.assertEqual(open(mbwl_logo.path(), encoding="utf-8").read(), "<svg/>")
@@ -48,21 +48,31 @@ class LogoTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             mbwl_logo.add(os.path.join(self.tmp.name, "missing.svg"))
 
-    def test_default_is_orange_and_picked_colors_replace_it(self):
+    def test_menu_logo_is_orange_and_bar_logo_follows_the_accent(self):
         def read(*args):
             mbwl_logo.write_logo(*args)
-            with open(mbwl_logo.path(), encoding="utf-8") as f:
-                body = f.read()
-            ET.fromstring(body)
-            self.assertNotIn("{", body)
-            return body
+            out = []
+            for name in (mbwl_logo.path(), mbwl_logo.bar_path()):
+                with open(name, encoding="utf-8") as f:
+                    body = f.read()
+                ET.fromstring(body)
+                self.assertNotIn("{", body)
+                out.append(body)
+            return out
 
-        self.assertIn('stop-color="#ff2d00"', read())
-        body = read("#112233", "#445566")
-        self.assertIn('opacity="1"', body)
-        self.assertIn('fill="#445566"', body)
-        self.assertIn('fill="#112233" mask=', body)
-        self.assertIn('fill="#112233"/>', read("#112233", "#445566", True))
+        menu, bar = read("#010203")
+        self.assertIn('stop-color="#ff2d00"', menu)
+        self.assertIn('fill="#010203"', bar)
+        menu, bar = read("#010203", "#112233", "#445566")
+        self.assertIn('opacity="1"', menu)
+        self.assertIn('fill="#112233" mask=', menu)
+        self.assertIn('fill="#445566"', bar)
+        self.assertNotIn("#010203", bar)
+
+    def test_custom_svg_serves_menu_and_bar(self):
+        mbwl_logo.write_logo("#010203")
+        mbwl_logo.add(self.svg)
+        self.assertEqual(mbwl_logo.bar_path(), mbwl_logo.path())
 
     def test_unknown_style(self):
         with self.assertRaises(ValueError):
@@ -78,7 +88,7 @@ class LogoTest(unittest.TestCase):
             f.write(f"template0 = [[{home}/.icons/mabox-community/mabox-logo-square-CE.svg]],\n${{image ~/.icons/mabox-logo-square.svg -s 96x96}}\n")
         with open(mine, "w", encoding="utf-8") as f:
             f.write("template0 = [[/pics/own.png]],\n")
-        mbwl_logo.write_logo("#112233", "#445566")
+        mbwl_logo.write_logo("#112233")
         self.assertTrue(mbwl_logo.sync_conky())
         link = mbwl_logo.conky_link()
         self.assertEqual(os.path.realpath(link), os.path.realpath(mbwl_logo.logo_file()))

@@ -434,9 +434,9 @@ def logo_settings() -> tuple[str, str, bool]:
     return (fg if HEX.fullmatch(fg) else "follow"), (bg if HEX.fullmatch(bg) else "follow"), sec.get("logo_reverse", "false") == "true"
 
 
-def write_logos() -> bool:
+def write_logos(c: dict[str, str]) -> bool:
     fg, bg, reverse = logo_settings()
-    mbwl_logo.write_logo("" if fg == "follow" else fg, "" if bg == "follow" else bg, reverse)
+    mbwl_logo.write_logo(c["accent"], "" if fg == "follow" else fg, "" if bg == "follow" else bg, reverse)
     return mbwl_logo.sync_conky()
 
 
@@ -465,7 +465,7 @@ def set_logo(args: list[str]) -> None:
     else:
         sys.exit("mbwl-colors: logo fg|bg follow|pick|screen|#rrggbb, or logo reverse")
     mbwl_conf.save("colors", sec)
-    if write_logos():  # a conky that was rewritten has to start again
+    if write_logos(mbwl_profile.desktop()):  # a conky that was rewritten has to start again
         mbwl_conf.restart_conky()
     restart_bar()
 
@@ -515,7 +515,7 @@ def write_all(c: dict[str, str], source: str, wall: str) -> None:
 def apply(c: dict[str, str], source: str, wall: str, reload: bool) -> None:
     write_all(c, source, wall)
     if reload and os.environ.get("WAYLAND_DISPLAY"):
-        write_logos()
+        write_logos(c)
         subprocess.run(["labwc", "-r"], check=False)
         subprocess.run([os.path.join(HERE, "mbwl-conky"), "recolor"], check=False)
         mbwl_conf.restart_conky()

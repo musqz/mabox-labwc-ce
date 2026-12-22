@@ -1,6 +1,6 @@
-"""The logo of the settings panel, exit menu and bar: the MUS tile or your own SVG.
+"""The logos: a MUS tile for menus and conkies, a square MUS for the bar button, or your own SVG for both.
 
-[logo] style = musbox (default) | custom in mbwl.conf. mbwl-colors writes the tile: orange, or the picked logo colors.
+[logo] style = musbox (default) | custom in mbwl.conf. mbwl-colors writes both Musbox files.
 """
 import glob
 import os
@@ -35,6 +35,20 @@ MUS = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBo
   </svg>
 """
 
+BAR = """<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="0" y="0" width="256" height="256" fill="{back}"/>
+  <rect x="16" y="16" width="224" height="104" fill="{accent}"/>
+  <rect x="77.92" y="57.6" width="24" height="62.4" fill="{back}"/>
+  <rect x="154.08" y="57.6" width="24" height="62.4" fill="{back}"/>
+  <rect x="116.0" y="16" width="24" height="39.52" fill="{back}"/>
+  <rect x="16" y="136" width="104" height="104" fill="{accent}"/>
+  <rect x="56.0" y="136" width="24" height="76.96" fill="{back}"/>
+  <rect x="136" y="136" width="104" height="104" fill="{accent}"/>
+  <rect x="173.44" y="154.16" width="66.56" height="24" fill="{back}"/>
+  <rect x="136" y="197.84" width="66.56" height="24" fill="{back}"/>
+</svg>
+"""
+
 
 def custom_file() -> str:
     data = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
@@ -49,17 +63,28 @@ def logo_file() -> str:
     return os.path.join(data_dir(), "logo-musbox.svg")
 
 
-def write_logo(fg: str = "", bg: str = "", reverse: bool = False) -> None:
-    """Letters and tile in fg and bg; "" is the orange gradient, which makes the tile see-through."""
+def bar_file() -> str:
+    return os.path.join(data_dir(), "logo-bar.svg")
+
+
+def _write(dest: str, body: str) -> None:
+    os.makedirs(data_dir(), exist_ok=True)
+    tmp = f"{dest}.{os.getpid()}.tmp"  # readers must not see a half-written file
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(body)
+    os.replace(tmp, dest)
+
+
+def write_logo(accent: str, fg: str = "", bg: str = "", reverse: bool = False) -> None:
+    """fg and bg are picked colors. Without them the menu tile is orange and the bar logo is accent on dark grey."""
     paints = [fg or "url(#g)", bg or "url(#g)"]
+    bar = [fg or accent, bg or "#333333"]
     if reverse:
         paints.reverse()
-    opacity = "1" if bg or reverse else "0.4"
-    os.makedirs(data_dir(), exist_ok=True)
-    tmp = f"{logo_file()}.{os.getpid()}.tmp"  # readers must not see a half-written file
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(MUS.format(lo="#ff2d00", hi="#ffb340", letters=paints[0], tile=paints[1], opacity=opacity))
-    os.replace(tmp, logo_file())
+        bar.reverse()
+    opacity = "1" if bg or reverse else "0.4"  # the gradient tile is see-through behind gradient letters
+    _write(logo_file(), MUS.format(lo="#ff2d00", hi="#ffb340", letters=paints[0], tile=paints[1], opacity=opacity))
+    _write(bar_file(), BAR.format(accent=bar[0], back=bar[1]))
 
 
 def style() -> str:
@@ -75,12 +100,19 @@ def path(s: str = "") -> str:
     return logo_file() if not s and os.path.isfile(logo_file()) else ""
 
 
+def bar_path() -> str:
+    """The file for the bar button, or "" when there is none."""
+    if style() == "custom" and os.path.isfile(custom_file()):
+        return custom_file()
+    return bar_file() if os.path.isfile(bar_file()) else ""
+
+
 def use(name: str) -> None:
     if name == "custom" and not os.path.isfile(custom_file()):
         raise ValueError("no custom logo yet: mbwl-logo add FILE.svg")
     if name not in LABELS:
         raise ValueError(f"unknown style {name}: use {', '.join(LABELS)}")
-    if name == "musbox" and not os.path.isfile(logo_file()):
+    if name == "musbox" and not (os.path.isfile(logo_file()) and os.path.isfile(bar_file())):
         try:
             subprocess.run(["mbwl-colors", "refresh"], check=False, capture_output=True, timeout=60)
         except (OSError, subprocess.SubprocessError) as exc:

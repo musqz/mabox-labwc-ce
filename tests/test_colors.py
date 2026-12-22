@@ -58,8 +58,8 @@ class LogosTest(unittest.TestCase):
                           ({"logo_bg": "#445566"}, ("", "#445566", False)), ({"logo_reverse": "true"}, ("", "", True)),
                           ({"logo_fg": "nonsense"}, ("", "", False))):
             with mock.patch.object(mc.mbwl_logo, "write_logo") as write, mock.patch.object(mc.mbwl_conf, "section", return_value=sec):
-                mc.write_logos()
-            write.assert_called_once_with(*want)
+                mc.write_logos({"accent": "#46b975"})
+            write.assert_called_once_with("#46b975", *want)
 
     def test_set_logo_saves_and_rewrites(self):
         with mock.patch.object(mc.mbwl_conf, "section", side_effect=lambda n: {"logo_reverse": "false"}), mock.patch.object(mc.mbwl_conf, "save") as save, \
