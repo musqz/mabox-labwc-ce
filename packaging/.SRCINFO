@@ -1,6 +1,6 @@
 pkgbase = musbox
 	pkgdesc = Labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools
-	pkgver = 0.2.0beta3
+	pkgver = 0.2.0beta4
 	pkgrel = 1
 	url = https://github.com/musqz/musbox
 	install = musbox.install
@@ -56,7 +56,7 @@ pkgbase = musbox
 	optdepends = pcmanfm-qt: file manager entries
 	optdepends = wl-screenrec: screen recording keybind
 	optdepends = ddcutil: mbwl-screen-off dims monitors over DDC/CI
-	optdepends = ffmpeg: converter and gif maker
+	optdepends = ffmpeg: converter, gif maker and ripper
 	optdepends = gifski: gif maker
 	optdepends = satty: annotate screenshots (capture menu)
 	optdepends = cava: audio visualizer (mbwl-cava)
@@ -72,7 +72,7 @@ pkgbase = musbox
 	optdepends = wob: volume bar (mbwl-volume)
 	optdepends = blueman: bluetooth entry in the settings panel
 	optdepends = wdisplays: displays entry in the settings panel
-	source = musbox-0.2.0beta3.tar.gz::https://github.com/musqz/musbox/archive/refs/tags/v0.2.0beta3.tar.gz
-	sha256sums = 7da66cc77c94e637dcfca2c7004e39fdd1facdf24ce4aa2ffb5bca53b6c8edaa
+	source = musbox-0.2.0beta4.tar.gz::https://github.com/musqz/musbox/archive/refs/tags/v0.2.0beta4.tar.gz
+	sha256sums = SKIP
 
 pkgname = musbox

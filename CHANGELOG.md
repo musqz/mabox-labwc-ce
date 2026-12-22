@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.2.0beta4 - 2026-12-22
 - Choose the logo in Settings → Logo: CE (default, follows the theme), Square, 3D, Circle or your own SVG (`mbwl-logo`); it shows in the settings title, the exit menu and the bar start button.
 - Choose where the start, settings, exit and other menus open (top middle, middle of the screen, at the mouse) in Settings → Menu settings → Where menus open.
 - A centered menu opens on the output under the pointer.
