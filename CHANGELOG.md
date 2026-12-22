@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Keep places, wallpaper favorites and thumbnail, music lists and GIF settings in `~/.config/musbox/` instead of `~/.config/mabox/`; copy existing files over once.
+- Read screenshot interval settings from `capture.conf` only.
+- Ship the `Musbox` labwc theme and a default `places.csv`.
+- Fix `W-p` and `C-W-Right` opening nothing.
 - Replace the CE, Square, 3D and Circle logos with Musbox logos: Square (default, follows the accent), Square light and Solar (orange); choose in Settings → Logo, your own SVG still works.
 - Drop `mabox-tools` as an optional dependency; the Mabox logos in `~/.icons` are no longer recolored.
 - Remove the thin line across the notches of the Square logos.
