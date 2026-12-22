@@ -128,10 +128,10 @@ job() {
 pick() {
     local p name
     if [[ $1 == file ]]; then
-        p=$(yad --file --multiple --separator='|' --width=1000 --height=650 --title="Ripper: videos" --filename="$HOME/Videos/" \
+        p=$(yad --name=mbwl-ripper --file --multiple --separator='|' --width=1000 --height=650 --title="Ripper: videos" --filename="$HOME/Videos/" \
             --file-filter='Video | *.mkv *.mp4 *.webm *.mov *.avi' --file-filter='All | *') || return 0
     else
-        p=$(yad --file --directory --width=1000 --height=650 --title="Ripper: folder" --filename="$HOME/Videos/") || return 0
+        p=$(yad --name=mbwl-ripper --file --directory --width=1000 --height=650 --title="Ripper: folder" --filename="$HOME/Videos/") || return 0
     fi
     name=${p%/}
     if [[ $1 == file && $p == *"|"* && ! -e $p ]]; then
@@ -160,7 +160,7 @@ form() {
         mkdir -p "$out" 2>/dev/null
         orders='Created!Name'
         [[ $order == name ]] && orders='Created!^Name'
-        res=$(yad --form --center --width=560 --title="$title" --window-icon=folder-videos --separator=$'\x1f' \
+        res=$(yad --form --center --width=560 --title="$title" --name=mbwl-ripper --separator=$'\x1f' \
             --field="Videos or folder" "$video" \
             --field="Pick videos...:FBTN" "@\"$self\" pick file" \
             --field="Pick folder...:FBTN" "@\"$self\" pick dir" \
@@ -199,7 +199,7 @@ form() {
             err="Give the project a name (no / or %)"
         fi
         [[ -z $err ]] && break
-        yad --error --center --title="$title" --text="$err" --button=OK:0
+        yad --name=mbwl-ripper --error --center --title="$title" --text="$err" --button=OK:0
     done
 
     exec 9> "$state/lock"
@@ -211,7 +211,7 @@ form() {
         setsid -f "$self" job "$video" "$out" "$project" "$fps" "$ss" "$se" \
             "$filter" "$black" "$white" "$dedup" "$q" "$order"
     else
-        yad --error --center --title="$title" --text="A rip is already running; this one was not started." --button=OK:0 9>&-
+        yad --name=mbwl-ripper --error --center --title="$title" --text="A rip is already running; this one was not started." --button=OK:0 9>&-
     fi
     exec 9>&-
     progress
@@ -243,7 +243,7 @@ feed() {
 }
 
 progress() {
-    feed 2>/dev/null | yad --progress --center --width=520 --title="$title" --window-icon=folder-videos \
+    feed 2>/dev/null | yad --progress --center --width=520 --title="$title" --name=mbwl-ripper \
         --text="A season can take hours. This window can be closed." --button=Stop:2 --button=Close:1
     if ((PIPESTATUS[1] == 2)) && running; then
         pkill -s "$(read_state pid)" && note "Ripper" "Stopped"

@@ -1,0 +1,7 @@
+# Gives the ripper windows their title bar icon; labwc finds it by the window's app id.
+[Desktop Entry]
+Type=Application
+Name=Ripper
+Icon=mbwl-ripper
+Exec=mbwl-ripper
+NoDisplay=true
