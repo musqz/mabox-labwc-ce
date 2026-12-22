@@ -315,7 +315,7 @@ def ink(color: str, c: dict[str, str], backs: list[str]) -> str:
 def text_css(c: dict[str, str], blocks: bool) -> str:
     """Bar text in the accent color or in a color per module (mbwl-bar set text=accent|multi)."""
     mode = mbwl_conf.get("bar", "text", "plain")
-    if mode not in ("accent", "multi"):
+    if mode not in ("accent", "multi") or (blocks and mbwl_conf.get("bar", "block_colors", "theme") == "multi"):
         return ""
     if blocks:
         backs = [block_color(c, 0.42)]
@@ -364,6 +364,46 @@ def graph_css(c: dict[str, str]) -> str:
     return "\n" + "\n".join(rules) + "\n"
 
 
+def block_colors_css(c: dict[str, str]) -> str:
+    """Each module a solid color of its own (mbwl-bar set block_colors=multi, with blocks)."""
+    rules = []
+    for sel, hue in TEXT_HUES.items():
+        if "workspaces" in sel:
+            continue
+        color = pastel(hue, c)
+        text = max(("#101418", "#ffffff"), key=lambda i: contrast(color, i))
+        hover = ", ".join(s + ":hover" for s in sel.split(", "))
+        rules.append(f"{sel} {{ background-color: {color}; color: {text}; }}")
+        rules.append(f"{hover} {{ background-color: {mix(color, '#ffffff' if text == '#101418' else '#000000', 0.2)}; }}")
+        if "#custom-music" in sel:
+            rules.append(f"#custom-music.paused {{ color: alpha({text}, 0.6); }}")
+    return "\n" + "\n".join(rules) + "\n"
+
+
+def look_css(c: dict[str, str]) -> str:
+    """Bar font, border color, dividers and islands (the keys of the same name in [bar])."""
+    bar = mbwl_conf.section("bar")
+    rules = []
+    font = bar.get("font", "")
+    if re.fullmatch(r"[A-Za-z0-9 _.+-]{1,40}", font):
+        rules.append(f'* {{ font-family: "{font}", "Noto Sans", Sans; }}')
+    border = c["fg"] if bar.get("border_color") == "text" else c["border"]
+    if bar.get("border_color") == "text":
+        rules.append(f"window#waybar {{ border-color: {border}; }}")
+    if bar.get("dividers") == "true":
+        line = f"1px solid alpha({c['fg']}, 0.25)"
+        # the first module of each group on the right; with theme icons the updates group starts at its image
+        updates = "#custom-updates" if bar.get("icons", "glyph") == "glyph" else "#image.updates"
+        first = f"#custom-captureicon, #image.capture, {updates}, #cpu, #tray, #wireplumber, #clock"
+        rules.append(f"#image.startmenu, #custom-wsedit {{ border-right: {line}; }}")
+        rules.append(f"{first} {{ border-left: {line}; }}")
+    if bar.get("islands") == "true":
+        rules.append("window#waybar { background-color: transparent; border: none; }")
+        rules.append(f".modules-left, .modules-right {{ background-color: alpha({c['bg']}, @mb_opacity); "
+                     f"border: @mb_borderwidth solid {border}; border-radius: @mb_radius; padding: 0 8px; }}")
+    return "".join("\n" + r for r in rules) + "\n" if rules else ""
+
+
 def clock_css() -> str:
     """The font and size of the clock; without them the clock has the bar font."""
     bar = mbwl_conf.section("bar")
@@ -388,7 +428,9 @@ def write_bar_css(c: dict[str, str]) -> None:
     tokens = {**c, **bar_tokens()}
     blocks = mbwl_conf.get("bar", "blocks", "true") == "true"
     # the glyph rules are generated, so a bar.css copied by an older version still styles the glyph buttons
-    css = open(tpl, encoding="utf-8").read() + BUTTON_CSS + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" and not blocks else "") + clock_css() + (blocks_css(c) + graph_css(c) if blocks else "") + text_css(c, blocks)
+    css = open(tpl, encoding="utf-8").read() + BUTTON_CSS + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" and not blocks else "") + clock_css() + (blocks_css(c) + graph_css(c) if blocks else "") + text_css(c, blocks) + look_css(c)
+    if blocks and mbwl_conf.get("bar", "block_colors", "theme") == "multi":
+        css += block_colors_css(c)
     with open(os.path.join(bar, "style.css"), "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), css))
 
