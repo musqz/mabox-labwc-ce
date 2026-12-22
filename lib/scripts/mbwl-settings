@@ -145,7 +145,7 @@ def cava_follow() -> str:
     def row(key: str, value: str, label: str, icon: str, *args: str) -> str:
         colors = mbwl_cava.follow_stops(*args)
         return f'{{cava:{key}={value}}} {strip(colors)}  {label},mbwl-settings --do "mbwl-cavacfg set {key}={value}" --tag cavafollow,{icon}\n'
-    out = "^sep(Follow style)\n"
+    out = "^sep(Desktop colors)\n"
     for style, label in (("mono", "Mono: accent"), ("duo", "Duo: accent and text")):
         out += row("follow_style", style, label, "preferences-desktop-theme", style)
     style = mbwl_cava.mbwl_conf.section("cava").get("follow_style", mbwl_cava.DEFAULTS["follow_style"])

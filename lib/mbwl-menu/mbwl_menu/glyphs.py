@@ -39,6 +39,7 @@ GLYPHS = {
     "drive-harddisk": "\U000F02CA",  # md-harddisk
     "view-refresh": "\U000F0450",  # md-refresh
     "video-display": "\U000F0379",  # md-monitor
+    "video-display-desktop": "\U000F0E51",  # md-monitor_screenshot
     "dialog-information": "\U000F02FC",  # md-information
     "text-x-script": "\U000F0BC2",  # md-script_text
     "utilities-terminal": "\U000F018D",  # md-console

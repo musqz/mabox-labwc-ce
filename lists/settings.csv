@@ -255,8 +255,8 @@ Size,^checkout(cavasize),view-fullscreen
 Bars or waves,^checkout(cavastyle),audio-x-generic
 Shader window,^pipe(mbwl-cavacfg --shaders),video-display
 ^sep(Color)
-{cava:follow} Follow desktop colors,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,preferences-desktop-theme
-Follow style,^checkout(cavafollow),preferences-desktop-theme
+{cava:follow} Follow desktop colors,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,video-display
+Desktop colors,^checkout(cavafollow),video-display-desktop
 Theme,^pipe(mbwl-cavacfg --themes),preferences-desktop-theme
 Own colors,^checkout(cavacolors),preferences-desktop-color
 ^sep(Bars)
