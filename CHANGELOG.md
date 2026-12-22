@@ -23,6 +23,10 @@
 - Make the flat bar blocks one opaque blue, put a 2px gap between all blocks, and give the logo, workspace and taskbar buttons the same padding and width.
 - Close the bar preset menu on Delete and open it again without the deleted preset.
 - Group the bar settings per button: Workspaces, Wallpaper button and System tray open their own panel with the on/off switch; Layer sits next to Top and Bottom.
+- Accept AVIF images as wallpaper, lock screen and login screen background.
+- Add Settings → Tools → Ripper: save frames of videos or a folder of videos as AVIF, with a filter for black, white, title card and near-duplicate frames (`mbwl-ripper`).
+- Add a wallpaper slideshow with an interval, in the wallpaper menu and Settings → Colors (`mbwl-wallpaper slideshow on|off`).
+- Add separators to the wallpaper menu.
 - Make the wallpaper thumbnail fill the whole bar button, and set its size and frame from the wallpaper button click menu.
 
 ## 0.2.0beta3 - 2026-12-21
