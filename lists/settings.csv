@@ -16,13 +16,13 @@ Cava,^checkout(cava),audio-x-generic
 ^sep(Session)
 Notifications,^checkout(notify),preferences-system-notifications
 Power,^checkout(power),system-shutdown
-Lock screen,^checkout(lock),system-lock-screen
-Login screen,^checkout(greeter),user-home
 Updates,^checkout(updates),system-software-update
 Autostart,^checkout(autostart),system-run
 Keyboard,^checkout(keyboard),input-keyboard
 ^sep(System)
 System,^checkout(system),computer
+Lock screen,^checkout(lock),system-lock-screen
+Login screen,^checkout(greeter),user-home
 ^sep()
 Reload labwc,labwc -r,view-refresh
 
