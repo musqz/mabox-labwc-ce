@@ -418,7 +418,7 @@ Size,^checkout(menuiconsize),zoom-original
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 
 ^tag(menuiconsize)
-^sep(Size)
+^sep(Icon size)
 {menu:icon_size=0} No icons,mbwl-settings --do "mbwl-menucfg set icon_size=0" --tag menuiconsize,image-missing
 {menu:icon_size=16} Small,mbwl-settings --do "mbwl-menucfg set icon_size=16" --tag menuiconsize,image-x-generic
 {menu:icon_size=20} Normal,mbwl-settings --do "mbwl-menucfg set icon_size=20" --tag menuiconsize,image-x-generic
