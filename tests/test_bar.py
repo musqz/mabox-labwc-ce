@@ -221,7 +221,7 @@ class WriteTest(unittest.TestCase):
         self.assertIn("custom/capture", b["modules-right"])
         c = b["custom/capture"]
         self.assertEqual(c["exec"], "mbwl-capture status")
-        self.assertIn("mbwl-capture menu shot", c["on-click"])
+        self.assertEqual(c["on-click"], "mbwl-capture click")
         self.assertIn("mbwl-capture menu rec", c["on-click-right"])
         self.assertEqual(c["on-click-middle"], "mbwl-shot save area")
         self.assertNotIn("custom/capture", self.bars(capture="false")[0])
@@ -244,7 +244,9 @@ class WriteTest(unittest.TestCase):
             self.assertNotIn(name, b)
         self.assertEqual(b["custom/power"]["format"], "\U000F0425")
         self.assertEqual(b["custom/power"]["on-click"], "mbwl-exit")
-        self.assertIn("mbwl-capture menu shot", b["custom/captureicon"]["on-click"])
+        self.assertEqual(b["custom/captureicon"]["on-click"], "mbwl-capture click")
+        self.assertEqual(b["custom/captureicon"]["exec"], "mbwl-capture status glyph")
+        self.assertNotIn("custom/capture", b)
 
     def test_theme_buttons_and_missing_font(self):
         with mock.patch.object(bar, "glyphs_available", return_value=True):
