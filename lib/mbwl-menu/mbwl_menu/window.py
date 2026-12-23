@@ -462,7 +462,8 @@ class MenuWindow(Gtk.Window):
             pins = [i for i in self.menus.get(col.tag, []) if re.search(r"\bpin=1\b", i.meta)]  # pin=1 stays listed while searching
             rows = self.search_rows(query) + search_rows_grouped(self.menus, query, self.searches, self.tag0, pins) + pins
         else:
-            rows = [i for i in self.items(col.tag) if i.kind != "back" and not (col.tag == self.tag0 and self.is_header(i))]
+            # top=1: a title for the window that opens on this tag, not for its flyout
+            rows = [i for i in self.items(col.tag) if i.kind != "back" and not (self.is_header(i) and (col.tag == self.tag0 or re.search(r"\btop=1\b", i.meta)))]
         col.rows = rows
         col.hover = None
         for it in rows:

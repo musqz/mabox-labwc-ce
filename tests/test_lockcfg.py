@@ -68,6 +68,11 @@ class Args(unittest.TestCase):
         self.assertEqual(self.args(False, clock="true", background="screenshot"), [])
         self.assertEqual(self.args(True, clock="true", background="screenshot"), ["--screenshots", "--effect-blur", "10x3", "--clock"])
 
+    def test_preview_swatch_takes_the_theme_color(self):
+        with mock.patch.object(lc, "settings", lambda: {**lc.DEFAULTS, "theme": "t"}), \
+             mock.patch.object(lc, "theme_args", lambda *_: ["--color", "ff0000ff"]):
+            self.assertEqual(lc.preview(), ",,,,swatch=#ff0000\n")
+
 
 if __name__ == "__main__":
     unittest.main()

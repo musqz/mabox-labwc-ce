@@ -4,7 +4,7 @@
   mbwl-menu --place other --width 420 --csv-cmd "mbwl-music menu"
   mbwl-music toggle|next|prev|stop        control the player (playerctl when mpv is not running)
   mbwl-music play-url | add        play the clipboard URL | add the playing track to Favourites
-  mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I
+  mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I | repeat
 """
 import concurrent.futures
 import fcntl
@@ -40,6 +40,7 @@ SLEEP = os.path.join(STATE, "sleep")
 RECENT = os.path.join(STATE, "recent.m3u")
 RECENT_MAX = 15
 STEP = os.path.join(STATE, "step")
+REPEAT = os.path.join(STATE, "repeat")  # the file exists when repeat song is on
 PLAYON = os.path.join(STATE, "play-off")  # the file exists when play-on is off
 STEPS = (10, 30, 60)
 DEAD = os.path.join(STATE, "dead.json")
@@ -157,6 +158,8 @@ def start(entries, begin=0):
     write_m3u(plist, entries)
     cmd = ["mpv", "--no-video", "--no-config", "--title=mbwl-music", "--input-ipc-server=" + SOCK,
            "--playlist=" + plist, "--playlist-start=%d" % begin]
+    if os.path.exists(REPEAT):
+        cmd.append("--loop-file=inf")
     if os.path.exists(MPRIS):
         cmd.append("--script=" + MPRIS)
     quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "start_new_session": True}
@@ -228,6 +231,15 @@ def toggle_play_on():
         open(PLAYON, "w").close()
     else:
         os.unlink(PLAYON)
+
+
+def toggle_repeat():
+    if os.path.exists(REPEAT):
+        os.unlink(REPEAT)
+    else:
+        os.makedirs(STATE, exist_ok=True)
+        open(REPEAT, "w").close()
+    mpv("set_property", "loop-file", "inf" if os.path.exists(REPEAT) else "no")
 
 
 def play_from(items, begin):
@@ -367,16 +379,17 @@ def menu():
         out.append("^sep(♪ %s)" % esc(str(title)))
     if ok:
         count = mpv("get_property", "playlist-count")[1] or 0
-        out.append("%s,mbwl-music toggle,%s" % ("Play" if paused else "Pause", "media-playback-start" if paused else "media-playback-pause"))
+        rows = ["%s,mbwl-music toggle,%s" % ("Play" if paused else "Pause", "media-playback-start" if paused else "media-playback-pause")]
         if count > 1:
-            out.append("Next,mbwl-music next,media-skip-forward")
-            out.append("Previous,mbwl-music prev,media-skip-backward")
+            rows.append("Next,mbwl-music next,media-skip-forward")
+            rows.append("Previous,mbwl-music prev,media-skip-backward")
         if mpv("get_property", "seekable")[1]:
             step = jump_step()
-            out.append("Back %ds,mbwl-music seek -%d,media-seek-backward" % (step, step))
-            out.append("Forward %ds,mbwl-music seek %d,media-seek-forward" % (step, step))
-        out.append("Stop,mbwl-music stop,media-playback-stop")
-        out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
+            rows.append("Back %ds,mbwl-music seek -%d,media-seek-backward" % (step, step))
+            rows.append("Forward %ds,mbwl-music seek %d,media-seek-forward" % (step, step))
+        rows.append("Stop,mbwl-music stop,media-playback-stop")
+        for n, row in enumerate(rows):
+            out += ["^sep()", row] if n else [row]
     tracks, stations = read_groups(TRACKS), read_groups(STATIONS, True)
     os.makedirs(PLAYLISTS, exist_ok=True)
     lists = playlist_files()
@@ -385,11 +398,15 @@ def menu():
     fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
     out.append("^sep(Listen)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
+    out.append("%s Repeat song,mbwl-music repeat,media-playlist-repeat" % ("◉" if os.path.exists(REPEAT) else "○"))
+    out.append("^sep(Playlists)")
     if recent:
         out.append("Recent,^checkout(recent),folder")
     if fav is not None:
         out.append("Favourites,^checkout(pl-%d),folder" % fav)
     out.append("Playlists,^checkout(pls),folder")
+    if ok:
+        out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
     out.append("^sep(Radio)")
     if stations:
         out.append("Radio,^checkout(radio),folder")
@@ -408,7 +425,7 @@ def menu():
         for n, (_, items) in enumerate(tracks):
             out.append("^tag(cat-%d)" % n)
             out.append("Shuffle category,mbwl-music shuffle %d,media-playlist-shuffle" % n)
-            out.append("^sep()")
+            out.append("^sep(Tracks)")
             for i, (t, u) in enumerate(items):
                 out.append("%s,mbwl-music track %d %d" % (esc(t), n, i))
     if recent:
@@ -425,7 +442,7 @@ def menu():
             out.append("^tag(pl-%d)" % n)
             out.append("Shuffle playlist,mbwl-music list %d shuffle,media-playlist-shuffle" % n)
             out.append("Manage,^checkout(pm-%d),folder" % n)
-            out.append("^sep()")
+            out.append("^sep(Tracks)")
             for i, (t, u) in enumerate(items):
                 out.append("%s,mbwl-music list %d %d" % (esc(t), n, i))
             out.append("^tag(pm-%d)" % n)
@@ -450,7 +467,7 @@ def menu():
             gone = [u for _, u in items if u in dead]
             if gone:
                 out.append("Remove %d dead,mbwl-music remove-dead %d,edit-delete" % (len(gone), n))
-            out.append("^sep()")
+            out.append("^sep(Stations)")
             for i, (t, u) in enumerate(items):
                 out.append("%s%s,mbwl-music station %d %d" % ("✗ " if u in dead else "", esc(t), n, i))
 
@@ -470,11 +487,11 @@ def menu():
     out.append("^tag(tools)")
     out.append("Equalizer,mbwl-eq-gui,multimedia-volume-control")
     out.append("Volume mixer,pavucontrol,multimedia-volume-control")
-    out.append("Cava,q-term-toggle cava-transparent mbwl-cava")
-    out.append("PyRadio,q-term-toggle radio")
-    out.append("Edit tracks,xdg-open " + shlex.quote(TRACKS))
-    out.append("Edit playlists,xdg-open " + shlex.quote(PLAYLISTS))
-    out.append("Edit stations,xdg-open " + shlex.quote(STATIONS))
+    out.append("Cava,q-term-toggle cava-transparent mbwl-cava,office-chart-bar")
+    out.append("PyRadio,q-term-toggle radio,audio-radio")
+    out.append("Edit tracks,xdg-open %s,document-edit" % shlex.quote(TRACKS))
+    out.append("Edit playlists,xdg-open %s,document-edit" % shlex.quote(PLAYLISTS))
+    out.append("Edit stations,xdg-open %s,document-edit" % shlex.quote(STATIONS))
     print("\n".join(keep_open(line) for line in out))
 
 
@@ -894,6 +911,8 @@ def main(argv):
         set_step(args[0])
     elif cmd == "play-on":
         toggle_play_on()
+    elif cmd == "repeat":
+        toggle_repeat()
     elif cmd == "recent":
         play_from(read_m3u(RECENT), int(args[0]))
     elif cmd == "list":
@@ -916,7 +935,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|bar|time|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|bar|time|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I|repeat")
 
 
 if __name__ == "__main__":

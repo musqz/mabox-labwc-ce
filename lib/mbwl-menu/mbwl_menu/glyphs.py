@@ -88,11 +88,15 @@ GLYPHS = {
     "folder-videos": "\U000F19FA",  # md-folder_play
     "folder-music": "\U000F1359",  # md-folder_music
     "accessories-text-editor": "\U000F11E7",  # md-file_edit
+    "audio-radio": "\U000F0439",  # md-radio
+    "document-edit": "\U000F090C",  # md-square_edit_outline
+    "office-chart-bar": "\U000F0128",  # md-chart_bar
     "document-open": "\U000F0770",  # md-folder_open
     "edit-delete": "\U000F01B4",  # md-delete
     "go-previous": "\U000F004D",  # md-arrow_left
     "media-playback-start": "\U000F040A",  # md-play
     "media-playback-stop": "\U000F04DB",  # md-stop
+    "media-playlist-repeat": "\U000F0458",  # md-repeat_once
     "media-playlist-shuffle": "\U000F049D",  # md-shuffle
     "media-seek-backward": "\U000F045F",  # md-rewind
     "media-seek-forward": "\U000F0211",  # md-fast_forward

@@ -4,25 +4,27 @@
 {title}
 {header}
 ^sep(Look)
-Bar,^checkout(bar),preferences-desktop
-Colors,^checkout(colors),preferences-desktop-theme
 Menu settings,^checkout(menus),applications-other
+Colors,^checkout(colors),preferences-desktop-theme
+Bar,^checkout(bar),preferences-desktop
 Logo,^checkout(logo),image-x-generic
 ^sep(Tools)
 Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
 Conky manager,mbwl-conky manager,preferences-system
 Ripper,mbwl-ripper,folder-videos
-Cava,^checkout(cava),audio-x-generic
+Cava,^checkout(cava),office-chart-bar
 ^sep(Session)
 Notifications,^checkout(notify),preferences-system-notifications
 Power,^checkout(power),system-shutdown
-Lock screen,^checkout(lock),system-lock-screen
-Login screen,^checkout(greeter),user-home
 Updates,^checkout(updates),system-software-update
 Autostart,^checkout(autostart),system-run
 Keyboard,^checkout(keyboard),input-keyboard
 ^sep(System)
+Lock screen,^checkout(lock),system-lock-screen
+Login screen,^checkout(greeter),user-home
 System,^checkout(system),computer
+^sep()
+Reload labwc,labwc -r,view-refresh
 
 ^tag(bar)
 ^sep(Bar)
@@ -53,8 +55,8 @@ Text color,^checkout(bartext),preferences-desktop-theme
 
 ^tag(barposition)
 ^sep(Position)
-Top,mbwl-settings --do "mbwl-bar set edge=top" --tag barposition,go-top
-Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
+{bar:edge=top} Top,mbwl-settings --do "mbwl-bar set edge=top" --tag barposition,go-top
+{bar:edge=bottom} Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
 ^sep(Layer)
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barposition,go-top
 {bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barposition,go-bottom
@@ -247,33 +249,29 @@ Other...,mbwl-settings --do "mbwl-wallpaper slideshow interval" --tag slideshow,
 ^tag(cava)
 {cava_title}
 {cava_banner}
-Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" --tag cava,audio-x-generic,,button=1
+Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" --tag cava,,,button=1
 ^sep(Window)
 Position,^checkout(cavapos),window
 Size,^checkout(cavasize),view-fullscreen
 ^sep(Style)
-Bars or waves,^checkout(cavastyle),audio-x-generic
+Bars or waves,^checkout(cavastyle),office-chart-bar
 Shader window,^pipe(mbwl-cavacfg --shaders),video-display
 ^sep(Color)
 {cava:follow} Follow desktop colors,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,video-display
 Desktop colors,^checkout(cavafollow),video-display-desktop
-Theme,^pipe(mbwl-cavacfg --themes),preferences-desktop-theme
+Theme,^checkout(cavatheme),preferences-desktop-theme
 Own colors,^checkout(cavacolors),preferences-desktop-color
+{cava:flip} Reverse colors,mbwl-settings --do "mbwl-cavacfg flip" --tag cava,object-flip-vertical
 ^sep(Bars)
 Bar width and spacing,^checkout(cavabars),view-list-details
 Framerate and noise,^checkout(cavagen),preferences-system
 ^sep(Config)
-Edit config,geany $HOME/.config/cava/config,text-x-generic
+Edit config,geany $HOME/.config/cava/config,document-edit
 Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag cava,edit-undo
 
 ^tag(cavastyle)
-^sep(Style)
-{cava:style=bars} Bars,mbwl-settings --do "mbwl-cavacfg set style=bars" --tag cavastyle,audio-x-generic
-{cava:style=waves} Waves,mbwl-settings --do "mbwl-cavacfg set style=waves" --tag cavastyle,audio-x-generic
-^sep(Direction)
-{cava:orientation=bottom} Up from the bottom,mbwl-settings --do "mbwl-cavacfg set orientation=bottom" --tag cavastyle,object-flip-vertical
-{cava:orientation=top} Down from the top,mbwl-settings --do "mbwl-cavacfg set orientation=top" --tag cavastyle,object-flip-vertical
-{cava:orientation=horizontal} Mirrored from the middle,mbwl-settings --do "mbwl-cavacfg set orientation=horizontal" --tag cavastyle,object-flip-vertical
+{cava_style}
+{cava_themes}
 
 {cava_colors}
 ^tag(cavafollow)
@@ -349,13 +347,13 @@ Menu header (start menu and panels),^checkout(menuheader),image-x-generic
 ^sep(Panel)
 Size,^checkout(menupanel),view-restore
 ^sep(Edit)
-Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/musbox/jgmenu/favorites.csv,text-x-generic
-Main menu,geany $HOME/.config/musbox/jgmenu/prepend.csv,text-x-generic
-Main menu (end),geany $HOME/.config/musbox/jgmenu/append.csv,text-x-generic
-Exit menu,geany $HOME/.config/musbox/jgmenu/exit.csv,text-x-generic
-Right side panel,geany $HOME/.config/musbox/jgmenu/right.csv,text-x-generic
-Menu look file,geany $HOME/.config/musbox/mbwl-menurc,text-x-generic
-Desktop right-click menu,geany $HOME/.config/musbox/menu.xml,text-x-generic
+Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/musbox/jgmenu/favorites.csv,document-edit
+Main menu,geany $HOME/.config/musbox/jgmenu/prepend.csv,document-edit
+Main menu (end),geany $HOME/.config/musbox/jgmenu/append.csv,document-edit
+Exit menu,geany $HOME/.config/musbox/jgmenu/exit.csv,document-edit
+Right side panel,geany $HOME/.config/musbox/jgmenu/right.csv,document-edit
+Menu look file,geany $HOME/.config/musbox/mbwl-menurc,document-edit
+Desktop right-click menu,geany $HOME/.config/musbox/menu.xml,document-edit
 ^sep(Reset)
 Reset main menu and favorites,mbwl-settings --do "mbwl-reset-wl prepend append favorites" --tag menus,edit-undo
 Reset right side panel,mbwl-settings --do "mbwl-reset-wl right" --tag menus,edit-undo
@@ -490,8 +488,10 @@ Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 ^sep(Idle)
 {power:screen} Screens off,mbwl-settings --do "mbwl-powercfg toggle screen" --tag power,video-display
 Screens off after,^checkout(powerscreen),appointment-soon
+^sep(Lock screen)
 {power:lock} Lock screen,mbwl-settings --do "mbwl-powercfg toggle lock" --tag power,system-lock-screen
 Lock screen after,^checkout(powerlock),appointment-soon
+^sep(Mouse hide)
 {power:hide} Hide pointer,mbwl-settings --do "mbwl-powercfg toggle hide" --tag power,input-mouse
 Hide pointer after,^checkout(powerhide),appointment-soon
 
@@ -555,13 +555,13 @@ Reset notifications,mbwl-settings --do "mbwl-notifycfg reset" --tag notify,edit-
 
 ^tag(autostart)
 ^sep(Autostart)
-Edit autostart,geany $HOME/.config/musbox/autostart,text-x-script
-Personal autostart,geany $HOME/.config/musbox/autostart.local,text-x-script
+Edit autostart,geany $HOME/.config/musbox/autostart,document-edit
+Personal autostart,geany $HOME/.config/musbox/autostart.local,document-edit
 
 ^tag(keyboard)
 ^sep(Keyboard)
 Hotkey list,mbwl-menu --place other --csv-cmd mbwl-keys,input-keyboard
-Edit hotkeys,geany $HOME/.config/musbox/rc.xml,text-x-generic
+Edit hotkeys,geany $HOME/.config/musbox/rc.xml,document-edit
 Reload labwc,labwc -r,view-refresh
 
 ^tag(system)
@@ -586,6 +586,7 @@ Reload labwc,labwc -r,view-refresh
 
 ^tag(lock)
 ^sep(Lock screen)
+{lock_preview}
 Lock now,mbwl-lock,system-lock-screen
 Themes,^checkout(locktheme),preferences-desktop-theme
 ^sep(Background)
@@ -593,10 +594,10 @@ Themes,^checkout(locktheme),preferences-desktop-theme
 {lock:background=screenshot} Live screen blurred (swaylock-effects),mbwl-settings --do "mbwl-lockcfg set background=screenshot" --tag lock,video-display
 ^sep(Wallpaper)
 {lock:background=wallpaper} Wallpaper,mbwl-settings --do "mbwl-lockcfg set background=wallpaper" --tag lock,preferences-desktop-wallpaper
-{lock:background=blur} Blurred wallpaper,mbwl-settings --do "mbwl-lockcfg set background=blur" --tag lock,preferences-desktop-wallpaper
 Pick wallpaper...,mbwl-settings --do "mbwl-lockcfg pick" --tag lock,preferences-desktop-wallpaper
 Use the desktop wallpaper,mbwl-settings --do "mbwl-lockcfg set wallpaper=" --tag lock,edit-undo
 ^sep(Effect)
+{lock:background=blur} Blurred wallpaper,mbwl-settings --do "mbwl-lockcfg toggle blur" --tag lock,preferences-desktop-wallpaper
 Blur strength,^checkout(lockblur),zoom-in
 Darken wallpaper,^checkout(lockdim),preferences-desktop-color
 Wallpaper fit,^checkout(lockfit),zoom-fit-best
@@ -630,7 +631,7 @@ Wallpaper fit,^checkout(lockfit),zoom-fit-best
 
 ^tag(greeter)
 ^sep(Login screen)
-Preview,mbwl-greeter preview,view-fullscreen
+Preview,mbwl-settings --do "mbwl-greeter preview" --tag greeter,view-fullscreen
 Apply to the login screen,mbwl-term --hold mbwl-greeter apply,document-save
 ^sep(Look)
 Profiles,^checkout(greeterprofiles),preferences-desktop-theme
@@ -672,13 +673,6 @@ Back to the earlier login screen,mbwl-term --hold mbwl-greeter restore,edit-undo
 {greeter:width=320} Normal,mbwl-settings --do "mbwl-greeter set width=320" --tag greeterwidth,zoom-original
 {greeter:width=400} Wide,mbwl-settings --do "mbwl-greeter set width=400" --tag greeterwidth,zoom-original
 
-^tag(greeterstyle)
-^sep(Style)
-{greeter:style=frame} Frame,mbwl-settings --do "mbwl-greeter set style=frame" --tag greeterstyle,view-restore
-{greeter:style=tui} Terminal,mbwl-settings --do "mbwl-greeter set style=tui font=Monospace" --tag greeterstyle,utilities-terminal
-{greeter:style=line} Lines,mbwl-settings --do "mbwl-greeter set style=line" --tag greeterstyle,view-list-details
-{greeter:style=side} Side panel,mbwl-settings --do "mbwl-greeter set style=side" --tag greeterstyle,go-previous
-{greeter:style=bar} Bar,mbwl-settings --do "mbwl-greeter set style=bar" --tag greeterstyle,go-top
-
 {greeter_colors}
 {greeter_profiles}
+{greeter_styles}

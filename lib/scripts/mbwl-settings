@@ -56,9 +56,10 @@ def render(header_on: bool = True, only: str = "") -> str:
                "updates": lambda: status("mbwl-updates"), "volume": lambda: status("mbwl-volume"), "cava": mbwl_cava.status,
                "colorize": lambda: {t: mbwl_profile.assigned(t) for t in mbwl_profile.TOOLS}}
     wanted = set(loaders) if not only else set(re.findall(r"\{(\w+):", text)) & set(loaders) | {"menu"}
-    blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"),
+    blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"), "{lock_preview}\n": lambda: output("mbwl-lockcfg", "preview"),
                      "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
-                     "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": lambda: cava_banner() if header_on else "", "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
+                     "{greeter_styles}\n": lambda: output("mbwl-greeter", "styles"),
+                     "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": lambda: cava_banner() if header_on else "", "{cava_follow}\n": cava_follow, "{cava_style}\n": cava_style, "{cava_themes}\n": lambda: output("mbwl-cavacfg", "--themes"), "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
                      "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel, "{frame_colors}\n": frame_colors}
     # every status and generated block is a tool run of 30-60 ms: run them together
     with ThreadPoolExecutor(max_workers=20) as pool:
@@ -80,6 +81,8 @@ def render(header_on: bool = True, only: str = "") -> str:
     if "{workspace_icons}\n" in blocks:
         text = text.replace("{workspace_icons}\n", blocks["{workspace_icons}\n"])
     text = text.replace("{title}\n", title() if header_on else "")
+    if header_on:  # every cava submenu has the cava title, not the one of the panel
+        text = re.sub(r"^\^tag\(cava\w+\)\n", lambda m: m.group(0) + cava_title(), text, flags=re.M)
     return add_back(text.replace("{header}\n", "" if state["menu"].get("header") == "off" else head))
 
 
@@ -134,21 +137,52 @@ def logo_panel() -> str:
 
 def greeter_colors() -> str:
     """Submenu: the desktop colors or one of the color profiles for the login screen."""
+    roles = ("bg", "bg_alt", "border", "fg", "accent")
+    desktop = desktop_conf()
+    now = status("mbwl-greeter")
+    own = {k: now[k] for k in (*roles, "accent_fg") if now.get(k)}  # the greeter keeps the colors, not the profile name
     out = "^tag(greetercolors)\n^sep(Login colors)\n"
-    out += 'Desktop colors,mbwl-settings --do "mbwl-greeter set colors=desktop" --tag greetercolors,preferences-desktop-wallpaper\n'
-    out += "".join(f'{n.replace(",", " ")},mbwl-settings --do "mbwl-greeter set colors={shlex.quote(n)}" --tag greetercolors,preferences-desktop-theme\n'
-                   for n in mbwl_profile.names() if "," not in n)
+    colors = [desktop[r] for r in roles if r in desktop]
+    out += f'{OFF if own else ON} {strip(colors)}  Desktop colors,mbwl-settings --do "mbwl-greeter set colors=desktop" --tag greetercolors,preferences-desktop-wallpaper\n'
+    for n in mbwl_profile.names():
+        if "," in n:
+            continue
+        try:
+            profile = mbwl_profile.load(n)
+            colors = [profile[r] for r in roles]
+        except mbwl_profile.ProfileError:
+            continue
+        mark = ON if own == {k: profile[k] for k in (*roles, "accent_fg") if k in profile} else OFF
+        out += f'{mark} {strip(colors)}  {n},mbwl-settings --do "mbwl-greeter set colors={shlex.quote(n)}" --tag greetercolors,preferences-desktop-theme\n'
     return out
 
 
 def cava_title() -> str:
-    return f"Cava,,{mbwl_logo.path()},,header=1 title=1\n"
+    icons = ("/usr/share/icons/hicolor/scalable/apps/mbwl-eq-gui.svg", os.path.join(HERE, "..", "..", "configs", "mbwl-eq-gui.svg"))
+    chart = next((p for p in icons if os.path.isfile(p)), "")
+    return f"Cava,,{chart},,header=1 title=1 top=1\n"
 
 
 def cava_banner() -> str:
     """The visualizer of the music menu, in the cava bar colors."""
     line = mbwl_header.row("cava", bars=True, wallpaper=False).replace(" header=1", "")
     return line + "\n" if line else ""
+
+
+def cava_style() -> str:
+    """Bars or waves and the direction, each row with a sketch in the cava color."""
+    accent = mbwl_cava.colors().get("accent", "#f5c400")
+    groups = (("Style", "style", (("bars", "Bars", "▂ ▅ ▇ ▃ ▆ ▄ ▇ ▂"), ("waves", "Waves", "▁▂▄▆▇▆▄▂▁▂▄▆▇▆▄"))),
+              ("Direction", "orientation", (("bottom", "Up", "▁ ▃ ▆ ▇ ▅ ▂"), ("top", "Down", "▔ ▀ ▀ █ ▀ ▔"),
+                                            ("horizontal", "Mirrored", "╼ ━ █ ━ ╾"))))
+    out = ""
+    for title, key, rows in groups:
+        width = max(len(label) for _, label, _ in rows) + 2
+        out += f"^sep({title})\n"
+        for value, label, sketch in rows:
+            out += (f"{{cava:{key}={value}}} <tt>{label:<{width}}<span foreground='{accent}'>{sketch}</span></tt>,"
+                    f'mbwl-settings --do "mbwl-cavacfg set {key}={value}" --tag cavastyle\n')
+    return out
 
 
 def cava_follow() -> str:
@@ -216,14 +250,24 @@ def header() -> str:
     return out
 
 
-def palette_rows(command: str, icon: str = "preferences-desktop-theme") -> str:
+def desktop_conf() -> dict[str, str]:
+    """colors.conf: the desktop colors and where they came from."""
+    try:
+        lines = open(os.path.join(CFG, "colors.conf"), encoding="utf-8").read().splitlines()
+    except OSError:
+        return {}
+    return dict(line.split("=", 1) for line in lines if "=" in line)
+
+
+def palette_rows(command: str, icon: str = "preferences-desktop-theme", source: str | None = None) -> str:
     """One row per palette: its colors as a strip, then the name; command gets the name in place of {}."""
     rows = []
     for line in output("mbwl-colors", "list", "--colors").splitlines():
         name, *colors = line.split()
         if len(colors) > 8:  # a long palette would make the row wider than the menu
             colors = [colors[i * len(colors) // 8] for i in range(8)]
-        rows.append(f"{strip(colors)}  {name},{command.format(name)},{icon}\n")
+        mark = "" if source is None else (ON if source == f"palette:{name}" else OFF) + " "
+        rows.append(f"{mark}{strip(colors)}  {name},{command.format(name)},{icon}\n")
     return "".join(rows)
 
 
@@ -251,7 +295,7 @@ def styles() -> str:
 
 
 def palettes() -> str:
-    return palette_rows("mbwl-colors pal {}")
+    return palette_rows("mbwl-colors pal {}", source=desktop_conf().get("source", ""))
 
 
 ROLE_LABELS = mbwl_profile.ROLE_LABELS

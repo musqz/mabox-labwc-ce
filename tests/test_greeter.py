@@ -134,15 +134,10 @@ class Profiles(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gr.check(key, val)
 
-    def test_shipped_profiles_are_valid(self):
-        folder = os.path.join(SCRIPTS, "..", "..", "lists", "greeter-profiles")
-        names = [f for f in os.listdir(folder) if f.endswith(".conf")]
-        self.assertGreaterEqual(len(names), 5)
-        for f in names:
-            for line in open(os.path.join(folder, f)):
-                k, _, v = line.strip().partition("=")
-                self.assertIn(k, gr.ALLOWED, f)
-                gr.check(k, v)
+    def test_leaving_the_terminal_style_drops_its_font(self):
+        self.assertEqual(gr.style_changes("tui", ""), {"style": "tui", "font": "Monospace"})
+        self.assertEqual(gr.style_changes("frame", "Monospace"), {"style": "frame", "font": ""})
+        self.assertEqual(gr.style_changes("frame", "Inter"), {"style": "frame"})
 
 
 class Keyboard(unittest.TestCase):

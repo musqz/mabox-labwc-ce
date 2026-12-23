@@ -1,0 +1,7 @@
+# Gives the equalizer window its title bar icon; labwc finds it by the window's app id.
+[Desktop Entry]
+Type=Application
+Name=Equalizer
+Icon=mbwl-eq-gui
+Exec=mbwl-eq-gui
+NoDisplay=true

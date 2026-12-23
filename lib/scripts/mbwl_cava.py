@@ -7,6 +7,7 @@ import re
 import shutil
 import struct
 import subprocess
+import time
 import zlib
 
 import mbwl_conf
@@ -158,6 +159,105 @@ def set_theme(name: str) -> None:
     reload()
 
 
+def new_theme(name: str) -> str:
+    """A theme file with the colors the bars have now; an existing one is never overwritten. Returns its path."""
+    if not re.fullmatch(r"\w[\w.-]*", name) or name == FOLLOW:
+        raise ValueError("a theme name has letters, digits, _ . and -")
+    cols = stops() or follow_stops()
+    cols = (cols * 2)[:max(len(cols), 2)][:MAX_COLORS]
+    body = "[color]\ngradient = 1\n"  # no gradient_count: a color line added by hand counts at once
+    body += "".join("gradient_color_%d = '%s'\n" % (i, c) for i, c in enumerate(cols, 1))
+    os.makedirs(THEMES, exist_ok=True)
+    path = os.path.join(THEMES, name)
+    try:
+        with open(path, "x", encoding="utf-8") as fh:
+            fh.write(body)
+    except FileExistsError:
+        raise ValueError("there already is a theme named %s" % name)
+    return path
+
+
+def delete_theme(name: str) -> None:
+    if name not in themes():
+        raise ValueError("no cava theme named %s" % name)
+    os.remove(os.path.join(THEMES, name))
+    _set_flipped(_flipped() - {name})
+    if read().get("theme") == name:
+        set_key("theme", "'none'", active=False)
+        reload()
+
+
+def watch_theme(name: str, seconds: float = 4 * 3600, poll: float = 1) -> None:
+    """Reload cava each time the theme in use is saved; the editor does not tell cava."""
+    path = os.path.join(THEMES, name)
+
+    def saved() -> int:
+        try:
+            return os.stat(path).st_mtime_ns
+        except OSError:
+            return 0
+
+    last, end = saved(), time.monotonic() + seconds
+    while time.monotonic() < end:
+        time.sleep(poll)
+        now = saved()
+        if now and now != last:
+            last = now
+            if read().get("theme") == name:
+                reload()
+
+
+def _flipped() -> set[str]:
+    """The themes (and "own", the own gradient) whose colors are reversed now."""
+    return set(filter(None, mbwl_conf.section("cava").get("flipped", "").split()))
+
+
+def _set_flipped(names: set[str]) -> None:
+    cfg = mbwl_conf.section("cava")
+    cfg["flipped"] = " ".join(sorted(names))
+    mbwl_conf.save("cava", cfg)
+
+
+def _color_source() -> str:
+    theme = read().get("theme")
+    return theme if theme in themes() else "own"
+
+
+def flipped() -> bool:
+    if following():
+        return mbwl_conf.section("cava").get("follow_flip") == "1"
+    return _color_source() in _flipped()
+
+
+def _reverse_theme(name: str) -> bool:
+    path = pathlib.Path(THEMES, name)
+    text = old = path.read_text(encoding="utf-8")
+    for prefix in ("gradient_color_", "horizontal_gradient_color_"):
+        line = re.compile(r"^([ \t]*%s(\d+)\s*=\s*)(.*)$" % prefix, re.M)
+        now = {int(m.group(2)): m.group(3) for m in line.finditer(text)}  # the last line of a number counts
+        new = dict(zip(sorted(now), [now[n] for n in sorted(now, reverse=True)]))
+        text = line.sub(lambda m: m.group(1) + new[int(m.group(2))], text)
+    path.write_text(text, encoding="utf-8")
+    return text != old
+
+
+def flip() -> None:
+    """Reverse the colors in use: desktop colors, a theme or the own gradient."""
+    if following():
+        set_value("follow_flip", "0" if flipped() else "1")
+        return
+    source = _color_source()
+    if source != "own":
+        if not _reverse_theme(source):
+            return
+        reload()
+    elif read().get("gradient") == "1":
+        write_gradient(manual()[::-1])
+    else:
+        return  # one solid color
+    _set_flipped(_flipped() ^ {source})
+
+
 def stops() -> list[str]:
     """The colors the bars have now, bottom to top; empty when the config says nothing."""
     cfg = read()
@@ -256,6 +356,7 @@ def status() -> dict[str, str]:
     out["style"] = "waveform" if cfg.get("waveform") == "1" else "waves" if cfg.get("waves") == "1" else "bars"
     out["orientation"] = cfg.get("orientation", "bottom")
     out["layer"] = layer()
+    out["flip"] = "true" if flipped() else "false"
     out.update({k: mine.get(k, d) for k, d in DEFAULTS.items()})
     return out
 
@@ -273,7 +374,7 @@ def reset() -> None:
 def manual() -> list[str]:
     """The gradient colors of the config itself, whether or not a theme is in use."""
     cfg = read()
-    n = int(cfg["gradient_count"]) if cfg.get("gradient_count", "").isdigit() else 3
+    n = int(cfg["gradient_count"]) if cfg.get("gradient_count", "").isdigit() else MAX_COLORS
     found = [cfg.get("gradient_color_%d" % i, "") for i in range(1, min(n, MAX_COLORS) + 1)]
     found = [c.lower() for c in found if HEX.fullmatch(c)]
     return found if len(found) >= 2 else ["#59cc33", "#e4a667"]
@@ -346,6 +447,8 @@ def edit_color(arg: str, value: str) -> None:
     else:
         raise ValueError("color needs a number from 1 to %d, add or reverse" % len(cols))
     write_gradient(cols)
+    # the mark of "Reverse colors" says nothing about edited colors
+    _set_flipped(_flipped() ^ {"own"} if arg == "reverse" else _flipped() - {"own"})
 
 
 def pick_solid(value: str) -> None:

@@ -5,8 +5,12 @@ usage: mbwl-cavacfg status
        mbwl-cavacfg get KEY
        mbwl-cavacfg set KEY=VALUE...
        mbwl-cavacfg follow on|off|toggle   colors from the desktop colors (theme mbwl) or the manual colors
+       mbwl-cavacfg flip               reverse the colors in use
        mbwl-cavacfg theme NAME         use a theme from ~/.config/cava/themes
-       mbwl-cavacfg --themes           print the themes as csv for the settings panel
+       mbwl-cavacfg --themes           the theme menu as csv for the settings panel
+       mbwl-cavacfg theme-new          ask a name, make a theme of the colors in use and open it
+       mbwl-cavacfg theme-edit NAME    open a theme in geany with a color picker; cava reloads it on every save
+       mbwl-cavacfg theme-delete NAME  remove a theme after a question
        mbwl-cavacfg stops [STYLE [0|1]]   the bar colors, bottom to top; the desktop colors of a follow style and direction
        mbwl-cavacfg colors             the own gradient, one line per color: #rrggbb and the path of a swatch image
        mbwl-cavacfg color N HEX|pick|screen|remove   change color N of the own gradient (pick = dialog, screen = click a pixel)
@@ -21,12 +25,85 @@ Keys: bar_width 1-20, bar_spacing 0-10, framerate 30-240, noise_reduction 0-100,
       style bars|waves, orientation bottom|top|horizontal (cava config).
 Settings: ~/.config/cava/config and [cava] in ~/.config/musbox/mbwl.conf. Layer, height and width apply when the window opens.
 """
+import fcntl
 import os
+import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_cava  # noqa: E402
 from mbwl_conky import strip  # noqa: E402
+
+
+def theme_menu() -> str:
+    """The themes with their colors, then new, edit and delete."""
+    now, names = mbwl_cava.read().get("theme"), mbwl_cava.themes()
+    out = "^tag(cavatheme)\n^sep(Themes)\n"
+    for name in names:
+        out += f'{"◉" if name == now else "○"} {strip(mbwl_cava.theme_colors(name))}  {name},mbwl-settings --do "mbwl-cavacfg theme {name}" --tag cavatheme,preferences-desktop-theme\n'
+    out += 'New theme...,mbwl-cavacfg theme-new,list-add\n'
+    if names:
+        out += "Edit a theme,^checkout(cavathemeedit),document-edit\nDelete a theme,^checkout(cavathemedel),edit-delete\n"
+        out += "^tag(cavathemeedit)\n^sep(Edit a theme)\n"
+        out += "".join(f"{n},mbwl-cavacfg theme-edit {n},document-edit\n" for n in names)
+        out += "^tag(cavathemedel)\n^sep(Delete a theme)\n"
+        out += "".join(f'{n},mbwl-settings --do "mbwl-cavacfg theme-delete {n}" --tag cavatheme,edit-delete\n' for n in names)
+    return out
+
+
+def reopen_menu() -> None:
+    subprocess.run(["mbwl-settings", "--do", "true", "--tag", "cavatheme"], check=False)
+
+
+def picker(start: str = "#59cc33") -> None:
+    """A color dialog that stays until Close; Copy puts the code on the clipboard, to paste in the editor."""
+    with open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-cava-picker.lock"), "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return  # one is open already
+        while True:
+            r = subprocess.run(["yad", "--color", "--title=Theme color: Copy, then paste", f"--init-color={start}",
+                                "--button=Close:1", "--button=Copy:0"], capture_output=True, text=True)
+            color = mbwl_cava.HEX.search(r.stdout)
+            if r.returncode or not color:
+                break
+            start = color.group(0).lower()
+            subprocess.run(["wl-copy", start], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    reopen_menu()
+
+
+def edit_theme(path: str) -> None:
+    subprocess.Popen(["geany", path], start_new_session=True)
+    name = os.path.basename(path)
+    subprocess.run(["pkill", "-f", "--", f"mbwl-cavacfg theme-watch {re.escape(name)}$"], check=False)  # one watcher per theme
+    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    subprocess.Popen([os.path.realpath(__file__), "theme-watch", name], start_new_session=True, **quiet)
+    colors = mbwl_cava.theme_colors(name)
+    subprocess.Popen([os.path.realpath(__file__), "theme-picker", *colors[:1]], start_new_session=True, **quiet)
+
+
+def ask_new_theme() -> None:
+    r = subprocess.run(["yad", "--entry", "--title=New cava theme", "--text=Name of the theme:"], capture_output=True, text=True)
+    name = re.sub(r"[^\w.-]", "", r.stdout.strip().replace(" ", "-"))[:30].lstrip(".-")
+    if r.returncode or not r.stdout.strip():
+        reopen_menu()
+        return
+    try:
+        path = mbwl_cava.new_theme(name)
+    except ValueError as exc:
+        subprocess.run(["yad", "--image=dialog-error", "--title=New cava theme", "--no-markup", f"--text={exc}", "--button=OK:0"])
+        reopen_menu()
+        return
+    mbwl_cava.set_theme(name)
+    edit_theme(path)
+
+
+def delete_theme(name: str) -> None:
+    question = ["yad", "--image=dialog-question", "--title=Delete cava theme", f"--text=Delete the theme {name}?", "--button=Cancel:1", "--button=Delete:0"]
+    if subprocess.run(question).returncode == 0:
+        mbwl_cava.delete_theme(name)
 
 
 def main(argv: list[str]) -> None:
@@ -49,15 +126,25 @@ def main(argv: list[str]) -> None:
         elif cmd == "theme" and len(rest) == 1:
             mbwl_cava.set_theme(rest[0])
         elif cmd == "--themes":
-            now = mbwl_cava.read().get("theme")
-            for name in mbwl_cava.themes():
-                print(f'{"◉" if name == now else "○"} {strip(mbwl_cava.theme_colors(name))}  {name},mbwl-settings --do "mbwl-cavacfg theme {name}" --tag cava,preferences-desktop-theme')
+            sys.stdout.write(theme_menu())
+        elif cmd == "theme-new" and not rest:
+            ask_new_theme()
+        elif cmd == "theme-edit" and len(rest) == 1 and rest[0] in mbwl_cava.themes():
+            edit_theme(os.path.join(mbwl_cava.THEMES, rest[0]))
+        elif cmd == "theme-watch" and len(rest) == 1:
+            mbwl_cava.watch_theme(rest[0])
+        elif cmd == "theme-picker" and len(rest) <= 1:
+            picker(*rest)
+        elif cmd == "theme-delete" and len(rest) == 1 and rest[0] in mbwl_cava.themes():
+            delete_theme(rest[0])
         elif cmd == "stops":
             print("\n".join(mbwl_cava.follow_stops(*rest) if rest else mbwl_cava.stops()))
         elif cmd == "colors":
             print("\n".join(f"{c} {mbwl_cava.swatch(c)}" for c in mbwl_cava.manual()))
         elif cmd == "color" and len(rest) in (1, 2):
             mbwl_cava.edit_color(rest[0], rest[1] if len(rest) == 2 else "")
+        elif cmd == "flip" and not rest:
+            mbwl_cava.flip()
         elif cmd == "gradient":
             mbwl_cava.use_gradient()
         elif cmd == "solid" and len(rest) == 1:

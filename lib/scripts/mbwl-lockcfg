@@ -3,7 +3,9 @@
 
 usage: mbwl-lockcfg status
        mbwl-lockcfg set KEY=VALUE...
-       mbwl-lockcfg toggle indicator|attempts|clock
+       mbwl-lockcfg preview         the csv row with a picture (or color) of the background
+       mbwl-lockcfg toggle indicator|attempts|clock|blur
+                             blur switches between the blurred and the sharp wallpaper
        mbwl-lockcfg theme list|import [DIR]|delete NAME|menu
        mbwl-lockcfg pick            choose the lock wallpaper with a file dialog
        mbwl-lockcfg args            the swaylock options for these settings, one per line (used by mbwl-lock)
@@ -14,6 +16,7 @@ screenshot and clock need swaylock-effects; with plain swaylock they are skipped
 Themes: NAME.theme files in ~/.config/musbox/lock-themes and /usr/share/musbox/lock-themes, the format of betterlockscreen themes.
 Settings: [lock] in ~/.config/musbox/mbwl.conf. The default colors come from mbwl-colors (swaylock.conf).
 """
+import contextlib
 import hashlib
 import os
 import re
@@ -173,8 +176,8 @@ def theme_menu() -> str:
     now = settings()["theme"]
     back = 'mbwl-settings --do "mbwl-lockcfg {}" --tag locktheme'
     out = f"^tag(locktheme)\n^sep(Theme: {now or 'session colors'})\n"
-    out += f"Session colors,{back.format('set theme=')},preferences-desktop-theme\n"
-    out += "".join(f"{n},{back.format('set theme=' + n)},preferences-desktop-theme\n" for n in sorted(files))
+    out += f"{'\u25cb' if now else '\u25c9'} Session colors,{back.format('set theme=')},preferences-desktop-theme\n"
+    out += "".join(f"{'\u25c9' if n == now else '\u25cb'} {n},{back.format('set theme=' + n)},preferences-desktop-theme\n" for n in sorted(files))
     out += "^sep()\nNew theme...,mbwl-lock-theme,list-add\n"
     out += f"Import from betterlockscreen,{back.format('theme import')},document-open\n"
     own = [n for n in sorted(files) if files[n][1]]
@@ -227,6 +230,55 @@ def args() -> list[str]:
     return out
 
 
+def preview(build: bool = False) -> str:
+    """A banner of the picture the lock screen shows, blur and darkening included; the session color when it is plain.
+    Without build a missing picture is made in the background: the settings panel must not wait for it."""
+    cfg = settings()
+    if cfg["background"] == "screenshot":
+        return ""
+    src = wallpaper(cfg) if cfg["background"] != "color" else ""
+    if not src or not os.path.isfile(src):
+        return swatch(cfg)
+    blur = cfg["blur"] if cfg["background"] == "blur" else "0"
+    key = hashlib.sha1(f"{src}\0{os.path.getmtime(src)}\0{blur}\0{cfg['dim']}".encode()).hexdigest()[:16]
+    out = os.path.join(CACHE, f"thumb-{key}.png")
+    if not os.path.isfile(out):
+        if not build:
+            subprocess.Popen([os.path.realpath(__file__), "preview", "build"], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return ""
+        pic = src if blur == "0" and cfg["dim"] == "0" else rendered(src, blur, cfg["dim"])
+        if not pic:
+            return swatch(cfg)
+        os.makedirs(CACHE, exist_ok=True)
+        tmp = f"{out}.{os.getpid()}.tmp.png"
+        cmd = ["magick", pic, "-delete", "1--1", "-thumbnail", "480x270^", "-gravity", "center", "-extent", "480x270", tmp]
+        try:
+            if subprocess.run(cmd, capture_output=True, timeout=8).returncode:
+                return ""
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        os.replace(tmp, out)
+        for old in os.listdir(CACHE):
+            if old.startswith("thumb-") and old != os.path.basename(out):
+                with contextlib.suppress(FileNotFoundError):
+                    os.unlink(os.path.join(CACHE, old))
+    return f",,{out},,banner=1\n"
+
+
+def swatch(cfg: dict[str, str]) -> str:
+    """The plain color: the theme's wins over swaylock.conf, as it does for swaylock."""
+    opts = theme_args(cfg["theme"], False) if cfg["theme"] else []
+    if "--color" in opts:
+        return f",,,,swatch=#{opts[opts.index('--color') + 1][:6]}\n"
+    try:
+        conf = open(os.path.join(mbwl_conf.cfg_dir(), "swaylock.conf"), encoding="utf-8").read()
+    except OSError:
+        return ""
+    m = re.search(r"^color=([0-9a-fA-F]{6})", conf, re.M)
+    return f",,,,swatch=#{m.group(1)}\n" if m else ""
+
+
 def pick() -> None:
     start = settings()["wallpaper"] or wallpaper(settings())
     r = subprocess.run(["yad", "--file", "--title=Lock wallpaper", "--width=900", "--height=600", f"--filename={start}",
@@ -237,7 +289,7 @@ def pick() -> None:
             save({"wallpaper": check("wallpaper", path)})
         except ValueError as e:
             sys.exit(f"mbwl-lockcfg: {e}")
-        args()  # renders the blurred copy now, not at the first lock
+        preview(build=True)  # renders now: not at the first lock, and the panel reopens with it
 
 
 def main(argv: list[str]) -> None:
@@ -256,11 +308,16 @@ def main(argv: list[str]) -> None:
             except ValueError as e:
                 sys.exit(f"mbwl-lockcfg: {e}")
         save(changes)
-        args()  # renders the blurred copy now, not at the first lock
+        preview(build=True)  # renders now: not at the first lock, and the panel reopens with it
+    elif cmd == "preview":
+        print(preview(build=argv[1:] == ["build"]), end="")
     elif cmd == "theme":
         theme(argv[1:])
     elif cmd == "toggle" and len(argv) == 2 and argv[1] in ("indicator", "attempts", "clock"):
         save({argv[1]: "false" if settings()[argv[1]] == "true" else "true"})
+    elif argv == ["toggle", "blur"]:
+        save({"background": "wallpaper" if settings()["background"] == "blur" else "blur"})
+        preview(build=True)
     elif cmd == "args":
         for a in args():
             print(a)
