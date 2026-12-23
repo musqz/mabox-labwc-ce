@@ -24,6 +24,20 @@
 - Give the text in bar boxes more room.
 - Give the updates menu entries their own icons.
 - Rework the Cava menu: title, visualizer banner, larger show button, Position submenu; rename "Follow style" to "Desktop colors".
+- Build `skippy-wl`, `tabdock`, `jumpapp-ng`, `fittsmon`, `fittsmon-wl-gui`, `wlrctl` and `gmrun` in `install.sh`, and report packages your repos lack instead of stopping.
+- Ship two Musbox wallpapers, with waves as the default.
+- Keep deep submenu columns on the screen.
+- Move Workspaces under Bar → Buttons.
+- Add Solar tray icons for Enpass, PIA and Stremio with BeautySolar, and hide or show single tray icons.
+- Show on/off and pick-one menu rows as switches, and keep the menu open after a settings change.
+- Add Default apps to the settings menu.
+- Fix interval screenshots not starting; the bar camera turns red while capturing and a click stops it.
+- Add a Folders section and a make GIF button to the interval screenshot menu.
+- Reorder the Settings menu: lock and login screen under System, add Reload labwc, set idle, lock and mouse hide separately under Power.
+- Create, edit and delete Cava themes, with a color picker and reversed colors.
+- Add repeat song and Add to playlist to the music menu.
+- Preview login screen styles and profiles; remove the shipped login profiles.
+- Fix the greeter log warnings about the theme name and cache directory.
 
 ## 0.2.0beta4 - 2026-12-22
 - Choose the logo in Settings → Logo: CE (default, follows the theme), Square, 3D, Circle or your own SVG (`mbwl-logo`); it shows in the settings title, the exit menu and the bar start button.
