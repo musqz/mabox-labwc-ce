@@ -450,8 +450,6 @@ Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 {menu:item_height=28} Relaxed,mbwl-settings --do "mbwl-menucfg set item_height=28" --tag menulook,view-list-details
 ^sep(Width)
 {menu:grow=true} Grow with long titles,mbwl-settings --do "mbwl-menucfg toggle grow" --tag menulook,view-fullscreen,,toggle=1
-{menu:menu_width=160} Very narrow,mbwl-settings --do "mbwl-menucfg set menu_width=160" --tag menulook,zoom-out
-{menu:menu_width=180} Narrow,mbwl-settings --do "mbwl-menucfg set menu_width=180" --tag menulook,zoom-original
 {menu:menu_width=220} Normal,mbwl-settings --do "mbwl-menucfg set menu_width=220" --tag menulook,zoom-original
 {menu:menu_width=300} Wide,mbwl-settings --do "mbwl-menucfg set menu_width=300" --tag menulook,zoom-original
 {menu:menu_width=380} Very wide,mbwl-settings --do "mbwl-menucfg set menu_width=380" --tag menulook,zoom-in

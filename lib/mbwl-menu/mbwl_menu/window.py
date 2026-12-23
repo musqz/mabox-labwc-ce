@@ -4,6 +4,7 @@ import shlex
 import subprocess
 import sys
 import threading
+from dataclasses import replace
 
 import cairo
 import gi
@@ -234,6 +235,9 @@ class MenuWindow(Gtk.Window):
         head = next((i for i in self.menus.get(self.tag0, []) if self.is_header(i)), None)
         if not head and self.tag0 != ROOT:  # the panel reopened on a submenu keeps its title
             head = next((i for i in self.menus.get(ROOT, []) if self.is_header(i) and "title=1" in i.meta), None)
+            name = section_path(self.menus, self.tag0).split(" › ")[-1]
+            if head and name:  # named after the submenu, not after the whole panel
+                head = replace(head, desc=name)
         if head:  # a header row sits above the search field, outside the list
             try:
                 if re.search(r"\btitle=1\b", head.meta):
