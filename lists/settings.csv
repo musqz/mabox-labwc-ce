@@ -201,8 +201,9 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barp
 {bar:wallpaper_border=bluegrey} Dark blue grey,mbwl-settings --do "mbwl-bar set wallpaper_border=bluegrey" --tag barwallpaper,zoom-original
 
 ^tag(bartray)
+^sep(System tray)
 {bar:tray} Show system tray,mbwl-settings --do "mbwl-bar tray toggle" --tag bartray,preferences-system-notifications
-^sep()
+^sep(Icons)
 Icon size,^checkout(bartraysize),zoom-original
 Show or hide icons,^checkout(trayicons),preferences-system-notifications
 ^tag(bartraysize)
