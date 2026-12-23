@@ -47,6 +47,11 @@ class CaptureTest(unittest.TestCase):
         for view in (["shot"], ["rec"], ["timer"], ["format"], ["fps"], ["audio"], ["container"], ["iv"], ["gifsize"], ["recent", "shot"], ["folder", "shot_dir"]):
             self.assertTrue(self.menu(*view) or view[0] == "recent", view)
 
+    def test_interval_start_rows_run_the_interval_script(self):
+        """A comma in a label would cut the command in half."""
+        cmds = [i.cmd for i in self.menu("iv") if i.desc.startswith("Start")]
+        self.assertEqual([c.split()[:2] for c in cmds], [["mbwl-shots-interval", "-o"], ["mbwl-shots-interval", "-a"]])
+
     def test_menu_without_the_recording_folder(self):
         self.write_conf("rec_dir=%s\n" % os.path.join(self.tmp, "missing"))
         self.assertTrue(self.menu("rec"))
