@@ -272,9 +272,9 @@ case $view in
         fi
         item "Make a GIF ($count images)" "mbwl-gifmaker -s $(setting gif_size 1280)" image-x-generic
         sub "GIF size ($(setting gif_size 1280))" gifsize zoom-fit-best
+        echo '^sep(Folders)'
         sub "Recent GIFs" "recent gif" image-x-generic
         if (( count > 0 )) && ! shooting; then sub "Clean images ($count)" clean user-trash; fi
-        echo '^sep(Folders)'
         sub "Image folder" "folder iv_dir" folder
         sub "GIF folder" "folder gif_dir" folder ;;
     rec)
