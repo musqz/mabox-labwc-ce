@@ -58,7 +58,12 @@ case ${1-} in
     open)
         d=$(mbwl-capture-dir "${2:?kind}")
         mkdir -p "$d"
-        exec xdg-open "$d" ;;
+        setsid -f xdg-open "$d" >/dev/null 2>&1
+        # a minimized file manager takes the folder without coming up
+        app=$(xdg-mime query default inode/directory) || app=
+        sleep 0.5
+        [[ -z $app ]] || wlrctl toplevel focus "app_id:${app%.desktop}" >/dev/null 2>&1 || true
+        exit 0 ;;
     timer)
         n=$(seconds "Screenshot after" 5) || exit 0
         # shellcheck disable=SC2086  # TARGET is "save screen", "save area" ...
