@@ -51,6 +51,10 @@ def theme_menu() -> str:
     return out
 
 
+def reopen_menu() -> None:
+    subprocess.run(["mbwl-settings", "--do", "true", "--tag", "cavatheme"], check=False)
+
+
 def picker(start: str = "#59cc33") -> None:
     """A color dialog that stays until Close; Copy puts the code on the clipboard, to paste in the editor."""
     with open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-cava-picker.lock"), "w") as lock:
@@ -63,9 +67,10 @@ def picker(start: str = "#59cc33") -> None:
                                 "--button=Close:1", "--button=Copy:0"], capture_output=True, text=True)
             color = mbwl_cava.HEX.search(r.stdout)
             if r.returncode or not color:
-                return
+                break
             start = color.group(0).lower()
             subprocess.run(["wl-copy", start], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    reopen_menu()
 
 
 def edit_theme(path: str) -> None:
@@ -82,11 +87,13 @@ def ask_new_theme() -> None:
     r = subprocess.run(["yad", "--entry", "--title=New cava theme", "--text=Name of the theme:"], capture_output=True, text=True)
     name = re.sub(r"[^\w.-]", "", r.stdout.strip().replace(" ", "-"))[:30].lstrip(".-")
     if r.returncode or not r.stdout.strip():
+        reopen_menu()
         return
     try:
         path = mbwl_cava.new_theme(name)
     except ValueError as exc:
         subprocess.run(["yad", "--image=dialog-error", "--title=New cava theme", "--no-markup", f"--text={exc}", "--button=OK:0"])
+        reopen_menu()
         return
     mbwl_cava.set_theme(name)
     edit_theme(path)
