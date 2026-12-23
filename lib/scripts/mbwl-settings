@@ -156,7 +156,9 @@ def greeter_colors() -> str:
 
 
 def cava_title() -> str:
-    return f"Cava,,{mbwl_logo.path()},,header=1 title=1\n"
+    icons = ("/usr/share/icons/hicolor/scalable/apps/mbwl-eq-gui.svg", os.path.join(HERE, "..", "..", "configs", "mbwl-eq-gui.svg"))
+    chart = next((p for p in icons if os.path.isfile(p)), "")
+    return f"Cava,,{chart},,header=1 title=1\n"
 
 
 def cava_banner() -> str:

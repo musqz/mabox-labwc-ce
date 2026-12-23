@@ -249,7 +249,7 @@ Other...,mbwl-settings --do "mbwl-wallpaper slideshow interval" --tag slideshow,
 ^tag(cava)
 {cava_title}
 {cava_banner}
-Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" --tag cava,audio-x-generic,,button=1
+Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" --tag cava,office-chart-bar,,button=1
 ^sep(Window)
 Position,^checkout(cavapos),window
 Size,^checkout(cavasize),view-fullscreen
