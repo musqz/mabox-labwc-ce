@@ -379,16 +379,17 @@ def menu():
         out.append("^sep(♪ %s)" % esc(str(title)))
     if ok:
         count = mpv("get_property", "playlist-count")[1] or 0
-        out.append("%s,mbwl-music toggle,%s" % ("Play" if paused else "Pause", "media-playback-start" if paused else "media-playback-pause"))
+        rows = ["%s,mbwl-music toggle,%s" % ("Play" if paused else "Pause", "media-playback-start" if paused else "media-playback-pause")]
         if count > 1:
-            out.append("Next,mbwl-music next,media-skip-forward")
-            out.append("Previous,mbwl-music prev,media-skip-backward")
+            rows.append("Next,mbwl-music next,media-skip-forward")
+            rows.append("Previous,mbwl-music prev,media-skip-backward")
         if mpv("get_property", "seekable")[1]:
             step = jump_step()
-            out.append("Back %ds,mbwl-music seek -%d,media-seek-backward" % (step, step))
-            out.append("Forward %ds,mbwl-music seek %d,media-seek-forward" % (step, step))
-        out.append("Stop,mbwl-music stop,media-playback-stop")
-        out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
+            rows.append("Back %ds,mbwl-music seek -%d,media-seek-backward" % (step, step))
+            rows.append("Forward %ds,mbwl-music seek %d,media-seek-forward" % (step, step))
+        rows.append("Stop,mbwl-music stop,media-playback-stop")
+        for n, row in enumerate(rows):
+            out += ["^sep()", row] if n else [row]
     tracks, stations = read_groups(TRACKS), read_groups(STATIONS, True)
     os.makedirs(PLAYLISTS, exist_ok=True)
     lists = playlist_files()
@@ -399,6 +400,8 @@ def menu():
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
     out.append("%s Repeat song,mbwl-music repeat,media-playlist-repeat" % ("◉" if os.path.exists(REPEAT) else "○"))
     out.append("^sep(Playlists)")
+    if ok:
+        out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
     if recent:
         out.append("Recent,^checkout(recent),folder")
     if fav is not None:
