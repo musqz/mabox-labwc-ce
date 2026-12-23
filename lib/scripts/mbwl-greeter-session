@@ -23,5 +23,10 @@ unset WAYLAND_DISPLAY
 export XDG_SESSION_TYPE=wayland WLR_NO_HARDWARE_CURSORS=${WLR_NO_HARDWARE_CURSORS:-0}
 # dbus-run-session gives GTK a session bus
 log=/var/lib/mbwl-greeter/greeter.log
-[ -w /var/lib/mbwl-greeter ] || log=/dev/null
+if [ -w /var/lib/mbwl-greeter ]; then
+    # HOME of the greeter user is /, so fontconfig and mesa cannot cache there
+    export XDG_CACHE_HOME=/var/lib/mbwl-greeter/cache
+else
+    log=/dev/null
+fi
 exec dbus-run-session -- labwc -C "$cfg" -S "$dir/mbwl-greeter-ui" >"$log" 2>&1
