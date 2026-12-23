@@ -181,6 +181,7 @@ def delete_theme(name: str) -> None:
     if name not in themes():
         raise ValueError("no cava theme named %s" % name)
     os.remove(os.path.join(THEMES, name))
+    _set_flipped(_flipped() - {name})
     if read().get("theme") == name:
         set_key("theme", "'none'", active=False)
         reload()
@@ -204,6 +205,55 @@ def watch_theme(name: str, seconds: float = 4 * 3600, poll: float = 1) -> None:
             last = now
             if read().get("theme") == name:
                 reload()
+
+
+def _flipped() -> set[str]:
+    """The themes (and "own", the own gradient) whose colors are reversed now."""
+    return set(filter(None, mbwl_conf.section("cava").get("flipped", "").split()))
+
+
+def _set_flipped(names: set[str]) -> None:
+    cfg = mbwl_conf.section("cava")
+    cfg["flipped"] = " ".join(sorted(names))
+    mbwl_conf.save("cava", cfg)
+
+
+def _color_source() -> str:
+    theme = read().get("theme")
+    return theme if theme in themes() else "own"
+
+
+def flipped() -> bool:
+    if following():
+        return mbwl_conf.section("cava").get("follow_flip") == "1"
+    return _color_source() in _flipped()
+
+
+def _reverse_theme(name: str) -> None:
+    path = pathlib.Path(THEMES, name)
+    text = path.read_text(encoding="utf-8")
+    for prefix in ("gradient_color_", "horizontal_gradient_color_"):
+        line = re.compile(r"^(%s(\d+)\s*=\s*)(.*)$" % prefix, re.M)
+        now = {int(m.group(2)): m.group(3) for m in line.finditer(text)}  # the last line of a number counts
+        new = dict(zip(sorted(now), [now[n] for n in sorted(now, reverse=True)]))
+        text = line.sub(lambda m: m.group(1) + new[int(m.group(2))], text)
+    path.write_text(text, encoding="utf-8")
+
+
+def flip() -> None:
+    """Reverse the colors in use: desktop colors, a theme or the own gradient."""
+    if following():
+        set_value("follow_flip", "0" if flipped() else "1")
+        return
+    source = _color_source()
+    if source != "own":
+        _reverse_theme(source)
+        reload()
+    elif read().get("gradient") == "1":
+        write_gradient(manual()[::-1])
+    else:
+        return  # one solid color
+    _set_flipped(_flipped() ^ {source})
 
 
 def stops() -> list[str]:
@@ -304,6 +354,7 @@ def status() -> dict[str, str]:
     out["style"] = "waveform" if cfg.get("waveform") == "1" else "waves" if cfg.get("waves") == "1" else "bars"
     out["orientation"] = cfg.get("orientation", "bottom")
     out["layer"] = layer()
+    out["flip"] = "true" if flipped() else "false"
     out.update({k: mine.get(k, d) for k, d in DEFAULTS.items()})
     return out
 

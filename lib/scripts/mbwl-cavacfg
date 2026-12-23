@@ -5,6 +5,7 @@ usage: mbwl-cavacfg status
        mbwl-cavacfg get KEY
        mbwl-cavacfg set KEY=VALUE...
        mbwl-cavacfg follow on|off|toggle   colors from the desktop colors (theme mbwl) or the manual colors
+       mbwl-cavacfg flip               reverse the colors in use
        mbwl-cavacfg theme NAME         use a theme from ~/.config/cava/themes
        mbwl-cavacfg --themes           the theme menu as csv for the settings panel
        mbwl-cavacfg theme-new          ask a name, make a theme of the colors in use and open it
@@ -142,6 +143,8 @@ def main(argv: list[str]) -> None:
             print("\n".join(f"{c} {mbwl_cava.swatch(c)}" for c in mbwl_cava.manual()))
         elif cmd == "color" and len(rest) in (1, 2):
             mbwl_cava.edit_color(rest[0], rest[1] if len(rest) == 2 else "")
+        elif cmd == "flip" and not rest:
+            mbwl_cava.flip()
         elif cmd == "gradient":
             mbwl_cava.use_gradient()
         elif cmd == "solid" and len(rest) == 1:
