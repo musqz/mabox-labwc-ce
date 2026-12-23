@@ -72,12 +72,16 @@ def render(header_on: bool = True, only: str = "") -> str:
 
     def mark(m: re.Match) -> str:
         # {bar:key} is on when the key is true; {bar:key=value} is on when the key has that value
-        return ON if state.get(m.group(1), {}).get(m.group(2)) == (m.group(3) if m.group(3) is not None else "true") else OFF
+        # {bar:key=value?a:b} in a command gives a when it is on, else b: one switch for two values
+        on = state.get(m.group(1), {}).get(m.group(2)) == (m.group(3) if m.group(3) is not None else "true")
+        if m.group(4) is not None:
+            return m.group(4) if on else m.group(5)
+        return ON if on else OFF
 
     for key, block in blocks.items():  # before the dots: the generated entries have {updates:...}, {cava:...} keys too
         if key != "{workspace_icons}\n":
             text = text.replace(key, block)
-    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|notify|power|lock|greeter|updates|colorize|logo|wallpaper):(\w+)(?:=([^}]*))?\}", mark, text)
+    text = re.sub(r"\{(bar|hwmon|menu|volume|cava|notify|power|lock|greeter|updates|colorize|logo|wallpaper):(\w+)(?:=([^}?]*))?(?:\?([^}:]*):([^}]*))?\}", mark, text)
     if "{workspace_icons}\n" in blocks:
         text = text.replace("{workspace_icons}\n", blocks["{workspace_icons}\n"])
     text = text.replace("{title}\n", title() if header_on else "")

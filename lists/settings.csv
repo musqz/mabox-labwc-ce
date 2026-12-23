@@ -55,8 +55,7 @@ Text color,^checkout(bartext),preferences-desktop-theme
 
 ^tag(barposition)
 ^sep(Position)
-{bar:edge=top} Top,mbwl-settings --do "mbwl-bar set edge=top" --tag barposition,go-top
-{bar:edge=bottom} Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
+{bar:edge=bottom} At the bottom,mbwl-settings --do "mbwl-bar set edge={bar:edge=bottom?top:bottom}" --tag barposition,go-bottom
 ^sep(Layer)
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barposition,go-top
 {bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barposition,go-bottom
@@ -102,14 +101,12 @@ Text color,^checkout(bartext),preferences-desktop-theme
 
 ^tag(barlook)
 ^sep(Buttons)
-{bar:icons=glyph} Glyph icons,mbwl-settings --do "mbwl-bar set icons=glyph" --tag barlook,format-text-bold
-{bar:icons=theme} Theme icons,mbwl-settings --do "mbwl-bar set icons=theme" --tag barlook,applications-other
+{bar:icons=glyph} Glyph icons,mbwl-settings --do "mbwl-bar set icons={bar:icons=glyph?theme:glyph}" --tag barlook,format-text-bold
 ^sep(Look)
 {bar:opacity=1.0} Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag barlook,object-select
 {bar:opacity=0.7} Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag barlook,object-select
 {bar:opacity=0} Transparent,mbwl-settings --do "mbwl-bar set opacity=0" --tag barlook,object-select
-{bar:radius=10} Rounded,mbwl-settings --do "mbwl-bar set radius=10" --tag barlook,object-rotate-right
-{bar:radius=0} Square,mbwl-settings --do "mbwl-bar set radius=0" --tag barlook,object-flip-horizontal
+{bar:radius=0} Square corners,mbwl-settings --do "mbwl-bar set radius={bar:radius=0?10:0}" --tag barlook,object-flip-horizontal
 
 ^tag(barclock)
 ^sep(Clock)
@@ -160,8 +157,7 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 
 ^tag(tasks)
 ^sep(View)
-{bar:task_text=false} Icons only,mbwl-settings --do "mbwl-bar set task_text=false" --tag tasks,view-list-icons
-{bar:task_text=true} Icons and titles,mbwl-settings --do "mbwl-bar set task_text=true" --tag tasks,view-list-details
+{bar:task_text=true} Titles next to the icons,mbwl-settings --do "mbwl-bar set task_text={bar:task_text=true?false:true}" --tag tasks,view-list-details
 ^sep(Button width: with titles only)
 {bar:task_width=80} Narrow,mbwl-settings --do "mbwl-bar set task_width=80" --tag tasks,zoom-out
 {bar:task_width=120} Normal,mbwl-settings --do "mbwl-bar set task_width=120" --tag tasks,zoom-original
@@ -376,8 +372,7 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 
 ^tag(menuheader)
 ^sep(Image above a menu)
-{menu:header=thumb} Picture,mbwl-settings --do "mbwl-menucfg set header=thumb" --tag menuheader,preferences-desktop-wallpaper
-{menu:header=off} No header,mbwl-settings --do "mbwl-menucfg set header=off" --tag menuheader,window-close
+{menu:header=thumb} Header picture,mbwl-settings --do "mbwl-menucfg set header={menu:header=thumb?off:thumb}" --tag menuheader,preferences-desktop-wallpaper
 
 ^tag(menupanel)
 ^sep(Side panel width)
@@ -643,8 +638,7 @@ Back to the earlier login screen,mbwl-term --hold mbwl-greeter restore,edit-undo
 
 ^tag(greeterclock)
 ^sep(Clock)
-{greeter:clock=true} Show the clock,mbwl-settings --do "mbwl-greeter set clock=true" --tag greeterclock,appointment-soon
-{greeter:clock=false} Hide the clock,mbwl-settings --do "mbwl-greeter set clock=false" --tag greeterclock,appointment-soon
+{greeter:clock=true} Show the clock,mbwl-settings --do "mbwl-greeter set clock={greeter:clock=true?false:true}" --tag greeterclock,appointment-soon
 {greeter:clock_position=top-left} Top left,mbwl-settings --do "mbwl-greeter set clock_position=top-left" --tag greeterclock,go-top
 {greeter:clock_position=top-center} Top,mbwl-settings --do "mbwl-greeter set clock_position=top-center" --tag greeterclock,go-top
 {greeter:clock_position=top-right} Top right,mbwl-settings --do "mbwl-greeter set clock_position=top-right" --tag greeterclock,go-top

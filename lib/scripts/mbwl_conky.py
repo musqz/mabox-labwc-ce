@@ -738,8 +738,7 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         out.append(switch(act(mark(reverse) + "Reverse", "logo-colors", path, "reverse")))
     elif view == "badge":
         on = follows_logo(path)
-        out += ["^sep(Logo)", act(radio(not on) + "Musbox logo", "logo-follow", path, "off"),
-                act(radio(on) + "Follow the logo conky", "logo-follow", path, "on")]
+        out += ["^sep(Logo)", switch(act(mark(on) + "Follow the logo conky", "logo-follow", path, "off" if on else "on"))]
     elif view == "network":
         cur = net_device(path)
         out += ["^sep(Device)"] + [act(radio(d == cur) + d, "net", path, d) for d in net_devices()]
