@@ -135,10 +135,23 @@ def logo_panel() -> str:
 
 def greeter_colors() -> str:
     """Submenu: the desktop colors or one of the color profiles for the login screen."""
+    roles = ("bg", "bg_alt", "border", "fg", "accent")
+    try:
+        lines = open(os.path.join(CFG, "colors.conf"), encoding="utf-8").read().splitlines()
+    except OSError:
+        lines = []
+    desktop = dict(line.split("=", 1) for line in lines if "=" in line)
     out = "^tag(greetercolors)\n^sep(Login colors)\n"
-    out += 'Desktop colors,mbwl-settings --do "mbwl-greeter set colors=desktop" --tag greetercolors,preferences-desktop-wallpaper\n'
-    out += "".join(f'{n.replace(",", " ")},mbwl-settings --do "mbwl-greeter set colors={shlex.quote(n)}" --tag greetercolors,preferences-desktop-theme\n'
-                   for n in mbwl_profile.names() if "," not in n)
+    colors = [desktop[r] for r in roles if r in desktop]
+    out += f'{strip(colors)}  Desktop colors,mbwl-settings --do "mbwl-greeter set colors=desktop" --tag greetercolors,preferences-desktop-wallpaper\n'
+    for n in mbwl_profile.names():
+        if "," in n:
+            continue
+        try:
+            colors = [mbwl_profile.load(n)[r] for r in roles]
+        except mbwl_profile.ProfileError:
+            continue
+        out += f'{strip(colors)}  {n},mbwl-settings --do "mbwl-greeter set colors={shlex.quote(n)}" --tag greetercolors,preferences-desktop-theme\n'
     return out
 
 
