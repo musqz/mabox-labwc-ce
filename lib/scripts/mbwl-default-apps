@@ -141,6 +141,9 @@ icon_of() {
         audio) echo audio-x-generic ;;
         archive) echo package-x-generic ;;
         torrent) echo applications-other ;;
+        pdf) echo application-pdf ;;
+        text) echo accessories-text-editor ;;
+        office) echo x-office-document ;;
         *) echo text-x-generic ;;
     esac
 }

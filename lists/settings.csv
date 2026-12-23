@@ -416,6 +416,7 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 ^sep(Icons)
 Size,^checkout(menuiconsize),zoom-original
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
+Icon Style,^pipe(mbwl-menucfg --menu-icons),preferences-desktop-icons
 
 ^tag(menuiconsize)
 ^sep(Icon size)
@@ -457,13 +458,13 @@ Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 
 ^tag(volpos)
 ^sep(Volume bar position)
-{volume:position=top-left} Top left,mbwl-settings --do "mbwl-volume position top-left" --tag volpos,go-top
+{volume:position=top-left} Top left,mbwl-settings --do "mbwl-volume position top-left" --tag volpos,go-top-left
 {volume:position=top} Top,mbwl-settings --do "mbwl-volume position top" --tag volpos,go-top
-{volume:position=top-right} Top right,mbwl-settings --do "mbwl-volume position top-right" --tag volpos,go-top
+{volume:position=top-right} Top right,mbwl-settings --do "mbwl-volume position top-right" --tag volpos,go-top-right
 {volume:position=center} Center,mbwl-settings --do "mbwl-volume position center" --tag volpos,view-fullscreen
-{volume:position=bottom-left} Bottom left,mbwl-settings --do "mbwl-volume position bottom-left" --tag volpos,go-bottom
+{volume:position=bottom-left} Bottom left,mbwl-settings --do "mbwl-volume position bottom-left" --tag volpos,go-bottom-left
 {volume:position=bottom} Bottom,mbwl-settings --do "mbwl-volume position bottom" --tag volpos,go-bottom
-{volume:position=bottom-right} Bottom right,mbwl-settings --do "mbwl-volume position bottom-right" --tag volpos,go-bottom
+{volume:position=bottom-right} Bottom right,mbwl-settings --do "mbwl-volume position bottom-right" --tag volpos,go-bottom-right
 
 ^tag(updates)
 {updates_menu}
@@ -535,12 +536,12 @@ Reset notifications,mbwl-settings --do "mbwl-notifycfg reset" --tag notify,edit-
 
 ^tag(notifypos)
 ^sep(Position)
-{notify:position=top-left} Top left,mbwl-settings --do "mbwl-notifycfg set position=top-left" --tag notifypos,go-top
+{notify:position=top-left} Top left,mbwl-settings --do "mbwl-notifycfg set position=top-left" --tag notifypos,go-top-left
 {notify:position=top-center} Top,mbwl-settings --do "mbwl-notifycfg set position=top-center" --tag notifypos,go-top
-{notify:position=top-right} Top right,mbwl-settings --do "mbwl-notifycfg set position=top-right" --tag notifypos,go-top
-{notify:position=bottom-left} Bottom left,mbwl-settings --do "mbwl-notifycfg set position=bottom-left" --tag notifypos,go-bottom
+{notify:position=top-right} Top right,mbwl-settings --do "mbwl-notifycfg set position=top-right" --tag notifypos,go-top-right
+{notify:position=bottom-left} Bottom left,mbwl-settings --do "mbwl-notifycfg set position=bottom-left" --tag notifypos,go-bottom-left
 {notify:position=bottom-center} Bottom,mbwl-settings --do "mbwl-notifycfg set position=bottom-center" --tag notifypos,go-bottom
-{notify:position=bottom-right} Bottom right,mbwl-settings --do "mbwl-notifycfg set position=bottom-right" --tag notifypos,go-bottom
+{notify:position=bottom-right} Bottom right,mbwl-settings --do "mbwl-notifycfg set position=bottom-right" --tag notifypos,go-bottom-right
 
 ^tag(autostart)
 ^sep(Autostart)
@@ -644,11 +645,11 @@ Back to the earlier login screen,mbwl-term --hold mbwl-greeter restore,edit-undo
 ^tag(greeterclock)
 ^sep(Clock)
 {greeter:clock=true} Show the clock,mbwl-settings --do "mbwl-greeter set clock={greeter:clock=true?false:true}" --tag greeterclock,appointment-soon
-{greeter:clock_position=top-left} Top left,mbwl-settings --do "mbwl-greeter set clock_position=top-left" --tag greeterclock,go-top
+{greeter:clock_position=top-left} Top left,mbwl-settings --do "mbwl-greeter set clock_position=top-left" --tag greeterclock,go-top-left
 {greeter:clock_position=top-center} Top,mbwl-settings --do "mbwl-greeter set clock_position=top-center" --tag greeterclock,go-top
-{greeter:clock_position=top-right} Top right,mbwl-settings --do "mbwl-greeter set clock_position=top-right" --tag greeterclock,go-top
-{greeter:clock_position=bottom-left} Bottom left,mbwl-settings --do "mbwl-greeter set clock_position=bottom-left" --tag greeterclock,go-top
-{greeter:clock_position=bottom-center} Bottom,mbwl-settings --do "mbwl-greeter set clock_position=bottom-center" --tag greeterclock,go-top
+{greeter:clock_position=top-right} Top right,mbwl-settings --do "mbwl-greeter set clock_position=top-right" --tag greeterclock,go-top-right
+{greeter:clock_position=bottom-left} Bottom left,mbwl-settings --do "mbwl-greeter set clock_position=bottom-left" --tag greeterclock,go-bottom-left
+{greeter:clock_position=bottom-center} Bottom,mbwl-settings --do "mbwl-greeter set clock_position=bottom-center" --tag greeterclock,go-bottom
 ^sep(Text size)
 {greeter:font_size=11} Small,mbwl-settings --do "mbwl-greeter set font_size=11" --tag greeterclock,zoom-in
 {greeter:font_size=13} Normal,mbwl-settings --do "mbwl-greeter set font_size=13" --tag greeterclock,zoom-in

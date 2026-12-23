@@ -1,4 +1,4 @@
-"""Menu icon names as glyphs of Symbols Nerd Font (Material Design). Menus other than the start menu show only these."""
+"""Menu icon names as glyphs of Symbols Nerd Font (Material Design). Menus other than the start menu show only these, unless menu_icons is solar."""
 
 # ttf-nerd-fonts-symbols-mono has the first family, ttf-nerd-fonts-symbols the second
 FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
@@ -7,7 +7,14 @@ FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
 DRAWN = {"video-display-desktop", "mbwl-mus"}
 
 # names no icon theme is sure to have, for menus without the glyph font
-THEME_FALLBACK = {"pacman": "system-software-update", "ghost": "system-software-update"}
+THEME_FALLBACK = {"pacman": "system-software-update", "ghost": "system-software-update",
+                  "go-top-left": "go-top", "go-top-right": "go-top", "go-bottom-left": "go-bottom", "go-bottom-right": "go-bottom"}
+
+# names BeautySolar lacks; used until the theme has them itself
+SOLAR_FALLBACK = {"media-memory": "dialog-memory", "notifications-disabled": "notification-disabled",
+                  "office-chart-bar": "office-chart-line", "go-bottom": "go-down", "format-text-bold": "preferences-desktop-font",
+                  "pacman": "system-software-update", "ghost": "system-software-update",
+                  "go-top-left": "go-top", "go-top-right": "go-top", "go-bottom-left": "go-down", "go-bottom-right": "go-down"}
 
 GLYPHS = {
     "view-list-details": "\U000F0279",  # md-format_list_bulleted
@@ -120,4 +127,10 @@ GLYPHS = {
     "format-justify-left": "\U000F0262",  # md-format_align_left
     "format-justify-center": "\U000F0260",  # md-format_align_center
     "format-justify-right": "\U000F0263",  # md-format_align_right
+    "go-top-left": "\U000F005B",  # md-arrow_top_left
+    "go-top-right": "\U000F005C",  # md-arrow_top_right
+    "go-bottom-left": "\U000F0042",  # md-arrow_bottom_left
+    "go-bottom-right": "\U000F0043",  # md-arrow_bottom_right
+    "application-pdf": "\U000F0226",  # md-file_pdf_box
+    "x-office-document": "\U000F0219",  # md-file_document
 }

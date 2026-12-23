@@ -58,6 +58,8 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
     for k in ("place_root", "place_settings", "place_exit", "place_other"):
         if m.get(k) in ("top", "center", "pointer"):
             cfg[k] = m[k]
+    if m.get("menu_icons") in ("nerd", "solar"):
+        cfg["menu_icons"] = m["menu_icons"]
     if m.get("frame_color") in ("accent", "fg"):
         cfg["frame_color"] = m["frame_color"]
     if m.get("sep_halign") in ("left", "center", "right"):

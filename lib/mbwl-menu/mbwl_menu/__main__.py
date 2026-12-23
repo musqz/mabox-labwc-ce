@@ -10,6 +10,13 @@ from .csvparse import ROOT, dump, parse
 CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox")
 
 
+def solar_installed() -> bool:
+    data = [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")]
+    data += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    dirs = [os.path.join(d, "icons") for d in data] + [os.path.expanduser("~/.icons")]
+    return any(os.path.isfile(os.path.join(d, "BeautySolar", "index.theme")) for d in dirs)
+
+
 def read_csv(paths: list[str]) -> dict:
     text = ""
     for p in paths:
@@ -110,8 +117,15 @@ try:
         cfg["menu_width"] = cfg["panel_width"]
     if args.max_height:
         cfg["menu_max_height"] = str(args.max_height)
-    if not start_menu:  # only the start menu and its apps show icon theme images
-        cfg["glyph_icons"] = "true"
+    if start_menu:  # it keeps the desktop icons
+        cfg["menu_icons"] = "nerd"
+    else:  # the other menus show glyphs, or BeautySolar when chosen
+        if cfg.get("menu_icons") == "solar" and solar_installed():
+            cfg["icon_theme"] = "BeautySolar"
+            cfg["glyph_icons"] = "false"
+        else:
+            cfg["menu_icons"] = "nerd"
+            cfg["glyph_icons"] = "true"
     if args.side:
         cfg["menu_side"] = args.side
     if args.no_search:
