@@ -492,8 +492,10 @@ Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 ^sep(Idle)
 {power:screen} Screens off,mbwl-settings --do "mbwl-powercfg toggle screen" --tag power,video-display
 Screens off after,^checkout(powerscreen),appointment-soon
+^sep(Lock screen)
 {power:lock} Lock screen,mbwl-settings --do "mbwl-powercfg toggle lock" --tag power,system-lock-screen
 Lock screen after,^checkout(powerlock),appointment-soon
+^sep(Mouse hide)
 {power:hide} Hide pointer,mbwl-settings --do "mbwl-powercfg toggle hide" --tag power,input-mouse
 Hide pointer after,^checkout(powerhide),appointment-soon
 
