@@ -23,6 +23,8 @@ Autostart,^checkout(autostart),system-run
 Keyboard,^checkout(keyboard),input-keyboard
 ^sep(System)
 System,^checkout(system),computer
+^sep()
+Reload labwc,labwc -r,view-refresh
 
 ^tag(bar)
 ^sep(Bar)
