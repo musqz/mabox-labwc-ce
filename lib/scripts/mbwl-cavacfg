@@ -41,7 +41,7 @@ def theme_menu() -> str:
     out = "^tag(cavatheme)\n^sep(Themes)\n"
     for name in names:
         out += f'{"◉" if name == now else "○"} {strip(mbwl_cava.theme_colors(name))}  {name},mbwl-settings --do "mbwl-cavacfg theme {name}" --tag cavatheme,preferences-desktop-theme\n'
-    out += 'New theme...,mbwl-settings --do "mbwl-cavacfg theme-new" --tag cavatheme,list-add\n'
+    out += 'New theme...,mbwl-cavacfg theme-new,list-add\n'
     if names:
         out += "Edit a theme,^checkout(cavathemeedit),document-edit\nDelete a theme,^checkout(cavathemedel),edit-delete\n"
         out += "^tag(cavathemeedit)\n^sep(Edit a theme)\n"
