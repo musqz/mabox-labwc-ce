@@ -165,4 +165,4 @@ def image_row(name: str, image: str) -> str:
     """A header row showing a given picture (the newest screenshot); "" when headers are off for this menu."""
     if mode(name) == "off" or "," in image or not os.path.isfile(image):
         return ""
-    return ",,%s,,banner=1 header=1" % image
+    return ",,%s,,banner=1 header=1 fit=1" % image

@@ -84,8 +84,13 @@ arg=${3-}
 # Menu output. Fields split on commas, so names with a comma or "~" are skipped.
 item() { printf '%s,%s,%s,%s,%s\n' "$1" "$2" "${3-}" "${4-}" "${5-}"; }
 sub() { item "$1" "^pipe(mbwl-capture menu $2)" "${3:-folder}"; }
-# subfolder LABEL KEY: a submenu; the current path is its first line
-subfolder() { sub "$1" "folder $2" folder-open; }
+# subfolder LABEL KEY: a row that opens the folder and a submenu to change it
+subfolder() {
+    local name=$1
+    [[ $name == GIF* ]] || name=${name,}
+    item "Open $name" "mbwl-capture open $(kind_of "$2")" folder-open
+    sub "Change $name" "folder $2" document-edit
+}
 # choice KEY CURRENT value:label...
 choice() {
     local key=$1 current=$2 c v m
@@ -114,7 +119,7 @@ thumb() {
         make_thumb() {
             case ${1##*.} in
                 mp4|mkv) ffmpeg -loglevel error -y -i "$1" -frames:v 1 -vf "scale=$2:-1" "$3" </dev/null ;;
-                *) magick "$1[0]" -thumbnail "${2}x$2" "png:$3" ;;
+                *) magick "$1[0]" -thumbnail "${2}x$2>" "png:$3" ;;
             esac 2>/dev/null && mv "$3" "$out" || rm -f "$3"
         }
         export -f make_thumb
@@ -164,7 +169,6 @@ recent() {
 folder_menu() {
     local key=$1
     echo "^sep($(tilde "$(mbwl-capture-dir "$(kind_of "$key")")"))"
-    item "Open" "mbwl-capture open $(kind_of "$key")"
     item "Choose..." "mbwl-capture folder $key"
     [[ -z $(setting "$key" '') ]] || item "Use the default" "mbwl-capture folder $key --default"
 }

@@ -56,6 +56,14 @@ def switch_state(it: Item) -> tuple[bool | None, str]:
     return None, it.desc
 
 
+def banner_pixbuf(it: Item, width: int) -> GdkPixbuf.Pixbuf:
+    """The picture of a banner at the width of the menu; with fit=1 it is never enlarged and at most 16:9 tall."""
+    if not re.search(r"\bfit=1\b", it.meta):
+        return GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, width, -1, True)
+    info = GdkPixbuf.Pixbuf.get_file_info(it.icon)
+    return GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, min(width, info[1]), min(width * 9 // 16, info[2]), True)
+
+
 class Column:
     """One list of a menu level. The first column also holds the search entry."""
 
@@ -244,7 +252,7 @@ class MenuWindow(Gtk.Window):
                     widget = self.title_widget(head)
                 else:
                     width = self.cols[0].width - 2 * (num(self.cfg, "menu_border") + num(self.cfg, "menu_padding_left"))
-                    widget = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(head.icon, width, -1, True))
+                    widget = Gtk.Image.new_from_pixbuf(banner_pixbuf(head, width))
             except Exception:
                 return
             if self.head_widget:
@@ -679,7 +687,7 @@ class MenuWindow(Gtk.Window):
         else:
             try:
                 edge = num(self.cfg, "menu_border")
-                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, max(1, width - 2 * edge), -1, True)
+                pix = banner_pixbuf(it, max(1, width - 2 * edge))
                 frame = Gtk.Box(halign=Gtk.Align.CENTER)
                 frame.get_style_context().add_class("bannerframe")
                 frame.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 0)
