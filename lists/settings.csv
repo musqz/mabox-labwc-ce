@@ -259,7 +259,7 @@ Shader window,^pipe(mbwl-cavacfg --shaders),video-display
 ^sep(Color)
 {cava:follow} Follow desktop colors,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,video-display
 Desktop colors,^checkout(cavafollow),video-display-desktop
-Theme,^pipe(mbwl-cavacfg --themes),preferences-desktop-theme
+Theme,^checkout(cavatheme),preferences-desktop-theme
 Own colors,^checkout(cavacolors),preferences-desktop-color
 ^sep(Bars)
 Bar width and spacing,^checkout(cavabars),view-list-details
@@ -270,6 +270,7 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 
 ^tag(cavastyle)
 {cava_style}
+{cava_themes}
 
 {cava_colors}
 ^tag(cavafollow)

@@ -25,6 +25,16 @@ gradient_color_2 = '#fb8d24'
 
 
 class CavaTest(unittest.TestCase):
+    def test_new_and_delete_theme(self):
+        path = mbwl_cava.new_theme("mine")
+        self.assertEqual(len(mbwl_cava.theme_colors("mine")), 2)
+        with self.assertRaises(ValueError):
+            mbwl_cava.new_theme("mine")
+        with self.assertRaises(ValueError):
+            mbwl_cava.new_theme("../x")
+        mbwl_cava.delete_theme("mine")
+        self.assertFalse(os.path.exists(path))
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         t = self.tmp.name

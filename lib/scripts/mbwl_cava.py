@@ -158,6 +158,33 @@ def set_theme(name: str) -> None:
     reload()
 
 
+def new_theme(name: str) -> str:
+    """A theme file with the colors the bars have now; an existing one is never overwritten. Returns its path."""
+    if not re.fullmatch(r"\w[\w.-]*", name) or name == FOLLOW:
+        raise ValueError("a theme name has letters, digits, _ . and -")
+    cols = stops() or follow_stops()
+    cols = (cols * 2)[:max(len(cols), 2)][:MAX_COLORS]
+    body = "[color]\ngradient = 1\ngradient_count = %d\n" % len(cols)
+    body += "".join("gradient_color_%d = '%s'\n" % (i, c) for i, c in enumerate(cols, 1))
+    os.makedirs(THEMES, exist_ok=True)
+    path = os.path.join(THEMES, name)
+    try:
+        with open(path, "x", encoding="utf-8") as fh:
+            fh.write(body)
+    except FileExistsError:
+        raise ValueError("there already is a theme named %s" % name)
+    return path
+
+
+def delete_theme(name: str) -> None:
+    if name not in themes():
+        raise ValueError("no cava theme named %s" % name)
+    os.remove(os.path.join(THEMES, name))
+    if read().get("theme") == name:
+        set_key("theme", "'none'", active=False)
+        reload()
+
+
 def stops() -> list[str]:
     """The colors the bars have now, bottom to top; empty when the config says nothing."""
     cfg = read()
