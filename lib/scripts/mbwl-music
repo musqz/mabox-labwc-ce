@@ -4,7 +4,7 @@
   mbwl-menu --place other --width 420 --csv-cmd "mbwl-music menu"
   mbwl-music toggle|next|prev|stop        control the player (playerctl when mpv is not running)
   mbwl-music play-url | add        play the clipboard URL | add the playing track to Favourites
-  mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I
+  mbwl-music track CAT I | shuffle [CAT] | station GROUP I | list N [I|shuffle] | recent I | repeat
 """
 import concurrent.futures
 import fcntl
@@ -40,6 +40,7 @@ SLEEP = os.path.join(STATE, "sleep")
 RECENT = os.path.join(STATE, "recent.m3u")
 RECENT_MAX = 15
 STEP = os.path.join(STATE, "step")
+REPEAT = os.path.join(STATE, "repeat")  # the file exists when repeat song is on
 PLAYON = os.path.join(STATE, "play-off")  # the file exists when play-on is off
 STEPS = (10, 30, 60)
 DEAD = os.path.join(STATE, "dead.json")
@@ -157,6 +158,8 @@ def start(entries, begin=0):
     write_m3u(plist, entries)
     cmd = ["mpv", "--no-video", "--no-config", "--title=mbwl-music", "--input-ipc-server=" + SOCK,
            "--playlist=" + plist, "--playlist-start=%d" % begin]
+    if os.path.exists(REPEAT):
+        cmd.append("--loop-file=inf")
     if os.path.exists(MPRIS):
         cmd.append("--script=" + MPRIS)
     quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "start_new_session": True}
@@ -228,6 +231,15 @@ def toggle_play_on():
         open(PLAYON, "w").close()
     else:
         os.unlink(PLAYON)
+
+
+def toggle_repeat():
+    if os.path.exists(REPEAT):
+        os.unlink(REPEAT)
+    else:
+        os.makedirs(STATE, exist_ok=True)
+        open(REPEAT, "w").close()
+    mpv("set_property", "loop-file", "inf" if os.path.exists(REPEAT) else "no")
 
 
 def play_from(items, begin):
@@ -385,6 +397,7 @@ def menu():
     fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
     out.append("^sep(Listen)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
+    out.append("%s Repeat song,mbwl-music repeat,media-playlist-repeat" % ("◉" if os.path.exists(REPEAT) else "○"))
     if recent:
         out.append("Recent,^checkout(recent),folder")
     if fav is not None:
@@ -894,6 +907,8 @@ def main(argv):
         set_step(args[0])
     elif cmd == "play-on":
         toggle_play_on()
+    elif cmd == "repeat":
+        toggle_repeat()
     elif cmd == "recent":
         play_from(read_m3u(RECENT), int(args[0]))
     elif cmd == "list":
@@ -916,7 +931,7 @@ def main(argv):
         random.shuffle(items)
         start(items)
     else:
-        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|bar|time|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I")
+        sys.exit("usage: mbwl-music menu|toggle|next|prev|stop|bar|time|sleep MIN|off|play-url|add|append WHAT TARGET|finder|find TEXT|add-station WHAT GROUP|newlist|new-playlist NAME|pl-remove N ID|pl-move N ID TO|pl-delete N|list N [I|shuffle]|recent I|check N|remove-dead N|seek SEC|step N|play-on|track CAT I|shuffle [CAT]|station GROUP I|repeat")
 
 
 if __name__ == "__main__":
