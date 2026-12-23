@@ -49,7 +49,7 @@ class CaptureTest(unittest.TestCase):
 
     def test_interval_start_rows_run_the_interval_script(self):
         """A comma in a label would cut the command in half."""
-        cmds = [i.cmd for i in self.menu("iv") if i.desc.startswith(("Start", "Click:"))]
+        cmds = [i.cmd for i in self.menu("iv") if i.desc.startswith(("Start", "Click"))]
         self.assertEqual([c.split()[:2] for c in cmds], [["mbwl-shots-interval", "-o"], ["mbwl-shots-interval", "-a"]])
 
     def test_menu_without_the_recording_folder(self):

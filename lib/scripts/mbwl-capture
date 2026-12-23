@@ -254,10 +254,10 @@ case $view in
         interval=$(setting interval 5)
         count=$(mbwl-shots-interval -n 2>/dev/null) || count=0
         if ! shooting; then
-            verb=Start
-            (( ${#outputs[@]} < 2 )) || verb=Click
-            item "$verb: screen every ${interval}s" "mbwl-shots-interval -o auto $interval" media-playback-start
-            item "Start: area every ${interval}s" "mbwl-shots-interval -a $interval" transform-crop
+            screen="Start: screen"
+            (( ${#outputs[@]} < 2 )) || screen="Click screen:"
+            item "$screen every ${interval} sec" "mbwl-shots-interval -o auto $interval" media-playback-start
+            item "Start: area every ${interval} sec" "mbwl-shots-interval -a $interval" transform-crop
             item "Seconds between shots..." "mbwl-capture every" appointment-soon
             echo '^sep()'
         else
