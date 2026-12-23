@@ -7,7 +7,7 @@
 #   mbwl-capture timer TARGET           ask for the seconds, then take the screenshot
 #   mbwl-capture every                  ask for the seconds between interval shots
 #   mbwl-capture status [glyph]         one JSON line for the bar: recording or interval shots running
-#   mbwl-capture click                  stop what runs, else open the screenshot menu
+#   mbwl-capture click [middle|right]   stop what runs, else the screenshot menu, an area shot or the recording menu
 # Open a menu with: mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot'
 set -euo pipefail
 
@@ -74,17 +74,21 @@ case ${1-} in
         save interval "$n"
         exit 0 ;;
     click)
-        # the camera button of the bar: one click stops what runs
+        # the camera button of the bar: while something runs, any mouse button stops it
         if recording || shooting || pgrep -x wl-screenrec >/dev/null; then exec capture-stop; fi
-        exec mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot' ;;
+        case ${2:-left} in
+            middle) exec mbwl-shot save area ;;
+            right) exec mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu rec' ;;
+            *) exec mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot' ;;
+        esac ;;
     status)
-        # "status glyph" is the camera button itself (md-camera when idle), else a dot beside an image button
-        idle=''
-        [[ ${2-} != glyph ]] || idle=$(printf '\xf3\xb0\x84\x80')
+        # "status glyph" is the camera button itself (red through the class while running), else a dot beside an image button
+        idle='' busy='●'
+        [[ ${2-} != glyph ]] || { idle=$(printf '\xf3\xb0\x84\x80'); busy=$idle; }
         if recording || pgrep -x wl-screenrec >/dev/null; then
-            echo '{"text":"●","class":"recording","tooltip":"Recording; click to stop"}'
+            printf '{"text":"%s","class":"recording","tooltip":"Recording; click to stop"}\n' "$busy"
         elif shooting; then
-            echo '{"text":"●","class":"recording","tooltip":"Interval screenshots; click to stop"}'
+            printf '{"text":"%s","class":"recording","tooltip":"Interval screenshots; click to stop"}\n' "$busy"
         else
             printf '{"text":"%s","class":"idle","tooltip":"L: screenshot  M: area  R: record"}\n' "$idle"
         fi

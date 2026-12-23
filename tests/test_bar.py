@@ -222,8 +222,8 @@ class WriteTest(unittest.TestCase):
         c = b["custom/capture"]
         self.assertEqual(c["exec"], "mbwl-capture status")
         self.assertEqual(c["on-click"], "mbwl-capture click")
-        self.assertIn("mbwl-capture menu rec", c["on-click-right"])
-        self.assertEqual(c["on-click-middle"], "mbwl-shot save area")
+        self.assertEqual(c["on-click-right"], "mbwl-capture click right")
+        self.assertEqual(c["on-click-middle"], "mbwl-capture click middle")
         self.assertNotIn("custom/capture", self.bars(capture="false")[0])
 
     def test_updates_button(self):

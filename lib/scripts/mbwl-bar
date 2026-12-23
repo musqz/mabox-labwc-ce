@@ -364,10 +364,10 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
                                      "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
     # the capture button sits left of the monitors; later quick-action buttons go here too
     if cfg["capture"] == "true":
-        clicks = {"on-click": "mbwl-capture click", "on-click-middle": "mbwl-shot save area",
-                  "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu rec'"}
+        clicks = {"on-click": "mbwl-capture click", "on-click-middle": "mbwl-capture click middle",
+                  "on-click-right": "mbwl-capture click right"}
         if glyph:
-            # one module: the camera turns into the red dot while something runs
+            # one module: the camera turns red while something runs
             right["custom/captureicon"] = {"exec": "mbwl-capture status glyph", "interval": 2, "return-type": "json", **clicks}
         else:
             right["image#capture"] = {"path": icon_file("camera-photo", icon), "size": icon, "tooltip-format": "L: screenshot  M: area  R: record", **clicks}
