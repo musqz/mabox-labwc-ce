@@ -98,9 +98,11 @@ def search_sections(menus: dict[str, list[Item]], query: str, skip=()) -> list[t
         for it in items:
             if it.kind == "sep":
                 section = label_text(it.desc).lower()
-            elif it.kind == "item" and it.cmd and (it.desc, it.cmd) not in seen \
+                continue
+            cmd = it.cmd or (it.workdir if switch_state(it)[0] is not None else "")  # a switch on a submenu row
+            if it.kind == "item" and cmd and (it.desc, cmd) not in seen \
                     and (query in label_text(it.desc).lower() or (context and (query in parents.get(tag, "") or query in section))):
-                seen.add((it.desc, it.cmd))
+                seen.add((it.desc, cmd))
                 rows.append(it)
         if rows:
             out.append((tag, rows))
@@ -114,7 +116,7 @@ def section_path(menus: dict[str, list[Item]], tag: str) -> str:
         entry = next(((t, it) for t, items in menus.items() for it in items if (it.submenu or ("pipe:" + it.pipe if it.pipe else "")) == tag), None)
         if not entry or entry[0] in seen:
             break
-        names.append(label_text(entry[1].desc))
+        names.append(label_text(switch_state(entry[1])[1]))
         tag = entry[0]
         seen.add(tag)
     return " › ".join(reversed(names))

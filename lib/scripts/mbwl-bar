@@ -44,6 +44,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_barpreset as presets  # noqa: E402
@@ -146,14 +147,24 @@ def tray_items() -> list[str]:
         registered = prop(watcher, "/StatusNotifierWatcher", watcher, "RegisteredStatusNotifierItems")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return []
-    out = []
-    for item in registered:
+    def item_id(item: str) -> str:
         service, sep, path = item.partition("/")
         try:
-            out.append(prop(service, sep + path or "/StatusNotifierItem", "org.kde.StatusNotifierItem", "Id"))
+            return prop(service, sep + path or "/StatusNotifierItem", "org.kde.StatusNotifierItem", "Id")
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-            pass  # the app quit
-    return out
+            return ""  # the app quit
+
+    with ThreadPoolExecutor() as pool:  # a hung app costs its timeout once, not once per app
+        return [i for i in pool.map(item_id, registered) if i]
+
+
+def wait_for_tray(count: int) -> None:
+    """A reloading waybar takes the tray watcher down; the settings panel lists the apps right after."""
+    time.sleep(0.3)
+    for _ in range(20):
+        if len(tray_items()) >= count:
+            break
+        time.sleep(0.1)
 
 
 def tray_menu(cfg: dict[str, str]) -> str:
@@ -626,7 +637,10 @@ def main(argv: list[str]) -> None:
         hidden = tray_hidden(cfg)
         hidden.remove(args[1]) if args[1] in hidden else hidden.append(args[1])
         cfg["tray_hidden"] = check("tray_hidden", ",".join(hidden))
+        running = len(tray_items())
         write(cfg, reload)
+        if reload and os.environ.get("WAYLAND_DISPLAY"):
+            wait_for_tray(running)
     elif cmd == "restore":
         write(cfg, False)
     elif cmd == "reload":
