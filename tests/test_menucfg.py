@@ -145,6 +145,17 @@ class MenuCfgTest(unittest.TestCase):
         install = next(i for i in items if i.desc == "Install Sardi icons")
         self.assertEqual(install.cmd, "mbwl-settings --do \"mbwl-term -e sh -c 'sudo pacman -S --needed sardi-icons; read -r'\" --tag menuicons")
 
+    def test_add_icon_theme(self):
+        with mock.patch.object(mc, "installed", side_effect=lambda t: t == "Tela"):
+            with mock.patch.object(mc, "yad", return_value="Tela"):
+                mc.main(["add-icon-theme"])
+                mc.main(["add-icon-theme"])
+            self.assertEqual((mc.load()["icon_custom"], mc.load()["icon_theme"]), ("Tela", "Tela"))
+            self.assertEqual(mc.custom_themes(), ["Tela"])
+            with mock.patch.object(mc, "yad", return_value="Nope"):
+                mc.main(["add-icon-theme"])
+            self.assertEqual(mc.load()["icon_theme"], "Tela")
+
     def test_toggle_search(self):
         mc.main(["toggle", "search"])
         self.assertEqual(mc.load()["search"], "false")
