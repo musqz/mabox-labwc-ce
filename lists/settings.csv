@@ -4,9 +4,9 @@
 {title}
 {header}
 ^sep(Look)
-Bar,^checkout(bar),preferences-desktop
-Colors,^checkout(colors),preferences-desktop-theme
 Menu settings,^checkout(menus),applications-other
+Colors,^checkout(colors),preferences-desktop-theme
+Bar,^checkout(bar),preferences-desktop
 Logo,^checkout(logo),image-x-generic
 ^sep(Tools)
 Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
