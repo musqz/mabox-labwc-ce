@@ -634,7 +634,7 @@ Wallpaper fit,^checkout(lockfit),zoom-fit-best
 
 ^tag(greeter)
 ^sep(Login screen)
-Preview,mbwl-greeter preview,view-fullscreen
+Preview,mbwl-settings --do "mbwl-greeter preview" --tag greeter,view-fullscreen
 Apply to the login screen,mbwl-term --hold mbwl-greeter apply,document-save
 ^sep(Look)
 Profiles,^checkout(greeterprofiles),preferences-desktop-theme
