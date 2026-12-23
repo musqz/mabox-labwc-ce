@@ -1,0 +1,7 @@
+# Gives the login screen preview its title bar icon; labwc finds it by the window's app id.
+[Desktop Entry]
+Type=Application
+Name=Login screen preview
+Icon=mbwl-greeter-ui
+Exec=mbwl-greeter preview
+NoDisplay=true
