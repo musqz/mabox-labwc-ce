@@ -400,13 +400,13 @@ def menu():
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
     out.append("%s Repeat song,mbwl-music repeat,media-playlist-repeat" % ("◉" if os.path.exists(REPEAT) else "○"))
     out.append("^sep(Playlists)")
-    if ok:
-        out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
     if recent:
         out.append("Recent,^checkout(recent),folder")
     if fav is not None:
         out.append("Favourites,^checkout(pl-%d),folder" % fav)
     out.append("Playlists,^checkout(pls),folder")
+    if ok:
+        out.append("Add to playlist,^pipe(mbwl-music pick playing),folder")
     out.append("^sep(Radio)")
     if stations:
         out.append("Radio,^checkout(radio),folder")
