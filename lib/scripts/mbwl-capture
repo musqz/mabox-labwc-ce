@@ -199,9 +199,7 @@ case $view in
         sub "Format ($(setting shot_format png))" format
         echo '^sep(Files)'
         [[ -z $(find "$(mbwl-capture-dir shot)" -maxdepth 1 -type f -print -quit 2>/dev/null) ]] || sub "Recent" "recent shot"
-        subfolder "Folder" shot_dir
-        echo '^sep(Recording)'
-        item "Screen recording..." "^pipe(mbwl-capture menu rec)" media-record ;;
+        subfolder "Folder" shot_dir ;;
     oneshot)
         for o in "${outputs[@]}"; do item "$o" "mbwl-shot save output $o"; done
         item "Click a screen" "mbwl-shot save output" ;;
@@ -281,7 +279,6 @@ case $view in
         sub "Recent recordings" "recent rec"
         subfolder "Recording folder" rec_dir
         echo '^sep(More)'
-        sub "Interval and GIF" iv office-calendar
-        sub "Screenshot..." shot camera-photo ;;
+        sub "Interval and GIF" iv office-calendar ;;
     *) echo "menu: unknown view $view" >&2; exit 2 ;;
 esac
