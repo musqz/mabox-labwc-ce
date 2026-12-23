@@ -487,11 +487,11 @@ def menu():
     out.append("^tag(tools)")
     out.append("Equalizer,mbwl-eq-gui,multimedia-volume-control")
     out.append("Volume mixer,pavucontrol,multimedia-volume-control")
-    out.append("Cava,q-term-toggle cava-transparent mbwl-cava")
-    out.append("PyRadio,q-term-toggle radio")
-    out.append("Edit tracks,xdg-open " + shlex.quote(TRACKS))
-    out.append("Edit playlists,xdg-open " + shlex.quote(PLAYLISTS))
-    out.append("Edit stations,xdg-open " + shlex.quote(STATIONS))
+    out.append("Cava,q-term-toggle cava-transparent mbwl-cava,office-chart-bar")
+    out.append("PyRadio,q-term-toggle radio,audio-radio")
+    out.append("Edit tracks,xdg-open %s,document-edit" % shlex.quote(TRACKS))
+    out.append("Edit playlists,xdg-open %s,document-edit" % shlex.quote(PLAYLISTS))
+    out.append("Edit stations,xdg-open %s,document-edit" % shlex.quote(STATIONS))
     print("\n".join(keep_open(line) for line in out))
 
 
