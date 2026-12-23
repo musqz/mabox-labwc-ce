@@ -8,7 +8,7 @@
 
 <h3 align="center">My labwc session for Mabox linux system: waybar, mbwl-menu, conky.</h3>
 
-<h4 align="center">Beta: config files and hotkeys can change between releases. Test list: <a href="docs/testing.md">docs/testing.md</a>.</h4>
+<h4 align="center">Beta: config files and hotkeys can change between releases.</h4>
 
 Only tested on Mabox so far. The goal is to work on all Arch-based distros.
 Created and developed with claude-code pro.
