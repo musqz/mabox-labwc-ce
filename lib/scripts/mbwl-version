@@ -61,7 +61,7 @@ echo
 for i in "${!logo[@]}"; do
     line=
     (( i )) && line=${info[i-1]-}
-    # labels in the accent too: the first 9 columns of a row
-    printf '%s%s%s   %s%s%s%s\n' "$on" "${logo[i]}" "$off" "$on" "${line:0:9}" "$off" "${line:9}"
+    # values in the accent too: everything after the 9 label columns
+    printf '%s%s%s   %s%s%s%s\n' "$on" "${logo[i]}" "$off" "${line:0:9}" "$on" "${line:9}" "$off"
 done
 echo
