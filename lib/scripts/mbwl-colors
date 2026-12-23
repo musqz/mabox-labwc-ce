@@ -165,6 +165,10 @@ BUTTON_CSS = """
 
 GLYPH_CSS = """
 /* buttons drawn as glyphs (mbwl-bar icons=glyph) */
+#custom-captureicon.recording {
+  color: #e53935;
+}
+
 #custom-captureicon,
 #custom-power {
   font-family: "Symbols Nerd Font Mono", "Symbols Nerd Font", "Noto Sans", Sans;

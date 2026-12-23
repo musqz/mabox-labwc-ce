@@ -106,8 +106,7 @@ tooltip {
   padding: 0;
 }
 
-#custom-capture.recording,
-#custom-captureicon.recording {
+#custom-capture.recording {
   color: #e53935;
 }
 
