@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# mbwl-version - versions and paths for bug reports and developers
+dir=$(dirname "$(readlink -f "$0")")
+
+pkg() { pacman -Q "$1" 2>/dev/null | cut -d' ' -f2; }
+row() { printf '%-9s %s\n' "$1" "${2:-not installed}"; }
+
+musbox=$(pkg musbox)
+# a checkout shows its commit instead of the installed package
+[[ -e $dir/../../.git ]] && musbox=$(git -C "$dir" describe --tags --always --dirty)
+
+read -r _ labwc extra < <(labwc --version 2>/dev/null)
+wlroots=; [[ $extra == *wlroots-* ]] && wlroots=${extra##*wlroots-}
+waybar=$(waybar --version 2>/dev/null | grep -o 'Waybar v[0-9.]*' | cut -dv -f2)
+# shellcheck source=/dev/null
+os=$(. /etc/os-release && echo "$PRETTY_NAME")
+
+row musbox "$musbox"
+row labwc "$labwc"
+row wlroots "$wlroots"
+row waybar "$waybar"
+row gtk "$(pkg gtk3)"
+row python "$(pkg python)"
+row system "$os"
+row kernel "$(uname -r)"
+row session "${XDG_CURRENT_DESKTOP:-unknown}"
+row config "$HOME/.config/musbox"
+row scripts "$dir"
+row project https://github.com/musqz/musbox
