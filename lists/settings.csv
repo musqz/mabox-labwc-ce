@@ -20,9 +20,9 @@ Updates,^checkout(updates),system-software-update
 Autostart,^checkout(autostart),system-run
 Keyboard,^checkout(keyboard),input-keyboard
 ^sep(System)
-System,^checkout(system),computer
 Lock screen,^checkout(lock),system-lock-screen
 Login screen,^checkout(greeter),user-home
+System,^checkout(system),computer
 ^sep()
 Reload labwc,labwc -r,view-refresh
 
