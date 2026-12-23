@@ -190,6 +190,8 @@ recent() {
 folder_menu() {
     local key=$1
     echo "^sep($(tilde "$(mbwl-capture-dir "$(kind_of "$key")")"))"
+    # the interval menu has no open row of its own
+    [[ $key != iv_dir && $key != gif_dir ]] || item "Open" "mbwl-capture open $(kind_of "$key")" folder-open
     item "Choose..." "mbwl-capture folder $key"
     [[ -z $(setting "$key" '') ]] || item "Use the default" "mbwl-capture folder $key --default" "" "" "$stay"
 }
@@ -272,9 +274,9 @@ case $view in
         sub "GIF size ($(setting gif_size 1280))" gifsize zoom-fit-best
         sub "Recent GIFs" "recent gif" image-x-generic
         if (( count > 0 )) && ! shooting; then sub "Clean images ($count)" clean user-trash; fi
-        echo '^sep()'
-        subfolder "Image folder" iv_dir
-        subfolder "GIF folder" gif_dir ;;
+        echo '^sep(Folders)'
+        sub "Image folder" "folder iv_dir" folder
+        sub "GIF folder" "folder gif_dir" folder ;;
     rec)
         banner=$(header rec mp4 mkv)
         [[ -n $banner ]] && echo "$banner" || echo '^sep(Record)'
