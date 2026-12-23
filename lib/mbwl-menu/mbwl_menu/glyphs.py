@@ -125,4 +125,6 @@ GLYPHS = {
     "format-justify-left": "\U000F0262",  # md-format_align_left
     "format-justify-center": "\U000F0260",  # md-format_align_center
     "format-justify-right": "\U000F0263",  # md-format_align_right
+    "application-pdf": "\U000F0226",  # md-file_pdf_box
+    "x-office-document": "\U000F0219",  # md-file_document
 }
