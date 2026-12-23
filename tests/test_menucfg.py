@@ -155,6 +155,8 @@ class MenuCfgTest(unittest.TestCase):
             with mock.patch.object(mc, "yad", return_value="Nope"):
                 mc.main(["add-icon-theme"])
             self.assertEqual(mc.load()["icon_theme"], "Tela")
+        mc.main(["remove-icon-theme", "Tela"])
+        self.assertEqual((mc.load()["icon_custom"], mc.load()["icon_theme"]), ("", ""))
 
     def test_toggle_search(self):
         mc.main(["toggle", "search"])

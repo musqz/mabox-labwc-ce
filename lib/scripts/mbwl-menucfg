@@ -8,6 +8,7 @@ usage: mbwl-menucfg status
        mbwl-menucfg apply                 write the colors of the menu profile again (after the profile changed)
        mbwl-menucfg --fonts | --title-fonts | --icon-themes   print the choices as csv for the settings panel
        mbwl-menucfg add-icon-theme        ask for the name of an installed icon theme, list it and use it
+       mbwl-menucfg remove-icon-theme NAME   take an added theme off the list again
        mbwl-menucfg reset
 Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no frame), menu_radius 0-30, item_radius 0-20,
       menu_width 120-600, item_height 14-60, sep_thickness 0-4 (the line of a ^sep() without title; 0 = no line), sep_halign left|center|right (the title bar of a ^sep(Title)), font (family name), title_font (family name, empty = same as font),
@@ -166,6 +167,17 @@ def choices(key: str, names: list[str], icon: str, tag: str) -> str:
     return "".join(f'{n},mbwl-settings --do "mbwl-menucfg set {key}=\'{n}\'" --tag {tag},{icon}\n' for n in names)
 
 
+def remove_icon_theme(name: str) -> None:
+    cfg = stored()
+    names = [t for t in cfg.get("icon_custom", "").split(",") if t]
+    if name not in names:
+        sys.exit(f"mbwl-menucfg: not an added icon theme: {name}")
+    cfg["icon_custom"] = ",".join(t for t in names if t != name)
+    if cfg.get("icon_theme") == name:
+        cfg["icon_theme"] = ""
+    mbwl_conf.save("menu", cfg)
+
+
 def apply_profile() -> None:
     """Write the colors of the menu profile into [menu] as pc_*; follow removes them."""
     cfg = {k: v for k, v in stored().items() if k != "profile" and not k.startswith("pc_")}
@@ -204,9 +216,14 @@ def main(argv: list[str]) -> None:
             line = choices("icon_theme", [name], "preferences-desktop-icons", "menuicons")
             print(f'{"◉" if name == current else "○"} {line}', end="")
         print('^sep()\nAdd custom theme…,mbwl-settings --do "mbwl-menucfg add-icon-theme" --tag menuicons,list-add')
+        for name in load()["icon_custom"].split(","):
+            if name:  # also one that is no longer installed
+                print(f'Remove {name},mbwl-settings --do "mbwl-menucfg remove-icon-theme \'{name}\'" --tag menuicons,edit-delete')
         print(icon_installs(), end="")
     elif cmd == "add-icon-theme":
         add_icon_theme()
+    elif cmd == "remove-icon-theme" and len(argv) == 2:
+        remove_icon_theme(argv[1])
     elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow"):
         cfg = stored()
         cfg[argv[1]] = "false" if load()[argv[1]] == "true" else "true"
