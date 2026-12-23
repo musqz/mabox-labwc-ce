@@ -751,6 +751,10 @@ class MenuWindow(Gtk.Window):
                 icon = self._glyph("\u2022", size, "dot")
             else:
                 icon = self._glyph(glyphs.GLYPHS[it.icon], size, "glyph") if it.icon in glyphs.GLYPHS else None
+        elif self.cfg.get("menu_icons") == "solar" and it.icon == "text-x-generic" and size:
+            icon = self._glyph("\u2022", size, "dot", "sans")
+        elif self.cfg.get("menu_icons") == "solar" and it.icon and size:
+            icon = self._icon(self._solar_name(it.icon), size)
         else:
             icon = self._icon(glyphs.THEME_FALLBACK.get(it.icon, it.icon), size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
@@ -818,12 +822,21 @@ class MenuWindow(Gtk.Window):
             print("mbwl-menu: glyph icons need ttf-nerd-fonts-symbols; showing the icon theme", file=sys.stderr)
         return font
 
-    def _glyph(self, glyph: str, size: int, css: str = "") -> Gtk.Label:
+    @staticmethod
+    def _solar_name(name: str) -> str:
+        """The name itself when BeautySolar draws it, else its stand-in (not an inherited theme's icon)."""
+        alt = glyphs.SOLAR_FALLBACK.get(name)
+        if not alt:
+            return name
+        info = Gtk.IconTheme.get_default().lookup_icon(name, 24, 0)
+        return name if info and "/BeautySolar/" in (info.get_filename() or "") else alt
+
+    def _glyph(self, glyph: str, size: int, css: str = "", family: str = "") -> Gtk.Label:
         """A glyph in the menu text color. Pango sizes are in 1/1024 pt: px at the screen dpi, a bit smaller to sit in the icon box."""
         dpi = Gdk.Screen.get_default().get_resolution()
         pt = size * 72 / (dpi if dpi > 0 else 96)
         label = Gtk.Label()
-        label.set_markup(f'<span font_family="{self.glyph_font}" size="{int(pt * 0.85 * 1024)}">{glyph}</span>')
+        label.set_markup(f'<span font_family="{family or self.glyph_font}" size="{int(pt * 0.85 * 1024)}">{glyph}</span>')
         label.set_size_request(size, size)
         if css:
             label.get_style_context().add_class(css)

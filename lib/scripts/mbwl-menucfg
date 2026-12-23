@@ -7,6 +7,7 @@ usage: mbwl-menucfg status
        mbwl-menucfg profile NAME|follow   color profile of the menu (mbwl-profile list), or follow the desktop colors
        mbwl-menucfg apply                 write the colors of the menu profile again (after the profile changed)
        mbwl-menucfg --fonts | --title-fonts | --icon-themes   print the choices as csv for the settings panel
+       mbwl-menucfg --menu-icons          the Nerd or Solar choice as csv for the settings panel
        mbwl-menucfg add-icon-theme        ask for the name of an installed icon theme, list it and use it
        mbwl-menucfg remove-icon-theme NAME   take an added theme off the list again
        mbwl-menucfg reset
@@ -15,6 +16,7 @@ Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no fr
       title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
       panel_width 160-600 (side panels; empty = as opened), panel_height full|top|bottom (full height, or as tall as the list),
       frame_color accent|fg (empty = the theme border color), icon_theme (theme name, empty = desktop theme),
+      menu_icons nerd|solar (settings, music and the other non-start menus: glyphs, or BeautySolar icons; solar needs the theme),
       icon_custom (your own themes for the icon theme list, comma separated).
       place_root|place_settings|place_exit|place_other top|center|pointer (where the start menu, the settings panel, the exit menu and the other menus like music open: middle against the bar, middle of the screen, or at the mouse),
       header thumb|off (the wallpaper picture with the menu name above a menu, or none), header_NAME the same for one menu (header_music; empty = follow header),
@@ -33,7 +35,7 @@ import mbwl_profile  # noqa: E402
 
 DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radius": "0", "item_radius": "0",
             "menu_width": "220", "item_height": "20", "sep_thickness": "1", "sep_halign": "left", "font": "", "title_font": "", "title_size": "0", "search": "true",
-            "icon_theme": "", "icon_custom": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true", "header": "thumb",
+            "icon_theme": "", "menu_icons": "nerd", "icon_custom": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true", "header": "thumb",
             "place_root": "pointer", "place_settings": "top", "place_exit": "top", "place_other": "center"}
 PROFILE_KEYS = ("bg", "border", "fg", "accent", "accent_fg")  # stored as pc_<key>
 RANGES = {"font_size": (8, 24), "icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
@@ -71,6 +73,9 @@ def check(key: str, val: str) -> str:
     elif key == "icon_theme":
         if not re.fullmatch(r"[A-Za-z0-9_.+-]{0,40}", val):
             sys.exit(f"mbwl-menucfg: {key} must be a plain name")
+    elif key == "menu_icons":
+        if val not in ("nerd", "solar"):
+            sys.exit(f"mbwl-menucfg: {key} must be nerd or solar")
     elif key == "icon_custom":
         val = ",".join(t.strip() for t in val.split(",") if t.strip())
         if not re.fullmatch(r"[A-Za-z0-9_.+,-]*", val):
@@ -228,6 +233,13 @@ def main(argv: list[str]) -> None:
             if name:  # also one that is no longer installed
                 print(f'Remove {name},mbwl-settings --do "mbwl-menucfg remove-icon-theme \'{name}\'" --tag menuicons,edit-delete')
         print(icon_installs(), end="")
+    elif cmd == "--menu-icons":
+        current = load()["menu_icons"] if installed("BeautySolar") else "nerd"
+        for val, label in (("nerd", "Nerd"), ("solar", "Solar")):
+            if val == "nerd" or installed("BeautySolar"):
+                print(f'{"◉" if val == current else "○"} {label},mbwl-settings --do "mbwl-menucfg set menu_icons={val}" --tag menuicons,preferences-desktop-icons')
+        if not installed("BeautySolar"):
+            print("^sep(Solar needs beautysolar-icon-theme)")
     elif cmd == "add-icon-theme":
         add_icon_theme()
     elif cmd == "remove-icon-theme" and len(argv) == 2:
@@ -249,6 +261,8 @@ def main(argv: list[str]) -> None:
             if k == "profile" or k.startswith("pc_"):
                 sys.exit("mbwl-menucfg: use the profile command for color profiles")
             cfg[k] = check(k, v)
+            if (k, v) == ("menu_icons", "solar") and not installed("BeautySolar"):
+                sys.exit("mbwl-menucfg: solar needs beautysolar-icon-theme")
         mbwl_conf.save("menu", cfg)
     else:
         sys.exit(__doc__)

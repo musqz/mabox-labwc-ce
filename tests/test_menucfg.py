@@ -145,6 +145,16 @@ class MenuCfgTest(unittest.TestCase):
         install = next(i for i in items if i.desc == "Install Sardi icons")
         self.assertEqual(install.cmd, "mbwl-settings --do \"mbwl-term -e sh -c 'sudo pacman -S --needed sardi-icons; read -r'\" --tag menuicons")
 
+    def test_solar_menu_icons_need_the_theme(self):
+        with mock.patch.object(mc, "installed", return_value=False):
+            with self.assertRaises(SystemExit):
+                mc.main(["set", "menu_icons=solar"])
+        with mock.patch.object(mc, "installed", return_value=True):
+            mc.main(["set", "menu_icons=solar"])
+        cfg = config.load(None)
+        config.apply_conf(cfg, CONF)
+        self.assertEqual(cfg["menu_icons"], "solar")
+
     def test_add_icon_theme(self):
         with mock.patch.object(mc, "installed", side_effect=lambda t: t == "Tela"):
             with mock.patch.object(mc, "yad", return_value="Tela"):

@@ -416,6 +416,7 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 ^sep(Icons)
 Size,^checkout(menuiconsize),zoom-original
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
+Settings and music,^pipe(mbwl-menucfg --menu-icons),preferences-desktop-icons
 
 ^tag(menuiconsize)
 ^sep(Icon size)

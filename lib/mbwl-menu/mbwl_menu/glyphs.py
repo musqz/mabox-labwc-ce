@@ -9,6 +9,11 @@ DRAWN = {"video-display-desktop", "mbwl-mus"}
 # names no icon theme is sure to have, for menus without the glyph font
 THEME_FALLBACK = {"pacman": "system-software-update", "ghost": "system-software-update"}
 
+# names BeautySolar lacks; used until the theme has them itself
+SOLAR_FALLBACK = {"media-memory": "dialog-memory", "notifications-disabled": "notification-disabled",
+                  "office-chart-bar": "office-chart-line", "go-bottom": "go-down", "format-text-bold": "preferences-desktop-font",
+                  "pacman": "system-software-update", "ghost": "system-software-update"}
+
 GLYPHS = {
     "view-list-details": "\U000F0279",  # md-format_list_bulleted
     "appointment-soon": "\U000F0150",  # md-clock_outline
