@@ -59,7 +59,7 @@ def render(header_on: bool = True, only: str = "") -> str:
     blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"),
                      "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
                      "{greeter_styles}\n": lambda: output("mbwl-greeter", "styles"),
-                     "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": lambda: cava_banner() if header_on else "", "{cava_follow}\n": cava_follow, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
+                     "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": lambda: cava_banner() if header_on else "", "{cava_follow}\n": cava_follow, "{cava_style}\n": cava_style, "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
                      "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel, "{frame_colors}\n": frame_colors}
     # every status and generated block is a tool run of 30-60 ms: run them together
     with ThreadPoolExecutor(max_workers=20) as pool:
@@ -165,6 +165,22 @@ def cava_banner() -> str:
     """The visualizer of the music menu, in the cava bar colors."""
     line = mbwl_header.row("cava", bars=True, wallpaper=False).replace(" header=1", "")
     return line + "\n" if line else ""
+
+
+def cava_style() -> str:
+    """Bars or waves and the direction, each row with a sketch in the cava color."""
+    accent = mbwl_cava.colors().get("accent", "#f5c400")
+    groups = (("Style", "style", (("bars", "Bars", "▂ ▅ ▇ ▃ ▆ ▄ ▇ ▂"), ("waves", "Waves", "▁▂▄▆▇▆▄▂▁▂▄▆▇▆▄"))),
+              ("Direction", "orientation", (("bottom", "Up", "▁ ▃ ▆ ▇ ▅ ▂"), ("top", "Down", "▔ ▀ ▀ █ ▀ ▔"),
+                                            ("horizontal", "Mirrored", "╼ ━ █ ━ ╾"))))
+    out = ""
+    for title, key, rows in groups:
+        width = max(len(label) for _, label, _ in rows) + 2
+        out += f"^sep({title})\n"
+        for value, label, sketch in rows:
+            out += (f"{{cava:{key}={value}}} <tt>{label:<{width}}<span foreground='{accent}'>{sketch}</span></tt>,"
+                    f'mbwl-settings --do "mbwl-cavacfg set {key}={value}" --tag cavastyle\n')
+    return out
 
 
 def cava_follow() -> str:

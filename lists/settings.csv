@@ -254,7 +254,7 @@ Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" 
 Position,^checkout(cavapos),window
 Size,^checkout(cavasize),view-fullscreen
 ^sep(Style)
-Bars or waves,^checkout(cavastyle),audio-x-generic
+Bars or waves,^checkout(cavastyle),office-chart-bar
 Shader window,^pipe(mbwl-cavacfg --shaders),video-display
 ^sep(Color)
 {cava:follow} Follow desktop colors,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,video-display
@@ -269,13 +269,7 @@ Edit config,geany $HOME/.config/cava/config,document-edit
 Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag cava,edit-undo
 
 ^tag(cavastyle)
-^sep(Style)
-{cava:style=bars} Bars,mbwl-settings --do "mbwl-cavacfg set style=bars" --tag cavastyle,audio-x-generic
-{cava:style=waves} Waves,mbwl-settings --do "mbwl-cavacfg set style=waves" --tag cavastyle,audio-x-generic
-^sep(Direction)
-{cava:orientation=bottom} Up from the bottom,mbwl-settings --do "mbwl-cavacfg set orientation=bottom" --tag cavastyle,object-flip-vertical
-{cava:orientation=top} Down from the top,mbwl-settings --do "mbwl-cavacfg set orientation=top" --tag cavastyle,object-flip-vertical
-{cava:orientation=horizontal} Mirrored from the middle,mbwl-settings --do "mbwl-cavacfg set orientation=horizontal" --tag cavastyle,object-flip-vertical
+{cava_style}
 
 {cava_colors}
 ^tag(cavafollow)
