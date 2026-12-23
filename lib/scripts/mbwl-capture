@@ -270,7 +270,7 @@ case $view in
             item "Stop interval shots ($count)" "mbwl-shots-interval -s" media-playback-stop
             echo '^sep()'
         fi
-        item "Make a GIF ($count images)" "mbwl-gifmaker -s $(setting gif_size 1280)" image-x-generic
+        item "Make a GIF ($count images)" "mbwl-gifmaker -s $(setting gif_size 1280)" image-x-generic "" button=1
         sub "GIF size ($(setting gif_size 1280))" gifsize zoom-fit-best
         echo '^sep(Folders)'
         sub "Recent GIFs" "recent gif" image-x-generic
