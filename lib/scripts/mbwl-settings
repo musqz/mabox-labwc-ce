@@ -60,7 +60,7 @@ def render(header_on: bool = True, only: str = "") -> str:
                      "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
                      "{greeter_styles}\n": lambda: output("mbwl-greeter", "styles"),
                      "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": lambda: cava_banner() if header_on else "", "{cava_follow}\n": cava_follow, "{cava_reverse}\n": cava_reverse, "{cava_style}\n": cava_style, "{cava_themes}\n": lambda: output("mbwl-cavacfg", "--themes"), "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
-                     "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel, "{tray_icons}\n": tray_icons, "{frame_colors}\n": frame_colors}
+                     "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel, "{tray_icons}\n": tray_icons, "{default_apps}\n": lambda: output("mbwl-default-apps", "menu"), "{frame_colors}\n": frame_colors}
     # every status and generated block is a tool run of 30-60 ms: run them together
     with ThreadPoolExecutor(max_workers=20) as pool:
         loading = {k: pool.submit(loaders[k]) for k in wanted}

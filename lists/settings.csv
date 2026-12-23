@@ -22,6 +22,7 @@ Keyboard,^checkout(keyboard),input-keyboard
 ^sep(System)
 Lock screen,^checkout(lock),system-lock-screen
 Login screen,^checkout(greeter),user-home
+Default apps,^checkout(defaultapps),applications-other
 System,^checkout(system),computer
 ^sep()
 Reload labwc,labwc -r,view-refresh
@@ -351,6 +352,7 @@ Reset exit menu,mbwl-settings --do "mbwl-reset-wl exit" --tag menus,edit-undo
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
 
 {logo_panel}
+{default_apps}
 
 ^tag(menuplace)
 ^sep(Start menu)

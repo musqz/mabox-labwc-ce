@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# Default app per kind of file, for Settings → Default apps.
+# mbwl-default-apps list: KIND|Label|current|app.desktop=Name;... per kind; the apps are the installed ones that open
+#   the first type of the kind. current is the default from mimeapps.list, "!app.desktop" when it is not installed, empty when none is set.
+# mbwl-default-apps menu: the submenus of the settings panel.
+# mbwl-default-apps pick KIND: choose a program or .desktop file in a file dialog and make it the default; a program gets a hidden .desktop file in ~/.local/share/applications.
+# mbwl-default-apps set KIND APP.desktop: APP becomes the default in ~/.config/mimeapps.list for every type of KIND it opens.
+set -euo pipefail
+
+KINDS=(
+    "browser|Web browser|x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml"
+    "mail|Mail|x-scheme-handler/mailto"
+    "files|File manager|inode/directory"
+    "image|Images|image/png image/jpeg image/gif image/webp image/avif image/bmp image/tiff image/svg+xml image/jxl"
+    "video|Video|video/mp4 video/x-matroska video/webm video/x-msvideo video/quicktime video/mpeg video/ogg video/x-flv video/x-ms-wmv"
+    "audio|Music|audio/mpeg audio/flac audio/ogg audio/x-vorbis+ogg audio/opus audio/x-wav audio/mp4 audio/aac"
+    "pdf|PDF|application/pdf"
+    "text|Text|text/plain text/markdown text/x-python application/x-shellscript application/xml text/x-csrc"
+    "office|Office|application/vnd.oasis.opendocument.text application/vnd.openxmlformats-officedocument.wordprocessingml.document application/msword application/vnd.oasis.opendocument.spreadsheet application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.ms-excel application/vnd.oasis.opendocument.presentation application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    "archive|Archives|application/zip application/x-tar application/x-compressed-tar application/x-xz-compressed-tar application/x-zstd-compressed-tar application/x-7z-compressed application/vnd.rar application/gzip"
+    "torrent|Torrents|application/x-bittorrent x-scheme-handler/magnet"
+)
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list
+IFS=: read -ra datadirs <<< "${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+IFS=: read -ra confdirs <<< "${XDG_CONFIG_DIRS:-/etc/xdg}"
+
+# id<TAB>name<TAB>;type;type; for every installed app; the first folder wins, so a hidden copy in ~/.local hides the app.
+apps() {
+    local d dirs=()
+    for d in "${datadirs[@]}"; do [[ -d $d/applications ]] && dirs+=("$d/applications"); done
+    (( ${#dirs[@]} )) || return 0
+    find "${dirs[@]}" -maxdepth 1 -xtype f -name '*.desktop' -print0 | xargs -0 -r awk '
+        function flush() { if (id != "") print id "\t" name "\t;" mime ";\t" hide }
+        FNR == 1 { flush(); id = FILENAME; sub(/.*\//, "", id); name = ""; mime = ""; hide = 0; ins = 0 }
+        /^\[/ { ins = ($0 == "[Desktop Entry]"); next }
+        !ins { next }
+        /^Name=/ && name == "" { name = substr($0, 6); gsub(/[|;=\t]/, " ", name) }
+        /^MimeType=/ { mime = substr($0, 10); sub(/;+$/, "", mime) }
+        /^Hidden=true/ || (/^Type=/ && $0 != "Type=Application") { hide = 1 }
+        END { flush() }' | awk -F'\t' '!seen[$1]++ && $4 == 0 { print $1 "\t" $2 "\t" $3 }'
+}
+
+# The default list for TYPE from the first mimeapps.list that names it.
+configured() {
+    local f files=("$conf")
+    for f in "${confdirs[@]}"; do files+=("$f/mimeapps.list"); done
+    for f in "${datadirs[@]:1}"; do files+=("$f/applications/mimeapps.list"); done
+    for f in "${files[@]}"; do
+        [[ -r $f ]] || continue
+        awk -v t="$1" -F= '/^\[/ { ins = ($0 == "[Default Applications]"); next }
+            ins && $1 == t { print $2; found = 1; exit } END { exit !found }' "$f" && return 0
+    done
+    return 0
+}
+
+list() {
+    local all k id label types key opts cur app c
+    all=$(apps)
+    for k in "${KINDS[@]}"; do
+        IFS='|' read -r id label types <<< "$k"
+        key=${types%% *}
+        cur=
+        IFS=';' read -ra c <<< "$(configured "$key")"
+        for app in "${c[@]}"; do
+            [[ -n $app ]] || continue
+            if awk -F'\t' -v a="$app" '$1 == a { f = 1 } END { exit !f }' <<< "$all"; then cur=$app; break; fi
+            [[ -n $cur ]] || cur=!$app
+        done
+        # the current default is a choice too, also when its desktop file lists no types
+        opts=$(awk -F'\t' -v t=";$key;" -v c="$cur" 'index($3, t) || $1 == c { print $2 "\t" $1 }' <<< "$all" |
+            sort -f | awk -F'\t' '{ nm[NR] = $1; id[NR] = $2; seen[$1]++ }
+                END { for (i = 1; i <= NR; i++) { n = nm[i]; if (seen[n] > 1) n = n " (" (id[i] ~ /^userapp-/ ? "user" : substr(id[i], 1, length(id[i]) - 8)) ")"
+                      printf "%s%s=%s", (i > 1 ? ";" : ""), id[i], n } }')
+        echo "$id|$label|$cur|$opts"
+    done
+}
+
+set_default() {
+    local kind=$1 app=$2 k id types have t all=() list=()
+    [[ $app =~ ^[A-Za-z0-9._-]+\.desktop$ ]] || { echo "mbwl-default-apps: bad app $app" >&2; exit 2; }
+    for k in "${KINDS[@]}"; do
+        IFS='|' read -r id _ types <<< "$k"
+        [[ $id == "$kind" ]] && break
+        types=
+    done
+    [[ -n $types ]] || { echo "mbwl-default-apps: unknown kind $kind" >&2; exit 2; }
+    have=$(awk -F'\t' -v a="$app" '$1 == a { print $3 }' <<< "$(apps)")
+    [[ -n $have ]] || { echo "mbwl-default-apps: $app is not installed" >&2; exit 1; }
+    read -ra all <<< "$types"
+    for t in "${all[@]}"; do
+        [[ $t == "${all[0]}" || $have == *";$t;"* ]] && list+=("$t")
+    done
+    # an app that lists none of the types is a deliberate choice: it takes all of them
+    (( ${#list[@]} > 1 )) || [[ $have == *";${all[0]};"* ]] || list=("${all[@]}")
+    mkdir -p "${conf%/*}"
+    [[ -e $conf ]] || : > "$conf"
+    awk -v app="$app" -v types="${list[*]}" '
+        BEGIN { n = split(types, t, " "); for (i = 1; i <= n; i++) want[t[i]] = 1 }
+        function add() { for (i = 1; i <= n; i++) if (!(t[i] in done)) print t[i] "=" app ";"; added = 1 }
+        /^\[/ { if (ins && !added) { add(); for (; blank > 0; blank--) print "" } ins = ($0 == "[Default Applications]"); if (ins) seen = 1 }
+        ins && /^[[:space:]]*$/ { blank++; next }
+        { for (; blank > 0; blank--) print "" }
+        ins { split($0, kv, "="); if (kv[1] in want) { if (!(kv[1] in done)) print kv[1] "=" app ";"; done[kv[1]] = 1; next } }
+        { print }
+        END { if (ins && !added) add(); else if (!seen) { if (NR) print ""; print "[Default Applications]"; add() } }' "$conf" > "$conf.new"
+    mv "$conf.new" "$conf"
+}
+
+pick() {
+    local f base id dir=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+    local rc=0
+    f=$(yad --file --center --width=900 --height=600 --title="Choose an app" --filename=/usr/bin/) || rc=$?
+    case $rc in 0) ;; 1|252) exit 0 ;; *) echo "mbwl-default-apps: the file dialog failed (is yad installed?)" >&2; exit 1 ;; esac
+    [[ -f $f ]] || exit 0
+    if [[ $f == *.desktop ]]; then
+        id=${f##*/}
+        [[ $id =~ ^[A-Za-z0-9._-]+\.desktop$ ]] || { echo "mbwl-default-apps: bad file name $id" >&2; exit 2; }
+        [[ -e $dir/$id ]] || awk -F'\t' -v a="$id" '$1 == a { f = 1 } END { exit !f }' <<< "$(apps)" || { mkdir -p "$dir"; cp "$f" "$dir/$id"; }
+    else
+        [[ -x $f && $f != *[\"%\\$\`]* && $f != *$'\n'* ]] || { echo "mbwl-default-apps: $f is not a usable program" >&2; exit 2; }
+        base=$(printf '%s' "${f##*/}" | tr -c 'A-Za-z0-9._-' '_')
+        id=mbwlpick-$base.desktop
+        mkdir -p "$dir"
+        printf '[Desktop Entry]\nType=Application\nName=%s\nExec="%s" %%U\nNoDisplay=true\n' "${f##*/}" "$f" > "$dir/$id"
+    fi
+    set_default "$1" "$id"
+}
+
+icon_of() {
+    case $1 in
+        browser) echo applications-internet ;;
+        mail) echo document-open ;;
+        files) echo system-file-manager ;;
+        image) echo image-x-generic ;;
+        video) echo media-playback-start ;;
+        audio) echo audio-x-generic ;;
+        archive) echo package-x-generic ;;
+        torrent) echo applications-other ;;
+        *) echo text-x-generic ;;
+    esac
+}
+
+menu() {
+    local rows id label cur opts name o top='' subs=''
+    local -a apps_of
+    rows=$(list)
+    while IFS='|' read -r id label cur opts; do
+        name='Not set'
+        [[ $cur == !* ]] && name='Not installed'
+        subs+="^tag(defapp_$id)"$'\n'"^sep($label)"$'\n'
+        IFS=';' read -ra apps_of <<< "$opts"
+        for o in "${apps_of[@]}"; do
+            local app=${o%%=*} title=${o#*=} mark='○'
+            title=${title//,/ }
+            [[ $app =~ ^[A-Za-z0-9._-]+\.desktop$ ]] || continue
+            [[ $app != "$cur" ]] || { mark='◉'; name=$title; }
+            subs+="$mark $title,mbwl-settings --do \"mbwl-default-apps set $id $app\" --tag defapp_$id,$(icon_of "$id")"$'\n'
+        done
+        subs+="Browse...,mbwl-settings --do \"mbwl-default-apps pick $id\" --tag defapp_$id,document-open"$'\n'
+        top+="$label: $name,^checkout(defapp_$id),$(icon_of "$id")"$'\n'
+    done <<< "$rows"
+    printf '^tag(defaultapps)\n^sep(Default apps)\n%s%s' "$top" "$subs"
+}
+
+case ${1-} in
+    menu) menu ;;
+    list) list ;;
+    set) [[ $# -eq 3 ]] || { echo "usage: mbwl-default-apps set KIND APP.desktop" >&2; exit 2; }; set_default "$2" "$3" ;;
+    pick) [[ $# -eq 2 ]] || { echo "usage: mbwl-default-apps pick KIND" >&2; exit 2; }; pick "$2" ;;
+    *) echo "usage: mbwl-default-apps menu | list | set KIND APP.desktop | pick KIND" >&2; exit 2 ;;
+esac
