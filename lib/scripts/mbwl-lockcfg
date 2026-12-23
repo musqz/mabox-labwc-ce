@@ -3,7 +3,8 @@
 
 usage: mbwl-lockcfg status
        mbwl-lockcfg set KEY=VALUE...
-       mbwl-lockcfg toggle indicator|attempts|clock
+       mbwl-lockcfg toggle indicator|attempts|clock|blur
+                             blur switches between the blurred and the sharp wallpaper
        mbwl-lockcfg theme list|import [DIR]|delete NAME|menu
        mbwl-lockcfg pick            choose the lock wallpaper with a file dialog
        mbwl-lockcfg args            the swaylock options for these settings, one per line (used by mbwl-lock)
@@ -261,6 +262,9 @@ def main(argv: list[str]) -> None:
         theme(argv[1:])
     elif cmd == "toggle" and len(argv) == 2 and argv[1] in ("indicator", "attempts", "clock"):
         save({argv[1]: "false" if settings()[argv[1]] == "true" else "true"})
+    elif argv == ["toggle", "blur"]:
+        save({"background": "wallpaper" if settings()["background"] == "blur" else "blur"})
+        args()
     elif cmd == "args":
         for a in args():
             print(a)

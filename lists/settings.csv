@@ -600,7 +600,7 @@ Themes,^checkout(locktheme),preferences-desktop-theme
 Pick wallpaper...,mbwl-settings --do "mbwl-lockcfg pick" --tag lock,preferences-desktop-wallpaper
 Use the desktop wallpaper,mbwl-settings --do "mbwl-lockcfg set wallpaper=" --tag lock,edit-undo
 ^sep(Effect)
-{lock:background=blur} Blurred wallpaper,mbwl-settings --do "mbwl-lockcfg set background=blur" --tag lock,preferences-desktop-wallpaper
+{lock:background=blur} Blurred wallpaper,mbwl-settings --do "mbwl-lockcfg toggle blur" --tag lock,preferences-desktop-wallpaper
 Blur strength,^checkout(lockblur),zoom-in
 Darken wallpaper,^checkout(lockdim),preferences-desktop-color
 Wallpaper fit,^checkout(lockfit),zoom-fit-best
