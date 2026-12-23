@@ -59,7 +59,7 @@ def render(header_on: bool = True, only: str = "") -> str:
     blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"), "{lock_preview}\n": lambda: output("mbwl-lockcfg", "preview"),
                      "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
                      "{greeter_styles}\n": lambda: output("mbwl-greeter", "styles"),
-                     "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": lambda: cava_banner() if header_on else "", "{cava_follow}\n": cava_follow, "{cava_style}\n": cava_style, "{cava_themes}\n": lambda: output("mbwl-cavacfg", "--themes"), "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
+                     "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": lambda: cava_banner() if header_on else "", "{cava_follow}\n": cava_follow, "{cava_reverse}\n": cava_reverse, "{cava_style}\n": cava_style, "{cava_themes}\n": lambda: output("mbwl-cavacfg", "--themes"), "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,
                      "{workspace_icons}\n": workspace_icons, "{logo_panel}\n": logo_panel, "{tray_icons}\n": tray_icons, "{frame_colors}\n": frame_colors}
     # every status and generated block is a tool run of 30-60 ms: run them together
     with ThreadPoolExecutor(max_workers=20) as pool:
@@ -200,10 +200,18 @@ def cava_follow() -> str:
     for style, label in (("mono", "Mono: accent"), ("duo", "Duo: accent and text")):
         out += row("follow_style", style, label, "preferences-desktop-theme", style)
     style = mbwl_cava.mbwl_conf.section("cava").get("follow_style", mbwl_cava.DEFAULTS["follow_style"])
+    flipped = mbwl_cava.mbwl_conf.section("cava").get("follow_flip") == "1"
     out += "^sep(Direction)\n"
-    out += row("follow_flip", "0", "Normal", "object-flip-vertical", style, "0")
-    out += row("follow_flip", "1", "Reverse colors", "object-flip-vertical", style, "1")
+    out += (f"{ON if flipped else OFF} {strip(mbwl_cava.follow_stops(style))}  Reverse colors,"
+            f'mbwl-settings --do "mbwl-cavacfg set follow_flip={int(not flipped)}" --tag cavafollow,object-flip-vertical\n')
     return out
+
+
+def cava_reverse() -> str:
+    """One switch for the frequency order."""
+    on = mbwl_cava.status().get("reverse") == "1"
+    return (f'{ON if on else OFF} Reverse frequencies,mbwl-settings --do "mbwl-cavacfg set reverse={int(not on)}" '
+            "--tag cavagen,object-flip-horizontal\n")
 
 
 def cava_colors() -> str:

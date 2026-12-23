@@ -322,9 +322,8 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 {cava:noise_reduction=77} 77,mbwl-settings --do "mbwl-cavacfg set noise_reduction=77" --tag cavagen,view-list-details
 {cava:noise_reduction=50} 50,mbwl-settings --do "mbwl-cavacfg set noise_reduction=50" --tag cavagen,view-list-details
 {cava:noise_reduction=25} 25,mbwl-settings --do "mbwl-cavacfg set noise_reduction=25" --tag cavagen,view-list-details
-^sep(Reverse frequencies)
-{cava:reverse=0} Off,mbwl-settings --do "mbwl-cavacfg set reverse=0" --tag cavagen,view-list-details
-{cava:reverse=1} On,mbwl-settings --do "mbwl-cavacfg set reverse=1" --tag cavagen,view-list-details
+^sep(Frequencies)
+{cava_reverse}
 ^tag(menus)
 ^sep(Colors)
 Color profiles (Colorize),^checkout(colorize),preferences-desktop-color
