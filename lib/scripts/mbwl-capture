@@ -105,8 +105,7 @@ item() { printf '%s,%s,%s,%s,%s\n' "$1" "$2" "${3-}" "${4-}" "${5-}"; }
 sub() { item "$1" "^pipe(mbwl-capture menu $2)" "${3:-folder}"; }
 # subfolder LABEL KEY: a row that opens the folder and a submenu to change it
 subfolder() {
-    local name=$1
-    [[ $name == GIF* ]] || name=${name,}
+    local name=${1,}
     item "Open $name" "mbwl-capture open $(kind_of "$2")" folder-open
     sub "Change $name" "folder $2" document-edit
 }
@@ -261,7 +260,7 @@ case $view in
         count=$(mbwl-shots-interval -n 2>/dev/null) || count=0
         if ! shooting; then
             screen="Start: screen"
-            (( ${#outputs[@]} < 2 )) || screen="Click screen:"
+            [[ -n ${SCREENSHOT_OUTPUT-} ]] || (( ${#outputs[@]} < 2 )) || screen="Click screen:"
             item "$screen every ${interval} sec" "mbwl-shots-interval -o auto $interval" media-playback-start
             item "Start: area every ${interval} sec" "mbwl-shots-interval -a $interval" transform-crop
             item "Seconds between shots..." "mbwl-capture every" appointment-soon

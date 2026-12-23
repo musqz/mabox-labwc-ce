@@ -429,7 +429,9 @@ def write(cfg: dict[str, str], reload: bool) -> None:
         fh.write("\n")
     subprocess.run([os.path.join(HERE, "mbwl-colors"), "refresh"], check=False)
     if reload and os.environ.get("WAYLAND_DISPLAY"):
+        running = len(tray_items())
         subprocess.run(["pkill", "-USR2", "-x", "waybar"], check=False)
+        wait_for_tray(running)
 
 
 def _environ(pid: str) -> bytes:
@@ -638,10 +640,7 @@ def main(argv: list[str]) -> None:
         hidden = tray_hidden(cfg)
         hidden.remove(args[1]) if args[1] in hidden else hidden.append(args[1])
         cfg["tray_hidden"] = check("tray_hidden", ",".join(hidden))
-        running = len(tray_items())
         write(cfg, reload)
-        if reload and os.environ.get("WAYLAND_DISPLAY"):
-            wait_for_tray(running)
     elif cmd == "restore":
         write(cfg, False)
     elif cmd == "reload":

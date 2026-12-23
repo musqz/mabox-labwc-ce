@@ -282,7 +282,8 @@ class MenuWindow(Gtk.Window):
 
     def schedule_refresh(self) -> None:
         """After a refresh=1 command: build the menu again, twice, since a player needs a moment to show its new state."""
-        if self.reload:
+        # a menu from files has nothing to reload, but its ^pipe() flyouts show settings
+        if self.reload or any(col.tag.startswith("pipe:") for col in self.cols):
             for ms in (700, 2500):
                 GLib.timeout_add(ms, self.refresh)
 
@@ -297,7 +298,7 @@ class MenuWindow(Gtk.Window):
     def _refresh_job(self) -> None:
         open_pipes = [col.tag for col in self.cols if col.tag.startswith("pipe:") and col.tag not in self.searches]
         try:
-            new = self.reload()
+            new = self.reload() if self.reload else {t: m for t, m in self.menus.items() if not t.startswith("pipe:") or t in self.searches}
             for tag in open_pipes:  # an open ^pipe() flyout is run again: its rows may point at things that moved
                 new[tag] = run_pipe(tag[5:])
         except Exception:

@@ -85,7 +85,7 @@ set_default() {
     done
     [[ -n $types ]] || { echo "mbwl-default-apps: unknown kind $kind" >&2; exit 2; }
     have=$(awk -F'\t' -v a="$app" '$1 == a { print $3 }' <<< "$(apps)")
-    [[ -n $have ]] || { echo "mbwl-default-apps: $app is not installed" >&2; exit 1; }
+    [[ -n $have ]] || fail "$app is not installed"
     read -ra all <<< "$types"
     for t in "${all[@]}"; do
         [[ $t == "${all[0]}" || $have == *";$t;"* ]] && list+=("$t")
@@ -103,21 +103,26 @@ set_default() {
         ins { split($0, kv, "="); if (kv[1] in want) { if (!(kv[1] in done)) print kv[1] "=" app ";"; done[kv[1]] = 1; next } }
         { print }
         END { if (ins && !added) add(); else if (!seen) { if (NR) print ""; print "[Default Applications]"; add() } }' "$conf" > "$conf.new"
-    mv "$conf.new" "$conf"
+    # written through the file: a symlinked mimeapps.list stays a link
+    cat "$conf.new" > "$conf"
+    rm -f "$conf.new"
 }
+
+# the menu drops stderr, so a failed choice is also a notification
+fail() { echo "mbwl-default-apps: $1" >&2; notify-send -a "Default apps" "Default apps" "$1" 2>/dev/null || true; exit "${2:-1}"; }
 
 pick() {
     local f base id dir=${XDG_DATA_HOME:-$HOME/.local/share}/applications
     local rc=0
     f=$(yad --file --center --width=900 --height=600 --title="Choose an app" --filename=/usr/bin/) || rc=$?
-    case $rc in 0) ;; 1|252) exit 0 ;; *) echo "mbwl-default-apps: the file dialog failed (is yad installed?)" >&2; exit 1 ;; esac
+    case $rc in 0) ;; 1|252) exit 0 ;; *) fail "the file dialog failed (is yad installed?)" ;; esac
     [[ -f $f ]] || exit 0
     if [[ $f == *.desktop ]]; then
         id=${f##*/}
-        [[ $id =~ ^[A-Za-z0-9._-]+\.desktop$ ]] || { echo "mbwl-default-apps: bad file name $id" >&2; exit 2; }
+        [[ $id =~ ^[A-Za-z0-9._-]+\.desktop$ ]] || fail "bad file name $id" 2
         [[ -e $dir/$id ]] || awk -F'\t' -v a="$id" '$1 == a { f = 1 } END { exit !f }' <<< "$(apps)" || { mkdir -p "$dir"; cp "$f" "$dir/$id"; }
     else
-        [[ -x $f && $f != *[\"%\\$\`]* && $f != *$'\n'* ]] || { echo "mbwl-default-apps: $f is not a usable program" >&2; exit 2; }
+        [[ -x $f && $f != *[\"%\\$\`]* && $f != *$'\n'* ]] || fail "$f is not a usable program" 2
         base=$(printf '%s' "${f##*/}" | tr -c 'A-Za-z0-9._-' '_')
         id=mbwlpick-$base.desktop
         mkdir -p "$dir"
