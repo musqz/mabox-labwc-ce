@@ -72,6 +72,7 @@ def check(key: str, val: str) -> str:
         if not re.fullmatch(r"[A-Za-z0-9_.+-]{0,40}", val):
             sys.exit(f"mbwl-menucfg: {key} must be a plain name")
     elif key == "icon_custom":
+        val = ",".join(t.strip() for t in val.split(",") if t.strip())
         if not re.fullmatch(r"[A-Za-z0-9_.+,-]*", val):
             sys.exit(f"mbwl-menucfg: {key} must be plain names with commas between them")
     elif key == "profile":
@@ -112,7 +113,9 @@ ICON_THEMES = {"Numix-Square": "numix-square-icon-theme", "Numix-Circle": "numix
 
 
 def installed(theme: str) -> bool:
-    dirs = ("/usr/share/icons", os.path.expanduser("~/.local/share/icons"), os.path.expanduser("~/.icons"))
+    data = [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")]
+    data += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    dirs = [os.path.join(d, "icons") for d in data] + [os.path.expanduser("~/.icons")]
     return any(os.path.isfile(os.path.join(d, theme, "index.theme")) for d in dirs)
 
 
@@ -137,8 +140,13 @@ def add_icon_theme() -> None:
     name = yad("--entry", "--text=Name of the theme (its folder in /usr/share/icons or ~/.local/share/icons):")
     if not name:
         return
-    if not (re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", name) and installed(name)):
-        yad("--image=dialog-error", "--no-markup", f"--text=No icon theme named {name}", "--button=OK:0")
+    error = ""
+    if not re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", name):
+        error = f"Name not supported: {name} (letters, digits and _ . + - only, at most 40)"
+    elif not installed(name):
+        error = f"No icon theme named {name}"
+    if error:
+        yad("--image=dialog-error", "--no-markup", f"--text={error}", "--button=OK:0")
         return
     cfg = stored()
     names = [t for t in cfg.get("icon_custom", "").split(",") if t]
@@ -233,7 +241,7 @@ def main(argv: list[str]) -> None:
     elif cmd == "apply":
         apply_profile()
     elif cmd == "reset":
-        mbwl_conf.save("menu", {})
+        mbwl_conf.save("menu", {k: v for k, v in stored().items() if k == "icon_custom"})
     elif cmd == "set" and len(argv) > 1 and all("=" in a for a in argv[1:]):
         cfg = stored()
         for a in argv[1:]:
