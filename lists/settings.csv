@@ -676,13 +676,6 @@ Back to the earlier login screen,mbwl-term --hold mbwl-greeter restore,edit-undo
 {greeter:width=320} Normal,mbwl-settings --do "mbwl-greeter set width=320" --tag greeterwidth,zoom-original
 {greeter:width=400} Wide,mbwl-settings --do "mbwl-greeter set width=400" --tag greeterwidth,zoom-original
 
-^tag(greeterstyle)
-^sep(Style)
-{greeter:style=frame} Frame,mbwl-settings --do "mbwl-greeter set style=frame" --tag greeterstyle,view-restore
-{greeter:style=tui} Terminal,mbwl-settings --do "mbwl-greeter set style=tui font=Monospace" --tag greeterstyle,utilities-terminal
-{greeter:style=line} Lines,mbwl-settings --do "mbwl-greeter set style=line" --tag greeterstyle,view-list-details
-{greeter:style=side} Side panel,mbwl-settings --do "mbwl-greeter set style=side" --tag greeterstyle,go-previous
-{greeter:style=bar} Bar,mbwl-settings --do "mbwl-greeter set style=bar" --tag greeterstyle,go-top
-
 {greeter_colors}
 {greeter_profiles}
+{greeter_styles}

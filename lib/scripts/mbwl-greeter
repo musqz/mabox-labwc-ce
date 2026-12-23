@@ -3,9 +3,10 @@
 
 usage: mbwl-greeter status
        mbwl-greeter set KEY=VALUE...
+       mbwl-greeter styles          the csv of the style menu
        mbwl-greeter profile list|use NAME|save NAME|ask-save|delete NAME|menu|thumbs
        mbwl-greeter pick            choose the login wallpaper with a file dialog
-       mbwl-greeter preview [NAME]  show the login screen, or that of a profile, in a window (password: preview, Esc closes)
+       mbwl-greeter preview [NAME]  show the login screen, or that of a profile or style.STYLE, in a window (password: preview, Esc closes)
        mbwl-greeter apply           copy the settings, colors and wallpaper to /var/lib/mbwl-greeter (asks for the admin password)
        mbwl-greeter switch          make this the login screen of greetd
        mbwl-greeter restore         put back the greetd config from before switch
@@ -42,6 +43,7 @@ COLORS = ("bg", "bg_alt", "fg", "accent", "accent_fg", "border")
 IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".avif")
 XKB = {"xkb_layout": "XKB_DEFAULT_LAYOUT", "xkb_variant": "XKB_DEFAULT_VARIANT", "xkb_options": "XKB_DEFAULT_OPTIONS"}
 ALLOWED = set(DEFAULTS) | set(COLORS) | set(XKB)
+STYLE_LABELS = {"frame": "Frame", "tui": "Terminal", "line": "Lines", "side": "Side panel", "bar": "Bar"}
 LOOK = ("style", "font", "clock", "clock_position", "font_size", "width")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 PNAME = re.compile(r"[\w-]{1,30}")
@@ -204,7 +206,7 @@ def apply() -> None:
 
 
 def preview(name: str = "") -> None:
-    cfg = with_profile(settings(), read_profile(name)) if name else None
+    cfg = look(settings(), name) if name else None
     tmp = tempfile.mkdtemp(prefix="mbwl-greeter.", dir=os.environ.get("XDG_RUNTIME_DIR"))
     try:
         path = os.path.join(tmp, "greeter.conf")
@@ -282,6 +284,22 @@ def with_profile(cfg: dict[str, str], prof: dict[str, str]) -> dict[str, str]:
     return out
 
 
+def style_changes(style: str) -> dict[str, str]:
+    return {"style": style, **({"font": "Monospace"} if style == "tui" else {})}
+
+
+def look(cur: dict[str, str], name: str) -> dict[str, str]:
+    """cur as the profile or the style.STYLE of that name shows it; a profile name has no dot."""
+    if name.startswith("style."):
+        return {**cur, **style_changes(check("style", name[6:]))}
+    return with_profile(cur, read_profile(name))
+
+
+def looks() -> list[str]:
+    """Everything with a thumbnail: one run makes them all, and it drops the pictures it does not know."""
+    return sorted(profile_files()) + [f"style.{s}" for s in CHOICES["style"]]
+
+
 def thumbnails(names: list[str], build: bool = False) -> dict[str, str]:
     """A picture of the login screen per profile with the current wallpaper, cached until the profile, the wallpaper or the colors change.
     Without build only the cached ones are returned, and a background run makes the missing ones: the settings panel must not wait for them."""
@@ -291,7 +309,7 @@ def thumbnails(names: list[str], build: bool = False) -> dict[str, str]:
     os.makedirs(CACHE, exist_ok=True)
     out, todo = {}, []
     for name in names:
-        cfg = with_profile(cur, read_profile(name))
+        cfg = look(cur, name)
         key = hashlib.sha1((repr(sorted((k, v) for k, v in cfg.items() if k != "profile")) + stamp).encode()).hexdigest()[:12]
         out[name] = os.path.join(CACHE, f"{name}-{key}.png")
         if not os.path.exists(out[name]):
@@ -335,10 +353,25 @@ def shoot(out: dict[str, str], todo: list[tuple[str, dict[str, str]]]) -> None:
         shutil.rmtree(t, ignore_errors=True)
 
 
+def style_menu() -> str:
+    """csv for the settings panel: a thumbnail per style."""
+    thumbs = thumbnails(looks())
+    now = settings()["style"]
+    out = "^tag(greeterstyle)\n^sep(Style)\n"
+    for style, label in STYLE_LABELS.items():
+        name = f"style.{style}"
+        values = " ".join(f"{k}={v}" for k, v in style_changes(style).items())
+        show = f'mbwl-settings --do "mbwl-greeter preview {name}" --tag greeterstyle'
+        use = f'mbwl-settings --do "mbwl-greeter set {values}" --tag greeterstyle'
+        out += f"{label},{show},{thumbs.get(name, 'preferences-desktop')},,size=192\n"
+        out += f"{'\u2611' if style == now else '\u2610'} Use {label},{use},\n"
+    return out
+
+
 def profile_menu() -> str:
     """csv for the settings panel: a thumbnail per profile, then save and delete."""
     files = profile_files()
-    thumbs = thumbnails(sorted(files))
+    thumbs = thumbnails(looks())
     now = settings()["profile"]
     back = 'mbwl-settings --do "mbwl-greeter profile {}" --tag greeterprofiles'
     out = f"^tag(greeterprofiles)\n^sep(Profile: {now or 'custom'})\n"
@@ -363,7 +396,7 @@ def profile(args: list[str]) -> None:
     elif cmd == "menu":
         sys.stdout.write(profile_menu())
     elif cmd == "thumbs":
-        thumbnails(sorted(profile_files()), build=True)
+        thumbnails(looks(), build=True)
     elif cmd == "use":
         cfg = with_profile(mbwl_conf.section("greeter"), read_profile(name))
         cfg["profile"] = name
@@ -477,6 +510,8 @@ def main(argv: list[str]) -> None:
         if any(k in LOOK or k in COLORS for k in changes):
             changes.setdefault("profile", "")
         save(changes)
+    elif cmd == "styles":
+        print(style_menu(), end="")
     elif cmd == "profile":
         profile(argv[1:])
     elif cmd == "pick":
