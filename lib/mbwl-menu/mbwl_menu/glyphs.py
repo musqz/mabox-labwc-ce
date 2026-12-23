@@ -4,7 +4,7 @@
 FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
 
 # not in the font: icons/NAME-symbolic.svg
-DRAWN = {"video-display-desktop"}
+DRAWN = {"video-display-desktop", "mbwl-mus"}
 
 # names no icon theme is sure to have, for menus without the glyph font
 THEME_FALLBACK = {"pacman": "system-software-update", "ghost": "system-software-update"}
