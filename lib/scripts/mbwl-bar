@@ -104,8 +104,8 @@ def icon_file(name: str, size: int) -> str:
         return ""
 
 
-# tray apps that send their own picture or an icon name BeautySolar lacks: StatusNotifier id -> theme icon
-SOLAR_TRAY = {"Enpass": "enpass", "privateinternetaccess": "pia", "com.stremio.Stremio": "com.stremio.Stremio"}
+# tray apps that send their own picture or an icon name BeautySolar lacks (PIA shows its state in the picture): StatusNotifier id -> theme icon
+SOLAR_TRAY = {"Enpass": "enpass", "com.stremio.Stremio": "com.stremio.Stremio"}
 
 
 def theme_name() -> str:

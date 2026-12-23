@@ -258,13 +258,13 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
 
     def test_tray_icons_follow_the_solar_theme(self):
-        with mock.patch.object(bar, "icon_file", side_effect=lambda name, size: "" if name == "pia" else name):
+        with mock.patch.object(bar, "icon_file", side_effect=lambda name, size: "" if name == "com.stremio.Stremio" else name):
             with mock.patch.object(bar, "theme_name", return_value="BeautySolar"):
                 icons = self.bars()[0]["tray"]["icons"]
             with mock.patch.object(bar, "theme_name", return_value="Papirus"):
                 self.assertNotIn("icons", self.bars()[0]["tray"])
         self.assertEqual(icons["Enpass"], "enpass")
-        self.assertNotIn("privateinternetaccess", icons)
+        self.assertNotIn("com.stremio.Stremio", icons)
 
     def test_wallpaper_size(self):
         size = lambda **kw: self.bars(wallpaper="true", **kw)[0]["image#wallpaper"]["size"]
