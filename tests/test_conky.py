@@ -39,8 +39,8 @@ class ManagerTest(unittest.TestCase):
     def test_csv_marks_running_conkies(self):
         with mock.patch.object(ck, "running_configs", lambda: [self.files[0]]):
             out = ck.manager_csv().splitlines()
-        self.assertIn("\u2611  Alpha,mbwl-conky manage stop " + self.files[0], out)
-        self.assertIn("\u2610  Beta two,mbwl-conky manage start " + self.files[1], out)
+        self.assertIn("\u2611  Alpha,mbwl-conky manage stop " + self.files[0] + ",,,toggle=1", out)
+        self.assertIn("\u2610  Beta two,mbwl-conky manage start " + self.files[1] + ",,,toggle=1", out)
 
     def test_menu_parses(self):
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))

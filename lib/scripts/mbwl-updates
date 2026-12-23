@@ -313,7 +313,7 @@ menu() {
         echo "Updates settings,mbwl-settings --tag updates,preferences-system"
     else
         echo "Check every,^checkout(updatesint),appointment-soon"
-        echo "{updates:notify} Notify when updates are found,mbwl-settings --do \"mbwl-updates notify toggle\" --tag updates,preferences-system-notifications"
+        echo "{updates:notify} Notify when updates are found,mbwl-settings --do \"mbwl-updates notify toggle\" --tag updates,preferences-system-notifications,,toggle=1"
         [[ -n $mirrors_here ]] && printf '\n^tag(updatesmirrors)\n^sep(Mirrors)\n%s\n' "$mirrors_here"
     fi
 }

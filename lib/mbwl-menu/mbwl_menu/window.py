@@ -49,9 +49,9 @@ def set_label(label: Gtk.Label, text: str) -> None:
 
 
 def switch_state(it: Item) -> tuple[bool | None, str]:
-    """A toggle=1 item starts with the ◉/○ mark of the settings panel: the state of its switch and the text without the mark."""
-    if re.search(r"\btoggle=1\b", it.meta) and it.desc[:2] in ("◉ ", "○ "):
-        return it.desc[0] == "◉", it.desc[2:]
+    """A toggle=1 item starts with a ◉/○ or ☑/☐ mark: the state of its switch and the text without the mark."""
+    if re.search(r"\btoggle=1\b", it.meta) and it.desc[:1] in ("◉", "○", "☑", "☐"):
+        return it.desc[0] in "◉☑", it.desc[1:].lstrip()
     return None, it.desc
 
 

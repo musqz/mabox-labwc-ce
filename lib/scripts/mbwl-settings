@@ -293,7 +293,7 @@ def styles() -> str:
         auto = open(os.path.join(mbwl_conf.cfg_dir(), "autotheme"), encoding="utf-8").read().strip() != "off"
     except OSError:
         auto = True
-    out = f'{ON if auto else OFF} Autotheming,mbwl-settings --do "mbwl-wallpaper autotheme toggle" --tag colors,preferences-desktop-wallpaper\n'
+    out = f'{ON if auto else OFF} Autotheming,mbwl-settings --do "mbwl-wallpaper autotheme toggle" --tag colors,preferences-desktop-wallpaper,,toggle=1\n'
     for name, v in mbwl_profile.STYLES.items():
         out += f'{ON if name == cur else OFF} {v["label"]},mbwl-settings --do "mbwl-colors style {name}" --tag colors,preferences-desktop-theme\n'
     return out

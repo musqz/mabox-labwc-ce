@@ -160,7 +160,7 @@ def tray_menu(cfg: dict[str, str]) -> str:
     """csv of the tray apps; a hidden one stays listed when it is not running."""
     hidden = tray_hidden(cfg)
     ids = sorted({i for i in [*tray_items(), *hidden] if TRAY_ID.fullmatch(i)}, key=str.lower)
-    return "".join(f'{"○" if i in hidden else "◉"} {i},mbwl-settings --do "mbwl-bar trayicon \'{i}\'" --tag trayicons,preferences-system-notifications\n' for i in ids) or "No tray icons,true,dialog-information\n"
+    return "".join(f'{"○" if i in hidden else "◉"} {i},mbwl-settings --do "mbwl-bar trayicon \'{i}\'" --tag trayicons,preferences-system-notifications,,toggle=1\n' for i in ids) or "No tray icons,true,dialog-information\n"
 
 
 def launcher_modules(size: int) -> dict[str, dict]:
