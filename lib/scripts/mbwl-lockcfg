@@ -174,8 +174,8 @@ def theme_menu() -> str:
     now = settings()["theme"]
     back = 'mbwl-settings --do "mbwl-lockcfg {}" --tag locktheme'
     out = f"^tag(locktheme)\n^sep(Theme: {now or 'session colors'})\n"
-    out += f"Session colors,{back.format('set theme=')},preferences-desktop-theme\n"
-    out += "".join(f"{n},{back.format('set theme=' + n)},preferences-desktop-theme\n" for n in sorted(files))
+    out += f"{'\u25cb' if now else '\u25c9'} Session colors,{back.format('set theme=')},preferences-desktop-theme\n"
+    out += "".join(f"{'\u25c9' if n == now else '\u25cb'} {n},{back.format('set theme=' + n)},preferences-desktop-theme\n" for n in sorted(files))
     out += "^sep()\nNew theme...,mbwl-lock-theme,list-add\n"
     out += f"Import from betterlockscreen,{back.format('theme import')},document-open\n"
     own = [n for n in sorted(files) if files[n][1]]

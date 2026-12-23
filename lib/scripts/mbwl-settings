@@ -136,22 +136,22 @@ def logo_panel() -> str:
 def greeter_colors() -> str:
     """Submenu: the desktop colors or one of the color profiles for the login screen."""
     roles = ("bg", "bg_alt", "border", "fg", "accent")
-    try:
-        lines = open(os.path.join(CFG, "colors.conf"), encoding="utf-8").read().splitlines()
-    except OSError:
-        lines = []
-    desktop = dict(line.split("=", 1) for line in lines if "=" in line)
+    desktop = desktop_conf()
+    now = status("mbwl-greeter")
+    own = {k: now[k] for k in (*roles, "accent_fg") if now.get(k)}  # the greeter keeps the colors, not the profile name
     out = "^tag(greetercolors)\n^sep(Login colors)\n"
     colors = [desktop[r] for r in roles if r in desktop]
-    out += f'{strip(colors)}  Desktop colors,mbwl-settings --do "mbwl-greeter set colors=desktop" --tag greetercolors,preferences-desktop-wallpaper\n'
+    out += f'{OFF if own else ON} {strip(colors)}  Desktop colors,mbwl-settings --do "mbwl-greeter set colors=desktop" --tag greetercolors,preferences-desktop-wallpaper\n'
     for n in mbwl_profile.names():
         if "," in n:
             continue
         try:
-            colors = [mbwl_profile.load(n)[r] for r in roles]
+            profile = mbwl_profile.load(n)
+            colors = [profile[r] for r in roles]
         except mbwl_profile.ProfileError:
             continue
-        out += f'{strip(colors)}  {n},mbwl-settings --do "mbwl-greeter set colors={shlex.quote(n)}" --tag greetercolors,preferences-desktop-theme\n'
+        mark = ON if own == {k: profile[k] for k in (*roles, "accent_fg") if k in profile} else OFF
+        out += f'{mark} {strip(colors)}  {n},mbwl-settings --do "mbwl-greeter set colors={shlex.quote(n)}" --tag greetercolors,preferences-desktop-theme\n'
     return out
 
 
@@ -230,14 +230,24 @@ def header() -> str:
     return out
 
 
-def palette_rows(command: str, icon: str = "preferences-desktop-theme") -> str:
+def desktop_conf() -> dict[str, str]:
+    """colors.conf: the desktop colors and where they came from."""
+    try:
+        lines = open(os.path.join(CFG, "colors.conf"), encoding="utf-8").read().splitlines()
+    except OSError:
+        return {}
+    return dict(line.split("=", 1) for line in lines if "=" in line)
+
+
+def palette_rows(command: str, icon: str = "preferences-desktop-theme", source: str | None = None) -> str:
     """One row per palette: its colors as a strip, then the name; command gets the name in place of {}."""
     rows = []
     for line in output("mbwl-colors", "list", "--colors").splitlines():
         name, *colors = line.split()
         if len(colors) > 8:  # a long palette would make the row wider than the menu
             colors = [colors[i * len(colors) // 8] for i in range(8)]
-        rows.append(f"{strip(colors)}  {name},{command.format(name)},{icon}\n")
+        mark = "" if source is None else (ON if source == f"palette:{name}" else OFF) + " "
+        rows.append(f"{mark}{strip(colors)}  {name},{command.format(name)},{icon}\n")
     return "".join(rows)
 
 
@@ -265,7 +275,7 @@ def styles() -> str:
 
 
 def palettes() -> str:
-    return palette_rows("mbwl-colors pal {}")
+    return palette_rows("mbwl-colors pal {}", source=desktop_conf().get("source", ""))
 
 
 ROLE_LABELS = mbwl_profile.ROLE_LABELS

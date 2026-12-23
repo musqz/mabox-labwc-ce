@@ -55,8 +55,8 @@ Text color,^checkout(bartext),preferences-desktop-theme
 
 ^tag(barposition)
 ^sep(Position)
-Top,mbwl-settings --do "mbwl-bar set edge=top" --tag barposition,go-top
-Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
+{bar:edge=top} Top,mbwl-settings --do "mbwl-bar set edge=top" --tag barposition,go-top
+{bar:edge=bottom} Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
 ^sep(Layer)
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barposition,go-top
 {bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barposition,go-bottom
