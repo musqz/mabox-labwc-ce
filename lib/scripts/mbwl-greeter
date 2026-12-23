@@ -5,7 +5,7 @@ usage: mbwl-greeter status
        mbwl-greeter set KEY=VALUE...
        mbwl-greeter profile list|use NAME|save NAME|ask-save|delete NAME|menu|thumbs
        mbwl-greeter pick            choose the login wallpaper with a file dialog
-       mbwl-greeter preview         show the login screen in a window (password: preview, Esc closes)
+       mbwl-greeter preview [NAME]  show the login screen, or that of a profile, in a window (password: preview, Esc closes)
        mbwl-greeter apply           copy the settings, colors and wallpaper to /var/lib/mbwl-greeter (asks for the admin password)
        mbwl-greeter switch          make this the login screen of greetd
        mbwl-greeter restore         put back the greetd config from before switch
@@ -203,12 +203,13 @@ def apply() -> None:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def preview() -> None:
+def preview(name: str = "") -> None:
+    cfg = with_profile(settings(), read_profile(name)) if name else None
     tmp = tempfile.mkdtemp(prefix="mbwl-greeter.", dir=os.environ.get("XDG_RUNTIME_DIR"))
     try:
         path = os.path.join(tmp, "greeter.conf")
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write(conf_text(tmp))
+            fh.write(conf_text(tmp, cfg))
         subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "mbwl-greeter-ui"), "--conf", path, "--preview"])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -342,7 +343,9 @@ def profile_menu() -> str:
     back = 'mbwl-settings --do "mbwl-greeter profile {}" --tag greeterprofiles'
     out = f"^tag(greeterprofiles)\n^sep(Profile: {now or 'custom'})\n"
     for name in sorted(files):
-        out += f"{name},{back.format('use ' + name)},{thumbs.get(name, 'preferences-desktop-theme')},,size=192\n"
+        show = f'mbwl-settings --do "mbwl-greeter preview {name}" --tag greeterprofiles'
+        out += f"{name},{show},{thumbs.get(name, 'preferences-desktop-theme')},,size=192\n"
+        out += f"{'\u2611' if name == now else '\u2610'} Use {name},{back.format('use ' + name)},\n"
     out += f"Save current as...,{back.format('ask-save')},document-save\n"
     own = [n for n in sorted(files) if files[n][1]]
     if own:
@@ -479,7 +482,7 @@ def main(argv: list[str]) -> None:
     elif cmd == "pick":
         pick()
     elif cmd == "preview":
-        preview()
+        preview(*argv[1:2])
     elif cmd == "apply":
         apply()
     elif cmd == "switch":
