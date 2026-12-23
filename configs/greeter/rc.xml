@@ -1,7 +1,6 @@
 <?xml version="1.0"?>
 <labwc_config>
   <theme>
-    <name></name>
     <cornerRadius>0</cornerRadius>
   </theme>
   <!-- No <default />, and at least one keybind: labwc loads its defaults (W-Return starts a terminal) when none exist. -->
