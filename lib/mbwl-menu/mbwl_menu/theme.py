@@ -66,8 +66,6 @@ window {{ background: transparent; }}
 .menu list row:selected label {{ color: {rgba(cfg['color_sel_fg'])}; }}
 .menu list row.button {{ border: 1px solid {edge}; min-height: {num(cfg, 'item_height') * 3 // 2}px; margin-top: 2px; margin-bottom: 4px; }}
 .menu list row.button:not(:selected) {{ background: {band}; }}
-.menu list row.toggle {{ border: 1px solid {edge}; border-radius: 0; margin-top: 0; margin-bottom: 0; }}
-.menu list row.toggle + row.toggle {{ border-top-width: 0; }}
 .menu .switch {{ min-width: 32px; border: 1px solid {edge}; border-radius: 9px; padding: 2px; }}
 .menu .switch .knob {{ min-width: 12px; min-height: 12px; border-radius: 6px; background: {rgba(fg + " 45")}; }}
 .menu .switch.on {{ background: {rgba(accent + " 100")}; }}

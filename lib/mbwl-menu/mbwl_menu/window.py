@@ -752,7 +752,6 @@ class MenuWindow(Gtk.Window):
             set_label(label, desc)
             box.pack_start(label, True, True, 0)
         if on is not None:  # drawn, not a Gtk.Switch: the row takes the click and the colors stay the menu's
-            row.get_style_context().add_class("toggle")
             switch = Gtk.Box(valign=Gtk.Align.CENTER)
             switch.get_style_context().add_class("switch")
             knob = Gtk.Box()
