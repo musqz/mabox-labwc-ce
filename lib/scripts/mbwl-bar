@@ -104,6 +104,27 @@ def icon_file(name: str, size: int) -> str:
         return ""
 
 
+# tray apps that send their own picture or an icon name BeautySolar lacks: StatusNotifier id -> theme icon
+SOLAR_TRAY = {"Enpass": "enpass", "privateinternetaccess": "pia", "com.stremio.Stremio": "com.stremio.Stremio"}
+
+
+def theme_name() -> str:
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+        settings = Gtk.Settings.get_default()
+        return settings.get_property("gtk-icon-theme-name") if settings else ""
+    except (ImportError, ValueError):
+        return ""
+
+
+def tray_icons(size: int) -> dict[str, str]:
+    if theme_name() != "BeautySolar":
+        return {}
+    return {app: name for app, name in SOLAR_TRAY.items() if icon_file(name, size)}
+
+
 def launcher_modules(size: int) -> dict[str, dict]:
     try:
         lines = open(LAUNCHERS, encoding="utf-8").read().splitlines()
@@ -307,6 +328,9 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     right.update(hw)
     if cfg["tray"] == "true":
         right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
+        icons = tray_icons(int(cfg["tray_icon_size"]))
+        if icons:
+            right["tray"]["icons"] = icons
     if cfg["volume"] == "true":
         # scroll and middle click go through mbwl-volume, so the wob bar shows the change
         right["wireplumber"] = {"format": "♪ {volume}%", "format-muted": "♪ ×", "tooltip-format": "{node_name}",
