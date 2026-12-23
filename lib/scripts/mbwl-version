@@ -3,7 +3,8 @@
 dir=$(dirname "$(readlink -f "$0")")
 
 pkg() { pacman -Q "$1" 2>/dev/null | cut -d' ' -f2; }
-row() { printf '%-9s %s\n' "$1" "${2:-not installed}"; }
+info=()
+row() { info+=("$(printf '%-9s %s' "$1" "${2:-not installed}")"); }
 
 musbox=$(pkg musbox)
 # a checkout shows its commit instead of the installed package
@@ -24,6 +25,42 @@ row python "$(pkg python)"
 row system "$os"
 row kernel "$(uname -r)"
 row session "${XDG_CURRENT_DESKTOP:-unknown}"
-row config "$HOME/.config/musbox"
-row scripts "$dir"
+# shellcheck disable=SC2088
+row config '~/.config/musbox'
+row scripts "${dir/#$HOME/\~}"
 row project https://github.com/musqz/musbox
+
+logo=(
+    '████████████   █████████████'
+    '████████████   █████████████'
+    '████████▀▀▀█▄▄▄██▀▀▀████████'
+    '████████   ██████   ████████'
+    '████████   ██████   ████████'
+    '████████   ██████   ████████'
+    '▀▀▀▀▀▀▀▀   ▀▀▀▀▀▀   ▀▀▀▀▀▀'
+    '▄▄▄▄▄   ▄▄▄▄▄  ▄▄▄▄▄▄▄▄▄▄▄'
+    '█████   █████  █████▀▀▀▀▀▀▀▀'
+    '█████   █████  █████        '
+    '█████   █████  █████████████'
+    '█████   █████  ▀▀▀▀▀▀▀▀█████'
+    '█████▄▄▄█████          █████'
+    '█████████████  █████████████'
+)
+
+# the accent of the desktop logo, as fastfetch colors its own
+on='' off=''
+if [[ -t 1 && -z ${NO_COLOR-} ]]; then
+    svg=${XDG_DATA_HOME:-$HOME/.local/share}/musbox/logo-square.svg
+    hex=$(grep -o 'fill="#[0-9a-fA-F]\{6\}"' "$svg" 2>/dev/null | sed -n '2s/.*#\(.*\)"/\1/p')
+    hex=${hex:-3584e4}
+    printf -v on '\e[38;2;%d;%d;%dm' "0x${hex:0:2}" "0x${hex:2:2}" "0x${hex:4:2}"
+    off=$'\e[0m'
+fi
+
+echo
+for i in "${!logo[@]}"; do
+    line=
+    (( i )) && line=${info[i-1]-}
+    printf '%s%s%s   %s\n' "$on" "${logo[i]}" "$off" "$line"
+done
+echo
