@@ -48,6 +48,13 @@ def set_label(label: Gtk.Label, text: str) -> None:
         label.set_text(text)
 
 
+def switch_state(it: Item) -> tuple[bool | None, str]:
+    """A toggle=1 item starts with the ◉/○ mark of the settings panel: the state of its switch and the text without the mark."""
+    if re.search(r"\btoggle=1\b", it.meta) and it.desc[:2] in ("◉ ", "○ "):
+        return it.desc[0] == "◉", it.desc[2:]
+    return None, it.desc
+
+
 class Column:
     """One list of a menu level. The first column also holds the search entry."""
 
@@ -433,8 +440,9 @@ class MenuWindow(Gtk.Window):
                 plain = True  # banners are scaled to menu_width
             elif it.desc:  # also a thumbnail whose image is missing: it shows its name
                 plain = True
-                extra = (icon + 8 if icon else 0) + (20 if it.submenu else 0)
-                need = max(need, self.text_width(label_text(it.desc), family, size, False) + extra + chrome)
+                on, desc = switch_state(it)
+                extra = (icon + 8 if icon else 0) + (20 if it.submenu else 0) + (0 if on is None else 44)
+                need = max(need, self.text_width(label_text(desc), family, size, False) + extra + chrome)
         if thumb and not plain:  # a list of thumbnails is as wide as its widest image
             return min(max(need, thumb), max(base, MAX_GROW))
         return min(max(base, need, thumb), max(base, MAX_GROW))
@@ -734,12 +742,25 @@ class MenuWindow(Gtk.Window):
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
                 box.get_children()[0].set_size_request(size, size)
+        on, desc = switch_state(it)
         if self.is_thumb(it) and icon is not None:
             row.set_tooltip_text(label_text(it.desc))  # the name is still searchable
         else:
             label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
-            set_label(label, it.desc)
+            set_label(label, desc)
             box.pack_start(label, True, True, 0)
+        if on is not None:  # drawn, not a Gtk.Switch: the row takes the click and the colors stay the menu's
+            row.get_style_context().add_class("toggle")
+            switch = Gtk.Box(valign=Gtk.Align.CENTER)
+            switch.get_style_context().add_class("switch")
+            knob = Gtk.Box()
+            knob.get_style_context().add_class("knob")
+            if on:
+                switch.get_style_context().add_class("on")
+                switch.pack_end(knob, False, False, 0)
+            else:
+                switch.pack_start(knob, False, False, 0)
+            box.pack_end(switch, False, False, 0)
         if it.submenu:
             box.pack_end(Gtk.Label(label="▸"), False, False, 0)
         if re.search(r"\bbutton=1\b", it.meta):  # a main action: framed, icon and label centered

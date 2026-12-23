@@ -66,6 +66,15 @@ window {{ background: transparent; }}
 .menu list row:selected label {{ color: {rgba(cfg['color_sel_fg'])}; }}
 .menu list row.button {{ border: 1px solid {edge}; min-height: {num(cfg, 'item_height') * 3 // 2}px; margin-top: 2px; margin-bottom: 4px; }}
 .menu list row.button:not(:selected) {{ background: {band}; }}
+.menu list row.toggle {{ border: 1px solid {edge}; margin-top: 1px; margin-bottom: 1px; }}
+.menu .switch {{ min-width: 32px; border: 1px solid {edge}; border-radius: 9px; padding: 2px; }}
+.menu .switch .knob {{ min-width: 12px; min-height: 12px; border-radius: 6px; background: {rgba(fg + " 45")}; }}
+.menu .switch.on {{ background: {rgba(accent + " 100")}; }}
+.menu .switch.on .knob {{ background: {rgba(cfg['color_menu_bg'].split()[0] + " 100")}; }}
+.menu list row:selected .switch {{ border-color: {rgba(cfg['color_sel_fg'])}; }}
+.menu list row:selected .switch .knob {{ background: {rgba(cfg['color_sel_fg'])}; }}
+.menu list row:selected .switch.on {{ background: {rgba(cfg['color_sel_fg'])}; }}
+.menu list row:selected .switch.on .knob {{ background: {rgba(cfg['color_sel_bg'])}; }}
 .menu list row.banner {{ padding-left: 0; padding-right: 0; padding-bottom: 8px; }}
 .menu .bannerframe {{ border: {num(cfg, 'menu_border')}px solid {rgba(cfg['color_menu_border'])}; }}
 .menu .paneltitle label {{ color: {rgba(cfg['color_norm_fg'])}; }}
