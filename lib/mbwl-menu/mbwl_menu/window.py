@@ -746,7 +746,7 @@ class MenuWindow(Gtk.Window):
         if it.icon in glyphs.DRAWN and size:
             icon = self._drawn(it.icon, size)
         elif self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
-            # a name without a glyph leaves an empty slot: only the start menu shows icon theme images
+            # a name without a glyph leaves an empty slot: only the start menu (or menu_icons=solar) shows icon theme images
             if it.icon == "text-x-generic":  # a plain entry gets a dot, icons stay for sections
                 icon = self._glyph("\u2022", size, "dot")
             else:

@@ -11,8 +11,10 @@ CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.
 
 
 def solar_installed() -> bool:
-    dirs = ("~/.local/share/icons", "~/.icons", "/usr/local/share/icons", "/usr/share/icons")
-    return any(os.path.isfile(os.path.join(os.path.expanduser(d), "BeautySolar", "index.theme")) for d in dirs)
+    data = [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")]
+    data += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    dirs = [os.path.join(d, "icons") for d in data] + [os.path.expanduser("~/.icons")]
+    return any(os.path.isfile(os.path.join(d, "BeautySolar", "index.theme")) for d in dirs)
 
 
 def read_csv(paths: list[str]) -> dict:

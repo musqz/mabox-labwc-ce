@@ -1,4 +1,4 @@
-"""Menu icon names as glyphs of Symbols Nerd Font (Material Design). Menus other than the start menu show only these."""
+"""Menu icon names as glyphs of Symbols Nerd Font (Material Design). Menus other than the start menu show only these, unless menu_icons is solar."""
 
 # ttf-nerd-fonts-symbols-mono has the first family, ttf-nerd-fonts-symbols the second
 FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
