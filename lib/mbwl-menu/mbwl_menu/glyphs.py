@@ -7,7 +7,8 @@ FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
 DRAWN = {"video-display-desktop", "mbwl-mus"}
 
 # names no icon theme is sure to have, for menus without the glyph font
-THEME_FALLBACK = {"pacman": "system-software-update", "ghost": "system-software-update"}
+THEME_FALLBACK = {"pacman": "system-software-update", "ghost": "system-software-update",
+                  "go-top-left": "go-top", "go-top-right": "go-top", "go-bottom-left": "go-bottom", "go-bottom-right": "go-bottom"}
 
 # names BeautySolar lacks; used until the theme has them itself
 SOLAR_FALLBACK = {"media-memory": "dialog-memory", "notifications-disabled": "notification-disabled",
