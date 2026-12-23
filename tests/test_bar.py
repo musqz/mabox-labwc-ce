@@ -266,6 +266,14 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(icons["Enpass"], "enpass")
         self.assertNotIn("com.stremio.Stremio", icons)
 
+    def test_hidden_tray_icons(self):
+        self.assertEqual(self.bars(tray_hidden="Vorta")[0]["tray"]["icons"]["Vorta"], False)
+        with mock.patch.object(bar, "tray_items", return_value=["nm-applet", "Vorta", "bad,id"]):
+            menu = bar.tray_menu(dict(bar.DEFAULTS, tray_hidden="Vorta,caffeine")).splitlines()
+        self.assertEqual([line.split(",")[0] for line in menu], ["○ caffeine", "◉ nm-applet", "○ Vorta"])
+        with self.assertRaises(SystemExit):
+            bar.check("tray_hidden", "a*")
+
     def test_wallpaper_size(self):
         size = lambda **kw: self.bars(wallpaper="true", **kw)[0]["image#wallpaper"]["size"]
         self.assertEqual(size(thickness="34"), 58)

@@ -202,6 +202,7 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barp
 
 ^tag(bartray)
 {bar:tray} Show system tray,mbwl-settings --do "mbwl-bar tray toggle" --tag bartray,preferences-system-notifications
+Show or hide icons,^pipe(mbwl-bar --tray-icons),preferences-system-notifications
 ^sep(Icon size)
 {bar:tray_icon_size=16} Small,mbwl-settings --do "mbwl-bar set tray_icon_size=16" --tag bartray,zoom-original
 {bar:tray_icon_size=20} Normal,mbwl-settings --do "mbwl-bar set tray_icon_size=20" --tag bartray,zoom-original
