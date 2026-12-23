@@ -141,7 +141,7 @@ class MenuCfgTest(unittest.TestCase):
             mc.main(["--icon-themes"])
         items = [i for i in parse(buf.getvalue())["root"] if i.kind == "item"]
         names = [i.desc for i in items]
-        self.assertEqual(names[:2], ["Same as the desktop", "Papirus"])
+        self.assertEqual(names[:2], ["◉ Same as the desktop", "○ Papirus"])
         install = next(i for i in items if i.desc == "Install Sardi icons")
         self.assertEqual(install.cmd, "mbwl-settings --do \"mbwl-term -e sh -c 'sudo pacman -S --needed sardi-icons; read -r'\" --tag menuicons")
 

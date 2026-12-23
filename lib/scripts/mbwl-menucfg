@@ -161,8 +161,11 @@ def main(argv: list[str]) -> None:
     elif cmd == "--title-fonts":
         print(choices("title_font", families(), "preferences-desktop-font", "menutitle"), end="")
     elif cmd == "--icon-themes":
-        print('Same as the desktop,mbwl-settings --do "mbwl-menucfg set icon_theme=" --tag menuicons,edit-undo')
-        print(choices("icon_theme", icon_themes(), "preferences-desktop-icons", "menuicons"), end="")
+        current = load().get("icon_theme", "")
+        print(f'{"◉" if not current else "○"} Same as the desktop,mbwl-settings --do "mbwl-menucfg set icon_theme=" --tag menuicons,edit-undo')
+        for name in icon_themes():
+            line = choices("icon_theme", [name], "preferences-desktop-icons", "menuicons")
+            print(f'{"◉" if name == current else "○"} {line}', end="")
         installs = icon_installs()
         print(f"^sep()\n{installs}" if installs else "", end="")
     elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow"):

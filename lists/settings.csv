@@ -414,13 +414,16 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 
 ^tag(menuicons)
 ^sep(Icons)
-{menu:icon_size=0} No icons,mbwl-settings --do "mbwl-menucfg set icon_size=0" --tag menuicons,image-missing
-{menu:icon_size=16} Small,mbwl-settings --do "mbwl-menucfg set icon_size=16" --tag menuicons,image-x-generic
-{menu:icon_size=20} Normal,mbwl-settings --do "mbwl-menucfg set icon_size=20" --tag menuicons,image-x-generic
-{menu:icon_size=24} Large,mbwl-settings --do "mbwl-menucfg set icon_size=24" --tag menuicons,image-x-generic
-{menu:icon_size=32} Extra large,mbwl-settings --do "mbwl-menucfg set icon_size=32" --tag menuicons,image-x-generic
-^sep()
+Size,^checkout(menuiconsize),zoom-original
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
+
+^tag(menuiconsize)
+^sep(Icon size)
+{menu:icon_size=0} No icons,mbwl-settings --do "mbwl-menucfg set icon_size=0" --tag menuiconsize,image-missing
+{menu:icon_size=16} Small,mbwl-settings --do "mbwl-menucfg set icon_size=16" --tag menuiconsize,image-x-generic
+{menu:icon_size=20} Normal,mbwl-settings --do "mbwl-menucfg set icon_size=20" --tag menuiconsize,image-x-generic
+{menu:icon_size=24} Large,mbwl-settings --do "mbwl-menucfg set icon_size=24" --tag menuiconsize,image-x-generic
+{menu:icon_size=32} Extra large,mbwl-settings --do "mbwl-menucfg set icon_size=32" --tag menuiconsize,image-x-generic
 
 ^tag(menulook)
 ^sep(Frame)

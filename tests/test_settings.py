@@ -60,7 +60,7 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(all("toggle=1" in i.meta for d, i in rows.items() if d != "<<< back"))
 
     def test_menu_look_markers(self):
-        items = {i.desc: i for i in parse(self.render({}))["menuicons"] if i.kind == "item"}
+        items = {i.desc: i for i in parse(self.render({}))["menuiconsize"] if i.kind == "item"}
         self.assertIn("◉ No icons", items)
 
     def test_frame_colors_have_a_dot_in_their_color(self):
