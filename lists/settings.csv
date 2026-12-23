@@ -7,7 +7,7 @@
 Menu settings,^checkout(menus),applications-other
 Colors,^checkout(colors),preferences-desktop-theme
 Bar,^checkout(bar),preferences-desktop
-Logo,^checkout(logo),image-x-generic
+Logo,^checkout(logo),mbwl-mus
 ^sep(Tools)
 Equalizer bands...,mbwl-eq-gui,multimedia-volume-control
 Conky manager,mbwl-conky manager,preferences-system
@@ -22,6 +22,7 @@ Keyboard,^checkout(keyboard),input-keyboard
 ^sep(System)
 Lock screen,^checkout(lock),system-lock-screen
 Login screen,^checkout(greeter),user-home
+Default apps,^checkout(defaultapps),applications-other
 System,^checkout(system),computer
 ^sep()
 Reload labwc,labwc -r,view-refresh
@@ -39,7 +40,7 @@ Text color,^checkout(bartext),preferences-desktop-theme
 Border,^checkout(barborder),object-flip-horizontal
 Clock,^checkout(barclock),appointment-soon
 ^sep(More)
-Monitor graphs,^checkout(hwmon),utilities-system-monitor
+{hwmon:monitor} Monitor graphs,^checkout(hwmon),utilities-system-monitor,mbwl-settings --do "mbwl-hwmon toggle" --tag bar,toggle=1
 Reload bar,mbwl-settings --do "mbwl-bar restart" --tag bar,view-refresh
 ^sep(Danger)
 Reset bar...,mbwl-settings --do "yad --question --title='Reset bar' --text='Reset all bar settings to the defaults?' --button=Cancel:1 --button=Reset:0 && mbwl-bar reset" --tag bar,edit-undo
@@ -55,34 +56,33 @@ Text color,^checkout(bartext),preferences-desktop-theme
 
 ^tag(barposition)
 ^sep(Position)
-{bar:edge=top} Top,mbwl-settings --do "mbwl-bar set edge=top" --tag barposition,go-top
-{bar:edge=bottom} Bottom,mbwl-settings --do "mbwl-bar set edge=bottom" --tag barposition,go-bottom
+{bar:edge=bottom} At the bottom,mbwl-settings --do "mbwl-bar set edge={bar:edge=bottom?top:bottom}" --tag barposition,go-bottom
 ^sep(Layer)
 {bar:layer=top} Above windows,mbwl-settings --do "mbwl-bar set layer=top" --tag barposition,go-top
 {bar:layer=bottom} Below windows,mbwl-settings --do "mbwl-bar set layer=bottom" --tag barposition,go-bottom
 {bar:layer=overlay} Over everything,mbwl-settings --do "mbwl-bar set layer=overlay" --tag barposition,go-top
 ^sep()
-{bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag barposition,view-restore
+{bar:floating} Floating,mbwl-settings --do "mbwl-bar floating toggle" --tag barposition,view-restore,,toggle=1
 
 ^tag(barbuttons)
 ^sep(Buttons)
-{bar:taskbar} Running apps,^checkout(tasks),view-list-details
-{bar:pager} Workspaces,^checkout(barpager),view-grid
-{bar:launchers} Launcher buttons,mbwl-settings --do "mbwl-bar launchers toggle" --tag barbuttons,applications-other
-{bar:wallpaper} Wallpaper button,^checkout(barwallpaper),preferences-desktop-wallpaper
-{bar:power} Power button,mbwl-settings --do "mbwl-bar power toggle" --tag barbuttons,system-shutdown
-{bar:tray} System tray,^checkout(bartray),preferences-system-notifications
-{bar:volume} Volume,mbwl-settings --do "mbwl-bar volume toggle" --tag barbuttons,multimedia-volume-control
-{bar:music} Now playing,^checkout(nowplaying),audio-x-generic
-{bar:capture} Capture button,mbwl-settings --do "mbwl-bar capture toggle" --tag barbuttons,camera-photo
-{bar:updates} Updates button,mbwl-settings --do "mbwl-bar updates toggle" --tag barbuttons,system-software-update
+{bar:taskbar} Running apps,^checkout(tasks),view-list-details,mbwl-settings --do "mbwl-bar taskbar toggle" --tag barbuttons,toggle=1
+{bar:pager} Workspaces,^checkout(barpager),view-grid,mbwl-settings --do "mbwl-bar pager toggle" --tag barbuttons,toggle=1
+{bar:launchers} Launcher buttons,mbwl-settings --do "mbwl-bar launchers toggle" --tag barbuttons,applications-other,,toggle=1
+{bar:wallpaper} Wallpaper button,^checkout(barwallpaper),preferences-desktop-wallpaper,mbwl-settings --do "mbwl-bar wallpaper toggle" --tag barbuttons,toggle=1
+{bar:power} Power button,mbwl-settings --do "mbwl-bar power toggle" --tag barbuttons,system-shutdown,,toggle=1
+{bar:tray} System tray,^checkout(bartray),preferences-system-notifications,mbwl-settings --do "mbwl-bar tray toggle" --tag barbuttons,toggle=1
+{bar:volume} Volume,mbwl-settings --do "mbwl-bar volume toggle" --tag barbuttons,multimedia-volume-control,,toggle=1
+{bar:music} Now playing,^checkout(nowplaying),audio-x-generic,mbwl-settings --do "mbwl-bar music toggle" --tag barbuttons,toggle=1
+{bar:capture} Capture button,mbwl-settings --do "mbwl-bar capture toggle" --tag barbuttons,camera-photo,,toggle=1
+{bar:updates} Updates button,mbwl-settings --do "mbwl-bar updates toggle" --tag barbuttons,system-software-update,,toggle=1
 
 ^tag(barstyle)
 ^sep(Style)
-{bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag barstyle,object-select
-{bar:blocks} Blocks,mbwl-settings --do "mbwl-bar blocks toggle" --tag barstyle,object-select
-{bar:dividers} Dividers,mbwl-settings --do "mbwl-bar dividers toggle" --tag barstyle,object-select
-{bar:islands} Islands,mbwl-settings --do "mbwl-bar islands toggle" --tag barstyle,object-select
+{bar:capsules} Capsules,mbwl-settings --do "mbwl-bar capsules toggle" --tag barstyle,object-select,,toggle=1
+{bar:blocks} Blocks,mbwl-settings --do "mbwl-bar blocks toggle" --tag barstyle,object-select,,toggle=1
+{bar:dividers} Dividers,mbwl-settings --do "mbwl-bar dividers toggle" --tag barstyle,object-select,,toggle=1
+{bar:islands} Islands,mbwl-settings --do "mbwl-bar islands toggle" --tag barstyle,object-select,,toggle=1
 
 ^tag(barsize)
 ^sep(Height)
@@ -102,14 +102,12 @@ Text color,^checkout(bartext),preferences-desktop-theme
 
 ^tag(barlook)
 ^sep(Buttons)
-{bar:icons=glyph} Glyph icons,mbwl-settings --do "mbwl-bar set icons=glyph" --tag barlook,format-text-bold
-{bar:icons=theme} Theme icons,mbwl-settings --do "mbwl-bar set icons=theme" --tag barlook,applications-other
+{bar:icons=glyph} Glyph icons,mbwl-settings --do "mbwl-bar set icons={bar:icons=glyph?theme:glyph}" --tag barlook,format-text-bold
 ^sep(Look)
 {bar:opacity=1.0} Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag barlook,object-select
 {bar:opacity=0.7} Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag barlook,object-select
 {bar:opacity=0} Transparent,mbwl-settings --do "mbwl-bar set opacity=0" --tag barlook,object-select
-{bar:radius=10} Rounded,mbwl-settings --do "mbwl-bar set radius=10" --tag barlook,object-rotate-right
-{bar:radius=0} Square,mbwl-settings --do "mbwl-bar set radius=0" --tag barlook,object-flip-horizontal
+{bar:radius=0} Square corners,mbwl-settings --do "mbwl-bar set radius={bar:radius=0?10:0}" --tag barlook,object-flip-horizontal
 
 ^tag(barclock)
 ^sep(Clock)
@@ -151,8 +149,7 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 
 ^tag(nowplaying)
 ^sep(Title in the bar)
-{bar:music} Show now playing,mbwl-settings --do "mbwl-bar music toggle" --tag nowplaying,audio-x-generic
-{bar:music_time} Track time,mbwl-settings --do "mbwl-bar music_time toggle" --tag nowplaying,appointment-soon
+{bar:music_time} Track time,mbwl-settings --do "mbwl-bar music_time toggle" --tag nowplaying,appointment-soon,,toggle=1
 ^sep(Title length)
 {bar:music_width=25} Short,mbwl-settings --do "mbwl-bar set music_width=25" --tag nowplaying,zoom-out
 {bar:music_width=40} Normal,mbwl-settings --do "mbwl-bar set music_width=40" --tag nowplaying,zoom-original
@@ -160,11 +157,8 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 {bar:music_width=100} Longest,mbwl-settings --do "mbwl-bar set music_width=100" --tag nowplaying,zoom-in
 
 ^tag(tasks)
-^sep(Running apps)
-{bar:taskbar} Show running apps,mbwl-settings --do "mbwl-bar taskbar toggle" --tag tasks,view-list-details
 ^sep(View)
-{bar:task_text=false} Icons only,mbwl-settings --do "mbwl-bar set task_text=false" --tag tasks,view-list-icons
-{bar:task_text=true} Icons and titles,mbwl-settings --do "mbwl-bar set task_text=true" --tag tasks,view-list-details
+{bar:task_text=true} Titles next to the icons,mbwl-settings --do "mbwl-bar set task_text={bar:task_text=true?false:true}" --tag tasks,view-list-details
 ^sep(Button width: with titles only)
 {bar:task_width=80} Narrow,mbwl-settings --do "mbwl-bar set task_width=80" --tag tasks,zoom-out
 {bar:task_width=120} Normal,mbwl-settings --do "mbwl-bar set task_width=120" --tag tasks,zoom-original
@@ -175,7 +169,6 @@ Clock font,^pipe(mbwl-bar --fonts),preferences-desktop-font
 {bar:widget_spacing=8} Wide,mbwl-settings --do "mbwl-bar set widget_spacing=8" --tag tasks,zoom-in
 
 ^tag(barpager)
-{bar:pager} Show workspaces,mbwl-settings --do "mbwl-bar pager toggle" --tag barpager,view-grid
 ^sep(Labels)
 {bar:pager_label=icon} Icons,mbwl-settings --do "mbwl-bar set pager_label=icon" --tag barpager,view-grid
 {bar:pager_label=name} Names,mbwl-settings --do "mbwl-bar set pager_label=name" --tag barpager,view-grid
@@ -191,7 +184,6 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barp
 {bar:text=multi} A color per module,mbwl-settings --do "mbwl-bar set text=multi" --tag bartext,preferences-desktop-theme
 
 ^tag(barwallpaper)
-{bar:wallpaper} Show wallpaper button,mbwl-settings --do "mbwl-bar wallpaper toggle" --tag barwallpaper,preferences-desktop-wallpaper
 ^sep(Thumbnail)
 {bar:wallpaper_size=auto} Follow bar height,mbwl-settings --do "mbwl-bar set wallpaper_size=auto" --tag barwallpaper,zoom-fit-best
 {bar:wallpaper_size=24} Small,mbwl-settings --do "mbwl-bar set wallpaper_size=24" --tag barwallpaper,zoom-original
@@ -201,24 +193,26 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barp
 {bar:wallpaper_border=bluegrey} Dark blue grey,mbwl-settings --do "mbwl-bar set wallpaper_border=bluegrey" --tag barwallpaper,zoom-original
 
 ^tag(bartray)
-{bar:tray} Show system tray,mbwl-settings --do "mbwl-bar tray toggle" --tag bartray,preferences-system-notifications
+^sep(System tray)
+Icon size,^checkout(bartraysize),zoom-original
+Show or hide icons,^checkout(trayicons),preferences-system-notifications
+^tag(bartraysize)
 ^sep(Icon size)
-{bar:tray_icon_size=16} Small,mbwl-settings --do "mbwl-bar set tray_icon_size=16" --tag bartray,zoom-original
-{bar:tray_icon_size=20} Normal,mbwl-settings --do "mbwl-bar set tray_icon_size=20" --tag bartray,zoom-original
-{bar:tray_icon_size=28} Large,mbwl-settings --do "mbwl-bar set tray_icon_size=28" --tag bartray,zoom-original
-{bar:tray_icon_size=40} Larger,mbwl-settings --do "mbwl-bar set tray_icon_size=40" --tag bartray,zoom-original
-{bar:tray_icon_size=56} Huge,mbwl-settings --do "mbwl-bar set tray_icon_size=56" --tag bartray,zoom-original
-{bar:tray_icon_size=72} Giant,mbwl-settings --do "mbwl-bar set tray_icon_size=72" --tag bartray,zoom-original
+{bar:tray_icon_size=16} Small,mbwl-settings --do "mbwl-bar set tray_icon_size=16" --tag bartraysize,zoom-original
+{bar:tray_icon_size=20} Normal,mbwl-settings --do "mbwl-bar set tray_icon_size=20" --tag bartraysize,zoom-original
+{bar:tray_icon_size=28} Large,mbwl-settings --do "mbwl-bar set tray_icon_size=28" --tag bartraysize,zoom-original
+{bar:tray_icon_size=40} Larger,mbwl-settings --do "mbwl-bar set tray_icon_size=40" --tag bartraysize,zoom-original
+{bar:tray_icon_size=56} Huge,mbwl-settings --do "mbwl-bar set tray_icon_size=56" --tag bartraysize,zoom-original
+{bar:tray_icon_size=72} Giant,mbwl-settings --do "mbwl-bar set tray_icon_size=72" --tag bartraysize,zoom-original
+{tray_icons}
 
 ^tag(hwmon)
 ^sep(Monitor graphs)
-{hwmon:monitor} Show monitor,mbwl-settings --do "mbwl-hwmon toggle" --tag hwmon,utilities-system-monitor
-^sep()
-{hwmon:cpu} CPU,mbwl-settings --do "mbwl-hwmon toggle-graph cpu" --tag hwmon,cpu
-{hwmon:mem} Memory,mbwl-settings --do "mbwl-hwmon toggle-graph mem" --tag hwmon,media-memory
-{hwmon:swap} Swap,mbwl-settings --do "mbwl-hwmon toggle-graph swap" --tag hwmon,drive-harddisk
-{hwmon:net} Network,mbwl-settings --do "mbwl-hwmon toggle-graph net" --tag hwmon,network-wired
-{hwmon:io} Disk,mbwl-settings --do "mbwl-hwmon toggle-graph io" --tag hwmon,drive-harddisk
+{hwmon:cpu} CPU,mbwl-settings --do "mbwl-hwmon toggle-graph cpu" --tag hwmon,cpu,,toggle=1
+{hwmon:mem} Memory,mbwl-settings --do "mbwl-hwmon toggle-graph mem" --tag hwmon,media-memory,,toggle=1
+{hwmon:swap} Swap,mbwl-settings --do "mbwl-hwmon toggle-graph swap" --tag hwmon,drive-harddisk,,toggle=1
+{hwmon:net} Network,mbwl-settings --do "mbwl-hwmon toggle-graph net" --tag hwmon,network-wired,,toggle=1
+{hwmon:io} Disk,mbwl-settings --do "mbwl-hwmon toggle-graph io" --tag hwmon,drive-harddisk,,toggle=1
 
 ^tag(colors)
 ^sep(Colors from the wallpaper)
@@ -232,8 +226,7 @@ Profiles,^pipe(mbwl-settings --palettes),preferences-desktop-theme
 Wallpaper menu,mbwl-wallpaper menu,preferences-desktop-wallpaper
 Pick wallpaper,mbwl-wallpaper,preferences-desktop-wallpaper
 Random wallpaper,mbwl-wallpaper random,view-refresh
-{wallpaper:slideshow} Slideshow,mbwl-settings --do "mbwl-wallpaper slideshow toggle" --tag colors,media-playlist-shuffle
-Slideshow interval,^checkout(slideshow),appointment-soon
+{wallpaper:slideshow} Slideshow,^checkout(slideshow),appointment-soon,mbwl-settings --do "mbwl-wallpaper slideshow toggle" --tag colors,toggle=1
 
 ^tag(slideshow)
 ^sep(Change the wallpaper every)
@@ -257,11 +250,10 @@ Size,^checkout(cavasize),view-fullscreen
 Bars or waves,^checkout(cavastyle),office-chart-bar
 Shader window,^pipe(mbwl-cavacfg --shaders),video-display
 ^sep(Color)
-{cava:follow} Follow desktop colors,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,video-display
-Desktop colors,^checkout(cavafollow),video-display-desktop
+{cava:follow} Desktop colors,^checkout(cavafollow),video-display-desktop,mbwl-settings --do "mbwl-cavacfg follow toggle" --tag cava,toggle=1
 Theme,^checkout(cavatheme),preferences-desktop-theme
 Own colors,^checkout(cavacolors),preferences-desktop-color
-{cava:flip} Reverse colors,mbwl-settings --do "mbwl-cavacfg flip" --tag cava,object-flip-vertical
+{cava:flip} Reverse colors,mbwl-settings --do "mbwl-cavacfg flip" --tag cava,object-flip-vertical,,toggle=1
 ^sep(Bars)
 Bar width and spacing,^checkout(cavabars),view-list-details
 Framerate and noise,^checkout(cavagen),preferences-system
@@ -327,9 +319,8 @@ Reset config (keeps config.bak),mbwl-settings --do "mbwl-cavacfg reset" --tag ca
 {cava:noise_reduction=77} 77,mbwl-settings --do "mbwl-cavacfg set noise_reduction=77" --tag cavagen,view-list-details
 {cava:noise_reduction=50} 50,mbwl-settings --do "mbwl-cavacfg set noise_reduction=50" --tag cavagen,view-list-details
 {cava:noise_reduction=25} 25,mbwl-settings --do "mbwl-cavacfg set noise_reduction=25" --tag cavagen,view-list-details
-^sep(Reverse frequencies)
-{cava:reverse=0} Off,mbwl-settings --do "mbwl-cavacfg set reverse=0" --tag cavagen,view-list-details
-{cava:reverse=1} On,mbwl-settings --do "mbwl-cavacfg set reverse=1" --tag cavagen,view-list-details
+^sep(Frequencies)
+{cava_reverse}
 ^tag(menus)
 ^sep(Colors)
 Color profiles (Colorize),^checkout(colorize),preferences-desktop-color
@@ -340,10 +331,10 @@ Title font and size,^checkout(menutitle),preferences-desktop-font
 ^sep(Look)
 Shape and size,^checkout(menulook),applications-other
 Icons,^checkout(menuicons),preferences-desktop-icons
-{menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other
+{menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other,,toggle=1
 Where menus open,^checkout(menuplace),view-restore
 Menu header (start menu and panels),^checkout(menuheader),image-x-generic
-{menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find
+{menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find,,toggle=1
 ^sep(Panel)
 Size,^checkout(menupanel),view-restore
 ^sep(Edit)
@@ -361,6 +352,7 @@ Reset exit menu,mbwl-settings --do "mbwl-reset-wl exit" --tag menus,edit-undo
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
 
 {logo_panel}
+{default_apps}
 
 ^tag(menuplace)
 ^sep(Start menu)
@@ -382,8 +374,7 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 
 ^tag(menuheader)
 ^sep(Image above a menu)
-{menu:header=thumb} Picture,mbwl-settings --do "mbwl-menucfg set header=thumb" --tag menuheader,preferences-desktop-wallpaper
-{menu:header=off} No header,mbwl-settings --do "mbwl-menucfg set header=off" --tag menuheader,window-close
+{menu:header=thumb} Header picture,mbwl-settings --do "mbwl-menucfg set header={menu:header=thumb?off:thumb}" --tag menuheader,preferences-desktop-wallpaper
 
 ^tag(menupanel)
 ^sep(Side panel width)
@@ -454,9 +445,7 @@ Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
 {menu:item_height=20} Normal,mbwl-settings --do "mbwl-menucfg set item_height=20" --tag menulook,view-list-details
 {menu:item_height=28} Relaxed,mbwl-settings --do "mbwl-menucfg set item_height=28" --tag menulook,view-list-details
 ^sep(Width)
-{menu:grow=true} Grow with long titles,mbwl-settings --do "mbwl-menucfg toggle grow" --tag menulook,view-fullscreen
-{menu:menu_width=160} Very narrow,mbwl-settings --do "mbwl-menucfg set menu_width=160" --tag menulook,zoom-out
-{menu:menu_width=180} Narrow,mbwl-settings --do "mbwl-menucfg set menu_width=180" --tag menulook,zoom-original
+{menu:grow=true} Grow with long titles,mbwl-settings --do "mbwl-menucfg toggle grow" --tag menulook,view-fullscreen,,toggle=1
 {menu:menu_width=220} Normal,mbwl-settings --do "mbwl-menucfg set menu_width=220" --tag menulook,zoom-original
 {menu:menu_width=300} Wide,mbwl-settings --do "mbwl-menucfg set menu_width=300" --tag menulook,zoom-original
 {menu:menu_width=380} Very wide,mbwl-settings --do "mbwl-menucfg set menu_width=380" --tag menulook,zoom-in
@@ -486,14 +475,11 @@ Reset menu look,mbwl-settings --do "mbwl-menucfg reset" --tag menulook,edit-undo
 
 ^tag(power)
 ^sep(Idle)
-{power:screen} Screens off,mbwl-settings --do "mbwl-powercfg toggle screen" --tag power,video-display
-Screens off after,^checkout(powerscreen),appointment-soon
+{power:screen} Screens off,^checkout(powerscreen),appointment-soon,mbwl-settings --do "mbwl-powercfg toggle screen" --tag power,toggle=1
 ^sep(Lock screen)
-{power:lock} Lock screen,mbwl-settings --do "mbwl-powercfg toggle lock" --tag power,system-lock-screen
-Lock screen after,^checkout(powerlock),appointment-soon
+{power:lock} Lock screen,^checkout(powerlock),appointment-soon,mbwl-settings --do "mbwl-powercfg toggle lock" --tag power,toggle=1
 ^sep(Mouse hide)
-{power:hide} Hide pointer,mbwl-settings --do "mbwl-powercfg toggle hide" --tag power,input-mouse
-Hide pointer after,^checkout(powerhide),appointment-soon
+{power:hide} Hide pointer,^checkout(powerhide),appointment-soon,mbwl-settings --do "mbwl-powercfg toggle hide" --tag power,toggle=1
 
 ^tag(powerscreen)
 ^sep(Screens off after)
@@ -524,7 +510,7 @@ Hide pointer after,^checkout(powerhide),appointment-soon
 
 ^tag(notify)
 ^sep(Notifications)
-{notify:dnd} Do not disturb,mbwl-settings --do "mbwl-notifycfg dnd toggle" --tag notify,notifications-disabled
+{notify:dnd} Do not disturb,mbwl-settings --do "mbwl-notifycfg dnd toggle" --tag notify,notifications-disabled,,toggle=1
 Notification center,mbwl-notifycfg center,preferences-system-notifications
 Clear all,mbwl-settings --do "mbwl-notifycfg clear" --tag notify,edit-clear-all
 Test notification,mbwl-settings --do "mbwl-notifycfg test" --tag notify,dialog-information
@@ -597,14 +583,13 @@ Themes,^checkout(locktheme),preferences-desktop-theme
 Pick wallpaper...,mbwl-settings --do "mbwl-lockcfg pick" --tag lock,preferences-desktop-wallpaper
 Use the desktop wallpaper,mbwl-settings --do "mbwl-lockcfg set wallpaper=" --tag lock,edit-undo
 ^sep(Effect)
-{lock:background=blur} Blurred wallpaper,mbwl-settings --do "mbwl-lockcfg toggle blur" --tag lock,preferences-desktop-wallpaper
-Blur strength,^checkout(lockblur),zoom-in
+{lock:background=blur} Blurred wallpaper,^checkout(lockblur),zoom-in,mbwl-settings --do "mbwl-lockcfg toggle blur" --tag lock,toggle=1
 Darken wallpaper,^checkout(lockdim),preferences-desktop-color
 Wallpaper fit,^checkout(lockfit),zoom-fit-best
 ^sep(Show)
-{lock:indicator} Ring always visible,mbwl-settings --do "mbwl-lockcfg toggle indicator" --tag lock,system-lock-screen
-{lock:attempts} Failed attempts,mbwl-settings --do "mbwl-lockcfg toggle attempts" --tag lock,dialog-information
-{lock:clock} Clock (swaylock-effects),mbwl-settings --do "mbwl-lockcfg toggle clock" --tag lock,appointment-soon
+{lock:indicator} Ring always visible,mbwl-settings --do "mbwl-lockcfg toggle indicator" --tag lock,system-lock-screen,,toggle=1
+{lock:attempts} Failed attempts,mbwl-settings --do "mbwl-lockcfg toggle attempts" --tag lock,dialog-information,,toggle=1
+{lock:clock} Clock (swaylock-effects),mbwl-settings --do "mbwl-lockcfg toggle clock" --tag lock,appointment-soon,,toggle=1
 
 ^tag(lockblur)
 ^sep(Blur strength)
@@ -655,8 +640,7 @@ Back to the earlier login screen,mbwl-term --hold mbwl-greeter restore,edit-undo
 
 ^tag(greeterclock)
 ^sep(Clock)
-{greeter:clock=true} Show the clock,mbwl-settings --do "mbwl-greeter set clock=true" --tag greeterclock,appointment-soon
-{greeter:clock=false} Hide the clock,mbwl-settings --do "mbwl-greeter set clock=false" --tag greeterclock,appointment-soon
+{greeter:clock=true} Show the clock,mbwl-settings --do "mbwl-greeter set clock={greeter:clock=true?false:true}" --tag greeterclock,appointment-soon
 {greeter:clock_position=top-left} Top left,mbwl-settings --do "mbwl-greeter set clock_position=top-left" --tag greeterclock,go-top
 {greeter:clock_position=top-center} Top,mbwl-settings --do "mbwl-greeter set clock_position=top-center" --tag greeterclock,go-top
 {greeter:clock_position=top-right} Top right,mbwl-settings --do "mbwl-greeter set clock_position=top-right" --tag greeterclock,go-top

@@ -49,8 +49,15 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(self.items(self.render({}), "barborder")["<<< back"].cmd, "mbwl-settings --do true --tag bar")
         self.assertEqual(self.items(self.render({}), "bar")["<<< back"].cmd, "mbwl-settings --do true --tag root")
         self.assertNotIn("<<< back", {i.desc for i in menus["root"]})
-        for tag, parent in (("barwallpaper", "barbuttons"), ("bartray", "barbuttons"), ("barbuttons", "bar"), ("barposition", "barbasics"), ("tasks", "barbuttons"), ("barpager", "barbuttons"), ("barstyle", "bar")):
+        for tag, parent in (("barwallpaper", "barbuttons"), ("bartray", "barbuttons"), ("bartraysize", "bartray"), ("trayicons", "bartray"), ("barbuttons", "bar"), ("barposition", "barbasics"), ("tasks", "barbuttons"), ("barpager", "barbuttons"), ("barstyle", "bar")):
             self.assertEqual(self.items(self.render({}), tag)["<<< back"].cmd, f"mbwl-settings --do true --tag {parent}")
+
+    def test_button_switches(self):
+        rows = self.items(self.render({"taskbar": "true", "tray": "false"}), "barbuttons")
+        self.assertEqual(rows["◉ Running apps"].submenu, "tasks")
+        self.assertIn("mbwl-bar taskbar toggle", rows["◉ Running apps"].workdir)
+        self.assertIn("mbwl-bar tray toggle", rows["○ System tray"].workdir)
+        self.assertTrue(all("toggle=1" in i.meta for d, i in rows.items() if d != "<<< back"))
 
     def test_menu_look_markers(self):
         items = {i.desc: i for i in parse(self.render({}))["menuicons"] if i.kind == "item"}
@@ -65,8 +72,8 @@ class SettingsTest(unittest.TestCase):
     def test_value_markers(self):
         items = self.items(self.render({"task_text": "true", "layer": "bottom", "clock_format": "%a %H:%M", "border_width": "1"}))
         tasks = {i.desc: i for i in parse(self.render({"task_text": "true", "task_width": "200", "widget_spacing": "4"}))["tasks"] if i.kind == "item"}
-        self.assertIn("◉ Icons and titles", tasks)
-        self.assertIn("○ Icons only", tasks)
+        self.assertIn("◉ Titles next to the icons", tasks)
+        self.assertIn("task_text=false", tasks["◉ Titles next to the icons"].cmd)
         self.assertIn("◉ Wide", tasks)
         self.assertIn("◉ Normal", tasks)
         text = self.render({"clock_format": "%a %H:%M", "border_width": "1", "width": "90", "thickness": "44"})

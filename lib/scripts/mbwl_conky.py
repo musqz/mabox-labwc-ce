@@ -624,7 +624,7 @@ def manager_csv() -> str:
     out = ["^sep(Conkies)"]
     for path in sorted(glob.glob(os.path.join(CONKY_DIR, "*.conkyrc")), key=str.lower):
         on = os.path.realpath(path) in running
-        out.append(menu_item(mark(on) + name_of(path).replace("_", " ").replace(",", " "), "mbwl-conky", "manage", "stop" if on else "start", path))
+        out.append(switch(menu_item(mark(on) + name_of(path).replace("_", " ").replace(",", " "), "mbwl-conky", "manage", "stop" if on else "start", path)))
     out += ["^sep(Session)", menu_item("Start the session", "mbwl-conky", "manage", "start-all"),
             menu_item("Reload all", "mbwl-conky", "manage", "reload-all"), menu_item("Stop all", "mbwl-conky", "manage", "stop-all"),
             "^sep()", menu_item("Open the folder", "mbwl-conky", "manage", "folder")]
@@ -666,6 +666,26 @@ def menu_item(label: str, *cmd: str) -> str:
     return f"{label},{' '.join(shlex.quote(c) if i else c for i, c in enumerate(cmd))}"
 
 
+# settings that apply at once: the menu stays open and is built again. A dialog or an end of the conky closes it.
+STAYS = ("toggle-file", "tpl", "clock-size", "logo-size", "logo-colors", "logo-style", "logo-follow", "net", "set", "border-width", "shades", "follow", "font", "scheme", "pos")
+CLOSES = {"pick", "add", "save", "click"}
+
+
+def stay(line: str) -> str:
+    fields = line.split(",")
+    words = fields[1].split() if len(fields) > 1 else []
+    if len(words) < 2 or words[0] != "mbwl-conky" or words[1] not in STAYS or CLOSES & set(words[2:]):
+        return line
+    fields += [""] * (5 - len(fields))
+    fields[4] = f"{fields[4]} keep=1 refresh=1".strip()
+    return ",".join(fields)
+
+
+def switch(line: str) -> str:
+    """A menu_item with a mark() label, drawn as an on/off switch."""
+    return line + ",,,toggle=1"
+
+
 def mark(on: bool) -> str:
     return "\u2611  " if on else "\u2610  "
 
@@ -704,8 +724,8 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         out.append(f"^sep({label})")
         out += [act(label, "pos", path, "next", arg, side) for side, label in (("right", "To the right"), ("left", "To the left"), ("above", "Above"), ("below", "Below"))]
     elif view == "clock":
-        out += ["^sep(Clock)", act(mark(os.path.exists(flag_file("seconds"))) + "Show seconds", "toggle-file", path, "seconds"),
-                act(mark(os.path.exists(flag_file("date"))) + "Show the date", "toggle-file", path, "date"),
+        out += ["^sep(Clock)", switch(act(mark(os.path.exists(flag_file("seconds"))) + "Show seconds", "toggle-file", path, "seconds")),
+                switch(act(mark(os.path.exists(flag_file("date"))) + "Show the date", "toggle-file", path, "date")),
                 sub("Time format", "clock-time"), sub("Date format", "clock-date"), sub("Size", "clock-size"),
                 act("Time font...", "tpl-font", path, "2"), act("Date font...", "tpl-font", path, "3")]
     elif view == "clock-time":
@@ -730,17 +750,16 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         for key, label, cur in (("fg", "Foreground", fg), ("bg", "Background", bg)):
             out += [act(radio(cur == "follow") + f"{label}: default", "logo-colors", path, key, "follow"),
                     act(radio(cur != "follow") + f"{label}: pick a color...", "logo-colors", path, key, "pick")]
-        out.append(act(mark(reverse) + "Reverse", "logo-colors", path, "reverse"))
+        out.append(switch(act(mark(reverse) + "Reverse", "logo-colors", path, "reverse")))
     elif view == "badge":
         on = follows_logo(path)
-        out += ["^sep(Logo)", act(radio(not on) + "Musbox logo", "logo-follow", path, "off"),
-                act(radio(on) + "Follow the logo conky", "logo-follow", path, "on")]
+        out += ["^sep(Logo)", switch(act(mark(on) + "Follow the logo conky", "logo-follow", path, "off" if on else "on"))]
     elif view == "network":
         cur = net_device(path)
         out += ["^sep(Device)"] + [act(radio(d == cur) + d, "net", path, d) for d in net_devices()]
     elif view == "borders":
         on = conf_get(path, "draw_borders") == "true"
-        out += ["^sep(Borders)", act(mark(on) + "Draw borders", "set", path, "draw_borders", "false" if on else "true"), "^sep(Width)"]
+        out += ["^sep(Borders)", switch(act(mark(on) + "Draw borders", "set", path, "draw_borders", "false" if on else "true")), "^sep(Width)"]
         width = conf_get(path, "border_width")
         out += [act(radio(width == str(w)) + f"{w} px", "border-width", path, str(w)) for w in (1, 2, 4, 6, 8, 10)]
         out.append("^sep(Dashes)")
@@ -779,11 +798,11 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
         out.append("^sep()")
         out.append(sub("Position", "position"))
         trans = conf_get(path, "own_window_transparent") == "true"
-        out.append(act(mark(trans) + "Transparent", "set", path, "own_window_transparent", "false" if trans else "true"))
+        out.append(switch(act(mark(trans) + "Transparent", "set", path, "own_window_transparent", "false" if trans else "true")))
         out.append(sub("Borders", "borders"))
         shade = "shadow" if conf_get(path, "draw_shades") == "true" else "outline" if conf_get(path, "draw_outline") == "true" else "no"
-        out.append(act(mark(shade == "shadow") + "Shadow", "shades", path, "no" if shade == "shadow" else "shadow"))
-        out.append(act(mark(shade == "outline") + "Outline", "shades", path, "no" if shade == "outline" else "outline"))
+        out.append(switch(act(mark(shade == "shadow") + "Shadow", "shades", path, "no" if shade == "shadow" else "shadow")))
+        out.append(switch(act(mark(shade == "outline") + "Outline", "shades", path, "no" if shade == "outline" else "outline")))
         if conf_get(path, "font"):
             out.append(sub("Font", "font"))
         out.append(sub("Colors", "colors"))
@@ -794,7 +813,7 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
             out.append(sub("Logo", "badge"))
         out += ["^sep(Actions)", act("Edit " + title, "edit", path) + ",document-edit", act("Reload " + title, "reload", path),
                 act("Stop " + title, "stop", path), act("Open conky manager", "manager")]
-    return "\n".join(out) + "\n"
+    return "\n".join(map(stay, out)) + "\n"
 
 
 def apply_action(argv: list[str]) -> None:

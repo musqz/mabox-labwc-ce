@@ -4,6 +4,7 @@ import shlex
 import subprocess
 import sys
 import threading
+from dataclasses import replace
 
 import cairo
 import gi
@@ -46,6 +47,21 @@ def set_label(label: Gtk.Label, text: str) -> None:
         label.set_markup(text)
     else:
         label.set_text(text)
+
+
+def switch_state(it: Item) -> tuple[bool | None, str]:
+    """The state a leading ◉/○ or ☑/☐ mark stands for, drawn as a switch, and the text without the mark."""
+    if it.desc[:2] in ("◉ ", "○ ", "☑ ", "☐ "):
+        return it.desc[0] in "◉☑", it.desc[1:].lstrip()
+    return None, it.desc
+
+
+def banner_pixbuf(it: Item, width: int) -> GdkPixbuf.Pixbuf:
+    """The picture of a banner at the width of the menu; with fit=1 it is never enlarged and at most 16:9 tall."""
+    if not re.search(r"\bfit=1\b", it.meta):
+        return GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, width, -1, True)
+    info = GdkPixbuf.Pixbuf.get_file_info(it.icon)
+    return GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, min(width, info[1]), min(width * 9 // 16, info[2]), True)
 
 
 class Column:
@@ -91,9 +107,11 @@ def search_sections(menus: dict[str, list[Item]], query: str, skip=()) -> list[t
         for it in items:
             if it.kind == "sep":
                 section = label_text(it.desc).lower()
-            elif it.kind == "item" and it.cmd and (it.desc, it.cmd) not in seen \
+                continue
+            cmd = it.cmd or (it.workdir if "toggle=1" in it.meta else "")  # a switch on a submenu row
+            if it.kind == "item" and cmd and (it.desc, cmd) not in seen \
                     and (query in label_text(it.desc).lower() or (context and (query in parents.get(tag, "") or query in section))):
-                seen.add((it.desc, it.cmd))
+                seen.add((it.desc, cmd))
                 rows.append(it)
         if rows:
             out.append((tag, rows))
@@ -107,7 +125,7 @@ def section_path(menus: dict[str, list[Item]], tag: str) -> str:
         entry = next(((t, it) for t, items in menus.items() for it in items if (it.submenu or ("pipe:" + it.pipe if it.pipe else "")) == tag), None)
         if not entry or entry[0] in seen:
             break
-        names.append(label_text(entry[1].desc))
+        names.append(label_text(switch_state(entry[1])[1]))
         tag = entry[0]
         seen.add(tag)
     return " › ".join(reversed(names))
@@ -225,13 +243,16 @@ class MenuWindow(Gtk.Window):
         head = next((i for i in self.menus.get(self.tag0, []) if self.is_header(i)), None)
         if not head and self.tag0 != ROOT:  # the panel reopened on a submenu keeps its title
             head = next((i for i in self.menus.get(ROOT, []) if self.is_header(i) and "title=1" in i.meta), None)
+            name = section_path(self.menus, self.tag0).split(" › ")[-1]
+            if head and name:  # named after the submenu, not after the whole panel
+                head = replace(head, desc=name)
         if head:  # a header row sits above the search field, outside the list
             try:
                 if re.search(r"\btitle=1\b", head.meta):
                     widget = self.title_widget(head)
                 else:
                     width = self.cols[0].width - 2 * (num(self.cfg, "menu_border") + num(self.cfg, "menu_padding_left"))
-                    widget = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(head.icon, width, -1, True))
+                    widget = Gtk.Image.new_from_pixbuf(banner_pixbuf(head, width))
             except Exception:
                 return
             if self.head_widget:
@@ -261,7 +282,8 @@ class MenuWindow(Gtk.Window):
 
     def schedule_refresh(self) -> None:
         """After a refresh=1 command: build the menu again, twice, since a player needs a moment to show its new state."""
-        if self.reload:
+        # a menu from files has nothing to reload, but its ^pipe() flyouts show settings
+        if self.reload or any(col.tag.startswith("pipe:") for col in self.cols):
             for ms in (700, 2500):
                 GLib.timeout_add(ms, self.refresh)
 
@@ -276,7 +298,7 @@ class MenuWindow(Gtk.Window):
     def _refresh_job(self) -> None:
         open_pipes = [col.tag for col in self.cols if col.tag.startswith("pipe:") and col.tag not in self.searches]
         try:
-            new = self.reload()
+            new = self.reload() if self.reload else {t: m for t, m in self.menus.items() if not t.startswith("pipe:") or t in self.searches}
             for tag in open_pipes:  # an open ^pipe() flyout is run again: its rows may point at things that moved
                 new[tag] = run_pipe(tag[5:])
         except Exception:
@@ -314,7 +336,7 @@ class MenuWindow(Gtk.Window):
                 n = n if n is not None else index if index < len(col.rows) else None  # a Pause row that became Play stays put
                 if n is not None:
                     col.list.select_row(col.list.get_row_at_index(n))
-        self.layout()
+        GLib.idle_add(self.layout)  # once the new rows are allocated: a flyout sits beside its row
         return False
 
     @staticmethod
@@ -433,8 +455,9 @@ class MenuWindow(Gtk.Window):
                 plain = True  # banners are scaled to menu_width
             elif it.desc:  # also a thumbnail whose image is missing: it shows its name
                 plain = True
-                extra = (icon + 8 if icon else 0) + (20 if it.submenu else 0)
-                need = max(need, self.text_width(label_text(it.desc), family, size, False) + extra + chrome)
+                on, desc = switch_state(it)
+                extra = (icon + 8 if icon else 0) + (20 if it.submenu and on is None else 0) + (0 if on is None else 74)
+                need = max(need, self.text_width(label_text(desc), family, size, False) + extra + chrome)
         if thumb and not plain:  # a list of thumbnails is as wide as its widest image
             return min(max(need, thumb), max(base, MAX_GROW))
         return min(max(base, need, thumb), max(base, MAX_GROW))
@@ -665,7 +688,7 @@ class MenuWindow(Gtk.Window):
         else:
             try:
                 edge = num(self.cfg, "menu_border")
-                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(it.icon, max(1, width - 2 * edge), -1, True)
+                pix = banner_pixbuf(it, max(1, width - 2 * edge))
                 frame = Gtk.Box(halign=Gtk.Align.CENTER)
                 frame.get_style_context().add_class("bannerframe")
                 frame.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 0)
@@ -734,14 +757,36 @@ class MenuWindow(Gtk.Window):
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
                 box.get_children()[0].set_size_request(size, size)
+        on, desc = switch_state(it)
         if self.is_thumb(it) and icon is not None:
             row.set_tooltip_text(label_text(it.desc))  # the name is still searchable
         else:
             label = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
-            set_label(label, it.desc)
+            set_label(label, desc)
             box.pack_start(label, True, True, 0)
-        if it.submenu:
-            box.pack_end(Gtk.Label(label="▸"), False, False, 0)
+        if on is not None:  # drawn, not a Gtk.Switch: the row takes the click and the colors stay the menu's
+            switch = Gtk.Box(valign=Gtk.Align.CENTER)
+            switch.get_style_context().add_class("switch")
+            knob = Gtk.Box()
+            knob.get_style_context().add_class("knob")
+            if on:
+                switch.get_style_context().add_class("on")
+                switch.pack_end(knob, False, False, 0)
+            else:
+                switch.pack_start(knob, False, False, 0)
+        if on is not None or it.submenu:
+            arrow = Gtk.Label(label="▸")
+            arrow.set_opacity(1 if it.submenu else 0)  # an empty slot keeps the switches in one column
+            box.pack_end(arrow, False, False, 0)
+        if on is not None:
+            if it.submenu and it.workdir and "toggle=1" in it.meta:  # the row opens the options, the switch has its own command
+                target = Gtk.EventBox(visible_window=False)
+                target.add(switch)
+                target.connect("button-press-event", lambda *_: True)  # not a click on the row
+                target.connect("button-release-event", self.on_switch, it)
+                box.pack_end(target, False, False, 0)
+            else:
+                box.pack_end(switch, False, False, 0)
         if re.search(r"\bbutton=1\b", it.meta):  # a main action: framed, icon and label centered
             row.get_style_context().add_class("button")
             box.set_halign(Gtk.Align.CENTER)
@@ -837,6 +882,16 @@ class MenuWindow(Gtk.Window):
             if not re.search(r"\bkeep=1\b", it.meta):  # keep=1 leaves the menu open for the next action
                 self.close_menu()
 
+    def flip(self, it: Item) -> None:
+        """Run the toggle command of a switch on a submenu row; it sits in the workdir field."""
+        self.run(Item(cmd=it.workdir))
+        self.close_menu()
+
+    def on_switch(self, _w, ev, it: Item) -> bool:
+        if ev.button == 1:
+            self.flip(it)
+        return True
+
     def close_level(self) -> bool:
         """Close the active flyout, or clear the search; False when nothing is left to close."""
         if self.active > 0:
@@ -903,6 +958,12 @@ class MenuWindow(Gtk.Window):
         elif key == "Escape":
             if not self.close_level():
                 self.close_menu()
+        elif key == "space" and sel and not self.entry.get_text() and switch_state(col.rows[sel.get_index()])[0] is not None:
+            it = col.rows[sel.get_index()]
+            if it.submenu and "toggle=1" in it.meta:
+                self.flip(it)
+            else:
+                self.on_activate(self.active, sel.get_index())
         elif key in ("Return", "KP_Enter") and sel:
             self.on_activate(self.active, sel.get_index())
         elif key == "Right" and sel and col.rows[sel.get_index()].submenu:

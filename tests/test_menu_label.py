@@ -102,5 +102,12 @@ Two,cmd two,x
         self.assertEqual([r.desc for r in search_rows_grouped(parse(text), "term")], ["Terminal"])
 
 
+class SwitchSearchTest(unittest.TestCase):
+    def test_a_switch_on_a_submenu_row_is_found_and_leaves_its_mark_out_of_the_path(self):
+        menus = parse("^tag(colors)\n◉ Slideshow,^checkout(slideshow),x,toggle-it,toggle=1\n^tag(slideshow)\n10 sec,y\n")
+        self.assertEqual([it.workdir for _, rows in search_sections(menus, "slideshow") for it in rows if it.workdir], ["toggle-it"])
+        self.assertEqual(section_path(menus, "slideshow"), "Slideshow")
+
+
 if __name__ == "__main__":
     unittest.main()

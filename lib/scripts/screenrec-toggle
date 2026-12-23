@@ -43,13 +43,13 @@ done
 [[ $container == mp4 || $container == mkv ]] || { echo "container: mp4 or mkv" >&2; exit 2; }
 [[ -z $fps || $fps =~ ^[0-9]+$ ]] || { echo "fps must be a number" >&2; exit 2; }
 
-# auto: SCREENSHOT_OUTPUT, the only enabled monitor, or a click on one of several (slurp -o)
+# auto: SCREENSHOT_OUTPUT, the only enabled monitor, or a click on one of several (slurp -o -r)
 slurp_args=()
 if [[ $output == auto ]]; then
     output=${SCREENSHOT_OUTPUT:-}
     if [[ -z $output ]]; then
         outs=$(wlr-randr | awk '/^[^ ]/{n=$1} /Enabled: yes/{print n}')
-        if [[ -n $outs && $(grep -c . <<< "$outs") -eq 1 ]]; then output=$outs; else slurp_args=(-o); fi
+        if [[ -n $outs && $(grep -c . <<< "$outs") -eq 1 ]]; then output=$outs; else slurp_args=(-o -r); fi
     fi
 fi
 args=()

@@ -398,7 +398,7 @@ def menu():
     fav = next((n for n, f in enumerate(lists) if os.path.basename(f).lower() == "favourites.m3u"), None)
     out.append("^sep(Listen)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
-    out.append("%s Repeat song,mbwl-music repeat,media-playlist-repeat" % ("◉" if os.path.exists(REPEAT) else "○"))
+    out.append("%s Repeat song,mbwl-music repeat,media-playlist-repeat,,toggle=1 keep=1 refresh=1" % ("◉" if os.path.exists(REPEAT) else "○"))
     out.append("^sep(Playlists)")
     if recent:
         out.append("Recent,^checkout(recent),folder")
@@ -479,7 +479,7 @@ def menu():
     if left:
         out.append("Cancel,mbwl-music sleep off")
     out.append("^tag(tools)")
-    out.append("Play on: %s,mbwl-music play-on,media-skip-forward" % ("on" if play_on() else "off"))
+    out.append("%s Play on,mbwl-music play-on,media-skip-forward,,toggle=1 keep=1 refresh=1" % ("◉" if play_on() else "○"))
     out.append("Jump step: %ds,^checkout(step),folder" % jump_step())
     out.append("^tag(step)")
     for n in STEPS:

@@ -221,9 +221,9 @@ class WriteTest(unittest.TestCase):
         self.assertIn("custom/capture", b["modules-right"])
         c = b["custom/capture"]
         self.assertEqual(c["exec"], "mbwl-capture status")
-        self.assertIn("mbwl-capture menu shot", c["on-click"])
-        self.assertIn("mbwl-capture menu rec", c["on-click-right"])
-        self.assertEqual(c["on-click-middle"], "mbwl-shot save area")
+        self.assertEqual(c["on-click"], "mbwl-capture click")
+        self.assertEqual(c["on-click-right"], "mbwl-capture click right")
+        self.assertEqual(c["on-click-middle"], "mbwl-capture click middle")
         self.assertNotIn("custom/capture", self.bars(capture="false")[0])
 
     def test_updates_button(self):
@@ -244,7 +244,9 @@ class WriteTest(unittest.TestCase):
             self.assertNotIn(name, b)
         self.assertEqual(b["custom/power"]["format"], "\U000F0425")
         self.assertEqual(b["custom/power"]["on-click"], "mbwl-exit")
-        self.assertIn("mbwl-capture menu shot", b["custom/captureicon"]["on-click"])
+        self.assertEqual(b["custom/captureicon"]["on-click"], "mbwl-capture click")
+        self.assertEqual(b["custom/captureicon"]["exec"], "mbwl-capture status glyph")
+        self.assertNotIn("custom/capture", b)
 
     def test_theme_buttons_and_missing_font(self):
         with mock.patch.object(bar, "glyphs_available", return_value=True):
@@ -256,6 +258,23 @@ class WriteTest(unittest.TestCase):
 
     def test_tray_icon_size(self):
         self.assertEqual(self.bars(tray_icon_size="28")[0]["tray"]["icon-size"], 28)
+
+    def test_tray_icons_follow_the_solar_theme(self):
+        with mock.patch.object(bar, "icon_file", side_effect=lambda name, size: "" if name == "com.stremio.Stremio" else name):
+            with mock.patch.object(bar, "theme_name", return_value="BeautySolar"):
+                icons = self.bars()[0]["tray"]["icons"]
+            with mock.patch.object(bar, "theme_name", return_value="Papirus"):
+                self.assertNotIn("icons", self.bars()[0]["tray"])
+        self.assertEqual(icons["Enpass"], "enpass")
+        self.assertNotIn("com.stremio.Stremio", icons)
+
+    def test_hidden_tray_icons(self):
+        self.assertEqual(self.bars(tray_hidden="Vorta")[0]["tray"]["icons"]["Vorta"], False)
+        with mock.patch.object(bar, "tray_items", return_value=["nm-applet", "Vorta", "bad,id"]):
+            menu = bar.tray_menu(dict(bar.DEFAULTS, tray_hidden="Vorta,caffeine")).splitlines()
+        self.assertEqual([line.split(",")[0] for line in menu], ["○ caffeine", "◉ nm-applet", "○ Vorta"])
+        with self.assertRaises(SystemExit):
+            bar.check("tray_hidden", "a*")
 
     def test_wallpaper_size(self):
         size = lambda **kw: self.bars(wallpaper="true", **kw)[0]["image#wallpaper"]["size"]

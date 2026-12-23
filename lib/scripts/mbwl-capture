@@ -6,7 +6,8 @@
 #   mbwl-capture open KIND              open an output folder (shot rec iv gif)
 #   mbwl-capture timer TARGET           ask for the seconds, then take the screenshot
 #   mbwl-capture every                  ask for the seconds between interval shots
-#   mbwl-capture status                 one JSON line for the bar: recording or interval shots running
+#   mbwl-capture status [glyph]         one JSON line for the bar: recording or interval shots running
+#   mbwl-capture click [middle|right]   stop what runs, else the screenshot menu, an area shot or the recording menu
 # Open a menu with: mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot'
 set -euo pipefail
 
@@ -28,6 +29,8 @@ kind_of() { case $1 in shot_dir) echo shot ;; rec_dir) echo rec ;; iv_dir) echo 
 
 recording() { [[ -d $run/mbwl-screenrec ]] && kill -0 "$(<"$run/mbwl-screenrec/pid")" 2>/dev/null; }
 shooting() { [[ -f $run/mbwl-shots-interval.pid ]] && grep -qa mbwl-shots-interval "/proc/$(<"$run/mbwl-shots-interval.pid")/cmdline" 2>/dev/null; }
+
+reopen() { exec mbwl-menu --at-pointer --csv-cmd "mbwl-capture menu $1"; }
 
 seconds() {
     local n
@@ -52,40 +55,62 @@ case ${1-} in
     folder)
         kind=$(kind_of "${2-}") || { echo "folder: shot_dir, rec_dir, iv_dir or gif_dir" >&2; exit 2; }
         if [[ ${3-} == --default ]]; then save "$2"; exit 0; fi
-        d=$(yad --file --directory --center --width=700 --height=450 --title="Folder" --filename="$(mbwl-capture-dir "$kind")/") || exit 0
-        save "$2" "$d"
-        exit 0 ;;
+        view=$kind
+        [[ $kind != gif ]] || view=iv
+        d=$(yad --file --directory --center --width=700 --height=450 --title="Folder" --filename="$(mbwl-capture-dir "$kind")/") && save "$2" "$d"
+        reopen "$view" ;;
     open)
         d=$(mbwl-capture-dir "${2:?kind}")
         mkdir -p "$d"
-        exec xdg-open "$d" ;;
+        setsid -f xdg-open "$d" >/dev/null 2>&1
+        # a minimized file manager takes the folder without coming up
+        app=$(xdg-mime query default inode/directory) || app=
+        sleep 0.5
+        [[ -z $app ]] || wlrctl toplevel focus "app_id:${app%.desktop}" >/dev/null 2>&1 || true
+        exit 0 ;;
     timer)
         n=$(seconds "Screenshot after" 5) || exit 0
         # shellcheck disable=SC2086  # TARGET is "save screen", "save area" ...
         exec mbwl-shot --delay "$n" ${2:?target} ;;
     every)
-        n=$(seconds "Time between interval shots" "$(setting interval 5)") || exit 0
-        save interval "$n"
-        exit 0 ;;
+        n=$(seconds "Time between interval shots" "$(setting interval 5)") && save interval "$n"
+        reopen iv ;;
+    click)
+        # the camera button of the bar: while something runs, any mouse button stops it
+        if recording || shooting || pgrep -x wl-screenrec >/dev/null; then exec capture-stop; fi
+        case ${2:-left} in
+            middle) exec mbwl-shot save area ;;
+            right) exec mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu rec' ;;
+            *) exec mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot' ;;
+        esac ;;
     status)
+        # "status glyph" is the camera button itself (red through the class while running), else a dot beside an image button
+        idle='' busy='●'
+        [[ ${2-} != glyph ]] || { idle=$(printf '\xf3\xb0\x84\x80'); busy=$idle; }
         if recording || pgrep -x wl-screenrec >/dev/null; then
-            echo '{"text":"●","class":"recording","tooltip":"Recording; L: screenshot  M: area  R: record"}'
+            printf '{"text":"%s","class":"recording","tooltip":"Recording; click to stop"}\n' "$busy"
         elif shooting; then
-            echo '{"text":"●","class":"recording","tooltip":"Interval screenshots; L: screenshot  M: area  R: record"}'
+            printf '{"text":"%s","class":"recording","tooltip":"Interval screenshots; click to stop"}\n' "$busy"
         else
-            echo '{"text":"","class":"idle","tooltip":"L: screenshot  M: area  R: record"}'
+            printf '{"text":"%s","class":"idle","tooltip":"L: screenshot  M: area  R: record"}\n' "$idle"
         fi
         exit 0 ;;
     menu) view=${2:-shot} ;;
-    *) sed -n '2,11p' "$0" | sed 's/^# \?//' >&2; exit 2 ;;
+    *) sed -n '2,12p' "$0" | sed 's/^# \?//' >&2; exit 2 ;;
 esac
 arg=${3-}
 
 # Menu output. Fields split on commas, so names with a comma or "~" are skipped.
 item() { printf '%s,%s,%s,%s,%s\n' "$1" "$2" "${3-}" "${4-}" "${5-}"; }
 sub() { item "$1" "^pipe(mbwl-capture menu $2)" "${3:-folder}"; }
-# subfolder LABEL KEY: a submenu; the current path is its first line
-subfolder() { sub "$1" "folder $2" folder-open; }
+# subfolder LABEL KEY: a row that opens the folder and a submenu to change it
+subfolder() {
+    local name=${1,}
+    item "Open $name" "mbwl-capture open $(kind_of "$2")" folder-open
+    sub "Change $name" "folder $2" document-edit
+}
+# a setting keeps the menu open and builds it again
+stay='keep=1 refresh=1'
 # choice KEY CURRENT value:label...
 choice() {
     local key=$1 current=$2 c v m
@@ -93,7 +118,7 @@ choice() {
     for c in "$@"; do
         v=${c%%:*}
         [[ $v == "$current" ]] && m='◉ ' || m='○ '
-        item "$m${c#*:}" "mbwl-capture set $key $v"
+        item "$m${c#*:}" "mbwl-capture set $key $v" "" "" "$stay"
     done
 }
 quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
@@ -114,7 +139,7 @@ thumb() {
         make_thumb() {
             case ${1##*.} in
                 mp4|mkv) ffmpeg -loglevel error -y -i "$1" -frames:v 1 -vf "scale=$2:-1" "$3" </dev/null ;;
-                *) magick "$1[0]" -thumbnail "${2}x$2" "png:$3" ;;
+                *) magick "$1[0]" -thumbnail "${2}x$2>" "png:$3" ;;
             esac 2>/dev/null && mv "$3" "$out" || rm -f "$3"
         }
         export -f make_thumb
@@ -164,9 +189,10 @@ recent() {
 folder_menu() {
     local key=$1
     echo "^sep($(tilde "$(mbwl-capture-dir "$(kind_of "$key")")"))"
-    item "Open" "mbwl-capture open $(kind_of "$key")"
+    # the interval menu has no open row of its own
+    [[ $key != iv_dir && $key != gif_dir ]] || item "Open" "mbwl-capture open $(kind_of "$key")" folder-open
     item "Choose..." "mbwl-capture folder $key"
-    [[ -z $(setting "$key" '') ]] || item "Use the default" "mbwl-capture folder $key --default"
+    [[ -z $(setting "$key" '') ]] || item "Use the default" "mbwl-capture folder $key --default" "" "" "$stay"
 }
 
 case $view in
@@ -183,16 +209,14 @@ case $view in
         echo '^sep(Options)'
         sub "Timer" "timer" appointment-soon
         if [[ $(setting annotate off) == on ]]; then
-            item "◉ Annotate screenshots" "mbwl-capture set annotate off" draw-freehand
+            item "◉ Annotate screenshots" "mbwl-capture set annotate off" draw-freehand "" "$stay"
         else
-            item "○ Annotate screenshots" "mbwl-capture set annotate on" draw-freehand
+            item "○ Annotate screenshots" "mbwl-capture set annotate on" draw-freehand "" "$stay"
         fi
         sub "Format ($(setting shot_format png))" format
         echo '^sep(Files)'
         [[ -z $(find "$(mbwl-capture-dir shot)" -maxdepth 1 -type f -print -quit 2>/dev/null) ]] || sub "Recent" "recent shot"
-        subfolder "Folder" shot_dir
-        echo '^sep(Recording)'
-        item "Screen recording..." "^pipe(mbwl-capture menu rec)" media-record ;;
+        subfolder "Folder" shot_dir ;;
     oneshot)
         for o in "${outputs[@]}"; do item "$o" "mbwl-shot save output $o"; done
         item "Click a screen" "mbwl-shot save output" ;;
@@ -235,18 +259,21 @@ case $view in
         interval=$(setting interval 5)
         count=$(mbwl-shots-interval -n 2>/dev/null) || count=0
         if ! shooting; then
-            item "Start: screen, every ${interval}s" "mbwl-shots-interval -o auto $interval" media-playback-start
-            item "Start: area, every ${interval}s" "mbwl-shots-interval -a $interval" transform-crop
+            screen="Start: screen"
+            [[ -n ${SCREENSHOT_OUTPUT-} ]] || (( ${#outputs[@]} < 2 )) || screen="Click screen:"
+            item "$screen every ${interval} sec" "mbwl-shots-interval -o auto $interval" media-playback-start
+            item "Start: area every ${interval} sec" "mbwl-shots-interval -a $interval" transform-crop
             item "Seconds between shots..." "mbwl-capture every" appointment-soon
-            echo '^sep()'
+        else
+            item "Stop interval shots ($count)" "mbwl-shots-interval -s" media-playback-stop
         fi
-        item "Make a GIF ($count images)" "mbwl-gifmaker -s $(setting gif_size 1280)" image-x-generic
+        item "Make a GIF ($count images)" "mbwl-gifmaker -s $(setting gif_size 1280)" image-x-generic "" button=1
         sub "GIF size ($(setting gif_size 1280))" gifsize zoom-fit-best
+        echo '^sep(Folders)'
         sub "Recent GIFs" "recent gif" image-x-generic
         if (( count > 0 )) && ! shooting; then sub "Clean images ($count)" clean user-trash; fi
-        echo '^sep()'
-        subfolder "Image folder" iv_dir
-        subfolder "GIF folder" gif_dir ;;
+        sub "Image folder" "folder iv_dir" folder
+        sub "GIF folder" "folder gif_dir" folder ;;
     rec)
         banner=$(header rec mp4 mkv)
         [[ -n $banner ]] && echo "$banner" || echo '^sep(Record)'
@@ -272,7 +299,6 @@ case $view in
         sub "Recent recordings" "recent rec"
         subfolder "Recording folder" rec_dir
         echo '^sep(More)'
-        sub "Interval and GIF" iv office-calendar
-        sub "Screenshot..." shot camera-photo ;;
+        sub "Interval and GIF" iv office-calendar ;;
     *) echo "menu: unknown view $view" >&2; exit 2 ;;
 esac

@@ -6,6 +6,8 @@ usage: mbwl-bar status
            (capsules, blocks, dividers and islands: one at a time; set can combine them)
        mbwl-bar set KEY=VALUE...
        mbwl-bar ask clock_format   ask for the clock format in a dialog
+       mbwl-bar trayicon ID        hide or show the tray icon of one app
+       mbwl-bar --tray-icons       the tray apps as csv lines for the settings panel
        mbwl-bar --fonts            the fonts for the clock as csv lines for the settings panel
        mbwl-bar reload     rebuild the bar, for instance after editing launchers.csv
        mbwl-bar restart    rebuild the bar and start waybar anew (workspace buttons, icons)
@@ -21,7 +23,7 @@ Keys: capsules true|false (every button group as a pill), blocks true|false (fla
       font (bar font family, empty = Noto Sans), dividers true|false (lines between the groups), islands true|false (left and right side as two
       rounded bars), border_color theme|text, block_colors theme|multi (with blocks: a solid color per module),
       pager_label name|icon|dot|numdot (workspace buttons; names and icons: mbwl-workspaces),
-      tray_icon_size 12-96 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the whole button up to 96 px, ignores scale),
+      tray_hidden (ids of tray apps without an icon, comma separated), tray_icon_size 12-96 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the whole button up to 96 px, ignores scale),
       wallpaper_border white|bluegrey (frame of the wallpaper thumbnail),
       icons glyph|theme (capture, updates and power buttons: Symbols Nerd Font glyphs in the bar colors, or icons from the icon theme; glyph needs ttf-nerd-fonts-symbols),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
@@ -42,6 +44,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import mbwl_barpreset as presets  # noqa: E402
@@ -52,7 +55,7 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "volume": "true", "music": "false", "music_time": "false", "capture": "true", "updates": "true", "icons": "glyph", "capsules": "false", "blocks": "true", "capsule_radius": "20", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "100", "margin": "0", "floating": "false",
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_hidden": "", "volume": "true", "music": "false", "music_time": "false", "capture": "true", "updates": "true", "icons": "glyph", "capsules": "false", "blocks": "true", "capsule_radius": "20", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "100", "margin": "0", "floating": "false",
             "thickness": "30", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.6", "output": "*",
             "layer": "top", "border_width": "0", "widget_spacing": "1", "task_text": "true", "task_width": "120", "music_width": "40",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "numdot", **presets.LOOK}
@@ -102,6 +105,73 @@ def icon_file(name: str, size: int) -> str:
         return info.get_filename() or "" if info else ""
     except (ImportError, ValueError):
         return ""
+
+
+# tray apps that send their own picture or an icon name BeautySolar lacks (PIA shows its state in the picture): StatusNotifier id -> theme icon
+SOLAR_TRAY = {"Enpass": "enpass", "com.stremio.Stremio": "com.stremio.Stremio"}
+
+
+def theme_name() -> str:
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+        settings = Gtk.Settings.get_default()
+        return settings.get_property("gtk-icon-theme-name") if settings else ""
+    except (ImportError, ValueError):
+        return ""
+
+
+def tray_icons(size: int) -> dict[str, str | bool]:
+    if theme_name() != "BeautySolar":
+        return {}
+    return {app: name for app, name in SOLAR_TRAY.items() if icon_file(name, size)}
+
+
+# ids go into menu lines, shell commands and waybar keys, where * and ? are wildcards
+TRAY_ID = re.compile(r"[A-Za-z0-9 _.:-]+")
+
+
+def tray_hidden(cfg: dict[str, str]) -> list[str]:
+    return [i for i in cfg["tray_hidden"].split(",") if i]
+
+
+def tray_items() -> list[str]:
+    """Ids of the icons that apps have in the tray now."""
+    def prop(service: str, path: str, interface: str, name: str):
+        cmd = ["busctl", "--user", "--json=short", "--timeout=1", "get-property", service, path, interface, name]
+        return json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=5).stdout)["data"]
+
+    watcher = "org.kde.StatusNotifierWatcher"
+    try:
+        registered = prop(watcher, "/StatusNotifierWatcher", watcher, "RegisteredStatusNotifierItems")
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return []
+    def item_id(item: str) -> str:
+        service, sep, path = item.partition("/")
+        try:
+            return prop(service, sep + path or "/StatusNotifierItem", "org.kde.StatusNotifierItem", "Id")
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            return ""  # the app quit
+
+    with ThreadPoolExecutor() as pool:  # a hung app costs its timeout once, not once per app
+        return [i for i in pool.map(item_id, registered) if i]
+
+
+def wait_for_tray(count: int) -> None:
+    """A reloading waybar takes the tray watcher down; the settings panel lists the apps right after."""
+    time.sleep(0.3)
+    for _ in range(20):
+        if len(tray_items()) >= count:
+            break
+        time.sleep(0.1)
+
+
+def tray_menu(cfg: dict[str, str]) -> str:
+    """csv of the tray apps; a hidden one stays listed when it is not running."""
+    hidden = tray_hidden(cfg)
+    ids = sorted({i for i in [*tray_items(), *hidden] if TRAY_ID.fullmatch(i)}, key=str.lower)
+    return "".join(f'{"○" if i in hidden else "◉"} {i},mbwl-settings --do "mbwl-bar trayicon \'{i}\'" --tag trayicons,preferences-system-notifications,,toggle=1\n' for i in ids) or "No tray icons,true,dialog-information\n"
 
 
 def launcher_modules(size: int) -> dict[str, dict]:
@@ -211,7 +281,10 @@ def check(key: str, val: str) -> str:
             ok = False
         if not ok:
             sys.exit(f"mbwl-bar: {key} must be {'a whole ' if key in INTEGERS else 'a '}number from {lo} to {hi}")
-    if key == "output":
+    if key == "tray_hidden":
+        if not all(TRAY_ID.fullmatch(i) for i in val.split(",") if i):
+            sys.exit("mbwl-bar: tray_hidden must be tray app ids separated by commas")
+    elif key == "output":
         if val != "*" and not re.fullmatch(r"[A-Za-z0-9_.-]+", val):
             sys.exit("mbwl-bar: output must be * or a name from `wlr-randr`, e.g. HDMI-A-2")
     elif key == "clock_format":
@@ -291,13 +364,14 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
                                      "on-scroll-up": "mbwl-music next", "on-scroll-down": "mbwl-music prev"}
     # the capture button sits left of the monitors; later quick-action buttons go here too
     if cfg["capture"] == "true":
-        clicks = {"on-click": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu shot'", "on-click-middle": "mbwl-shot save area",
-                  "on-click-right": "mbwl-menu --at-pointer --csv-cmd 'mbwl-capture menu rec'"}
+        clicks = {"on-click": "mbwl-capture click", "on-click-middle": "mbwl-capture click middle",
+                  "on-click-right": "mbwl-capture click right"}
         if glyph:
-            right["custom/captureicon"] = glyph_module("capture", "L: screenshot  M: area  R: record", **clicks)
+            # one module: the camera turns red while something runs
+            right["custom/captureicon"] = {"exec": "mbwl-capture status glyph", "interval": 2, "return-type": "json", **clicks}
         else:
             right["image#capture"] = {"path": icon_file("camera-photo", icon), "size": icon, "tooltip-format": "L: screenshot  M: area  R: record", **clicks}
-        right["custom/capture"] = {"exec": "mbwl-capture status", "interval": 2, "return-type": "json", "tooltip": False, **clicks}
+            right["custom/capture"] = {"exec": "mbwl-capture status", "interval": 2, "return-type": "json", "tooltip": False, **clicks}
     if cfg["updates"] == "true":
         clicks = {"on-click": "mbwl-menu --at-pointer --csv-cmd 'mbwl-updates --menu bar'", "on-click-right": "mbwl-updates check"}
         if not glyph:
@@ -307,6 +381,9 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
     right.update(hw)
     if cfg["tray"] == "true":
         right["tray"] = {"icon-size": int(cfg["tray_icon_size"]), "spacing": 4}
+        icons = {**tray_icons(int(cfg["tray_icon_size"])), **dict.fromkeys(tray_hidden(cfg), False)}
+        if icons:
+            right["tray"]["icons"] = icons
     if cfg["volume"] == "true":
         # scroll and middle click go through mbwl-volume, so the wob bar shows the change
         right["wireplumber"] = {"format": "♪ {volume}%", "format-muted": "♪ ×", "tooltip-format": "{node_name}",
@@ -352,7 +429,9 @@ def write(cfg: dict[str, str], reload: bool) -> None:
         fh.write("\n")
     subprocess.run([os.path.join(HERE, "mbwl-colors"), "refresh"], check=False)
     if reload and os.environ.get("WAYLAND_DISPLAY"):
+        running = len(tray_items())
         subprocess.run(["pkill", "-USR2", "-x", "waybar"], check=False)
+        wait_for_tray(running)
 
 
 def _environ(pid: str) -> bytes:
@@ -555,6 +634,13 @@ def main(argv: list[str]) -> None:
                 main(["set", f"clock_format={out}", *(["--no-reload"] if not reload else [])])
             except SystemExit as exc:
                 subprocess.run(["yad", "--image=dialog-error", "--title=Clock", f"--text={exc.code}", "--button=OK:0"], check=False)
+    elif cmd == "--tray-icons":
+        print(tray_menu(cfg), end="")
+    elif cmd == "trayicon" and len(args) == 2 and args[1] and "," not in args[1]:
+        hidden = tray_hidden(cfg)
+        hidden.remove(args[1]) if args[1] in hidden else hidden.append(args[1])
+        cfg["tray_hidden"] = check("tray_hidden", ",".join(hidden))
+        write(cfg, reload)
     elif cmd == "restore":
         write(cfg, False)
     elif cmd == "reload":
