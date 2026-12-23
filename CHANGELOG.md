@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Add `mbwl-version`: versions, system and paths beside the MUS logo, for bug reports and developers.
 
 ## 0.2.0beta5 - 2026-12-23
 - Keep places, wallpaper favorites and thumbnail, music lists and GIF settings in `~/.config/musbox/` instead of `~/.config/mabox/`; copy existing files over once.
