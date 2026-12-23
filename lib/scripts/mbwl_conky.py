@@ -775,7 +775,7 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
             out += ["^sep(Delete)"] + [act(n, "scheme", path, "delete", n) for n in names]
     else:
         out.append(f"^sep({title.capitalize()})")
-        out.append(act("Edit the left click menu", "edit-menu", name))
+        out.append(act("Edit the left click menu", "edit-menu", name) + ",document-edit")
         out.append("^sep()")
         out.append(sub("Position", "position"))
         trans = conf_get(path, "own_window_transparent") == "true"
@@ -792,7 +792,7 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
             out.append(sub(kind.capitalize(), kind))
         if has_badge(path):
             out.append(sub("Logo", "badge"))
-        out += ["^sep(Actions)", act("Edit " + title, "edit", path), act("Reload " + title, "reload", path),
+        out += ["^sep(Actions)", act("Edit " + title, "edit", path) + ",document-edit", act("Reload " + title, "reload", path),
                 act("Stop " + title, "stop", path), act("Open conky manager", "manager")]
     return "\n".join(out) + "\n"
 
