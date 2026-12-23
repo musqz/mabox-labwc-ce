@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 0.2.0beta5 - 2026-12-23
 - Keep places, wallpaper favorites and thumbnail, music lists and GIF settings in `~/.config/musbox/` instead of `~/.config/mabox/`; copy existing files over once.
 - Read screenshot interval settings from `capture.conf` only.
 - Ship the `Musbox` labwc theme and a default `places.csv`.

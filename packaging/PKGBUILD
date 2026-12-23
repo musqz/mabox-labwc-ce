@@ -1,6 +1,6 @@
 # Maintainer: musqz
 pkgname=musbox
-pkgver=0.2.0beta4
+pkgver=0.2.0beta5
 pkgrel=1
 pkgdesc='Labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools'
 arch=('any')
@@ -39,7 +39,7 @@ optdepends=('swaylock-effects: lock screen clock and blurred live screen (replac
             'wdisplays: displays entry in the settings panel')
 install=musbox.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('1f7424d17a1fd0c4198a922deb64d7eedbfb104e3b6ebcc31874984fbafd7db3')
+sha256sums=('SKIP')
 
 package() {
   local root="$srcdir/$pkgname-$pkgver" share="$pkgdir/usr/share/musbox"
