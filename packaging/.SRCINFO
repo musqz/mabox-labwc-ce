@@ -1,6 +1,6 @@
 pkgbase = musbox
 	pkgdesc = Labwc session for Wayland: menu, waybar bar, wallpaper colors, hotkeys and tools
-	pkgver = 0.2.0beta4
+	pkgver = 0.2.0beta5
 	pkgrel = 1
 	url = https://github.com/musqz/musbox
 	install = musbox.install
@@ -48,6 +48,7 @@ pkgbase = musbox
 	optdepends = greetd: the login screen of mbwl-greeter (mbwl-greeter switch)
 	optdepends = polkit: applying the login screen settings
 	optdepends = ttf-nerd-fonts-symbols: glyph icons in the bar and the menus
+	optdepends = ttf-jetbrains-mono-nerd: font of the Frame, Color and Dock bar presets
 	optdepends = notify-send.sh: action buttons in notifications
 	optdepends = firefox: browser entries
 	optdepends = pix: open screenshots from the notification and C-Insert
@@ -70,7 +71,7 @@ pkgbase = musbox
 	optdepends = wob: volume bar (mbwl-volume)
 	optdepends = blueman: bluetooth entry in the settings panel
 	optdepends = wdisplays: displays entry in the settings panel
-	source = musbox-0.2.0beta4.tar.gz::https://github.com/musqz/musbox/archive/refs/tags/v0.2.0beta4.tar.gz
-	sha256sums = 1f7424d17a1fd0c4198a922deb64d7eedbfb104e3b6ebcc31874984fbafd7db3
+	source = musbox-0.2.0beta5.tar.gz::https://github.com/musqz/musbox/archive/refs/tags/v0.2.0beta5.tar.gz
+	sha256sums = SKIP
 
 pkgname = musbox
