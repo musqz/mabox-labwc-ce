@@ -19,9 +19,9 @@ class ColumnOffsetsTest(unittest.TestCase):
 
 
 class SwitchTest(unittest.TestCase):
-    def test_a_toggle_item_turns_its_mark_into_a_switch(self):
-        on, off, plain = parse("◉ Power,x,,,toggle=1\n○ Volume,x,,,toggle=1\n◉ Names,x\n")["root"]
-        self.assertEqual([switch_state(i) for i in (on, off, plain)], [(True, "Power"), (False, "Volume"), (None, "◉ Names")])
+    def test_a_leading_mark_becomes_a_switch(self):
+        on, off, plain = parse("◉ Power,x,,,toggle=1\n☐  Shadow,x\nPlain,x\n")["root"]
+        self.assertEqual([switch_state(i) for i in (on, off, plain)], [(True, "Power"), (False, "Shadow"), (None, "Plain")])
 
 
 if __name__ == "__main__":

@@ -49,8 +49,8 @@ def set_label(label: Gtk.Label, text: str) -> None:
 
 
 def switch_state(it: Item) -> tuple[bool | None, str]:
-    """A toggle=1 item starts with a ◉/○ or ☑/☐ mark: the state of its switch and the text without the mark."""
-    if re.search(r"\btoggle=1\b", it.meta) and it.desc[:1] in ("◉", "○", "☑", "☐"):
+    """The state a leading ◉/○ or ☑/☐ mark stands for, drawn as a switch, and the text without the mark."""
+    if it.desc[:2] in ("◉ ", "○ ", "☑ ", "☐ "):
         return it.desc[0] in "◉☑", it.desc[1:].lstrip()
     return None, it.desc
 
@@ -99,7 +99,7 @@ def search_sections(menus: dict[str, list[Item]], query: str, skip=()) -> list[t
             if it.kind == "sep":
                 section = label_text(it.desc).lower()
                 continue
-            cmd = it.cmd or (it.workdir if switch_state(it)[0] is not None else "")  # a switch on a submenu row
+            cmd = it.cmd or (it.workdir if "toggle=1" in it.meta else "")  # a switch on a submenu row
             if it.kind == "item" and cmd and (it.desc, cmd) not in seen \
                     and (query in label_text(it.desc).lower() or (context and (query in parents.get(tag, "") or query in section))):
                 seen.add((it.desc, cmd))
@@ -767,7 +767,7 @@ class MenuWindow(Gtk.Window):
             arrow.set_opacity(1 if it.submenu else 0)  # an empty slot keeps the switches in one column
             box.pack_end(arrow, False, False, 0)
         if on is not None:
-            if it.submenu and it.workdir:  # the row opens the options, the switch has its own command
+            if it.submenu and it.workdir and "toggle=1" in it.meta:  # the row opens the options, the switch has its own command
                 target = Gtk.EventBox(visible_window=False)
                 target.add(switch)
                 target.connect("button-press-event", lambda *_: True)  # not a click on the row
@@ -948,7 +948,7 @@ class MenuWindow(Gtk.Window):
                 self.close_menu()
         elif key == "space" and sel and not self.entry.get_text() and switch_state(col.rows[sel.get_index()])[0] is not None:
             it = col.rows[sel.get_index()]
-            if it.submenu:
+            if it.submenu and "toggle=1" in it.meta:
                 self.flip(it)
             else:
                 self.on_activate(self.active, sel.get_index())
