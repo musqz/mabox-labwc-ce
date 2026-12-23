@@ -25,6 +25,18 @@ gradient_color_2 = '#fb8d24'
 
 
 class CavaTest(unittest.TestCase):
+    def test_a_saved_theme_in_use_reloads_cava(self):
+        from unittest import mock
+        path = mbwl_cava.new_theme("mine")
+        mbwl_cava.set_key("theme", "'mine'")
+        saves = iter([lambda: os.utime(path, ns=(1, 1)), lambda: None, lambda: None])
+        clock = iter([0, 1, 2, 3, 99])
+        with mock.patch.object(mbwl_cava.time, "monotonic", lambda: next(clock)), \
+             mock.patch.object(mbwl_cava.time, "sleep", lambda _s: next(saves)()), \
+             mock.patch.object(mbwl_cava, "reload") as reload:
+            mbwl_cava.watch_theme("mine", seconds=10)
+        reload.assert_called_once_with()
+
     def test_new_and_delete_theme(self):
         path = mbwl_cava.new_theme("mine")
         self.assertEqual(len(mbwl_cava.theme_colors("mine")), 2)

@@ -8,7 +8,7 @@ usage: mbwl-cavacfg status
        mbwl-cavacfg theme NAME         use a theme from ~/.config/cava/themes
        mbwl-cavacfg --themes           the theme menu as csv for the settings panel
        mbwl-cavacfg theme-new          ask a name, make a theme of the colors in use and open it
-       mbwl-cavacfg theme-edit NAME    open a theme in geany
+       mbwl-cavacfg theme-edit NAME    open a theme in geany; cava reloads it on every save
        mbwl-cavacfg theme-delete NAME  remove a theme after a question
        mbwl-cavacfg stops [STYLE [0|1]]   the bar colors, bottom to top; the desktop colors of a follow style and direction
        mbwl-cavacfg colors             the own gradient, one line per color: #rrggbb and the path of a swatch image
@@ -52,6 +52,10 @@ def theme_menu() -> str:
 
 def edit_theme(path: str) -> None:
     subprocess.Popen(["geany", path], start_new_session=True)
+    name = os.path.basename(path)
+    subprocess.run(["pkill", "-f", "--", f"mbwl-cavacfg theme-watch {re.escape(name)}$"], check=False)  # one watcher per theme
+    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    subprocess.Popen([os.path.realpath(__file__), "theme-watch", name], start_new_session=True, **quiet)
 
 
 def ask_new_theme() -> None:
@@ -99,6 +103,8 @@ def main(argv: list[str]) -> None:
             ask_new_theme()
         elif cmd == "theme-edit" and len(rest) == 1 and rest[0] in mbwl_cava.themes():
             edit_theme(os.path.join(mbwl_cava.THEMES, rest[0]))
+        elif cmd == "theme-watch" and len(rest) == 1:
+            mbwl_cava.watch_theme(rest[0])
         elif cmd == "theme-delete" and len(rest) == 1 and rest[0] in mbwl_cava.themes():
             delete_theme(rest[0])
         elif cmd == "stops":

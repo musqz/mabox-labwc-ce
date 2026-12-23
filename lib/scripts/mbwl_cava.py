@@ -7,6 +7,7 @@ import re
 import shutil
 import struct
 import subprocess
+import time
 import zlib
 
 import mbwl_conf
@@ -164,7 +165,7 @@ def new_theme(name: str) -> str:
         raise ValueError("a theme name has letters, digits, _ . and -")
     cols = stops() or follow_stops()
     cols = (cols * 2)[:max(len(cols), 2)][:MAX_COLORS]
-    body = "[color]\ngradient = 1\ngradient_count = %d\n" % len(cols)
+    body = "[color]\ngradient = 1\n"  # no gradient_count: a color line added by hand counts at once
     body += "".join("gradient_color_%d = '%s'\n" % (i, c) for i, c in enumerate(cols, 1))
     os.makedirs(THEMES, exist_ok=True)
     path = os.path.join(THEMES, name)
@@ -183,6 +184,26 @@ def delete_theme(name: str) -> None:
     if read().get("theme") == name:
         set_key("theme", "'none'", active=False)
         reload()
+
+
+def watch_theme(name: str, seconds: float = 4 * 3600, poll: float = 1) -> None:
+    """Reload cava each time the theme in use is saved; the editor does not tell cava."""
+    path = os.path.join(THEMES, name)
+
+    def saved() -> int:
+        try:
+            return os.stat(path).st_mtime_ns
+        except OSError:
+            return 0
+
+    last, end = saved(), time.monotonic() + seconds
+    while time.monotonic() < end:
+        time.sleep(poll)
+        now = saved()
+        if now and now != last:
+            last = now
+            if read().get("theme") == name:
+                reload()
 
 
 def stops() -> list[str]:
