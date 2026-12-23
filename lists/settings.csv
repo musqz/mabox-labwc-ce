@@ -253,7 +253,6 @@ Show or hide cava,mbwl-settings --do "q-term-toggle cava-transparent mbwl-cava" 
 ^sep(Window)
 Position,^checkout(cavapos),window
 Size,^checkout(cavasize),view-fullscreen
-{cava:flip} Reverse colors,mbwl-settings --do "mbwl-cavacfg flip" --tag cava,object-flip-vertical
 ^sep(Style)
 Bars or waves,^checkout(cavastyle),office-chart-bar
 Shader window,^pipe(mbwl-cavacfg --shaders),video-display
@@ -262,6 +261,7 @@ Shader window,^pipe(mbwl-cavacfg --shaders),video-display
 Desktop colors,^checkout(cavafollow),video-display-desktop
 Theme,^checkout(cavatheme),preferences-desktop-theme
 Own colors,^checkout(cavacolors),preferences-desktop-color
+{cava:flip} Reverse colors,mbwl-settings --do "mbwl-cavacfg flip" --tag cava,object-flip-vertical
 ^sep(Bars)
 Bar width and spacing,^checkout(cavabars),view-list-details
 Framerate and noise,^checkout(cavagen),preferences-system
