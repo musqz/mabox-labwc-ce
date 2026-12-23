@@ -59,7 +59,6 @@ package() {
   install -Dm644 "$root/configs/pipewire/eq.conf" -t "$share/pipewire"
   install -Dm644 "$root"/configs/eq-presets/*.json -t "$share/eq-presets"
   install -Dm644 "$root/configs/greeter/rc.xml" -t "$share/greeter"
-  install -Dm644 "$root"/lists/greeter-profiles/*.conf -t "$share/greeter-profiles"
   install -Dm644 "$root"/lists/lock-themes/*.theme -t "$share/lock-themes"
   install -Dm644 "$root"/configs/bar-presets/*.conf -t "$share/bar-presets"
   install -Dm644 "$root/configs/themes/Musbox/openbox-3/themerc" -t "$pkgdir/usr/share/themes/Musbox/openbox-3"
