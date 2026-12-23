@@ -398,6 +398,7 @@ def menu():
     out.append("^sep(Listen)")
     out.append("Shuffle all,mbwl-music shuffle,media-playlist-shuffle")
     out.append("%s Repeat song,mbwl-music repeat,media-playlist-repeat" % ("◉" if os.path.exists(REPEAT) else "○"))
+    out.append("^sep(Playlists)")
     if recent:
         out.append("Recent,^checkout(recent),folder")
     if fav is not None:
@@ -421,7 +422,7 @@ def menu():
         for n, (_, items) in enumerate(tracks):
             out.append("^tag(cat-%d)" % n)
             out.append("Shuffle category,mbwl-music shuffle %d,media-playlist-shuffle" % n)
-            out.append("^sep()")
+            out.append("^sep(Tracks)")
             for i, (t, u) in enumerate(items):
                 out.append("%s,mbwl-music track %d %d" % (esc(t), n, i))
     if recent:
@@ -438,7 +439,7 @@ def menu():
             out.append("^tag(pl-%d)" % n)
             out.append("Shuffle playlist,mbwl-music list %d shuffle,media-playlist-shuffle" % n)
             out.append("Manage,^checkout(pm-%d),folder" % n)
-            out.append("^sep()")
+            out.append("^sep(Tracks)")
             for i, (t, u) in enumerate(items):
                 out.append("%s,mbwl-music list %d %d" % (esc(t), n, i))
             out.append("^tag(pm-%d)" % n)
@@ -463,7 +464,7 @@ def menu():
             gone = [u for _, u in items if u in dead]
             if gone:
                 out.append("Remove %d dead,mbwl-music remove-dead %d,edit-delete" % (len(gone), n))
-            out.append("^sep()")
+            out.append("^sep(Stations)")
             for i, (t, u) in enumerate(items):
                 out.append("%s%s,mbwl-music station %d %d" % ("✗ " if u in dead else "", esc(t), n, i))
 
