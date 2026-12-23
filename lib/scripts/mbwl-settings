@@ -56,7 +56,7 @@ def render(header_on: bool = True, only: str = "") -> str:
                "updates": lambda: status("mbwl-updates"), "volume": lambda: status("mbwl-volume"), "cava": mbwl_cava.status,
                "colorize": lambda: {t: mbwl_profile.assigned(t) for t in mbwl_profile.TOOLS}}
     wanted = set(loaders) if not only else set(re.findall(r"\{(\w+):", text)) & set(loaders) | {"menu"}
-    blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"),
+    blocks_wanted = {"{updates_menu}\n": lambda: output("mbwl-updates", "--menu"), "{lock_themes}\n": lambda: output("mbwl-lockcfg", "theme", "menu"), "{lock_preview}\n": lambda: output("mbwl-lockcfg", "preview"),
                      "{greeter_profiles}\n": lambda: output("mbwl-greeter", "profile", "menu"), "{greeter_colors}\n": greeter_colors,
                      "{greeter_styles}\n": lambda: output("mbwl-greeter", "styles"),
                      "{cava_title}\n": lambda: cava_title() if header_on else "", "{cava_banner}\n": lambda: cava_banner() if header_on else "", "{cava_follow}\n": cava_follow, "{cava_style}\n": cava_style, "{cava_themes}\n": lambda: output("mbwl-cavacfg", "--themes"), "{colors_styles}\n": styles, "{colorize_panel}\n": colorize, "{cava_colors}\n": cava_colors,

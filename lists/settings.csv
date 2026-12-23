@@ -586,6 +586,7 @@ Reload labwc,labwc -r,view-refresh
 
 ^tag(lock)
 ^sep(Lock screen)
+{lock_preview}
 Lock now,mbwl-lock,system-lock-screen
 Themes,^checkout(locktheme),preferences-desktop-theme
 ^sep(Background)

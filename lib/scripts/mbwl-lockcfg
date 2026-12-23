@@ -3,6 +3,7 @@
 
 usage: mbwl-lockcfg status
        mbwl-lockcfg set KEY=VALUE...
+       mbwl-lockcfg preview         the csv row with a picture (or color) of the background
        mbwl-lockcfg toggle indicator|attempts|clock|blur
                              blur switches between the blurred and the sharp wallpaper
        mbwl-lockcfg theme list|import [DIR]|delete NAME|menu
@@ -228,6 +229,37 @@ def args() -> list[str]:
     return out
 
 
+def preview() -> str:
+    """A banner of the picture the lock screen shows, blur and darkening included; the session color when it is plain."""
+    opts = args()
+    if "--image" not in opts:
+        if settings()["background"] == "screenshot":
+            return ""
+        try:
+            conf = open(os.path.join(mbwl_conf.cfg_dir(), "swaylock.conf"), encoding="utf-8").read()
+        except OSError:
+            return ""
+        m = re.search(r"^color=([0-9a-fA-F]{6})", conf, re.M)
+        return f",,,,swatch=#{m.group(1)}\n" if m else ""
+    src = opts[opts.index("--image") + 1]
+    key = hashlib.sha1(f"{src}\0{os.path.getmtime(src)}".encode()).hexdigest()[:16]
+    out = os.path.join(CACHE, f"thumb-{key}.png")
+    if not os.path.isfile(out):
+        os.makedirs(CACHE, exist_ok=True)
+        tmp = f"{out}.{os.getpid()}.tmp.png"
+        cmd = ["magick", src, "-delete", "1--1", "-thumbnail", "480x270^", "-gravity", "center", "-extent", "480x270", tmp]
+        try:
+            if subprocess.run(cmd, capture_output=True, timeout=8).returncode:
+                return ""
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        os.replace(tmp, out)
+        for old in os.listdir(CACHE):
+            if old.startswith("thumb-") and old != os.path.basename(out):
+                os.unlink(os.path.join(CACHE, old))
+    return f",,{out},,banner=1\n"
+
+
 def pick() -> None:
     start = settings()["wallpaper"] or wallpaper(settings())
     r = subprocess.run(["yad", "--file", "--title=Lock wallpaper", "--width=900", "--height=600", f"--filename={start}",
@@ -258,6 +290,8 @@ def main(argv: list[str]) -> None:
                 sys.exit(f"mbwl-lockcfg: {e}")
         save(changes)
         args()  # renders the blurred copy now, not at the first lock
+    elif cmd == "preview":
+        print(preview(), end="")
     elif cmd == "theme":
         theme(argv[1:])
     elif cmd == "toggle" and len(argv) == 2 and argv[1] in ("indicator", "attempts", "clock"):
