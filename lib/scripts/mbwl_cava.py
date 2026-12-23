@@ -229,15 +229,16 @@ def flipped() -> bool:
     return _color_source() in _flipped()
 
 
-def _reverse_theme(name: str) -> None:
+def _reverse_theme(name: str) -> bool:
     path = pathlib.Path(THEMES, name)
-    text = path.read_text(encoding="utf-8")
+    text = old = path.read_text(encoding="utf-8")
     for prefix in ("gradient_color_", "horizontal_gradient_color_"):
-        line = re.compile(r"^(%s(\d+)\s*=\s*)(.*)$" % prefix, re.M)
+        line = re.compile(r"^([ \t]*%s(\d+)\s*=\s*)(.*)$" % prefix, re.M)
         now = {int(m.group(2)): m.group(3) for m in line.finditer(text)}  # the last line of a number counts
         new = dict(zip(sorted(now), [now[n] for n in sorted(now, reverse=True)]))
         text = line.sub(lambda m: m.group(1) + new[int(m.group(2))], text)
     path.write_text(text, encoding="utf-8")
+    return text != old
 
 
 def flip() -> None:
@@ -247,7 +248,8 @@ def flip() -> None:
         return
     source = _color_source()
     if source != "own":
-        _reverse_theme(source)
+        if not _reverse_theme(source):
+            return
         reload()
     elif read().get("gradient") == "1":
         write_gradient(manual()[::-1])
@@ -372,7 +374,7 @@ def reset() -> None:
 def manual() -> list[str]:
     """The gradient colors of the config itself, whether or not a theme is in use."""
     cfg = read()
-    n = int(cfg["gradient_count"]) if cfg.get("gradient_count", "").isdigit() else 3
+    n = int(cfg["gradient_count"]) if cfg.get("gradient_count", "").isdigit() else MAX_COLORS
     found = [cfg.get("gradient_color_%d" % i, "") for i in range(1, min(n, MAX_COLORS) + 1)]
     found = [c.lower() for c in found if HEX.fullmatch(c)]
     return found if len(found) >= 2 else ["#59cc33", "#e4a667"]
@@ -445,6 +447,8 @@ def edit_color(arg: str, value: str) -> None:
     else:
         raise ValueError("color needs a number from 1 to %d, add or reverse" % len(cols))
     write_gradient(cols)
+    # the mark of "Reverse colors" says nothing about edited colors
+    _set_flipped(_flipped() ^ {"own"} if arg == "reverse" else _flipped() - {"own"})
 
 
 def pick_solid(value: str) -> None:

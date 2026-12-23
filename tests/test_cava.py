@@ -48,6 +48,15 @@ class CavaTest(unittest.TestCase):
         self.assertEqual(mbwl_cava.theme_colors("mine"), ["#111111", "#222222", "#333333"])
         self.assertFalse(mbwl_cava.flipped())
 
+    def test_flip_keeps_all_colors_without_a_count(self):
+        six = ["#111111", "#222222", "#333333", "#444444", "#555555", "#666666"]
+        with open(mbwl_cava.CAVA_CFG, "w") as f:
+            f.write("[color]\ngradient = 1\n" + "".join("gradient_color_%d = '%s'\n" % (i, c) for i, c in enumerate(six, 1)))
+        mbwl_cava.flip()
+        self.assertEqual(mbwl_cava.stops(), six[::-1])
+        mbwl_cava.edit_color("reverse", "")
+        self.assertFalse(mbwl_cava.flipped())
+
     def test_new_and_delete_theme(self):
         path = mbwl_cava.new_theme("mine")
         self.assertEqual(len(mbwl_cava.theme_colors("mine")), 2)

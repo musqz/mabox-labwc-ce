@@ -16,6 +16,7 @@ Profiles: NAME.conf files with the keys above (and bg, bg_alt, fg, accent, accen
 ~/.config/musbox/greeter-profiles. A profile never changes the wallpaper or the monitor.
 Settings: [greeter] in ~/.config/musbox/mbwl.conf. They reach the login screen after apply.
 """
+import contextlib
 import fcntl
 import hashlib
 import os
@@ -327,7 +328,8 @@ def thumbnails(names: list[str], build: bool = False) -> dict[str, str]:
     keep = set(out.values())
     for f in os.listdir(CACHE):
         if not f.startswith(".") and os.path.join(CACHE, f) not in keep:
-            os.remove(os.path.join(CACHE, f))
+            with contextlib.suppress(FileNotFoundError):  # another run cleans up at the same time
+                os.remove(os.path.join(CACHE, f))
     return {n: p for n, p in out.items() if os.path.exists(p)}
 
 
