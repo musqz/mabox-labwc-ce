@@ -93,6 +93,7 @@ GLYPHS = {
     "go-previous": "\U000F004D",  # md-arrow_left
     "media-playback-start": "\U000F040A",  # md-play
     "media-playback-stop": "\U000F04DB",  # md-stop
+    "media-playlist-repeat": "\U000F0458",  # md-repeat_once
     "media-playlist-shuffle": "\U000F049D",  # md-shuffle
     "media-seek-backward": "\U000F045F",  # md-rewind
     "media-seek-forward": "\U000F0211",  # md-fast_forward
