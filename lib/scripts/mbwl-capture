@@ -265,10 +265,8 @@ case $view in
             item "$screen every ${interval} sec" "mbwl-shots-interval -o auto $interval" media-playback-start
             item "Start: area every ${interval} sec" "mbwl-shots-interval -a $interval" transform-crop
             item "Seconds between shots..." "mbwl-capture every" appointment-soon
-            echo '^sep()'
         else
             item "Stop interval shots ($count)" "mbwl-shots-interval -s" media-playback-stop
-            echo '^sep()'
         fi
         item "Make a GIF ($count images)" "mbwl-gifmaker -s $(setting gif_size 1280)" image-x-generic "" button=1
         sub "GIF size ($(setting gif_size 1280))" gifsize zoom-fit-best
