@@ -335,7 +335,7 @@ class MenuWindow(Gtk.Window):
                 n = n if n is not None else index if index < len(col.rows) else None  # a Pause row that became Play stays put
                 if n is not None:
                     col.list.select_row(col.list.get_row_at_index(n))
-        self.layout()
+        GLib.idle_add(self.layout)  # once the new rows are allocated: a flyout sits beside its row
         return False
 
     @staticmethod

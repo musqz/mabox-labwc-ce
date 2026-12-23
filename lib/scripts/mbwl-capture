@@ -30,6 +30,8 @@ kind_of() { case $1 in shot_dir) echo shot ;; rec_dir) echo rec ;; iv_dir) echo 
 recording() { [[ -d $run/mbwl-screenrec ]] && kill -0 "$(<"$run/mbwl-screenrec/pid")" 2>/dev/null; }
 shooting() { [[ -f $run/mbwl-shots-interval.pid ]] && grep -qa mbwl-shots-interval "/proc/$(<"$run/mbwl-shots-interval.pid")/cmdline" 2>/dev/null; }
 
+reopen() { exec mbwl-menu --at-pointer --csv-cmd "mbwl-capture menu $1"; }
+
 seconds() {
     local n
     n=$(yad --entry --center --title="Capture" --text="$1 (seconds)" --entry-text="$2") || return 1
@@ -53,9 +55,10 @@ case ${1-} in
     folder)
         kind=$(kind_of "${2-}") || { echo "folder: shot_dir, rec_dir, iv_dir or gif_dir" >&2; exit 2; }
         if [[ ${3-} == --default ]]; then save "$2"; exit 0; fi
-        d=$(yad --file --directory --center --width=700 --height=450 --title="Folder" --filename="$(mbwl-capture-dir "$kind")/") || exit 0
-        save "$2" "$d"
-        exit 0 ;;
+        view=$kind
+        [[ $kind != gif ]] || view=iv
+        d=$(yad --file --directory --center --width=700 --height=450 --title="Folder" --filename="$(mbwl-capture-dir "$kind")/") && save "$2" "$d"
+        reopen "$view" ;;
     open)
         d=$(mbwl-capture-dir "${2:?kind}")
         mkdir -p "$d"
@@ -70,9 +73,8 @@ case ${1-} in
         # shellcheck disable=SC2086  # TARGET is "save screen", "save area" ...
         exec mbwl-shot --delay "$n" ${2:?target} ;;
     every)
-        n=$(seconds "Time between interval shots" "$(setting interval 5)") || exit 0
-        save interval "$n"
-        exit 0 ;;
+        n=$(seconds "Time between interval shots" "$(setting interval 5)") && save interval "$n"
+        reopen iv ;;
     click)
         # the camera button of the bar: while something runs, any mouse button stops it
         if recording || shooting || pgrep -x wl-screenrec >/dev/null; then exec capture-stop; fi
@@ -108,6 +110,8 @@ subfolder() {
     item "Open $name" "mbwl-capture open $(kind_of "$2")" folder-open
     sub "Change $name" "folder $2" document-edit
 }
+# a setting keeps the menu open and builds it again
+stay='keep=1 refresh=1'
 # choice KEY CURRENT value:label...
 choice() {
     local key=$1 current=$2 c v m
@@ -115,7 +119,7 @@ choice() {
     for c in "$@"; do
         v=${c%%:*}
         [[ $v == "$current" ]] && m='◉ ' || m='○ '
-        item "$m${c#*:}" "mbwl-capture set $key $v"
+        item "$m${c#*:}" "mbwl-capture set $key $v" "" "" "$stay"
     done
 }
 quote() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
@@ -187,7 +191,7 @@ folder_menu() {
     local key=$1
     echo "^sep($(tilde "$(mbwl-capture-dir "$(kind_of "$key")")"))"
     item "Choose..." "mbwl-capture folder $key"
-    [[ -z $(setting "$key" '') ]] || item "Use the default" "mbwl-capture folder $key --default"
+    [[ -z $(setting "$key" '') ]] || item "Use the default" "mbwl-capture folder $key --default" "" "" "$stay"
 }
 
 case $view in
@@ -204,9 +208,9 @@ case $view in
         echo '^sep(Options)'
         sub "Timer" "timer" appointment-soon
         if [[ $(setting annotate off) == on ]]; then
-            item "◉ Annotate screenshots" "mbwl-capture set annotate off" draw-freehand
+            item "◉ Annotate screenshots" "mbwl-capture set annotate off" draw-freehand "" "$stay"
         else
-            item "○ Annotate screenshots" "mbwl-capture set annotate on" draw-freehand
+            item "○ Annotate screenshots" "mbwl-capture set annotate on" draw-freehand "" "$stay"
         fi
         sub "Format ($(setting shot_format png))" format
         echo '^sep(Files)'

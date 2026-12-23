@@ -666,6 +666,21 @@ def menu_item(label: str, *cmd: str) -> str:
     return f"{label},{' '.join(shlex.quote(c) if i else c for i, c in enumerate(cmd))}"
 
 
+# settings that apply at once: the menu stays open and is built again. A dialog or an end of the conky closes it.
+STAYS = ("toggle-file", "tpl", "clock-size", "logo-size", "logo-colors", "logo-style", "logo-follow", "net", "set", "border-width", "shades", "follow", "font", "scheme", "pos")
+CLOSES = {"pick", "add", "save", "click"}
+
+
+def stay(line: str) -> str:
+    fields = line.split(",")
+    words = fields[1].split() if len(fields) > 1 else []
+    if len(words) < 2 or words[0] != "mbwl-conky" or words[1] not in STAYS or CLOSES & set(words[2:]):
+        return line
+    fields += [""] * (5 - len(fields))
+    fields[4] = f"{fields[4]} keep=1 refresh=1".strip()
+    return ",".join(fields)
+
+
 def switch(line: str) -> str:
     """A menu_item with a mark() label, drawn as an on/off switch."""
     return line + ",,,toggle=1"
@@ -798,7 +813,7 @@ def menu_csv(path: str, view: str = "", arg: str = "") -> str:
             out.append(sub("Logo", "badge"))
         out += ["^sep(Actions)", act("Edit " + title, "edit", path) + ",document-edit", act("Reload " + title, "reload", path),
                 act("Stop " + title, "stop", path), act("Open conky manager", "manager")]
-    return "\n".join(out) + "\n"
+    return "\n".join(map(stay, out)) + "\n"
 
 
 def apply_action(argv: list[str]) -> None:
