@@ -2,7 +2,7 @@
 """Quick settings of the bar.
 
 usage: mbwl-bar status
-       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|music|music_time|capture|updates|task_text|floating|capsules|blocks|dividers|islands on|off|toggle
+       mbwl-bar taskbar|pager|launchers|wallpaper|power|tray|volume|music|music_time|capture|caffeine|updates|task_text|floating|capsules|blocks|dividers|islands on|off|toggle
            (capsules, blocks, dividers and islands: one at a time; set can combine them)
        mbwl-bar set KEY=VALUE...
        mbwl-bar ask clock_format   ask for the clock format in a dialog
@@ -25,6 +25,7 @@ Keys: capsules true|false (every button group as a pill), blocks true|false (fla
       pager_label name|icon|dot|numdot (workspace buttons; names and icons: mbwl-workspaces),
       tray_hidden (ids of tray apps without an icon, comma separated), tray_icon_size 12-96 (pixels), wallpaper_size auto|16-96 (width of the wallpaper thumbnail, never taller than the bar; auto fills the whole button up to 96 px, ignores scale),
       wallpaper_border white|bluegrey (frame of the wallpaper thumbnail),
+      caffeine true|false (a button that keeps the screen on: no screens off, no idle lock while it is on),
       icons glyph|theme (capture, updates and power buttons: Symbols Nerd Font glyphs in the bar colors, or icons from the icon theme; glyph needs ttf-nerd-fonts-symbols),
       output * (every screen) or one name from `wlr-randr`, e.g. HDMI-A-2 (the bar stays hidden when that screen is gone).
 Workspace button ±: left click adds a workspace, right click removes the last (mbwl-workspaces).
@@ -55,7 +56,7 @@ CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.conf
 HERE = os.path.dirname(os.path.realpath(__file__))
 WAYBAR = os.path.join(CFG, "waybar")
 BAR = os.path.join(WAYBAR, "config.jsonc")
-DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_hidden": "", "volume": "true", "music": "false", "music_time": "false", "capture": "true", "updates": "true", "icons": "glyph", "capsules": "false", "blocks": "true", "capsule_radius": "20", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "100", "margin": "0", "floating": "false",
+DEFAULTS = {"taskbar": "true", "pager": "true", "launchers": "true", "wallpaper": "true", "power": "true", "tray": "true", "tray_hidden": "", "volume": "true", "music": "false", "music_time": "false", "capture": "true", "caffeine": "true", "updates": "true", "icons": "glyph", "capsules": "false", "blocks": "true", "capsule_radius": "20", "tray_icon_size": "20", "wallpaper_size": "auto", "wallpaper_border": "white", "edge": "top", "width": "100", "margin": "0", "floating": "false",
             "thickness": "30", "scale": "1.0", "font_scale": "1.0", "radius": "0", "opacity": "0.6", "output": "*",
             "layer": "top", "border_width": "0", "widget_spacing": "1", "task_text": "true", "task_width": "120", "music_width": "40",
             "clock_format": "%H:%M", "clock_command": "mbwl-cal", "clock_font": "", "clock_size": "", "pager_label": "numdot", **presets.LOOK}
@@ -67,14 +68,14 @@ RANGES = {"width": (20, 100), "margin": (0, 40), "thickness": (20, 120), "scale"
           "border_width": (0, 10), "widget_spacing": (0, 20), "task_width": (40, 400), "music_width": (10, 150),
           "capsule_radius": (0, 40), "tray_icon_size": (12, 96), "wallpaper_size": (16, 96)}
 INTEGERS = ("width", "margin", "capsule_radius", "thickness", "radius", "border_width", "widget_spacing", "task_width", "music_width", "tray_icon_size", "wallpaper_size")
-TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "music", "music_time", "capture", "updates", "task_text", "capsules", "blocks", "dividers", "islands")
+TOGGLES = ("taskbar", "pager", "floating", "launchers", "wallpaper", "power", "tray", "volume", "music", "music_time", "capture", "caffeine", "updates", "task_text", "capsules", "blocks", "dividers", "islands")
 STYLES = ("capsules", "blocks", "dividers", "islands")
 LAUNCHERS = os.path.join(CFG, "launchers.csv")
 DEFAULT_LAUNCHERS = ["utilities-terminal,mbwl-term,Terminal", "firefox,firefox,Web browser",
                      "system-file-manager,pcmanfm,File manager"]
 
 
-# Material Design glyphs of Symbols Nerd Font: md-camera, md-power (md-update is in mbwl-updates)
+# Material Design glyphs of Symbols Nerd Font: md-camera, md-power, md-coffee, md-coffee_outline (md-update is in mbwl-updates)
 GLYPHS = {"capture": "\U000F0100", "power": "\U000F0425"}
 
 
@@ -372,6 +373,11 @@ def build(cfg: dict[str, str], screen_list: list[tuple[str, int]]) -> list[dict]
         else:
             right["image#capture"] = {"path": icon_file("camera-photo", icon), "size": icon, "tooltip-format": "L: screenshot  M: area  R: record", **clicks}
             right["custom/capture"] = {"exec": "mbwl-capture status", "interval": 2, "return-type": "json", "tooltip": False, **clicks}
+    if cfg["caffeine"] == "true":
+        on, off = ("\U000F0176", "\U000F06CA") if glyph else ("\u2615", "\u2615")
+        right["idle_inhibitor"] = {"format": "{icon}", "format-icons": {"activated": on, "deactivated": off},
+                                   "tooltip-format-activated": "Caffeine on: the screen stays on",
+                                   "tooltip-format-deactivated": "Caffeine off"}
     if cfg["updates"] == "true":
         clicks = {"on-click": "mbwl-menu --at-pointer --csv-cmd 'mbwl-updates --menu bar'", "on-click-right": "mbwl-updates check"}
         if not glyph:

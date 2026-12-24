@@ -75,6 +75,7 @@ Text color,^checkout(bartext),preferences-desktop-theme
 {bar:volume} Volume,mbwl-settings --do "mbwl-bar volume toggle" --tag barbuttons,multimedia-volume-control,,toggle=1
 {bar:music} Now playing,^checkout(nowplaying),audio-x-generic,mbwl-settings --do "mbwl-bar music toggle" --tag barbuttons,toggle=1
 {bar:capture} Capture button,mbwl-settings --do "mbwl-bar capture toggle" --tag barbuttons,camera-photo,,toggle=1
+{bar:caffeine} Caffeine button,mbwl-settings --do "mbwl-bar caffeine toggle" --tag barbuttons,preferences-desktop-screensaver,,toggle=1
 {bar:updates} Updates button,mbwl-settings --do "mbwl-bar updates toggle" --tag barbuttons,system-software-update,,toggle=1
 
 ^tag(barstyle)

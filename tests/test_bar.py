@@ -226,6 +226,10 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(c["on-click-middle"], "mbwl-capture click middle")
         self.assertNotIn("custom/capture", self.bars(capture="false")[0])
 
+    def test_caffeine(self):
+        self.assertIn("idle_inhibitor", self.bars()[0]["modules-right"])
+        self.assertNotIn("idle_inhibitor", self.bars(caffeine="false")[0])
+
     def test_updates_button(self):
         b = self.bars()[0]
         self.assertIn("custom/updates", b["modules-right"])
