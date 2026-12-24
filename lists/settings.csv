@@ -330,7 +330,7 @@ Title font and size,^checkout(menutitle),preferences-desktop-font
 ^sep(Look)
 Shape and size,^checkout(menulook),applications-other
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other,,toggle=1
-{menu:in_place=true} One menu at a time (settings and start menu),mbwl-settings --do "mbwl-menucfg toggle in_place" --tag menus,view-restore,,toggle=1
+{menu:in_place=true} One menu at a time,mbwl-settings --do "mbwl-menucfg toggle in_place" --tag menus,view-restore,,toggle=1
 Where menus open,^checkout(menuplace),view-restore
 Menu header,^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find,,toggle=1
