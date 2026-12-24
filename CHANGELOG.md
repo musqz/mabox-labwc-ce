@@ -3,11 +3,23 @@
 ## Unreleased
 - Add `mbwl-version`: versions, system and paths beside the MUS logo, for bug reports and developers.
 - Add your own icon theme to the menu list by folder name, and remove it again.
-- Add Settings → Menu → Icon Style: Nerd glyphs or BeautySolar icons in the menus other than the start menu; corner arrows for the corner positions, and own icons for PDF, Text and Office.
+- Add Settings → Icons: one icon theme for the desktop, menus and bar; Nerd glyphs or theme icons in the menus other than the start menu.
+- Add corner arrows for the corner positions, and own icons for PDF, Text and Office.
 - Show the Solar logo on the Logo row in Settings when the menu icons are Solar.
 - Raise the open Luciole window on `C-KP_3`.
 - Stop the menu selection jumping while hovering a menu that opens upward.
 - Add a caffeine button to the bar: keeps the screens on and stops the idle lock while on.
+- Close the open menu with a left click on the desktop.
+- Add Menu settings → One menu at a time: a submenu in the start menu and settings replaces its parent.
+- Open the settings menu at the bottom, left or right side too (Where menus open → Settings panel).
+- Open the start menu where Where menus open says, also from the bar, `W-space` and right-click.
+- Remove the side panels, `mbwl-menu --side`, `jgmenu/right.csv` and the panel size settings; `C-W-Left` opens the settings menu.
+- Apply Menu header to the start menu and settings only.
+- Make Compact rows lower than Normal rows.
+- Drop the menu's profile colors with Use wallpaper colors now.
+- Fix Top middle and other menu rows with a comma in their label doing nothing.
+- Show `&` and `<` in menu labels instead of their entities.
+- Remove the second Reload labwc row under System.
 
 ## 0.2.0beta5 - 2026-12-23
 - Keep places, wallpaper favorites and thumbnail, music lists and GIF settings in `~/.config/musbox/` instead of `~/.config/mabox/`; copy existing files over once.
