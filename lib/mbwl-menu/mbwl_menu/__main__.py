@@ -124,8 +124,6 @@ try:
         cfg["glyph_icons"] = "false" if cfg.get("menu_icons") == "solar" else "true"
     if args.side:
         cfg["menu_side"] = args.side
-        if args.csv_cmd == "mbwl-settings --csv":  # each panel has its own height
-            cfg["panel_height"] = cfg.get("settings_panel_height", "full")
     if args.no_search:
         cfg["search"] = "false"
     at_pointer = args.at_pointer and not args.center and not args.side

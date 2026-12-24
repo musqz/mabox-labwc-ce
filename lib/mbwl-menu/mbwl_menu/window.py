@@ -975,10 +975,7 @@ class MenuWindow(Gtk.Window):
         cmd = it.cmd
         if it.term:
             cmd = f"{self.cfg['terminal_exec']} {self.cfg['terminal_args']} {cmd}"
-        env = dict(os.environ)
-        if self.cfg.get("menu_side") and cmd.lstrip().startswith("mbwl-settings"):
-            env["MBWL_SIDE"] = self.cfg["menu_side"]  # the settings panel reopens as a panel
-        subprocess.Popen(["sh", "-c", cmd], cwd=os.path.expanduser(it.workdir) or None, env=env,
+        subprocess.Popen(["sh", "-c", cmd], cwd=os.path.expanduser(it.workdir) or None,
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def move(self, step: int) -> None:
