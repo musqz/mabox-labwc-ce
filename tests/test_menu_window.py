@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "lib", "mbwl-menu"))
 from mbwl_menu.csvparse import parse  # noqa: E402
-from mbwl_menu.window import GAP, column_offsets, switch_state  # noqa: E402
+from mbwl_menu.window import GAP, column_offsets, covered, switch_state  # noqa: E402
 
 
 class ColumnOffsetsTest(unittest.TestCase):
@@ -16,6 +16,12 @@ class ColumnOffsetsTest(unittest.TestCase):
 
     def test_overlaps_when_neither_side_fits(self):
         self.assertEqual(column_offsets([200, 200], 300), [0, 100])
+
+
+class CoveredTest(unittest.TestCase):
+    def test_only_a_column_under_a_later_one(self):
+        self.assertEqual(covered([(0, 0, 200, 300), (202, 0, 200, 300), (0, 100, 200, 300)]), {0})
+        self.assertEqual(covered([(0, 0, 200, 90), (202, 0, 200, 300), (0, 100, 200, 300)]), set())
 
 
 class SwitchTest(unittest.TestCase):
