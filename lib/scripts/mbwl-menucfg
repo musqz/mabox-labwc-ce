@@ -15,7 +15,7 @@ usage: mbwl-menucfg status
 Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no frame), menu_radius 0-30, item_radius 0-20,
       menu_width 120-600, item_height 14-60, sep_thickness 0-4 (the line of a ^sep() without title; 0 = no line), sep_halign left|center|right (the title bar of a ^sep(Title)), font (family name), title_font (family name, empty = same as font),
       title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), in_place true|false (a submenu replaces its parent, one menu at a time), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
-      panel_width 160-600 (side panels; empty = as opened), panel_height full|top|bottom (full height, or as tall as the list),
+      panel_width 160-600 (side panels; empty = as opened), panel_height and settings_panel_height full|top|center|bottom (full height, or as tall as the list),
       frame_color accent|fg (empty = the theme border color), menu_icons nerd|solar (settings, music and the other non-start menus: glyphs, or icons of the icon theme),
       icon_custom (your own themes for the icon theme list, comma separated).
       place_root|place_settings|place_exit|place_other top|center|pointer, place_settings also bottom|left|right (where the start menu, the settings panel, the exit menu and the other menus like music open: middle against the bar, middle of the screen, or at the mouse),
@@ -36,7 +36,7 @@ import mbwl_profile  # noqa: E402
 
 DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radius": "0", "item_radius": "0",
             "menu_width": "220", "item_height": "20", "sep_thickness": "1", "sep_halign": "left", "font": "", "title_font": "", "title_size": "0", "search": "true",
-            "menu_icons": "nerd", "icon_custom": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true", "header": "thumb", "in_place": "false",
+            "menu_icons": "nerd", "icon_custom": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "settings_panel_height": "full", "frame_color": "", "grow": "true", "header": "thumb", "in_place": "false",
             "place_root": "pointer", "place_settings": "top", "place_exit": "top", "place_other": "center"}
 PROFILE_KEYS = ("bg", "border", "fg", "accent", "accent_fg")  # stored as pc_<key>
 RANGES = {"font_size": (8, 24), "icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
@@ -63,9 +63,9 @@ def check(key: str, val: str) -> str:
         places = ("top", "center", "pointer") + (("bottom", "left", "right") if key == "place_settings" else ())
         if val not in places:
             sys.exit(f"mbwl-menucfg: {key} must be one of {', '.join(places)}")
-    elif key == "panel_height":
-        if val not in ("full", "top", "bottom"):
-            sys.exit("mbwl-menucfg: panel_height must be full, top or bottom")
+    elif key in ("panel_height", "settings_panel_height"):
+        if val not in ("full", "top", "center", "bottom"):
+            sys.exit(f"mbwl-menucfg: {key} must be full, top, center or bottom")
     elif key == "header" or re.fullmatch(r"header_[a-z]+", key):
         if val not in ("thumb", "off") and not (key != "header" and val == ""):
             sys.exit(f"mbwl-menucfg: {key} must be thumb or off")

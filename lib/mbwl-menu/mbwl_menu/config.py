@@ -64,8 +64,9 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["frame_color"] = m["frame_color"]
     if m.get("sep_halign") in ("left", "center", "right"):
         cfg["sep_halign"] = m["sep_halign"]
-    if m.get("panel_height") in ("full", "top", "bottom"):
-        cfg["panel_height"] = m["panel_height"]
+    for k in ("panel_height", "settings_panel_height"):
+        if m.get(k) in ("full", "top", "center", "bottom"):
+            cfg[k] = m[k]
     for k in ("search", "apps_in_submenu", "grow"):
         if m.get(k) == "false":
             cfg[k] = "false"

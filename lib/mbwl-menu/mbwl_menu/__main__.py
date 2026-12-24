@@ -78,8 +78,6 @@ lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
 if args.close:
     close(lock)
     sys.exit(0)
-if args.csv_cmd == "mbwl-settings --csv":  # the chosen place wins, also over --side
-    args.side, args.place = None, "settings"
 start_menu = not (args.csv or args.csv_cmd or args.side)  # only the root menu gets a header
 
 if args.csv_cmd:
@@ -126,6 +124,8 @@ try:
         cfg["glyph_icons"] = "false" if cfg.get("menu_icons") == "solar" else "true"
     if args.side:
         cfg["menu_side"] = args.side
+        if args.csv_cmd == "mbwl-settings --csv":  # each panel has its own height
+            cfg["panel_height"] = cfg.get("settings_panel_height", "full")
     if args.no_search:
         cfg["search"] = "false"
     at_pointer = args.at_pointer and not args.center and not args.side

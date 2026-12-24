@@ -201,7 +201,7 @@ class MenuWindow(Gtk.Window):
         self.refreshing = False
         self.refresh_again = False
         self.glyph_font = self._glyph_font() if cfg.get("glyph_icons") == "true" else ""
-        self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "bottom")
+        self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "center", "bottom")
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
         self.cols: list[Column] = []
         self.tag0 = tag
