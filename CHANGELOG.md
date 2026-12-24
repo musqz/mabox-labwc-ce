@@ -5,6 +5,8 @@
 - Add your own icon theme to the menu list by folder name, and remove it again.
 - Add Settings → Menu → Icon Style: Nerd glyphs or BeautySolar icons in the menus other than the start menu; corner arrows for the corner positions, and own icons for PDF, Text and Office.
 - Show the Solar logo on the Logo row in Settings when the menu icons are Solar.
+- Raise the open Luciole window on `C-KP_3`.
+- Stop the menu selection jumping while hovering a menu that opens upward.
 
 ## 0.2.0beta5 - 2026-12-23
 - Keep places, wallpaper favorites and thumbnail, music lists and GIF settings in `~/.config/musbox/` instead of `~/.config/mabox/`; copy existing files over once.
