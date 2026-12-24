@@ -571,8 +571,6 @@ Save screen layout,mbwl-displays save,document-save
 ^sep(Config)
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/musbox,folder
-^sep()
-Reload labwc,labwc -r,view-refresh
 {workspace_icons}
 {colorize_panel}
 
