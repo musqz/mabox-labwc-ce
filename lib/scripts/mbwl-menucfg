@@ -270,6 +270,9 @@ def remove_icon_theme(name: str) -> None:
         sys.exit(f"mbwl-menucfg: not an added icon theme: {name}")
     cfg["icon_custom"] = ",".join(t for t in names if t != name)
     mbwl_conf.save("menu", cfg)
+    link = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "icons", name)
+    if os.path.islink(link) and desktop_theme() != name:  # the theme in use keeps its link
+        os.remove(link)
 
 
 def apply_profile() -> None:
