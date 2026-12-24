@@ -368,7 +368,7 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 {menu:place_exit=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_exit=top" --tag menuplace,go-top
 {menu:place_exit=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_exit=center" --tag menuplace,view-fullscreen
 {menu:place_exit=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_exit=pointer" --tag menuplace,zoom-original
-^sep(Other menus: music, hotkeys, wallpaper)
+"""^sep(Other menus: music, hotkeys, wallpaper)"""
 {menu:place_other=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_other=top" --tag menuplace,go-top
 {menu:place_other=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_other=center" --tag menuplace,view-fullscreen
 {menu:place_other=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_other=pointer" --tag menuplace,zoom-original
