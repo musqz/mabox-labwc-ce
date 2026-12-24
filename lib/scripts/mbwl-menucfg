@@ -183,8 +183,13 @@ def preview(theme: str) -> str:
     return path if path and "," not in path else "preferences-desktop-icons"
 
 
+def usable(name: str) -> bool:
+    """Installed, and safe in a menu line and a quoted command."""
+    return bool(re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", name)) and installed(name)
+
+
 def use_theme(name: str) -> None:
-    if not re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", name) or not installed(name):
+    if not usable(name):
         sys.exit(f"mbwl-menucfg: no icon theme named {name}")
     set_desktop_theme(name)
     subprocess.run([os.path.join(HERE, "mbwl-bar"), "restart"], check=False)
@@ -219,13 +224,15 @@ def add_icon_theme() -> None:
         error = f"Folder name not supported: {name} (letters, digits and _ . + - only, at most 40)"
     elif not os.path.isfile(os.path.join(path, "index.theme")):
         error = f"Not an icon theme (no index.theme): {path}"
-    elif installed(name) and os.path.realpath(theme_dir(name)) != os.path.realpath(path):
+    elif theme_dir(name) not in ("", link if os.path.islink(link) else "") and os.path.realpath(theme_dir(name)) != os.path.realpath(path):
         error = f"Another icon theme named {name} is in {theme_dir(name)}"
-    elif not installed(name) and os.path.lexists(link):
+    elif not installed(name) and os.path.exists(link) and not os.path.islink(link):
         error = f"{link} is in the way"
     if error:
         yad("--image=dialog-error", "--no-markup", f"--text={error}", "--button=OK:0")
         return
+    if os.path.islink(link) and os.path.realpath(link) != os.path.realpath(path):
+        os.remove(link)  # the folder moved since it was added
     if not installed(name):  # GTK finds themes by name in the icon folders only
         os.makedirs(os.path.dirname(link), exist_ok=True)
         os.symlink(path, link)
@@ -299,7 +306,7 @@ def main(argv: list[str]) -> None:
     elif cmd == "--icon-themes":
         current = desktop_theme()
         names = icon_themes() + custom_themes()
-        if installed(current) and current not in names:  # set outside musbox; still shown as the active one
+        if current not in names and usable(current):  # set outside musbox; still shown as the active one
             names.insert(0, current)
         for name in names:
             mark = "◉" if name == current else "○"

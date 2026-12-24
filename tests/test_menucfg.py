@@ -157,13 +157,19 @@ class MenuCfgTest(unittest.TestCase):
             theme = os.path.join(tmp, "src", "Tela")
             os.makedirs(theme)
             open(os.path.join(theme, "index.theme"), "w").close()
-            env = {"XDG_DATA_HOME": os.path.join(tmp, "data"), "XDG_CONFIG_HOME": os.path.join(tmp, "config")}
+            env = {"XDG_DATA_HOME": os.path.join(tmp, "data"), "XDG_CONFIG_HOME": os.path.join(tmp, "config"),
+                   "XDG_DATA_DIRS": os.path.join(tmp, "system")}
             with mock.patch.dict(os.environ, env), mock.patch.object(mc.shutil, "which", return_value=None), \
                     mock.patch.object(mc.subprocess, "run"):
                 with mock.patch.object(mc, "yad", return_value=theme):
                     mc.main(["add-icon-theme"])
                 self.assertEqual(os.readlink(os.path.join(tmp, "data", "icons", "Tela")), theme)
                 self.assertEqual((mc.load()["icon_custom"], mc.desktop_theme()), ("Tela", "Tela"))
+                moved = os.path.join(tmp, "new", "Tela")
+                os.renames(theme, moved)
+                with mock.patch.object(mc, "yad", return_value=moved):
+                    mc.main(["add-icon-theme"])
+                self.assertEqual(os.readlink(os.path.join(tmp, "data", "icons", "Tela")), moved)
                 mc.main(["remove-icon-theme", "Tela"])
                 self.assertEqual(mc.load()["icon_custom"], "")
 

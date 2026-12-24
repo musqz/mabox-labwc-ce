@@ -341,6 +341,7 @@ Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een vo
 ## Beslissingen (in te vullen)
 
 - Er is één icoonthema: dat van GTK (gsettings en `settings.ini`); geen apart menuthema. Vervangnamen voor ontbrekende iconen staan in `glyphs.THEME_FALLBACK`.
+
 | Onderwerp | Opties | Keuze |
 |---|---|---|
 | Slideshow | eigen timer in `mbwl-wallpaper` / systemd-timer / swww | eigen timer, gestart door `mbwl-colors restore`; willekeurig uit de gekozen map, minimaal 5 s |

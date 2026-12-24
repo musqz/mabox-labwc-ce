@@ -210,8 +210,6 @@ class MenuWindow(Gtk.Window):
         self.close_ci = 0
         self.searches: set[str] = set()
 
-        if cfg.get("icon_theme"):
-            Gtk.Settings.get_default().set_property("gtk-icon-theme-name", cfg["icon_theme"])
         prov = Gtk.CssProvider()
         prov.load_from_data(theme.css(cfg).encode())
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
