@@ -357,19 +357,19 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 
 ^tag(menuplace)
 ^sep(Start menu)
-{menu:place_root=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_root=top" --tag menuplace,go-top
+"""{menu:place_root=top} Top middle, against the bar""",mbwl-settings --do "mbwl-menucfg set place_root=top" --tag menuplace,go-top
 {menu:place_root=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_root=center" --tag menuplace,view-fullscreen
 {menu:place_root=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_root=pointer" --tag menuplace,zoom-original
 ^sep(Settings panel)
-{menu:place_settings=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_settings=top" --tag menuplace,go-top
+"""{menu:place_settings=top} Top middle, against the bar""",mbwl-settings --do "mbwl-menucfg set place_settings=top" --tag menuplace,go-top
 {menu:place_settings=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_settings=center" --tag menuplace,view-fullscreen
 {menu:place_settings=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_settings=pointer" --tag menuplace,zoom-original
 ^sep(Exit menu)
-{menu:place_exit=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_exit=top" --tag menuplace,go-top
+"""{menu:place_exit=top} Top middle, against the bar""",mbwl-settings --do "mbwl-menucfg set place_exit=top" --tag menuplace,go-top
 {menu:place_exit=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_exit=center" --tag menuplace,view-fullscreen
 {menu:place_exit=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_exit=pointer" --tag menuplace,zoom-original
 """^sep(Other menus: music, hotkeys, wallpaper)"""
-{menu:place_other=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_other=top" --tag menuplace,go-top
+"""{menu:place_other=top} Top middle, against the bar""",mbwl-settings --do "mbwl-menucfg set place_other=top" --tag menuplace,go-top
 {menu:place_other=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_other=center" --tag menuplace,view-fullscreen
 {menu:place_other=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_other=pointer" --tag menuplace,zoom-original
 
@@ -386,8 +386,8 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 {menu:panel_width=420} Extra wide,mbwl-settings --do "mbwl-menucfg set panel_width=420" --tag menupanel,zoom-in
 ^sep(Side panel height)
 {menu:panel_height=full} Full height,mbwl-settings --do "mbwl-menucfg set panel_height=full" --tag menupanel,view-fullscreen
-{menu:panel_height=top} As tall as the list, at the top,mbwl-settings --do "mbwl-menucfg set panel_height=top" --tag menupanel,go-top
-{menu:panel_height=bottom} As tall as the list, at the bottom,mbwl-settings --do "mbwl-menucfg set panel_height=bottom" --tag menupanel,go-bottom
+"""{menu:panel_height=top} As tall as the list, at the top""",mbwl-settings --do "mbwl-menucfg set panel_height=top" --tag menupanel,go-top
+"""{menu:panel_height=bottom} As tall as the list, at the bottom""",mbwl-settings --do "mbwl-menucfg set panel_height=bottom" --tag menupanel,go-bottom
 
 ^tag(menufont)
 ^sep(Item font)
