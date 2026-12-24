@@ -743,7 +743,13 @@ class MenuWindow(Gtk.Window):
         m = re.search(r"\bsize=(\d+)", it.meta)
         if m:
             size = int(m.group(1))
-        if it.icon in glyphs.DRAWN and size:
+        solar_logo = ""
+        if it.icon == "mbwl-mus" and self.cfg.get("menu_icons") == "solar":
+            data = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
+            solar_logo = os.path.join(data, "musbox", "logo-solar.svg")  # written by mbwl-colors
+        if solar_logo and os.path.isfile(solar_logo) and size:
+            icon = self._icon(solar_logo, size)
+        elif it.icon in glyphs.DRAWN and size:
             icon = self._drawn(it.icon, size)
         elif self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
             # a name without a glyph leaves an empty slot: only the start menu (or menu_icons=solar) shows icon theme images
