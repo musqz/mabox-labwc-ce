@@ -3,7 +3,7 @@
 
 usage: mbwl-menucfg status
        mbwl-menucfg set KEY=VALUE...
-       mbwl-menucfg toggle search|apps_in_submenu|grow
+       mbwl-menucfg toggle search|apps_in_submenu|grow|in_place
        mbwl-menucfg profile NAME|follow   color profile of the menu (mbwl-profile list), or follow the desktop colors
        mbwl-menucfg apply                 write the colors of the menu profile again (after the profile changed)
        mbwl-menucfg --fonts | --title-fonts | --icon-themes   print the choices as csv for the settings panel
@@ -14,7 +14,7 @@ usage: mbwl-menucfg status
        mbwl-menucfg reset
 Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no frame), menu_radius 0-30, item_radius 0-20,
       menu_width 120-600, item_height 14-60, sep_thickness 0-4 (the line of a ^sep() without title; 0 = no line), sep_halign left|center|right (the title bar of a ^sep(Title)), font (family name), title_font (family name, empty = same as font),
-      title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
+      title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), in_place true|false (a submenu replaces its parent, one menu at a time), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
       panel_width 160-600 (side panels; empty = as opened), panel_height full|top|bottom (full height, or as tall as the list),
       frame_color accent|fg (empty = the theme border color), menu_icons nerd|solar (settings, music and the other non-start menus: glyphs, or icons of the icon theme),
       icon_custom (your own themes for the icon theme list, comma separated).
@@ -36,7 +36,7 @@ import mbwl_profile  # noqa: E402
 
 DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radius": "0", "item_radius": "0",
             "menu_width": "220", "item_height": "20", "sep_thickness": "1", "sep_halign": "left", "font": "", "title_font": "", "title_size": "0", "search": "true",
-            "menu_icons": "nerd", "icon_custom": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true", "header": "thumb",
+            "menu_icons": "nerd", "icon_custom": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true", "header": "thumb", "in_place": "false",
             "place_root": "pointer", "place_settings": "top", "place_exit": "top", "place_other": "center"}
 PROFILE_KEYS = ("bg", "border", "fg", "accent", "accent_fg")  # stored as pc_<key>
 RANGES = {"font_size": (8, 24), "icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
@@ -68,7 +68,7 @@ def check(key: str, val: str) -> str:
     elif key == "header" or re.fullmatch(r"header_[a-z]+", key):
         if val not in ("thumb", "off") and not (key != "header" and val == ""):
             sys.exit(f"mbwl-menucfg: {key} must be thumb or off")
-    elif key in ("search", "apps_in_submenu", "grow"):
+    elif key in ("search", "apps_in_submenu", "grow", "in_place"):
         if val not in ("true", "false"):
             sys.exit(f"mbwl-menucfg: {key} must be true or false")
     elif key == "menu_icons":
@@ -326,7 +326,7 @@ def main(argv: list[str]) -> None:
         add_icon_theme()
     elif cmd == "remove-icon-theme" and len(argv) == 2:
         remove_icon_theme(argv[1])
-    elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow"):
+    elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow", "in_place"):
         cfg = stored()
         cfg[argv[1]] = "false" if load()[argv[1]] == "true" else "true"
         mbwl_conf.save("menu", cfg)

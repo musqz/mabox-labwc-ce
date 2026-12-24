@@ -527,7 +527,7 @@ class MenuWindow(Gtk.Window):
     def select_first(col: Column) -> None:
         for skip_heads in (True, False):  # Enter on a search keeps running the first hit, not opening its section
             for i, it in enumerate(col.rows):
-                if not MenuWindow.is_static(it) and not (skip_heads and is_sechead(it)):
+                if not MenuWindow.is_static(it) and not (skip_heads and (is_sechead(it) or MenuWindow.is_back(it))):
                     col.list.select_row(col.list.get_row_at_index(i))
                     return
 
@@ -567,6 +567,15 @@ class MenuWindow(Gtk.Window):
         pos = row.translate_coordinates(col.box, 0, 0) if row else None
         return pos[1] if pos else 0
 
+    def add_back(self, col: Column) -> None:
+        """A column that stands alone needs a way up."""
+        it = Item(desc="<<< back", icon="go-previous")
+        col.rows.insert(0, it)
+        row = self._row(it, col.width)
+        col.list.insert(row, 0)
+        row.show_all()
+        col.scroll.set_min_content_height(min(col.list.get_preferred_height()[1], self._max_height()))
+
     def layout(self) -> None:
         n = len(self.cols)
         ws = [c.width for c in self.cols]
@@ -594,13 +603,21 @@ class MenuWindow(Gtk.Window):
         win = self.get_window()
         if win and self.get_mapped() and not (self.at or self.mon):  # the compositor chose the output
             self.room_x = win.get_display().get_monitor_at_window(win).get_geometry().width - self.margin_x
-        offs = column_offsets(ws, self.room_x)
+        in_place = self.cfg.get("in_place") == "true"
+        offs = [0] * n if in_place else column_offsets(ws, self.room_x)
+        if in_place:  # every level starts where the first one is
+            ys = [max(0, min(ys[0], total - h)) for h in hs]
         width = max(o + w for o, w in zip(offs, ws))
         if self.valign in ("bottom", "center"):
             self.fixed.set_size_request(width, total)
         region = cairo.Region()
         xs = [width - o - w if self.halign == "right" else o for o, w in zip(offs, ws)]
-        hidden = covered(list(zip(xs, ys, ws, hs)))
+        # a column lying on another hides all before it, not only the covered one
+        hidden = set(range(n - 1)) if in_place or covered(list(zip(xs, ys, ws, hs))) else set()
+        if hidden and not any(self.is_back(it) for it in self.cols[-1].rows):
+            self.add_back(self.cols[-1])
+            self.layout()
+            return
         for i, col in enumerate(self.cols):
             self.fixed.move(col.box, xs[i], ys[i])
             col.box.set_opacity(0 if i in hidden else 1)  # not hide(): the next column is placed by its rows
@@ -647,6 +664,10 @@ class MenuWindow(Gtk.Window):
             self.layout()
         return False
 
+    @staticmethod
+    def is_back(it: Item) -> bool:
+        return it.desc.startswith("<<<")
+
     def on_hover(self, ci: int, i: int) -> None:
         if ci >= len(self.cols):
             return
@@ -655,7 +676,7 @@ class MenuWindow(Gtk.Window):
         row = col.list.get_row_at_index(i)
         if row.get_selectable() and col.list.get_selected_row() is not row:
             col.list.select_row(row)
-        if col.rows[i].submenu:
+        if col.rows[i].submenu and self.cfg.get("in_place") != "true":  # in place, a hover would replace the list under the pointer
             if self.close_timer:
                 GLib.source_remove(self.close_timer)
                 self.close_timer = 0
@@ -891,6 +912,10 @@ class MenuWindow(Gtk.Window):
 
     def on_activate(self, ci: int, i: int, click: bool = False) -> None:
         it = self.cols[ci].rows[i]
+        if ci and self.is_back(it):  # the parent is still open: no need to run the menu again
+            self.close_after(ci - 1)
+            self.layout()
+            return
         if it.search:  # runs on activation only: a hover must not start an online search
             text = self.entry.get_text().strip()
             if not text:
