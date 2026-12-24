@@ -33,7 +33,7 @@ PIXBUFS: dict = {}
 
 def label_text(text: str) -> str:
     """The text of a label without its Pango markup; a label that is not valid markup stays as it is."""
-    if "<" in text:
+    if "<" in text or "&" in text:  # "A &amp; B" is markup without a tag
         try:
             return Pango.parse_markup(text, -1, "\0")[2]
         except GLib.Error:
