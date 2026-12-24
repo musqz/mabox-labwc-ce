@@ -745,7 +745,7 @@ class MenuWindow(Gtk.Window):
         if m:
             size = int(m.group(1))
         solar_logo = ""
-        if it.icon == "mbwl-mus" and self.cfg.get("menu_icons") == "solar":
+        if it.icon == "mbwl-mus" and self.cfg.get("menu_icons") == "solar" and self.cfg.get("icon_theme") == "BeautySolar":
             data = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
             solar_logo = os.path.join(data, "musbox", "logo-solar.svg")  # written by mbwl-colors
         if solar_logo and os.path.isfile(solar_logo) and size:
@@ -753,17 +753,15 @@ class MenuWindow(Gtk.Window):
         elif it.icon in glyphs.DRAWN and size:
             icon = self._drawn(it.icon, size)
         elif self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
-            # a name without a glyph leaves an empty slot: only the start menu (or menu_icons=solar) shows icon theme images
+            # a name without a glyph leaves an empty slot: only the start menu (or menu_icons=solar) shows theme images
             if it.icon == "text-x-generic":  # a plain entry gets a dot, icons stay for sections
                 icon = self._glyph("\u2022", size, "dot")
             else:
                 icon = self._glyph(glyphs.GLYPHS[it.icon], size, "glyph") if it.icon in glyphs.GLYPHS else None
         elif self.cfg.get("menu_icons") == "solar" and it.icon == "text-x-generic" and size:
             icon = self._glyph("\u2022", size, "dot", "sans")
-        elif self.cfg.get("menu_icons") == "solar" and it.icon and size:
-            icon = self._icon(self._solar_name(it.icon), size)
         else:
-            icon = self._icon(glyphs.THEME_FALLBACK.get(it.icon, it.icon), size) if it.icon and size else None
+            icon = self._icon(self._theme_name(it.icon), size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
@@ -830,13 +828,21 @@ class MenuWindow(Gtk.Window):
         return font
 
     @staticmethod
-    def _solar_name(name: str) -> str:
-        """The name itself when BeautySolar draws it, else its stand-in (not an inherited theme's icon)."""
-        alt = glyphs.SOLAR_FALLBACK.get(name)
-        if not alt:
+    def _theme_name(name: str) -> str:
+        """The name itself or a stand-in, preferring icons of the chosen theme over inherited ones."""
+        alts = glyphs.THEME_FALLBACK.get(name)
+        if not alts:
             return name
-        info = Gtk.IconTheme.get_default().lookup_icon(name, 24, 0)
-        return name if info and "/BeautySolar/" in (info.get_filename() or "") else alt
+        theme = Gtk.Settings.get_default().get_property("gtk-icon-theme-name") or ""
+        own = (f"/{theme}/", f"/{theme.split('-')[0]}/")  # Numix-Circle inherits the rest of Numix
+        found = []
+        for n in (name, *alts):
+            info = Gtk.IconTheme.get_default().lookup_icon(n, 24, 0)
+            if info:
+                if any(p in (info.get_filename() or "") for p in own):
+                    return n
+                found.append(n)
+        return found[0] if found else name
 
     def _glyph(self, glyph: str, size: int, css: str = "", family: str = "") -> Gtk.Label:
         """A glyph in the menu text color. Pango sizes are in 1/1024 pt: px at the screen dpi, a bit smaller to sit in the icon box."""

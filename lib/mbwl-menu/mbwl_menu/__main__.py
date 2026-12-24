@@ -127,13 +127,11 @@ try:
         cfg["menu_max_height"] = str(args.max_height)
     if start_menu:  # it keeps the desktop icons
         cfg["menu_icons"] = "nerd"
-    else:  # the other menus show glyphs, or BeautySolar when chosen
-        if cfg.get("menu_icons") == "solar" and solar_installed():
-            cfg["icon_theme"] = "BeautySolar"
-            cfg["glyph_icons"] = "false"
-        else:
-            cfg["menu_icons"] = "nerd"
-            cfg["glyph_icons"] = "true"
+    elif cfg.get("menu_icons") == "solar":  # theme icons; BeautySolar unless a theme is chosen
+        cfg["icon_theme"] = cfg.get("icon_theme") or ("BeautySolar" if solar_installed() else "")
+        cfg["glyph_icons"] = "false"
+    else:
+        cfg["glyph_icons"] = "true"
     if args.side:
         cfg["menu_side"] = args.side
     if args.no_search:
