@@ -38,6 +38,8 @@ def css(cfg: dict[str, str]) -> str:
     fg = cfg["color_norm_fg"].split()[0]
     accent = cfg["color_sel_bg"].split()[0]
     band, edge = title_band(cfg["color_menu_bg"].split()[0], accent, fg)
+    # an icon sets the lowest a row can be, so below the normal height the padding goes
+    pad_y = num(cfg, "item_margin_y") if num(cfg, "item_height") >= 20 else 0
     return f"""
 window {{ background: transparent; }}
 .menu {{
@@ -54,7 +56,7 @@ window {{ background: transparent; }}
   min-height: {num(cfg, 'item_height')}px;
   margin-left: {ROW_MARGIN}px;
   margin-right: {ROW_MARGIN}px;
-  padding: {num(cfg, 'item_margin_y')}px {num(cfg, 'item_padding_x')}px;
+  padding: {pad_y}px {num(cfg, 'item_padding_x')}px;
   border-radius: {num(cfg, 'item_radius')}px;
 }}
 .menu list row, .menu list row:focus {{ outline: none; box-shadow: none; }}
