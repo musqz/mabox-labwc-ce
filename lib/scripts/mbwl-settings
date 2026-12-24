@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Settings panel: a menu built from lists/settings.csv.
 
-usage: mbwl-settings [--tag TAG] [--side left|right]   open the panel, centered or as a side panel
+usage: mbwl-settings [--tag TAG]                       open the settings menu
        mbwl-settings --do CMD [--tag TAG]   run CMD, then reopen the panel
        mbwl-settings --menu TAG        open one tag as a menu at the pointer (a choice runs and closes it)
        mbwl-settings --csv [--only TAG]   print the csv (used by the menu)
@@ -369,9 +369,8 @@ def mbwl_profile_colors(name: str) -> list[str]:
     return [cols[role] for role, _ in ROLE_LABELS]
 
 
-def open_panel(tag: str, side: str = "") -> None:
-    where = ["--side", side, "--width", "300"] if side else ["--place", "settings"]
-    os.execvp("mbwl-menu", ["mbwl-menu", *where, "--csv-cmd", "mbwl-settings --csv", "--tag", tag])
+def open_panel(tag: str) -> None:
+    os.execvp("mbwl-menu", ["mbwl-menu", "--place", "settings", "--csv-cmd", "mbwl-settings --csv", "--tag", tag])
 
 
 def main(argv: list[str]) -> None:
@@ -380,9 +379,6 @@ def main(argv: list[str]) -> None:
         return argv[i] if 0 < i < len(argv) else default
 
     tag = opt("--tag", "root")
-    side = opt("--side", os.environ.get("MBWL_SIDE", ""))
-    if side not in ("left", "right"):
-        side = ""
     if "--menu" in argv:  # one tag as a menu at the pointer; a choice runs and closes it
         if not re.fullmatch(r"\w+", opt("--menu", "")):
             sys.exit("mbwl-settings: --menu needs a tag name")
@@ -393,8 +389,7 @@ def main(argv: list[str]) -> None:
     elif "--palettes" in argv:
         sys.stdout.write(palettes())
     elif "--do" in argv:
-        subprocess.run(["sh", "-c", opt("--do", "true")], check=False,
-                       env={k: v for k, v in os.environ.items() if k != "MBWL_SIDE"})
+        subprocess.run(["sh", "-c", opt("--do", "true")], check=False)
         if os.environ.get("MBWL_ONESHOT"):
             return
         lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
@@ -402,9 +397,9 @@ def main(argv: list[str]) -> None:
             if not os.path.exists(lock):
                 break
             time.sleep(0.05)
-        open_panel(tag, side)
+        open_panel(tag)
     else:
-        open_panel(tag, side)
+        open_panel(tag)
 
 
 if __name__ == "__main__":
