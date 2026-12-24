@@ -139,6 +139,8 @@ try:
     if args.no_search:
         cfg["search"] = "false"
     at_pointer = args.at_pointer and not args.center and not args.side
+    if start_menu:  # the chosen place wins over --at-pointer and --center in an older rc.xml
+        args.place = "root"
     if args.place and not args.side:
         where = cfg["place_" + args.place]
         at_pointer = where == "pointer"
