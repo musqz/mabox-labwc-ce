@@ -7,6 +7,7 @@
 - Show the Solar logo on the Logo row in Settings when the menu icons are Solar.
 - Raise the open Luciole window on `C-KP_3`.
 - Stop the menu selection jumping while hovering a menu that opens upward.
+- Add a caffeine button to the bar: keeps the screens on and stops the idle lock while on.
 
 ## 0.2.0beta5 - 2026-12-23
 - Keep places, wallpaper favorites and thumbnail, music lists and GIF settings in `~/.config/musbox/` instead of `~/.config/mabox/`; copy existing files over once.
