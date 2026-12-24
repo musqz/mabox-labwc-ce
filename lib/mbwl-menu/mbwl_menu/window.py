@@ -567,6 +567,8 @@ class MenuWindow(Gtk.Window):
         """A column that stands alone needs a way up."""
         it = Item(desc="<<< back", icon="go-previous")
         col.rows.insert(0, it)
+        if col.open is not None:
+            col.open += 1
         row = self._row(it, col.width)
         col.list.insert(row, 0)
         row.show_all()
@@ -606,7 +608,11 @@ class MenuWindow(Gtk.Window):
             if base and not any(self.is_back(it) for it in self.cols[base].rows):
                 self.add_back(self.cols[base])
                 return self.layout()
-            ys[:base + 1] = [max(0, min(ys[0], total - h)) for h in hs[:base + 1]]
+            if self.full_side:  # the column shown is the panel, as tall as the first one
+                self.cols[base].box.set_size_request(self.cols[base].width, self.cols[0].box.get_size_request()[1])
+                hs[base] = max(hs[base], hs[0])
+            # against the edge the menu opened from: the bottom when it grows upward
+            ys[:base + 1] = [total - h if self.valign == "bottom" else max(0, min(ys[0], total - h)) for h in hs[:base + 1]]
             for i in range(base + 1, n):
                 ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), total - hs[i]))
         offs = [0] * base + column_offsets(ws[base:], self.room_x)
