@@ -281,7 +281,7 @@ def label(name: str) -> str:
     name = name.replace(",", " ")
     if name[:1] in "#@^." or name[:1].isspace():
         name = "~" + name  # the csv parser would read these as comment, widget, markup or include
-    return name
+    return name.replace("&", "&amp;").replace("<", "&lt;")  # the menu reads labels as markup
 
 
 def cmd(c: str) -> str:

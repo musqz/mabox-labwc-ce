@@ -6,6 +6,7 @@
 ^sep(Look)
 Menu settings,^checkout(menus),applications-other
 Colors,^checkout(colors),preferences-desktop-theme
+Icons,^checkout(icons),preferences-desktop-icons
 Bar,^checkout(bar),preferences-desktop
 Logo,^checkout(logo),mbwl-mus
 ^sep(Tools)
@@ -102,8 +103,6 @@ Text color,^checkout(bartext),preferences-desktop-theme
 {bar:font_scale=2.5} Giant,mbwl-settings --do "mbwl-bar set font_scale=2.5 scale=2.5" --tag barsize,format-text-bold
 
 ^tag(barlook)
-^sep(Buttons)
-{bar:icons=glyph} Glyph icons,mbwl-settings --do "mbwl-bar set icons={bar:icons=glyph?theme:glyph}" --tag barlook,format-text-bold
 ^sep(Look)
 {bar:opacity=1.0} Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag barlook,object-select
 {bar:opacity=0.7} Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag barlook,object-select
@@ -195,7 +194,6 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barp
 
 ^tag(bartray)
 ^sep(System tray)
-Icon size,^checkout(bartraysize),zoom-original
 Show or hide icons,^checkout(trayicons),preferences-system-notifications
 ^tag(bartraysize)
 ^sep(Icon size)
@@ -331,24 +329,20 @@ Item font and size,^checkout(menufont),preferences-desktop-font
 Title font and size,^checkout(menutitle),preferences-desktop-font
 ^sep(Look)
 Shape and size,^checkout(menulook),applications-other
-Icons,^checkout(menuicons),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other,,toggle=1
+{menu:in_place=true} One menu at a time,mbwl-settings --do "mbwl-menucfg toggle in_place" --tag menus,view-restore,,toggle=1
 Where menus open,^checkout(menuplace),view-restore
-Menu header (start menu and panels),^checkout(menuheader),image-x-generic
+Menu header,^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find,,toggle=1
-^sep(Panel)
-Size,^checkout(menupanel),view-restore
 ^sep(Edit)
 Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/musbox/jgmenu/favorites.csv,document-edit
 Main menu,geany $HOME/.config/musbox/jgmenu/prepend.csv,document-edit
 Main menu (end),geany $HOME/.config/musbox/jgmenu/append.csv,document-edit
 Exit menu,geany $HOME/.config/musbox/jgmenu/exit.csv,document-edit
-Right side panel,geany $HOME/.config/musbox/jgmenu/right.csv,document-edit
 Menu look file,geany $HOME/.config/musbox/mbwl-menurc,document-edit
 Desktop right-click menu,geany $HOME/.config/musbox/menu.xml,document-edit
 ^sep(Reset)
 Reset main menu and favorites,mbwl-settings --do "mbwl-reset-wl prepend append favorites" --tag menus,edit-undo
-Reset right side panel,mbwl-settings --do "mbwl-reset-wl right" --tag menus,edit-undo
 Reset exit menu,mbwl-settings --do "mbwl-reset-wl exit" --tag menus,edit-undo
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
 
@@ -357,37 +351,28 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 
 ^tag(menuplace)
 ^sep(Start menu)
-{menu:place_root=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_root=top" --tag menuplace,go-top
+"""{menu:place_root=top} Top middle, against the bar""",mbwl-settings --do "mbwl-menucfg set place_root=top" --tag menuplace,go-top
 {menu:place_root=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_root=center" --tag menuplace,view-fullscreen
 {menu:place_root=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_root=pointer" --tag menuplace,zoom-original
 ^sep(Settings panel)
-{menu:place_settings=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_settings=top" --tag menuplace,go-top
+"""{menu:place_settings=top} Top middle, against the bar""",mbwl-settings --do "mbwl-menucfg set place_settings=top" --tag menuplace,go-top
 {menu:place_settings=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_settings=center" --tag menuplace,view-fullscreen
+{menu:place_settings=bottom} Bottom middle,mbwl-settings --do "mbwl-menucfg set place_settings=bottom" --tag menuplace,go-bottom
+{menu:place_settings=left} Left side,mbwl-settings --do "mbwl-menucfg set place_settings=left" --tag menuplace,go-previous
+{menu:place_settings=right} Right side,mbwl-settings --do "mbwl-menucfg set place_settings=right" --tag menuplace,go-next
 {menu:place_settings=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_settings=pointer" --tag menuplace,zoom-original
 ^sep(Exit menu)
-{menu:place_exit=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_exit=top" --tag menuplace,go-top
+"""{menu:place_exit=top} Top middle, against the bar""",mbwl-settings --do "mbwl-menucfg set place_exit=top" --tag menuplace,go-top
 {menu:place_exit=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_exit=center" --tag menuplace,view-fullscreen
 {menu:place_exit=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_exit=pointer" --tag menuplace,zoom-original
-^sep(Other menus: music, hotkeys, wallpaper)
-{menu:place_other=top} Top middle, against the bar,mbwl-settings --do "mbwl-menucfg set place_other=top" --tag menuplace,go-top
+"""^sep(Other menus: music, hotkeys, wallpaper)"""
+"""{menu:place_other=top} Top middle, against the bar""",mbwl-settings --do "mbwl-menucfg set place_other=top" --tag menuplace,go-top
 {menu:place_other=center} Middle of the screen,mbwl-settings --do "mbwl-menucfg set place_other=center" --tag menuplace,view-fullscreen
 {menu:place_other=pointer} At the mouse,mbwl-settings --do "mbwl-menucfg set place_other=pointer" --tag menuplace,zoom-original
 
 ^tag(menuheader)
 ^sep(Image above a menu)
 {menu:header=thumb} Header picture,mbwl-settings --do "mbwl-menucfg set header={menu:header=thumb?off:thumb}" --tag menuheader,preferences-desktop-wallpaper
-
-^tag(menupanel)
-^sep(Side panel width)
-{menu:panel_width=} As opened,mbwl-settings --do "mbwl-menucfg set panel_width=" --tag menupanel,edit-undo
-{menu:panel_width=220} Narrow,mbwl-settings --do "mbwl-menucfg set panel_width=220" --tag menupanel,zoom-out
-{menu:panel_width=280} Normal,mbwl-settings --do "mbwl-menucfg set panel_width=280" --tag menupanel,zoom-original
-{menu:panel_width=340} Wide,mbwl-settings --do "mbwl-menucfg set panel_width=340" --tag menupanel,zoom-in
-{menu:panel_width=420} Extra wide,mbwl-settings --do "mbwl-menucfg set panel_width=420" --tag menupanel,zoom-in
-^sep(Side panel height)
-{menu:panel_height=full} Full height,mbwl-settings --do "mbwl-menucfg set panel_height=full" --tag menupanel,view-fullscreen
-{menu:panel_height=top} As tall as the list, at the top,mbwl-settings --do "mbwl-menucfg set panel_height=top" --tag menupanel,go-top
-{menu:panel_height=bottom} As tall as the list, at the bottom,mbwl-settings --do "mbwl-menucfg set panel_height=bottom" --tag menupanel,go-bottom
 
 ^tag(menufont)
 ^sep(Item font)
@@ -413,11 +398,15 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 ^sep(Menu frame color)
 {frame_colors}
 
-^tag(menuicons)
-^sep(Icons)
-Size,^checkout(menuiconsize),zoom-original
+^tag(icons)
+^sep(Theme)
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
-Icon Style,^pipe(mbwl-menucfg --menu-icons),preferences-desktop-icons
+^sep(Menus)
+Menu icons,^pipe(mbwl-menucfg --menu-icons),preferences-desktop-icons
+Menu icon size,^checkout(menuiconsize),zoom-original
+^sep(Bar)
+{bar:icons=glyph} Glyph icons,mbwl-settings --do "mbwl-bar set icons={bar:icons=glyph?theme:glyph}" --tag icons,format-text-bold
+Tray icon size,^checkout(bartraysize),zoom-original
 
 ^tag(menuiconsize)
 ^sep(Icon size)
@@ -570,8 +559,6 @@ Save screen layout,mbwl-displays save,document-save
 ^sep(Config)
 Config differences,mbwl-term -e sh -c 'mbwl-reset-wl; read -r',edit-undo
 Config folder,pcmanfm $HOME/.config/musbox,folder
-^sep()
-Reload labwc,labwc -r,view-refresh
 {workspace_icons}
 {colorize_panel}
 

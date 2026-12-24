@@ -30,7 +30,8 @@ class HeaderTest(unittest.TestCase):
     def test_menu_overrides_global(self):
         self.conf("header = off\nheader_music = thumb\n")
         self.assertEqual(mbwl_header.mode("music"), "thumb")
-        self.assertEqual(mbwl_header.mode("exit"), "off")
+        self.assertEqual(mbwl_header.mode("start"), "off")
+        self.assertEqual(mbwl_header.mode("wallpaper"), "thumb")
 
     def test_removed_logo_modes_fall_back_to_the_picture(self):
         self.conf("header = both\nheader_music = logo\n")
@@ -39,7 +40,7 @@ class HeaderTest(unittest.TestCase):
 
     def test_off_gives_no_row(self):
         self.conf("header = off\n")
-        self.assertEqual(mbwl_header.row("music"), "")
+        self.assertEqual(mbwl_header.row("start"), "")
 
     def test_row_writes_the_image(self):
         self.conf("header = thumb\n")

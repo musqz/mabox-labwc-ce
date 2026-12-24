@@ -114,8 +114,7 @@ W-KP_3,Windows,0,Snap bottom right (press again: 1/3 then 2/3 width)
 W-S-1,Workspaces,0,Send window to the previous workspace
 W-S-2,Workspaces,0,Send window to the next workspace
 W-s,Panels,1,Control center
-C-W-Left,Panels,1,Left side panel (settings)
-C-W-Right,Panels,1,Right side panel (places)
+C-W-Left,Panels,1,Settings menu
 W-A-i,Panels,1,System info and report
 W-n,Panels,1,Notes
 W-k,Panels,1,Show this hotkey list

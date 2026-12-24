@@ -9,7 +9,7 @@ DEFAULTS = {
     "menu_padding_bottom": "4", "menu_padding_left": "2", "menu_radius": "0",
     "menu_border": "1", "item_margin_y": "2", "item_padding_x": "8", "item_radius": "0",
     "sep_height": "5", "sep_thickness": "1", "sep_halign": "left", "menu_margin_x": "4", "menu_margin_y": "32",
-    "menu_halign": "left", "menu_valign": "top", "position_mode": "fixed",
+    "menu_halign": "left", "menu_valign": "top", "position_mode": "fixed", "in_place": "false",
     "place_root": "pointer", "place_settings": "top", "place_exit": "top", "place_other": "center",
     "terminal_exec": "mbwl-term", "terminal_args": "-e",
     "color_menu_bg": "#2b303b 100", "color_menu_border": "#eeeeee 8",
@@ -31,7 +31,7 @@ def load(path: str | None) -> dict[str, str]:
 
 
 RANGES = {"icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
-          "menu_width": (120, 600), "item_height": (14, 60), "panel_width": (160, 600), "sep_thickness": (0, 4)}  # same limits as mbwl-menucfg
+          "menu_width": (120, 600), "item_height": (14, 60), "sep_thickness": (0, 4)}  # same limits as mbwl-menucfg
 
 
 def apply_conf(cfg: dict[str, str], path: str) -> None:
@@ -56,7 +56,7 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
     if m.get("title_size", "").isdigit() and 8 <= int(m["title_size"]) <= 24:
         cfg["title_size"] = m["title_size"]
     for k in ("place_root", "place_settings", "place_exit", "place_other"):
-        if m.get(k) in ("top", "center", "pointer"):
+        if m.get(k) in ("top", "center", "pointer") or (k == "place_settings" and m.get(k) in ("bottom", "left", "right")):
             cfg[k] = m[k]
     if m.get("menu_icons") in ("nerd", "solar"):
         cfg["menu_icons"] = m["menu_icons"]
@@ -64,13 +64,11 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["frame_color"] = m["frame_color"]
     if m.get("sep_halign") in ("left", "center", "right"):
         cfg["sep_halign"] = m["sep_halign"]
-    if m.get("panel_height") in ("full", "top", "bottom"):
-        cfg["panel_height"] = m["panel_height"]
     for k in ("search", "apps_in_submenu", "grow"):
         if m.get(k) == "false":
             cfg[k] = "false"
-    if re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", m.get("icon_theme", "")):
-        cfg["icon_theme"] = m["icon_theme"]
+    if m.get("in_place") == "true":
+        cfg["in_place"] = "true"
     if m.get("profile") and all(re.fullmatch(r"#[0-9a-fA-F]{6}", m.get(f"pc_{k}", "")) for k in PROFILE_KEYS):
         cfg["profile"] = {k: m[f"pc_{k}"] for k in PROFILE_KEYS}
     if m.get("font_size", "").isdigit() and 8 <= int(m["font_size"]) <= 24:

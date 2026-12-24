@@ -788,6 +788,7 @@ def main(argv: list[str]) -> None:
         with open(os.path.join(CFG, "autotheme"), "w", encoding="utf-8") as fh:
             fh.write("on\n")
         mbwl_profile.use_all("follow")  # Colorize profiles pin menu, bar, cava, conky and pyradio; before apply() so one pass writes them all
+        subprocess.run([os.path.join(HERE, "mbwl-menucfg"), "apply"], check=False)  # the menu keeps its own copy of profile colors
         apply(derive(wall_colors(wall), True, current_style()), "wallpaper", wall, reload)
     elif cmd == "styles":
         print("\n".join(f"{n}\t{v['label']}" for n, v in STYLES.items()))

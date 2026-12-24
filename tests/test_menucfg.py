@@ -68,30 +68,19 @@ class MenuCfgTest(unittest.TestCase):
         self.assertEqual((cfg["icon_size"], cfg["font"]), ("20", "Ubuntu 12px"))
 
     def test_new_keys(self):
-        mc.main(["set", "title_font=Noto Sans", "title_size=14", "search=false", "icon_theme=Papirus"])
+        mc.main(["set", "title_font=Noto Sans", "title_size=14", "search=false"])
         cfg = config.load(None)
         config.apply_conf(cfg, CONF)
-        self.assertEqual((cfg["title_font"], cfg["title_size"], cfg["search"], cfg["icon_theme"]), ("Noto Sans", "14", "false", "Papirus"))
-        for arg in ("title_size=30", "title_size=5", "search=maybe", "icon_theme=a/b", "pc_bg=red", "profile=nord"):
+        self.assertEqual((cfg["title_font"], cfg["title_size"], cfg["search"]), ("Noto Sans", "14", "false"))
+        for arg in ("title_size=30", "title_size=5", "search=maybe", "pc_bg=red", "profile=nord"):
             with self.assertRaises(SystemExit):
                 mc.main(["set", arg])
 
-    def test_apps_and_panel_width(self):
+    def test_apps_in_submenu_reaches_the_menu(self):
         mc.main(["toggle", "apps_in_submenu"])
-        mc.main(["set", "panel_width=340"])
         cfg = config.load(None)
         config.apply_conf(cfg, CONF)
-        self.assertEqual((cfg["apps_in_submenu"], cfg["panel_width"]), ("false", "340"))
-        mc.main(["set", "panel_height=top"])
-        cfg = config.load(None)
-        config.apply_conf(cfg, CONF)
-        self.assertEqual(cfg["panel_height"], "top")
-        with self.assertRaises(SystemExit):
-            mc.main(["set", "panel_height=middle"])
-        mc.main(["set", "panel_width="])
-        self.assertEqual(mc.load()["panel_width"], "")
-        with self.assertRaises(SystemExit):
-            mc.main(["set", "panel_width=50"])
+        self.assertEqual(cfg["apps_in_submenu"], "false")
 
     def test_profile_name_is_checked(self):
         with self.assertRaises(SystemExit):
@@ -137,39 +126,53 @@ class MenuCfgTest(unittest.TestCase):
         from mbwl_menu.csvparse import parse
         buf = StringIO()
         with mock.patch.object(mc.shutil, "which", return_value="/usr/bin/pacman"), \
+                mock.patch.object(mc, "desktop_theme", return_value="Papirus"), mock.patch.object(mc, "preview", return_value="folder"), \
                 mock.patch.object(mc, "icon_themes", return_value=["Papirus"]), redirect_stdout(buf):
             mc.main(["--icon-themes"])
         items = [i for i in parse(buf.getvalue())["root"] if i.kind == "item"]
         names = [i.desc for i in items]
-        self.assertEqual(names[:2], ["◉ Same as the desktop", "○ Papirus"])
+        self.assertEqual(names[0], "◉ Papirus")
         install = next(i for i in items if i.desc == "Install Sardi icons")
-        self.assertEqual(install.cmd, "mbwl-settings --do \"mbwl-term -e sh -c 'sudo pacman -S --needed sardi-icons; read -r'\" --tag menuicons")
+        self.assertEqual(install.cmd, "mbwl-settings --do \"mbwl-term -e sh -c 'sudo pacman -S --needed sardi-icons; read -r'\" --tag icons")
 
-    def test_solar_menu_icons_need_the_theme(self):
-        with mock.patch.object(mc, "installed", return_value=False):
-            with self.assertRaises(SystemExit):
-                mc.main(["set", "menu_icons=solar"])
-        with mock.patch.object(mc, "installed", return_value=True):
-            mc.main(["set", "menu_icons=solar"])
+    def test_theme_icons_in_menus(self):
+        mc.main(["set", "menu_icons=solar"])
         cfg = config.load(None)
         config.apply_conf(cfg, CONF)
         self.assertEqual(cfg["menu_icons"], "solar")
 
-    def test_add_icon_theme(self):
-        with mock.patch.object(mc, "installed", side_effect=lambda t: t == "Tela"):
-            with mock.patch.object(mc, "yad", return_value="Tela"):
-                mc.main(["add-icon-theme"])
-                mc.main(["add-icon-theme"])
-            self.assertEqual((mc.load()["icon_custom"], mc.load()["icon_theme"]), ("Tela", "Tela"))
-            self.assertEqual(mc.custom_themes(), ["Tela"])
-            with mock.patch.object(mc, "yad", return_value="Nope"):
-                mc.main(["add-icon-theme"])
-            self.assertEqual(mc.load()["icon_theme"], "Tela")
-        mc.main(["reset"])
-        self.assertEqual(mc.load()["icon_custom"], "Tela")
-        mc.main(["set", "icon_theme=Tela"])
-        mc.main(["remove-icon-theme", "Tela"])
-        self.assertEqual((mc.load()["icon_custom"], mc.load()["icon_theme"]), ("", ""))
+    def test_add_and_remove_an_icon_theme(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            theme = os.path.join(tmp, "src", "Tela")
+            os.makedirs(theme)
+            open(os.path.join(theme, "index.theme"), "w").close()
+            env = {"XDG_DATA_HOME": os.path.join(tmp, "data"), "XDG_CONFIG_HOME": os.path.join(tmp, "config"),
+                   "XDG_DATA_DIRS": os.path.join(tmp, "system")}
+            with mock.patch.dict(os.environ, env), mock.patch.object(mc.shutil, "which", return_value=None), \
+                    mock.patch.object(mc.subprocess, "run"):
+                with mock.patch.object(mc, "yad", return_value=theme):
+                    mc.main(["add-icon-theme"])
+                self.assertEqual(os.readlink(os.path.join(tmp, "data", "icons", "Tela")), theme)
+                self.assertEqual((mc.load()["icon_custom"], mc.desktop_theme()), ("Tela", "Tela"))
+                moved = os.path.join(tmp, "new", "Tela")
+                os.renames(theme, moved)
+                with mock.patch.object(mc, "yad", return_value=moved):
+                    mc.main(["add-icon-theme"])
+                self.assertEqual(os.readlink(os.path.join(tmp, "data", "icons", "Tela")), moved)
+                mc.main(["remove-icon-theme", "Tela"])
+                self.assertEqual(mc.load()["icon_custom"], "")
+
+    def test_desktop_theme_keeps_the_other_gtk_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp}), mock.patch.object(mc.shutil, "which", return_value=None):
+                os.makedirs(os.path.join(tmp, "gtk-3.0"))
+                with open(mc.gtk_ini("3.0"), "w") as fh:
+                    fh.write("[Settings]\ngtk-theme-name=X\ngtk-icon-theme-name=Old\n")
+                mc.set_desktop_theme("New")
+                with open(mc.gtk_ini("3.0")) as fh:
+                    self.assertEqual(fh.read(), "[Settings]\ngtk-theme-name=X\ngtk-icon-theme-name=New\n")
+                with open(mc.gtk_ini("4.0")) as fh:
+                    self.assertEqual(fh.read(), "[Settings]\ngtk-icon-theme-name=New\n")
 
     def test_toggle_search(self):
         mc.main(["toggle", "search"])

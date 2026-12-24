@@ -829,10 +829,7 @@
       <action name="Execute" command="mbwl-settings" />
     </keybind>
     <keybind key="C-W-Left">
-      <action name="Execute" command="mbwl-settings --side left" />
-    </keybind>
-    <keybind key="C-W-Right">
-      <action name="Execute" command="mbwl-menu --side right --width 260 --csv ~/.config/musbox/jgmenu/right.csv" />
+      <action name="Execute" command="mbwl-settings" />
     </keybind>
     <keybind key="W-A-i">
       <action name="Execute" command="mbwl-sysinfo" />

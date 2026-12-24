@@ -15,6 +15,7 @@ class LabelTextTest(unittest.TestCase):
     def test_markup_is_stripped(self):
         self.assertEqual(label_text('Main\t<span bgcolor="#333333"> <small>W</small> </span>'), "Main\t W ")
         self.assertEqual(label_text("<b>x</b>"), "x")
+        self.assertEqual(label_text("A &amp; B &lt; C"), "A & B < C")
 
     def test_plain_text_stays(self):
         for t in ("plain", "A & B", "a < b", "1 <2> 3 &", ""):

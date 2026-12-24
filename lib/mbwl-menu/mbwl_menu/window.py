@@ -33,7 +33,7 @@ PIXBUFS: dict = {}
 
 def label_text(text: str) -> str:
     """The text of a label without its Pango markup; a label that is not valid markup stays as it is."""
-    if "<" in text:
+    if "<" in text or "&" in text:  # "A &amp; B" is markup without a tag
         try:
             return Pango.parse_markup(text, -1, "\0")[2]
         except GLib.Error:
@@ -201,7 +201,6 @@ class MenuWindow(Gtk.Window):
         self.refreshing = False
         self.refresh_again = False
         self.glyph_font = self._glyph_font() if cfg.get("glyph_icons") == "true" else ""
-        self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "bottom")
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
         self.cols: list[Column] = []
         self.tag0 = tag
@@ -210,8 +209,6 @@ class MenuWindow(Gtk.Window):
         self.close_ci = 0
         self.searches: set[str] = set()
 
-        if cfg.get("icon_theme"):
-            Gtk.Settings.get_default().set_property("gtk-icon-theme-name", cfg["icon_theme"])
         prov = Gtk.CssProvider()
         prov.load_from_data(theme.css(cfg).encode())
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
@@ -229,8 +226,6 @@ class MenuWindow(Gtk.Window):
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
         self.connect("destroy", Gtk.main_quit)
-        if self.full_side:
-            self.connect_after("size-allocate", self.fill_side)
         self.add_column(tag)
         self.cols[0].box.pack_start(self.entry, False, False, 2)
         self.cols[0].box.reorder_child(self.entry, 0)
@@ -326,7 +321,10 @@ class MenuWindow(Gtk.Window):
             index = sel.get_index() if was else None
             col.width = self.col_width(col.tag)  # a new title may be wider; banners scale to it
             col.box.set_size_request(col.width, -1)
+            added = bool(col.rows) and self.is_back(col.rows[0]) and not col.rows[0].cmd  # by add_back
             self.fill(col)
+            if added:
+                self.add_back(col)  # before the indexes below are matched
             if sub:
                 col.open = next((n for n, it in enumerate(col.rows) if it.submenu == sub), None)
                 if col.open is None:
@@ -367,12 +365,8 @@ class MenuWindow(Gtk.Window):
                 h, mx = "right", max(0, width - x - w)
             else:
                 h, mx = "left", x
-        side = self.cfg.get("menu_side")
-        full = self.full_side
-        if side:
-            # along the screen edge, below the bar; flyouts open towards the middle. Full height, or as tall as the list at the top or bottom
-            h, mx = side, 0
-            v = "top" if full else self.cfg["panel_height"]
+        if self.mon and h != "center" and not self.at:
+            GtkLayerShell.set_monitor(self, self.mon)
         if h == "center":
             # the window grows with each flyout; a fixed left edge keeps the first column in place
             mon = self.mon or Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
@@ -384,7 +378,7 @@ class MenuWindow(Gtk.Window):
         self.margin_x, self.room_x = mx, mon.get_geometry().width - mx
         for edge, on, margin in (
             (GtkLayerShell.Edge.LEFT, h == "left", mx), (GtkLayerShell.Edge.RIGHT, h == "right", mx),
-            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom" or full, 0 if side else my),
+            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom", my),
         ):
             GtkLayerShell.set_anchor(self, edge, on)
             GtkLayerShell.set_margin(self, edge, margin)
@@ -431,7 +425,7 @@ class MenuWindow(Gtk.Window):
         base = num(self.cfg, "menu_width")
         if tag.startswith("pipe:"):
             self.load(tag)
-        if self.cfg.get("grow") == "false" or (self.cfg.get("menu_side") and tag == self.tag0):
+        if self.cfg.get("grow") == "false":
             return base
         parts = self.cfg["font"].replace("px", "").rsplit(" ", 1)
         family, size = (parts[0], parts[1]) if len(parts) == 2 and parts[1].isdigit() else ("Sans", "12")
@@ -523,7 +517,7 @@ class MenuWindow(Gtk.Window):
     def select_first(col: Column) -> None:
         for skip_heads in (True, False):  # Enter on a search keeps running the first hit, not opening its section
             for i, it in enumerate(col.rows):
-                if not MenuWindow.is_static(it) and not (skip_heads and is_sechead(it)):
+                if not MenuWindow.is_static(it) and not (skip_heads and (is_sechead(it) or MenuWindow.is_back(it))):
                     col.list.select_row(col.list.get_row_at_index(i))
                     return
 
@@ -563,12 +557,21 @@ class MenuWindow(Gtk.Window):
         pos = row.translate_coordinates(col.box, 0, 0) if row else None
         return pos[1] if pos else 0
 
+    def add_back(self, col: Column) -> None:
+        """A column that stands alone needs a way up."""
+        it = Item(desc="<<< back", icon="go-previous")
+        col.rows.insert(0, it)
+        if col.open is not None:
+            col.open += 1
+        row = self._row(it, col.width)
+        col.list.insert(row, 0)
+        row.show_all()
+        col.scroll.set_min_content_height(min(col.list.get_preferred_height()[1], self._max_height()))
+
     def layout(self) -> None:
         n = len(self.cols)
         ws = [c.width for c in self.cols]
         hs = [c.box.get_preferred_height()[1] for c in self.cols]
-        if self.full_side:
-            hs[0] = max(hs[0], self.cols[0].box.get_size_request()[1])  # set by fill_side to the surface height
         maxh = self._max_height()
         ys = [0] * n
         if self.valign == "bottom":
@@ -590,7 +593,18 @@ class MenuWindow(Gtk.Window):
         win = self.get_window()
         if win and self.get_mapped() and not (self.at or self.mon):  # the compositor chose the output
             self.room_x = win.get_display().get_monitor_at_window(win).get_geometry().width - self.margin_x
-        offs = column_offsets(ws, self.room_x)
+        in_place = self.cfg.get("in_place") == "true"
+        base = 0  # in place: the column that stands where the first one is; thumbnail flyouts stay beside it
+        if in_place:
+            base = max(i for i, c in enumerate(self.cols) if not i or not self.has_thumbs(c.tag))
+            if base and not any(self.is_back(it) for it in self.cols[base].rows):
+                self.add_back(self.cols[base])
+                return self.layout()
+            # against the edge the menu opened from: the bottom when it grows upward
+            ys[:base + 1] = [total - h if self.valign == "bottom" else max(0, min(ys[0], total - h)) for h in hs[:base + 1]]
+            for i in range(base + 1, n):
+                ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), total - hs[i]))
+        offs = [0] * base + column_offsets(ws[base:], self.room_x)
         width = max(o + w for o, w in zip(offs, ws))
         if self.valign in ("bottom", "center"):
             self.fixed.set_size_request(width, total)
@@ -598,17 +612,13 @@ class MenuWindow(Gtk.Window):
         for i, col in enumerate(self.cols):
             x = width - offs[i] - ws[i] if self.halign == "right" else offs[i]
             self.fixed.move(col.box, x, ys[i])
-            region.union(cairo.RectangleInt(x, ys[i], ws[i], hs[i]))
+            shown = i >= base
+            col.box.set_opacity(1 if shown else 0)  # not hide(): the next column is placed by its rows
+            if shown:
+                region.union(cairo.RectangleInt(x, ys[i], ws[i], hs[i]))
         self.resize(1, 1)
         if win:
             win.input_shape_combine_region(region, 0, 0)
-
-    def fill_side(self, _w, alloc) -> None:
-        """The panel column takes the height the compositor gave the surface."""
-        box = self.cols[0].box
-        if box.get_size_request()[1] != alloc.height:
-            box.set_size_request(num(self.cfg, "menu_width"), alloc.height)
-            self.layout()
 
     def on_search(self, *_) -> None:
         for tag in self.searches:
@@ -640,6 +650,14 @@ class MenuWindow(Gtk.Window):
             self.layout()
         return False
 
+    @staticmethod
+    def is_back(it: Item) -> bool:
+        return it.desc.startswith("<<<")
+
+    def has_thumbs(self, tag: str) -> bool:
+        self.load(tag)  # a ^pipe() is only known once it has run, as when it flies out
+        return any(it.kind != "sep" and self.is_thumb(it) for it in self.menus.get(tag, []))
+
     def on_hover(self, ci: int, i: int) -> None:
         if ci >= len(self.cols):
             return
@@ -648,7 +666,8 @@ class MenuWindow(Gtk.Window):
         row = col.list.get_row_at_index(i)
         if row.get_selectable() and col.list.get_selected_row() is not row:
             col.list.select_row(row)
-        if col.rows[i].submenu:
+        # in place, a hover would replace the list under the pointer; thumbnails fly out, so they may open
+        if col.rows[i].submenu and (self.cfg.get("in_place") != "true" or self.has_thumbs(col.rows[i].submenu)):
             if self.close_timer:
                 GLib.source_remove(self.close_timer)
                 self.close_timer = 0
@@ -745,7 +764,7 @@ class MenuWindow(Gtk.Window):
         if m:
             size = int(m.group(1))
         solar_logo = ""
-        if it.icon == "mbwl-mus" and self.cfg.get("menu_icons") == "solar":
+        if it.icon == "mbwl-mus" and self.cfg.get("menu_icons") == "solar" and Gtk.Settings.get_default().get_property("gtk-icon-theme-name") == "BeautySolar":
             data = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
             solar_logo = os.path.join(data, "musbox", "logo-solar.svg")  # written by mbwl-colors
         if solar_logo and os.path.isfile(solar_logo) and size:
@@ -753,17 +772,15 @@ class MenuWindow(Gtk.Window):
         elif it.icon in glyphs.DRAWN and size:
             icon = self._drawn(it.icon, size)
         elif self.glyph_font and it.icon and size and not os.path.isabs(it.icon):
-            # a name without a glyph leaves an empty slot: only the start menu (or menu_icons=solar) shows icon theme images
+            # a name without a glyph leaves an empty slot: only the start menu (or menu_icons=solar) shows theme images
             if it.icon == "text-x-generic":  # a plain entry gets a dot, icons stay for sections
                 icon = self._glyph("\u2022", size, "dot")
             else:
                 icon = self._glyph(glyphs.GLYPHS[it.icon], size, "glyph") if it.icon in glyphs.GLYPHS else None
         elif self.cfg.get("menu_icons") == "solar" and it.icon == "text-x-generic" and size:
             icon = self._glyph("\u2022", size, "dot", "sans")
-        elif self.cfg.get("menu_icons") == "solar" and it.icon and size:
-            icon = self._icon(self._solar_name(it.icon), size)
         else:
-            icon = self._icon(glyphs.THEME_FALLBACK.get(it.icon, it.icon), size) if it.icon and size else None
+            icon = self._icon(self._theme_name(it.icon), size) if it.icon and size else None
         if size:  # icon_size 0 leaves no room for icons; thumbnails with their own size= stay
             box.pack_start(icon or Gtk.Box(), False, False, 0)
             if icon is None:
@@ -830,13 +847,22 @@ class MenuWindow(Gtk.Window):
         return font
 
     @staticmethod
-    def _solar_name(name: str) -> str:
-        """The name itself when BeautySolar draws it, else its stand-in (not an inherited theme's icon)."""
-        alt = glyphs.SOLAR_FALLBACK.get(name)
-        if not alt:
+    def _theme_name(name: str) -> str:
+        """The name itself or a stand-in, preferring icons of the chosen theme over inherited ones."""
+        alts = glyphs.THEME_FALLBACK.get(name)
+        if not alts:
             return name
-        info = Gtk.IconTheme.get_default().lookup_icon(name, 24, 0)
-        return name if info and "/BeautySolar/" in (info.get_filename() or "") else alt
+        theme = Gtk.Settings.get_default().get_property("gtk-icon-theme-name") or ""
+        parts = theme.split("-")  # Numix-Circle-Light inherits from Numix-Circle and Numix
+        own = [f"/{'-'.join(parts[:i])}/" for i in range(1, len(parts) + 1)]
+        found = []
+        for n in (name, *alts):
+            info = Gtk.IconTheme.get_default().lookup_icon(n, 24, 0)
+            if info:
+                if any(p in (info.get_filename() or "") for p in own):
+                    return n
+                found.append(n)
+        return found[0] if found else name
 
     def _glyph(self, glyph: str, size: int, css: str = "", family: str = "") -> Gtk.Label:
         """A glyph in the menu text color. Pango sizes are in 1/1024 pt: px at the screen dpi, a bit smaller to sit in the icon box."""
@@ -877,6 +903,10 @@ class MenuWindow(Gtk.Window):
 
     def on_activate(self, ci: int, i: int, click: bool = False) -> None:
         it = self.cols[ci].rows[i]
+        if ci and self.is_back(it):  # the parent is still open: no need to run the menu again
+            self.close_after(ci - 1)
+            self.layout()
+            return
         if it.search:  # runs on activation only: a hover must not start an online search
             text = self.entry.get_text().strip()
             if not text:
@@ -931,10 +961,7 @@ class MenuWindow(Gtk.Window):
         cmd = it.cmd
         if it.term:
             cmd = f"{self.cfg['terminal_exec']} {self.cfg['terminal_args']} {cmd}"
-        env = dict(os.environ)
-        if self.cfg.get("menu_side") and cmd.lstrip().startswith("mbwl-settings"):
-            env["MBWL_SIDE"] = self.cfg["menu_side"]  # the settings panel reopens as a panel
-        subprocess.Popen(["sh", "-c", cmd], cwd=os.path.expanduser(it.workdir) or None, env=env,
+        subprocess.Popen(["sh", "-c", cmd], cwd=os.path.expanduser(it.workdir) or None,
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def move(self, step: int) -> None:
@@ -1001,7 +1028,8 @@ class MenuWindow(Gtk.Window):
 
 
 def run(menus, cfg, tag=ROOT, at_pointer=False, reload=None) -> None:
-    # a centered menu opens on the output under the pointer
-    found = locate_pointer() if at_pointer or (cfg["menu_halign"] == "center" and not cfg.get("menu_side")) else None
+    # a centered or edge menu opens on the output under the pointer
+    placed = cfg["menu_halign"] != "left" or cfg["menu_valign"] == "center"
+    found = locate_pointer() if at_pointer or placed else None
     MenuWindow(menus, cfg, tag, found if at_pointer else None, reload, found[2] if found else None)
     Gtk.main()

@@ -3,23 +3,22 @@
 
 usage: mbwl-menucfg status
        mbwl-menucfg set KEY=VALUE...
-       mbwl-menucfg toggle search|apps_in_submenu|grow
+       mbwl-menucfg toggle search|apps_in_submenu|grow|in_place
        mbwl-menucfg profile NAME|follow   color profile of the menu (mbwl-profile list), or follow the desktop colors
        mbwl-menucfg apply                 write the colors of the menu profile again (after the profile changed)
        mbwl-menucfg --fonts | --title-fonts | --icon-themes   print the choices as csv for the settings panel
-       mbwl-menucfg --menu-icons          the Nerd or Solar choice as csv for the settings panel
-       mbwl-menucfg add-icon-theme        ask for the name of an installed icon theme, list it and use it
+       mbwl-menucfg --menu-icons          the glyphs or theme icons choice as csv for the settings panel
+       mbwl-menucfg icon-theme NAME       use NAME as the icon theme of the desktop, the menus and the bar
+       mbwl-menucfg add-icon-theme        choose the folder of an icon theme, list it and use it
        mbwl-menucfg remove-icon-theme NAME   take an added theme off the list again
        mbwl-menucfg reset
 Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no frame), menu_radius 0-30, item_radius 0-20,
       menu_width 120-600, item_height 14-60, sep_thickness 0-4 (the line of a ^sep() without title; 0 = no line), sep_halign left|center|right (the title bar of a ^sep(Title)), font (family name), title_font (family name, empty = same as font),
-      title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
-      panel_width 160-600 (side panels; empty = as opened), panel_height full|top|bottom (full height, or as tall as the list),
-      frame_color accent|fg (empty = the theme border color), icon_theme (theme name, empty = desktop theme),
-      menu_icons nerd|solar (settings, music and the other non-start menus: glyphs, or BeautySolar icons; solar needs the theme),
+      title_size 8-24 (0 = same as font_size), search true|false, grow true|false (a column gets wider when a title does not fit), in_place true|false (a submenu replaces its parent, one menu at a time), apps_in_submenu true|false (false = the app categories sit in the main menu itself),
+      frame_color accent|fg (empty = the theme border color), menu_icons nerd|solar (settings, music and the other non-start menus: glyphs, or icons of the icon theme),
       icon_custom (your own themes for the icon theme list, comma separated).
-      place_root|place_settings|place_exit|place_other top|center|pointer (where the start menu, the settings panel, the exit menu and the other menus like music open: middle against the bar, middle of the screen, or at the mouse),
-      header thumb|off (the wallpaper picture with the menu name above a menu, or none), header_NAME the same for one menu (header_music; empty = follow header),
+      place_root|place_settings|place_exit|place_other top|center|pointer, place_settings also bottom|left|right (where the start menu, the settings panel, the exit menu and the other menus like music open: middle against the bar, middle of the screen, or at the mouse),
+      header thumb|off (the wallpaper picture above the settings and the start menu, or none), header_NAME the same for one menu (header_music; empty = default),
       profile and pc_* are written by the profile command only.
 Settings: [menu] in ~/.config/musbox/mbwl.conf. The next menu start uses them; mbwl-menurc holds the rest.
 """
@@ -29,24 +28,23 @@ import shutil
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, HERE)
 import mbwl_conf  # noqa: E402
 import mbwl_profile  # noqa: E402
 
 DEFAULTS = {"font_size": "12", "icon_size": "20", "menu_border": "1", "menu_radius": "0", "item_radius": "0",
             "menu_width": "220", "item_height": "20", "sep_thickness": "1", "sep_halign": "left", "font": "", "title_font": "", "title_size": "0", "search": "true",
-            "icon_theme": "", "menu_icons": "nerd", "icon_custom": "", "profile": "", "apps_in_submenu": "true", "panel_width": "", "panel_height": "full", "frame_color": "", "grow": "true", "header": "thumb",
+            "menu_icons": "nerd", "icon_custom": "", "profile": "", "apps_in_submenu": "true", "frame_color": "", "grow": "true", "header": "thumb", "in_place": "false",
             "place_root": "pointer", "place_settings": "top", "place_exit": "top", "place_other": "center"}
 PROFILE_KEYS = ("bg", "border", "fg", "accent", "accent_fg")  # stored as pc_<key>
 RANGES = {"font_size": (8, 24), "icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
-          "menu_width": (120, 600), "item_height": (14, 60), "title_size": (8, 24), "panel_width": (160, 600), "sep_thickness": (0, 4)}
+          "menu_width": (120, 600), "item_height": (14, 60), "title_size": (8, 24), "sep_thickness": (0, 4)}
 
 
 def check(key: str, val: str) -> str:
     if key in RANGES:
         lo, hi = RANGES[key]
-        if key == "panel_width" and val == "":
-            return val  # empty = the width the panel was opened with
         if not (val.isdigit() and (lo <= int(val) <= hi or (key == "title_size" and val == "0"))):
             sys.exit(f"mbwl-menucfg: {key} must be a whole number from {lo} to {hi}")
     elif key in ("font", "title_font"):
@@ -59,20 +57,15 @@ def check(key: str, val: str) -> str:
         if val not in ("", "accent", "fg"):
             sys.exit("mbwl-menucfg: frame_color must be accent, fg or empty (the theme border color)")
     elif key.startswith("place_") and key in DEFAULTS:
-        if val not in ("top", "center", "pointer"):
-            sys.exit(f"mbwl-menucfg: {key} must be top, center or pointer")
-    elif key == "panel_height":
-        if val not in ("full", "top", "bottom"):
-            sys.exit("mbwl-menucfg: panel_height must be full, top or bottom")
+        places = ("top", "center", "pointer") + (("bottom", "left", "right") if key == "place_settings" else ())
+        if val not in places:
+            sys.exit(f"mbwl-menucfg: {key} must be one of {', '.join(places)}")
     elif key == "header" or re.fullmatch(r"header_[a-z]+", key):
         if val not in ("thumb", "off") and not (key != "header" and val == ""):
             sys.exit(f"mbwl-menucfg: {key} must be thumb or off")
-    elif key in ("search", "apps_in_submenu", "grow"):
+    elif key in ("search", "apps_in_submenu", "grow", "in_place"):
         if val not in ("true", "false"):
             sys.exit(f"mbwl-menucfg: {key} must be true or false")
-    elif key == "icon_theme":
-        if not re.fullmatch(r"[A-Za-z0-9_.+-]{0,40}", val):
-            sys.exit(f"mbwl-menucfg: {key} must be a plain name")
     elif key == "menu_icons":
         if val not in ("nerd", "solar"):
             sys.exit(f"mbwl-menucfg: {key} must be nerd or solar")
@@ -117,11 +110,84 @@ ICON_THEMES = {"Numix-Square": "numix-square-icon-theme", "Numix-Circle": "numix
                "Sardi-Orb-Colora": "sardi-icons", "Sardi-Flat": "sardi-icons", "Sardi-Flexible": "sardi-icons", "Sardi-Mono": "sardi-icons"}
 
 
-def installed(theme: str) -> bool:
+def theme_dir(theme: str) -> str:
     data = [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")]
     data += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
-    dirs = [os.path.join(d, "icons") for d in data] + [os.path.expanduser("~/.icons")]
-    return any(os.path.isfile(os.path.join(d, theme, "index.theme")) for d in dirs)
+    for d in [os.path.join(d, "icons") for d in data] + [os.path.expanduser("~/.icons")]:
+        if os.path.isfile(os.path.join(d, theme, "index.theme")):
+            return os.path.join(d, theme)
+    return ""
+
+
+def installed(theme: str) -> bool:
+    return bool(theme_dir(theme))
+
+
+def gtk_ini(version: str) -> str:
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    return os.path.join(base, f"gtk-{version}", "settings.ini")
+
+
+def desktop_theme() -> str:
+    if shutil.which("gsettings"):
+        out = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "icon-theme"], capture_output=True, text=True, check=False)
+        if out.returncode == 0:
+            return out.stdout.strip().strip("'")
+    try:
+        with open(gtk_ini("3.0"), encoding="utf-8") as fh:
+            found = re.search(r"^gtk-icon-theme-name\s*=\s*(.*?)\s*$", fh.read(), re.M)
+    except OSError:
+        return ""
+    return found.group(1) if found else ""
+
+
+def set_desktop_theme(name: str) -> None:
+    """gsettings for running Wayland apps, settings.ini for the rest; other lines stay as they are."""
+    if shutil.which("gsettings"):
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", name], check=False)
+    line = f"gtk-icon-theme-name={name}"
+    for version in ("3.0", "4.0"):
+        path = gtk_ini(version)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+        except FileNotFoundError:
+            text = "[Settings]\n"
+        text, n = re.subn(r"^gtk-icon-theme-name\s*=.*$", lambda _: line, text, flags=re.M)
+        if not n:
+            text, n = re.subn(r"^\[Settings\]$", lambda _: f"[Settings]\n{line}", text, count=1, flags=re.M)
+        if not n:
+            text += f"\n[Settings]\n{line}\n"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+
+def preview(theme: str) -> str:
+    """The file manager icon of a theme as a sample for its row: Numix-Circle and -Square share their folders."""
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+        icons = Gtk.IconTheme()
+        icons.set_custom_theme(theme)
+        info = icons.lookup_icon("system-file-manager", 48, 0) or icons.lookup_icon("folder", 48, 0)
+    except (ImportError, ValueError):
+        info = None
+    path = info.get_filename() if info else ""
+    return path if path and "," not in path else "preferences-desktop-icons"
+
+
+def usable(name: str) -> bool:
+    """Installed, and safe in a menu line and a quoted command."""
+    return bool(re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", name)) and installed(name)
+
+
+def use_theme(name: str) -> None:
+    if not usable(name):
+        sys.exit(f"mbwl-menucfg: no icon theme named {name}")
+    set_desktop_theme(name)
+    subprocess.run([os.path.join(HERE, "mbwl-bar"), "restart"], check=False)
 
 
 def icon_themes() -> list[str]:
@@ -142,23 +208,35 @@ def yad(*args: str) -> str:
 
 
 def add_icon_theme() -> None:
-    name = yad("--entry", "--text=Name of the theme (its folder in /usr/share/icons or ~/.local/share/icons):")
-    if not name:
+    path = yad("--file", "--directory", "--width=800", "--height=500", "--filename=/usr/share/icons/")
+    if not path:
         return
+    path = os.path.normpath(path)
+    name = os.path.basename(path)
+    link = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "icons", name)
     error = ""
     if not re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", name):
-        error = f"Name not supported: {name} (letters, digits and _ . + - only, at most 40)"
-    elif not installed(name):
-        error = f"No icon theme named {name}"
+        error = f"Folder name not supported: {name} (letters, digits and _ . + - only, at most 40)"
+    elif not os.path.isfile(os.path.join(path, "index.theme")):
+        error = f"Not an icon theme (no index.theme): {path}"
+    elif theme_dir(name) not in ("", link if os.path.islink(link) else "") and os.path.realpath(theme_dir(name)) != os.path.realpath(path):
+        error = f"Another icon theme named {name} is in {theme_dir(name)}"
+    elif not installed(name) and os.path.exists(link) and not os.path.islink(link):
+        error = f"{link} is in the way"
     if error:
         yad("--image=dialog-error", "--no-markup", f"--text={error}", "--button=OK:0")
         return
+    if os.path.islink(link) and os.path.realpath(link) != os.path.realpath(path):
+        os.remove(link)  # the folder moved since it was added
+    if not installed(name):  # GTK finds themes by name in the icon folders only
+        os.makedirs(os.path.dirname(link), exist_ok=True)
+        os.symlink(path, link)
     cfg = stored()
     names = [t for t in cfg.get("icon_custom", "").split(",") if t]
     if name not in ICON_THEMES and name not in names:
         cfg["icon_custom"] = ",".join(names + [name])
-    cfg["icon_theme"] = name
-    mbwl_conf.save("menu", cfg)
+        mbwl_conf.save("menu", cfg)
+    use_theme(name)
 
 
 def icon_installs() -> str:
@@ -171,7 +249,7 @@ def icon_installs() -> str:
             seen.add(pkg)
             name = "Sardi" if pkg == "sardi-icons" else theme.replace("-", " ")
             cmd = f"mbwl-term -e sh -c 'sudo pacman -S --needed {pkg}; read -r'"
-            out += f'Install {name} icons,mbwl-settings --do "{cmd}" --tag menuicons,system-software-install\n'
+            out += f'Install {name} icons,mbwl-settings --do "{cmd}" --tag icons,system-software-install\n'
     return out
 
 
@@ -186,8 +264,6 @@ def remove_icon_theme(name: str) -> None:
     if name not in names:
         sys.exit(f"mbwl-menucfg: not an added icon theme: {name}")
     cfg["icon_custom"] = ",".join(t for t in names if t != name)
-    if cfg.get("icon_theme") == name:
-        cfg["icon_theme"] = ""
     mbwl_conf.save("menu", cfg)
 
 
@@ -223,28 +299,29 @@ def main(argv: list[str]) -> None:
     elif cmd == "--title-fonts":
         print(choices("title_font", families(), "preferences-desktop-font", "menutitle"), end="")
     elif cmd == "--icon-themes":
-        current = load().get("icon_theme", "")
-        print(f'{"◉" if not current else "○"} Same as the desktop,mbwl-settings --do "mbwl-menucfg set icon_theme=" --tag menuicons,edit-undo')
-        for name in icon_themes() + custom_themes():
-            line = choices("icon_theme", [name], "preferences-desktop-icons", "menuicons")
-            print(f'{"◉" if name == current else "○"} {line}', end="")
-        print('^sep()\nAdd custom theme…,mbwl-settings --do "mbwl-menucfg add-icon-theme" --tag menuicons,list-add')
+        current = desktop_theme()
+        names = icon_themes() + custom_themes()
+        if current not in names and usable(current):  # set outside musbox; still shown as the active one
+            names.insert(0, current)
+        for name in names:
+            mark = "◉" if name == current else "○"
+            print(f'{mark} {name},mbwl-settings --do "mbwl-menucfg icon-theme \'{name}\'" --tag icons,{preview(name)}')
+        print('^sep()\nAdd custom theme…,mbwl-settings --do "mbwl-menucfg add-icon-theme" --tag icons,list-add')
         for name in load()["icon_custom"].split(","):
             if name:  # also one that is no longer installed
-                print(f'Remove {name},mbwl-settings --do "mbwl-menucfg remove-icon-theme \'{name}\'" --tag menuicons,edit-delete')
+                print(f'Remove {name},mbwl-settings --do "mbwl-menucfg remove-icon-theme \'{name}\'" --tag icons,edit-delete')
         print(icon_installs(), end="")
     elif cmd == "--menu-icons":
-        current = load()["menu_icons"] if installed("BeautySolar") else "nerd"
-        for val, label in (("nerd", "Nerd"), ("solar", "Solar")):
-            if val == "nerd" or installed("BeautySolar"):
-                print(f'{"◉" if val == current else "○"} {label},mbwl-settings --do "mbwl-menucfg set menu_icons={val}" --tag menuicons,preferences-desktop-icons')
-        if not installed("BeautySolar"):
-            print("^sep(Solar needs beautysolar-icon-theme)")
+        current = load()["menu_icons"]
+        for val, label in (("nerd", "Nerd glyphs"), ("solar", "Theme icons")):
+            print(f'{"◉" if val == current else "○"} {label},mbwl-settings --do "mbwl-menucfg set menu_icons={val}" --tag icons,preferences-desktop-icons')
+    elif cmd == "icon-theme" and len(argv) == 2:
+        use_theme(argv[1])
     elif cmd == "add-icon-theme":
         add_icon_theme()
     elif cmd == "remove-icon-theme" and len(argv) == 2:
         remove_icon_theme(argv[1])
-    elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow"):
+    elif len(argv) == 2 and argv[0] == "toggle" and argv[1] in ("search", "apps_in_submenu", "grow", "in_place"):
         cfg = stored()
         cfg[argv[1]] = "false" if load()[argv[1]] == "true" else "true"
         mbwl_conf.save("menu", cfg)
@@ -261,8 +338,6 @@ def main(argv: list[str]) -> None:
             if k == "profile" or k.startswith("pc_"):
                 sys.exit("mbwl-menucfg: use the profile command for color profiles")
             cfg[k] = check(k, v)
-            if (k, v) == ("menu_icons", "solar") and not installed("BeautySolar"):
-                sys.exit("mbwl-menucfg: solar needs beautysolar-icon-theme")
         mbwl_conf.save("menu", cfg)
     else:
         sys.exit(__doc__)

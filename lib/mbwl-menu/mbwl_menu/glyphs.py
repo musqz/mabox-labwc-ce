@@ -1,4 +1,4 @@
-"""Menu icon names as glyphs of Symbols Nerd Font (Material Design). Menus other than the start menu show only these, unless menu_icons is solar."""
+"""Menu icon names as glyphs of Symbols Nerd Font (Material Design). Menus other than the start menu show only these, unless menu_icons is solar (theme icons)."""
 
 # ttf-nerd-fonts-symbols-mono has the first family, ttf-nerd-fonts-symbols the second
 FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
@@ -6,15 +6,16 @@ FONTS = ("Symbols Nerd Font Mono", "Symbols Nerd Font")
 # not in the font: icons/NAME-symbolic.svg
 DRAWN = {"video-display-desktop", "mbwl-mus"}
 
-# names no icon theme is sure to have, for menus without the glyph font
-THEME_FALLBACK = {"pacman": "system-software-update", "ghost": "system-software-update",
-                  "go-top-left": "go-top", "go-top-right": "go-top", "go-bottom-left": "go-bottom", "go-bottom-right": "go-bottom"}
-
-# names BeautySolar lacks; used until the theme has them itself
-SOLAR_FALLBACK = {"media-memory": "dialog-memory", "notifications-disabled": "notification-disabled",
-                  "office-chart-bar": "office-chart-line", "go-bottom": "go-down", "format-text-bold": "preferences-desktop-font",
-                  "pacman": "system-software-update", "ghost": "system-software-update",
-                  "go-top-left": "go-top", "go-top-right": "go-top", "go-bottom-left": "go-down", "go-bottom-right": "go-down"}
+# stand-ins for names an icon theme may lack, best first
+THEME_FALLBACK = {"pacman": ("system-software-update",), "ghost": ("system-software-update",),
+                  "go-top-left": ("go-top",), "go-top-right": ("go-top",),
+                  "go-bottom-left": ("go-down", "go-bottom"), "go-bottom-right": ("go-down", "go-bottom"),
+                  "go-bottom": ("go-down",), "media-memory": ("dialog-memory",), "object-select": ("emblem-default",),
+                  "notifications-disabled": ("notification-disabled", "preferences-system-notifications"),
+                  "office-chart-bar": ("office-chart-line", "x-office-spreadsheet"),
+                  "format-text-bold": ("preferences-desktop-font",), "window": ("preferences-system-windows",),
+                  "audio-radio": ("radio", "audio-x-generic"), "office-calendar": ("x-office-calendar",),
+                  "preferences-desktop-icons": ("preferences-desktop-theme",)}
 
 GLYPHS = {
     "view-list-details": "\U000F0279",  # md-format_list_bulleted
@@ -102,6 +103,7 @@ GLYPHS = {
     "document-open": "\U000F0770",  # md-folder_open
     "edit-delete": "\U000F01B4",  # md-delete
     "go-previous": "\U000F004D",  # md-arrow_left
+    "go-next": "\U000F0054",  # md-arrow_right
     "media-playback-start": "\U000F040A",  # md-play
     "media-playback-stop": "\U000F04DB",  # md-stop
     "media-playlist-repeat": "\U000F0458",  # md-repeat_once

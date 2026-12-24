@@ -100,9 +100,9 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 ## Fase 3 — Exit-dialoog en zijpanelen
 **Taken**
 - [x] Exit-CSV: lock, logout, suspend, reboot, poweroff; `W-x` opent hem gecentreerd.
-- [ ] Minstens één zijpaneel via dezelfde CSV-engine (anchor links/rechts, volle hoogte).
+- Zijpanelen zijn vervallen (2026-12-24).
 
-**Klaar als:** exit en zijpaneel werken met dezelfde config en thema.
+**Klaar als:** exit werkt met dezelfde config en thema.
 
 ## Fase 4 — Lock, wallpaper, screenshots
 **Taken**
@@ -143,7 +143,7 @@ Doel: `mbwl-menu` gedraagt zich als jgmenu in Mabox.
 - [x] Flyout-submenu's: elke kolom is een eigen lijst in hetzelfde layer-shell-venster; hover of `Right` opent, `Left` of `Escape` sluit; input-regio beperkt tot de kolommen.
 - [x] Hover met de muis in een echte sessie getest.
 - [x] Menu bij de muis (`--at-pointer`; rechtsklik op het bureaublad): een transparant oppervlak leest de muispositie; onder de helft van het scherm groeit het menu omhoog, rechts openen flyouts naar links.
-- [x] Zijpanelen: `mbwl-menu --side left|right` (volle hoogte langs de rand, flyouts naar het midden). `C-W-Left` opent het instellingenpaneel als linker paneel, `C-W-Right` de plaatsen en tools (`jgmenu/right.csv`).
+- [x] Zijpanelen verwijderd (2026-12-24): het instellingenmenu op een gekozen plek vervangt ze. `C-W-Left` opent het instellingenmenu.
 - [ ] Rechtsklik op het bureaublad opent `mbwl-menu`; middelste klik toont de vensterlijst (nog in een echte sessie testen) (zoals Openbox), het labwc-rootmenu blijft er alleen voor over.
 
 **Klaar als:** een screenshot van het hoofdmenu met een open submenu lijkt op Mabox Openbox.
@@ -248,7 +248,7 @@ Doel: het menu aanpassen zonder een bestand te bewerken, zoals het jgmenu-instel
 - [x] Kolommen groeien mee als een titel of item niet past (`grow`, tot 640 px); breedtes 160 en 380 erbij.
 - [x] Icoonthema-lijst beperkt tot de Mabox-sets (Numix, Papirus, BeautyLine, BeautySolar, Sardi) die zijn geïnstalleerd.
 - [x] Eigen icoonthema's toevoegen en verwijderen op naam (`icon_custom`); blijven bewaard bij "Reset".
-- [ ] Icon Style (menu's behalve het rootmenu): Nerd-glyphs of BeautySolar (`menu_icons`); vervangnamen in `glyphs.SOLAR_FALLBACK` tot het thema de iconen zelf heeft.
+- [ ] Settings → Icons: één icoonthema voor GTK, menu's en balk; menu-iconen (Nerd-glyphs of themaiconen), balk-iconen en icoonmaten; eigen thema kiezen via de mapkiezer.
 - [x] Ontbrekende Mabox-icoonsets staan als "Install ..." in de lijst (`sudo pacman -S` in a terminal).
 
 **Klaar als:** lettergrootte, iconen, frame, afronding, rijhoogte en breedte vanuit het paneel te wisselen zijn en het volgende menu de keuze gebruikt.
@@ -339,6 +339,9 @@ Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een vo
 ---
 
 ## Beslissingen (in te vullen)
+
+- Er is één icoonthema: dat van GTK (gsettings en `settings.ini`); geen apart menuthema. Vervangnamen voor ontbrekende iconen staan in `glyphs.THEME_FALLBACK`.
+
 | Onderwerp | Opties | Keuze |
 |---|---|---|
 | Slideshow | eigen timer in `mbwl-wallpaper` / systemd-timer / swww | eigen timer, gestart door `mbwl-colors restore`; willekeurig uit de gekozen map, minimaal 5 s |
