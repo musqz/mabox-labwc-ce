@@ -2,7 +2,7 @@
 
 image_row(name, file) does the same for a given picture.
 row(name) returns a menu csv row for mbwl-menu (`,,image,,banner=1 header=1`), or "" when headers are off.
-[menu] header = thumb | off, header_<name> overrides it for one menu.
+[menu] header = thumb | off for the settings and the start menu, header_<name> for any one menu.
   thumb  the wallpaper picture with the menu name (default); the music menu shows the visualizer alone
   off    no header
 """
@@ -23,7 +23,8 @@ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cac
 
 def mode(name: str) -> str:
     conf = mbwl_conf.section("menu")
-    for key in ("header_" + name, "header"):
+    # the menu's header switch is for the settings (the cava banner is one of them) and the start menu
+    for key in ("header_" + name, "header") if name in ("start", "cava") else ("header_" + name,):
         if conf.get(key) in MODES:
             return conf[key]
     return "thumb"
