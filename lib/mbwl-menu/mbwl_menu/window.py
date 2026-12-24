@@ -180,33 +180,17 @@ def locate_pointer(timeout_ms: int = 400):
     return found[0] if found else None
 
 
-def place_columns(widths: list[int], heights: list[int], rows: list[int], room: int, height: int, y0: int,
-                  up: bool = False) -> tuple[list[int], list[int]]:
-    """(distance from the anchored edge, y) per column; `rows` is the y of the open row within each column.
-
-    A column goes next to its parent. Without room there it goes under it (above it when the menu opens upward),
-    or under an earlier one. Only a screen without any free spot puts it over the first column."""
-    offs, ys = [min(0, room - widths[0])], [y0]
-    for i in range(1, len(widths)):
-        w, h = widths[i], heights[i]
-        side = max(0, min(ys[i - 1] + rows[i - 1], height - h))
-        spots = [(offs[i - 1] + widths[i - 1] + GAP, side)]
-        for j in range(i - 1, -1, -1):
-            x = max(0, min(offs[j], room - w))
-            under, above = (x, ys[j] + heights[j] + GAP), (x, ys[j] - h - GAP)
-            spots += [above, under] if up else [under, above]
-        x, y = next(((x, y) for x, y in spots if 0 <= x <= room - w and 0 <= y <= height - h
-                     and not any(x < a + c and a < x + w and y < b + d and b < y + h
-                                 for a, b, c, d in zip(offs, ys, widths, heights))),
-                    (max(0, min(offs[0], room - w)), side))
+def column_offsets(widths: list[int], room: int) -> list[int]:
+    """Distance of each column from the anchored edge. A column that does not fit goes to the other side of its
+    parent, so the parent row under the pointer stays uncovered; it overlaps the parent only when neither side fits."""
+    offs: list[int] = []
+    for i, w in enumerate(widths):
+        x = offs[i - 1] + widths[i - 1] + GAP if i else 0
+        if x + w > room:
+            back = offs[i - 1] - w - GAP if i else -1
+            x = back if back >= 0 else max(0, room - w)
         offs.append(x)
-        ys.append(y)
-    return offs, ys
-
-
-def far_column(offs: list[int], widths: list[int]) -> int | None:
-    """The first column that is not next to its parent: the pointer has to cross other rows to reach it."""
-    return next((i for i in range(1, len(offs)) if offs[i] != offs[i - 1] + widths[i - 1] + GAP), None)
+    return offs
 
 
 class MenuWindow(Gtk.Window):
@@ -224,7 +208,6 @@ class MenuWindow(Gtk.Window):
         self.active = 0
         self.close_timer = 0
         self.close_ci = 0
-        self.far: int | None = None  # see far_column
         self.searches: set[str] = set()
 
         prov = Gtk.CssProvider()
@@ -594,43 +577,44 @@ class MenuWindow(Gtk.Window):
         if self.full_side:
             hs[0] = max(hs[0], self.cols[0].box.get_size_request()[1])  # set by fill_side to the surface height
         maxh = self._max_height()
+        ys = [0] * n
         if self.valign == "bottom":
             # constant height, like center: a surface that grows upward moves other rows under a still pointer
             total = max(maxh, *hs)
-            y0 = total - hs[0]
+            ys[0] = total - hs[0]
+            for i in range(1, n):
+                ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), total - hs[i]))
         elif self.valign == "center":
             # a surface of constant height keeps the compositor from re-centering (and the menu from jumping) when a taller flyout opens
             total = maxh
-            y0 = (maxh - hs[0]) // 2
+            ys[0] = (maxh - hs[0]) // 2
+            for i in range(1, n):
+                ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), maxh - hs[i]))
         else:
-            total, y0 = max(maxh, hs[0]), 0
+            for i in range(1, n):
+                ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), maxh - hs[i]))
+            total = max(y + h for y, h in zip(ys, hs))
         win = self.get_window()
         if win and self.get_mapped() and not (self.at or self.mon):  # the compositor chose the output
             self.room_x = win.get_display().get_monitor_at_window(win).get_geometry().width - self.margin_x
         in_place = self.cfg.get("in_place") == "true"
-        if in_place:  # every level starts where the first one is
-            offs, ys = [0] * n, [max(0, min(y0, total - h)) for h in hs]
-        else:
-            rows = [self.row_y(c) for c in self.cols]
-            offs, ys = place_columns(ws, hs, rows, self.room_x, total, y0, self.valign == "bottom")
-        self.far = None if in_place else far_column(offs, ws)
-        if self.valign not in ("bottom", "center"):
-            total = max(y + h for y, h in zip(ys, hs))
+        if in_place:  # every level starts where the first one is, and needs its own way up
+            if n > 1 and not any(self.is_back(it) for it in self.cols[-1].rows):
+                self.add_back(self.cols[-1])
+                return self.layout()
+            ys = [max(0, min(ys[0], total - h)) for h in hs]
+        offs = [0] * n if in_place else column_offsets(ws, self.room_x)
         width = max(o + w for o, w in zip(offs, ws))
         if self.valign in ("bottom", "center"):
             self.fixed.set_size_request(width, total)
         region = cairo.Region()
-        xs = [width - o - w if self.halign == "right" else o for o, w in zip(offs, ws)]
-        hidden = set(range(n - 1)) if in_place else set()
-        if hidden and not any(self.is_back(it) for it in self.cols[-1].rows):
-            self.add_back(self.cols[-1])
-            self.layout()
-            return
         for i, col in enumerate(self.cols):
-            self.fixed.move(col.box, xs[i], ys[i])
-            col.box.set_opacity(0 if i in hidden else 1)  # not hide(): the next column is placed by its rows
-            if i not in hidden:
-                region.union(cairo.RectangleInt(xs[i], ys[i], ws[i], hs[i]))
+            x = width - offs[i] - ws[i] if self.halign == "right" else offs[i]
+            self.fixed.move(col.box, x, ys[i])
+            shown = not in_place or i == n - 1
+            col.box.set_opacity(1 if shown else 0)  # not hide(): the next column is placed by its rows
+            if shown:
+                region.union(cairo.RectangleInt(x, ys[i], ws[i], hs[i]))
         self.resize(1, 1)
         if win:
             win.input_shape_combine_region(region, 0, 0)
@@ -679,8 +663,6 @@ class MenuWindow(Gtk.Window):
     def on_hover(self, ci: int, i: int) -> None:
         if ci >= len(self.cols):
             return
-        if self.far is not None and ci < self.far:
-            return  # on the way to the far column: only a click changes these
         col = self.cols[ci]
         self.active = ci
         row = col.list.get_row_at_index(i)
