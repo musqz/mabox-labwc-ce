@@ -548,7 +548,7 @@
       <action name="Execute" command="jumpapp -m /usr/bin/geany" />
     </keybind>
     <keybind key="C-KP_3">
-      <action name="Execute" command="jumpapp -m luciole" />
+      <action name="Execute" command="jumpapp -m -c dev.noctalia.luciole luciole" />
     </keybind>
     <keybind key="C-A-Right">
       <action name="SendToDesktop" to="right" wrap="yes" />
