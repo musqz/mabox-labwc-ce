@@ -572,7 +572,8 @@ class MenuWindow(Gtk.Window):
         maxh = self._max_height()
         ys = [0] * n
         if self.valign == "bottom":
-            total = max(hs)
+            # constant height, like center: a surface that grows upward moves other rows under a still pointer
+            total = max(maxh, *hs)
             ys[0] = total - hs[0]
             for i in range(1, n):
                 ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), total - hs[i]))
@@ -591,7 +592,7 @@ class MenuWindow(Gtk.Window):
             self.room_x = win.get_display().get_monitor_at_window(win).get_geometry().width - self.margin_x
         offs = column_offsets(ws, self.room_x)
         width = max(o + w for o, w in zip(offs, ws))
-        if self.valign == "center":
+        if self.valign in ("bottom", "center"):
             self.fixed.set_size_request(width, total)
         region = cairo.Region()
         for i, col in enumerate(self.cols):
