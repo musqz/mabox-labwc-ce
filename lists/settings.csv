@@ -388,10 +388,16 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 {menu:panel_width=280} Normal,mbwl-settings --do "mbwl-menucfg set panel_width=280" --tag menupanel,zoom-original
 {menu:panel_width=340} Wide,mbwl-settings --do "mbwl-menucfg set panel_width=340" --tag menupanel,zoom-in
 {menu:panel_width=420} Extra wide,mbwl-settings --do "mbwl-menucfg set panel_width=420" --tag menupanel,zoom-in
-^sep(Side panel height)
+^sep(Settings panel height)
+{menu:settings_panel_height=full} Full height,mbwl-settings --do "mbwl-menucfg set settings_panel_height=full" --tag menupanel,view-fullscreen
+{menu:settings_panel_height=top} At the top,mbwl-settings --do "mbwl-menucfg set settings_panel_height=top" --tag menupanel,go-top
+{menu:settings_panel_height=center} In the middle,mbwl-settings --do "mbwl-menucfg set settings_panel_height=center" --tag menupanel,view-restore
+{menu:settings_panel_height=bottom} At the bottom,mbwl-settings --do "mbwl-menucfg set settings_panel_height=bottom" --tag menupanel,go-bottom
+^sep(Places and Tools panel height)
 {menu:panel_height=full} Full height,mbwl-settings --do "mbwl-menucfg set panel_height=full" --tag menupanel,view-fullscreen
-{menu:panel_height=top} As tall as the list, at the top,mbwl-settings --do "mbwl-menucfg set panel_height=top" --tag menupanel,go-top
-{menu:panel_height=bottom} As tall as the list, at the bottom,mbwl-settings --do "mbwl-menucfg set panel_height=bottom" --tag menupanel,go-bottom
+{menu:panel_height=top} At the top,mbwl-settings --do "mbwl-menucfg set panel_height=top" --tag menupanel,go-top
+{menu:panel_height=center} In the middle,mbwl-settings --do "mbwl-menucfg set panel_height=center" --tag menupanel,view-restore
+{menu:panel_height=bottom} At the bottom,mbwl-settings --do "mbwl-menucfg set panel_height=bottom" --tag menupanel,go-bottom
 
 ^tag(menufont)
 ^sep(Item font)
