@@ -1013,6 +1013,9 @@
       </mousebind>
     </context>
     <context name="Root">
+      <mousebind button="Left" action="Press">
+        <action name="Execute" command="mbwl-menu --close"/>
+      </mousebind>
       <mousebind button="Right" action="Press">
         <action name="Execute" command="mbwl-menu --place root"/>
       </mousebind>
