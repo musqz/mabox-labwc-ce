@@ -193,6 +193,12 @@ def column_offsets(widths: list[int], room: int) -> list[int]:
     return offs
 
 
+def covered(rects: list[tuple[int, int, int, int]]) -> set[int]:
+    """Columns that a later one lies on, as (x, y, width, height)."""
+    return {i for i, (x, y, w, h) in enumerate(rects)
+            if any(x < a + c and a < x + w and y < b + d and b < y + h for a, b, c, d in rects[i + 1:])}
+
+
 class MenuWindow(Gtk.Window):
     def __init__(self, menus: dict[str, list[Item]], cfg: dict[str, str], tag: str = ROOT, at=None, reload=None, mon=None):
         super().__init__()
@@ -595,10 +601,13 @@ class MenuWindow(Gtk.Window):
         if self.valign in ("bottom", "center"):
             self.fixed.set_size_request(width, total)
         region = cairo.Region()
+        xs = [width - o - w if self.halign == "right" else o for o, w in zip(offs, ws)]
+        hidden = covered(list(zip(xs, ys, ws, hs)))
         for i, col in enumerate(self.cols):
-            x = width - offs[i] - ws[i] if self.halign == "right" else offs[i]
-            self.fixed.move(col.box, x, ys[i])
-            region.union(cairo.RectangleInt(x, ys[i], ws[i], hs[i]))
+            self.fixed.move(col.box, xs[i], ys[i])
+            col.box.set_opacity(0 if i in hidden else 1)  # not hide(): the next column is placed by its rows
+            if i not in hidden:
+                region.union(cairo.RectangleInt(xs[i], ys[i], ws[i], hs[i]))
         self.resize(1, 1)
         if win:
             win.input_shape_combine_region(region, 0, 0)
