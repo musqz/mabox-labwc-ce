@@ -15,6 +15,8 @@ Created and developed with claude-code pro.
 
 <p align="center">
   <a href="docs/img/screenshot.jpg"><img src="docs/img/screenshot.jpg" width="100%" alt="Desktop with the bar, the settings menu, conky panels and the audio visualizer"></a>
+  <a href="docs/img/screenshot-2.jpg"><img src="docs/img/screenshot-2.jpg" width="49%" alt="Yellow theme with the bar button settings open"></a>
+  <a href="docs/img/screenshot-3.jpg"><img src="docs/img/screenshot-3.jpg" width="49%" alt="Cyan theme with the default apps menu open"></a>
 </p>
 
 ## Install
