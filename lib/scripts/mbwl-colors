@@ -464,6 +464,7 @@ def write_bar_css(c: dict[str, str]) -> None:
         css += block_colors_css(c)
     # after every block and text color: the button that is on has to stand out
     css += "\n#idle_inhibitor.activated { background-color: @mb_accent; color: @mb_accent_fg; }\n"
+    css += "#idle_inhibitor.activated:hover { background-color: alpha(@mb_accent, 0.75); }\n"
     with open(os.path.join(bar, "style.css"), "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), css))
 
