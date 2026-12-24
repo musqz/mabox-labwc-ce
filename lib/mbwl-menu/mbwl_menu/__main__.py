@@ -62,10 +62,9 @@ def toggle(lock: str) -> None:
 ap = argparse.ArgumentParser(prog="mbwl-menu")
 ap.add_argument("--csv", action="append", help="menu csv; repeat to concatenate")
 ap.add_argument("--csv-cmd", help="command whose output is the menu csv")
-ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width; columns still grow for long titles unless grow is false (a side panel uses panel_width when it is set)")
+ap.add_argument("--width", type=int, help="menu width in pixels, instead of menu_width; columns still grow for long titles unless grow is false")
 ap.add_argument("--max-height", type=int, help="tallest column in pixels; longer lists scroll")
 ap.add_argument("--center", action="store_true", help="open in the middle of the screen (the start menu follows its own setting)")
-ap.add_argument("--side", choices=("left", "right"), help="panel along a screen edge, full height unless panel_height is set")
 ap.add_argument("--place", choices=("root", "settings", "exit", "other"), help="open where the user chose for this menu: top (middle, against the bar), center or pointer")
 ap.add_argument("--at-pointer", action="store_true", help="open at the mouse pointer (the start menu follows its own setting)")
 ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
@@ -78,7 +77,7 @@ lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
 if args.close:
     close(lock)
     sys.exit(0)
-start_menu = not (args.csv or args.csv_cmd or args.side)  # only the root menu gets a header
+start_menu = not (args.csv or args.csv_cmd)  # only the root menu gets a header
 
 if args.csv_cmd:
     try:
@@ -109,27 +108,23 @@ try:
     if start_menu and args.tag == ROOT:
         menus[ROOT][:0] = header("start")
     cfg = config.load(args.config)
-    config.apply_conf(cfg, os.path.join(CFG_DIR, "mbwl.conf"))  # before the command line, so --width wins, except for a chosen panel_width
+    config.apply_conf(cfg, os.path.join(CFG_DIR, "mbwl.conf"))  # before the command line, so --width wins
     if cfg.get("apps_in_submenu") == "false":
         xdgapps.inline(menus)
     if args.width:
         cfg["menu_width"] = str(args.width)
-    if args.side and cfg.get("panel_width"):  # the width chosen in the settings panel beats --width
-        cfg["menu_width"] = cfg["panel_width"]
     if args.max_height:
         cfg["menu_max_height"] = str(args.max_height)
     if start_menu:  # it keeps the desktop icons
         cfg["menu_icons"] = "nerd"
     else:
         cfg["glyph_icons"] = "false" if cfg.get("menu_icons") == "solar" else "true"
-    if args.side:
-        cfg["menu_side"] = args.side
     if args.no_search:
         cfg["search"] = "false"
-    at_pointer = args.at_pointer and not args.center and not args.side
+    at_pointer = args.at_pointer and not args.center
     if start_menu:  # the chosen place wins over --at-pointer and --center in an older rc.xml
         args.place = "root"
-    if args.place and not args.side:
+    if args.place:
         where = cfg["place_" + args.place]
         at_pointer = where == "pointer"
         if not at_pointer:
