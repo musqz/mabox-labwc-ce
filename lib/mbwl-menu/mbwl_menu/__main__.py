@@ -146,6 +146,8 @@ try:
             cfg.update(menu_halign="center", menu_valign="top" if where == "top" else "center")
     elif args.center:
         cfg.update(menu_halign="center", menu_valign="center")
+    if not (start_menu or args.csv_cmd == "mbwl-settings --csv"):
+        cfg["in_place"] = "false"  # bar and context menus always fly out
     config.apply_colors(cfg, os.path.join(CFG_DIR, "colors.conf"))
     reload = (lambda: parse(subprocess.run(["sh", "-c", args.csv_cmd], capture_output=True, text=True, timeout=30).stdout)) if args.csv_cmd else None
     run(menus, cfg, args.tag, at_pointer, reload)

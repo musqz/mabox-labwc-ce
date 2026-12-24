@@ -19,7 +19,7 @@ Keys: font_size 8-24, icon_size 0-48 (0 = no icons), menu_border 0-10 (0 = no fr
       menu_icons nerd|solar (settings, music and the other non-start menus: glyphs, or BeautySolar icons; solar needs the theme),
       icon_custom (your own themes for the icon theme list, comma separated).
       place_root|place_settings|place_exit|place_other top|center|pointer (where the start menu, the settings panel, the exit menu and the other menus like music open: middle against the bar, middle of the screen, or at the mouse),
-      header thumb|off (the wallpaper picture with the menu name above a menu, or none), header_NAME the same for one menu (header_music; empty = follow header),
+      header thumb|off (the wallpaper picture above the settings and the start menu, or none), header_NAME the same for one menu (header_music; empty = default),
       profile and pc_* are written by the profile command only.
 Settings: [menu] in ~/.config/musbox/mbwl.conf. The next menu start uses them; mbwl-menurc holds the rest.
 """

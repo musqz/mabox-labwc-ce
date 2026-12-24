@@ -600,12 +600,16 @@ class MenuWindow(Gtk.Window):
         if win and self.get_mapped() and not (self.at or self.mon):  # the compositor chose the output
             self.room_x = win.get_display().get_monitor_at_window(win).get_geometry().width - self.margin_x
         in_place = self.cfg.get("in_place") == "true"
-        if in_place:  # every level starts where the first one is, and needs its own way up
-            if n > 1 and not any(self.is_back(it) for it in self.cols[-1].rows):
-                self.add_back(self.cols[-1])
+        base = 0  # in place: the column that stands where the first one is; thumbnail flyouts stay beside it
+        if in_place:
+            base = max(i for i, c in enumerate(self.cols) if not i or not self.has_thumbs(c.tag))
+            if base and not any(self.is_back(it) for it in self.cols[base].rows):
+                self.add_back(self.cols[base])
                 return self.layout()
-            ys = [max(0, min(ys[0], total - h)) for h in hs]
-        offs = [0] * n if in_place else column_offsets(ws, self.room_x)
+            ys[:base + 1] = [max(0, min(ys[0], total - h)) for h in hs[:base + 1]]
+            for i in range(base + 1, n):
+                ys[i] = max(0, min(ys[i - 1] + self.row_y(self.cols[i - 1]), total - hs[i]))
+        offs = [0] * base + column_offsets(ws[base:], self.room_x)
         width = max(o + w for o, w in zip(offs, ws))
         if self.valign in ("bottom", "center"):
             self.fixed.set_size_request(width, total)
@@ -613,7 +617,7 @@ class MenuWindow(Gtk.Window):
         for i, col in enumerate(self.cols):
             x = width - offs[i] - ws[i] if self.halign == "right" else offs[i]
             self.fixed.move(col.box, x, ys[i])
-            shown = not in_place or i == n - 1
+            shown = i >= base
             col.box.set_opacity(1 if shown else 0)  # not hide(): the next column is placed by its rows
             if shown:
                 region.union(cairo.RectangleInt(x, ys[i], ws[i], hs[i]))
@@ -662,6 +666,9 @@ class MenuWindow(Gtk.Window):
     def is_back(it: Item) -> bool:
         return it.desc.startswith("<<<")
 
+    def has_thumbs(self, tag: str) -> bool:
+        return any(it.kind != "sep" and self.is_thumb(it) for it in self.menus.get(tag, []))
+
     def on_hover(self, ci: int, i: int) -> None:
         if ci >= len(self.cols):
             return
@@ -670,7 +677,8 @@ class MenuWindow(Gtk.Window):
         row = col.list.get_row_at_index(i)
         if row.get_selectable() and col.list.get_selected_row() is not row:
             col.list.select_row(row)
-        if col.rows[i].submenu and self.cfg.get("in_place") != "true":  # in place, a hover would replace the list under the pointer
+        # in place, a hover would replace the list under the pointer; thumbnails fly out, so they may open
+        if col.rows[i].submenu and (self.cfg.get("in_place") != "true" or self.has_thumbs(col.rows[i].submenu)):
             if self.close_timer:
                 GLib.source_remove(self.close_timer)
                 self.close_timer = 0
