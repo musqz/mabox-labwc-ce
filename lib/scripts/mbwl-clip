@@ -43,7 +43,7 @@ def label(text: str) -> str:
     text = text[:WIDTH - 1] + "…" if len(text) > WIDTH else text
     if text[:1] in "#@^." or not text:
         text = "~" + text  # the csv parser would read these as comment, widget, markup or include
-    return text
+    return text.replace("&", "&amp;").replace("<", "&lt;")  # the menu reads labels as markup
 
 
 def thumb(num: str, text: str) -> str:
