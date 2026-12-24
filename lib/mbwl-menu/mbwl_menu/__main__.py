@@ -10,13 +10,6 @@ from .csvparse import ROOT, dump, parse
 CFG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "musbox")
 
 
-def solar_installed() -> bool:
-    data = [os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")]
-    data += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
-    dirs = [os.path.join(d, "icons") for d in data] + [os.path.expanduser("~/.icons")]
-    return any(os.path.isfile(os.path.join(d, "BeautySolar", "index.theme")) for d in dirs)
-
-
 def read_csv(paths: list[str]) -> dict:
     text = ""
     for p in paths:
@@ -127,11 +120,8 @@ try:
         cfg["menu_max_height"] = str(args.max_height)
     if start_menu:  # it keeps the desktop icons
         cfg["menu_icons"] = "nerd"
-    elif cfg.get("menu_icons") == "solar":  # theme icons; BeautySolar unless a theme is chosen
-        cfg["icon_theme"] = cfg.get("icon_theme") or ("BeautySolar" if solar_installed() else "")
-        cfg["glyph_icons"] = "false"
     else:
-        cfg["glyph_icons"] = "true"
+        cfg["glyph_icons"] = "false" if cfg.get("menu_icons") == "solar" else "true"
     if args.side:
         cfg["menu_side"] = args.side
     if args.no_search:

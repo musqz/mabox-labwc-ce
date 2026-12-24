@@ -248,7 +248,7 @@ Doel: het menu aanpassen zonder een bestand te bewerken, zoals het jgmenu-instel
 - [x] Kolommen groeien mee als een titel of item niet past (`grow`, tot 640 px); breedtes 160 en 380 erbij.
 - [x] Icoonthema-lijst beperkt tot de Mabox-sets (Numix, Papirus, BeautyLine, BeautySolar, Sardi) die zijn geïnstalleerd.
 - [x] Eigen icoonthema's toevoegen en verwijderen op naam (`icon_custom`); blijven bewaard bij "Reset".
-- [ ] Icon Style (menu's behalve het rootmenu): Nerd-glyphs of BeautySolar (`menu_icons`); vervangnamen in `glyphs.SOLAR_FALLBACK` tot het thema de iconen zelf heeft.
+- [ ] Settings → Icons: één icoonthema voor GTK, menu's en balk; menu-iconen (Nerd-glyphs of themaiconen), balk-iconen en icoonmaten; eigen thema kiezen via de mapkiezer.
 - [x] Ontbrekende Mabox-icoonsets staan als "Install ..." in de lijst (`sudo pacman -S` in a terminal).
 
 **Klaar als:** lettergrootte, iconen, frame, afronding, rijhoogte en breedte vanuit het paneel te wisselen zijn en het volgende menu de keuze gebruikt.
@@ -339,6 +339,8 @@ Doel: bar-instellingen opslaan, wisselen en hernoemen onder een naam, met een vo
 ---
 
 ## Beslissingen (in te vullen)
+
+- Er is één icoonthema: dat van GTK (gsettings en `settings.ini`); geen apart menuthema. Vervangnamen voor ontbrekende iconen staan in `glyphs.THEME_FALLBACK`.
 | Onderwerp | Opties | Keuze |
 |---|---|---|
 | Slideshow | eigen timer in `mbwl-wallpaper` / systemd-timer / swww | eigen timer, gestart door `mbwl-colors restore`; willekeurig uit de gekozen map, minimaal 5 s |

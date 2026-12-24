@@ -13,7 +13,9 @@ THEME_FALLBACK = {"pacman": ("system-software-update",), "ghost": ("system-softw
                   "go-bottom": ("go-down",), "media-memory": ("dialog-memory",), "object-select": ("emblem-default",),
                   "notifications-disabled": ("notification-disabled", "preferences-system-notifications"),
                   "office-chart-bar": ("office-chart-line", "x-office-spreadsheet"),
-                  "format-text-bold": ("preferences-desktop-font",), "window": ("preferences-system-windows",)}
+                  "format-text-bold": ("preferences-desktop-font",), "window": ("preferences-system-windows",),
+                  "audio-radio": ("radio", "audio-x-generic"), "office-calendar": ("x-office-calendar",),
+                  "preferences-desktop-icons": ("preferences-desktop-theme",)}
 
 GLYPHS = {
     "view-list-details": "\U000F0279",  # md-format_list_bulleted

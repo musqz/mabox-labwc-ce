@@ -745,7 +745,7 @@ class MenuWindow(Gtk.Window):
         if m:
             size = int(m.group(1))
         solar_logo = ""
-        if it.icon == "mbwl-mus" and self.cfg.get("menu_icons") == "solar" and self.cfg.get("icon_theme") == "BeautySolar":
+        if it.icon == "mbwl-mus" and self.cfg.get("menu_icons") == "solar" and Gtk.Settings.get_default().get_property("gtk-icon-theme-name") == "BeautySolar":
             data = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
             solar_logo = os.path.join(data, "musbox", "logo-solar.svg")  # written by mbwl-colors
         if solar_logo and os.path.isfile(solar_logo) and size:
@@ -834,7 +834,8 @@ class MenuWindow(Gtk.Window):
         if not alts:
             return name
         theme = Gtk.Settings.get_default().get_property("gtk-icon-theme-name") or ""
-        own = (f"/{theme}/", f"/{theme.split('-')[0]}/")  # Numix-Circle inherits the rest of Numix
+        parts = theme.split("-")  # Numix-Circle-Light inherits from Numix-Circle and Numix
+        own = [f"/{'-'.join(parts[:i])}/" for i in range(1, len(parts) + 1)]
         found = []
         for n in (name, *alts):
             info = Gtk.IconTheme.get_default().lookup_icon(n, 24, 0)

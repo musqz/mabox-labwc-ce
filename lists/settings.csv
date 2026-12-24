@@ -6,6 +6,7 @@
 ^sep(Look)
 Menu settings,^checkout(menus),applications-other
 Colors,^checkout(colors),preferences-desktop-theme
+Icons,^checkout(icons),preferences-desktop-icons
 Bar,^checkout(bar),preferences-desktop
 Logo,^checkout(logo),mbwl-mus
 ^sep(Tools)
@@ -102,8 +103,6 @@ Text color,^checkout(bartext),preferences-desktop-theme
 {bar:font_scale=2.5} Giant,mbwl-settings --do "mbwl-bar set font_scale=2.5 scale=2.5" --tag barsize,format-text-bold
 
 ^tag(barlook)
-^sep(Buttons)
-{bar:icons=glyph} Glyph icons,mbwl-settings --do "mbwl-bar set icons={bar:icons=glyph?theme:glyph}" --tag barlook,format-text-bold
 ^sep(Look)
 {bar:opacity=1.0} Opaque,mbwl-settings --do "mbwl-bar set opacity=1.0" --tag barlook,object-select
 {bar:opacity=0.7} Translucent,mbwl-settings --do "mbwl-bar set opacity=0.7" --tag barlook,object-select
@@ -195,7 +194,6 @@ Remove the last workspace,mbwl-settings --do "mbwl-workspaces remove" --tag barp
 
 ^tag(bartray)
 ^sep(System tray)
-Icon size,^checkout(bartraysize),zoom-original
 Show or hide icons,^checkout(trayicons),preferences-system-notifications
 ^tag(bartraysize)
 ^sep(Icon size)
@@ -331,7 +329,6 @@ Item font and size,^checkout(menufont),preferences-desktop-font
 Title font and size,^checkout(menutitle),preferences-desktop-font
 ^sep(Look)
 Shape and size,^checkout(menulook),applications-other
-Icons,^checkout(menuicons),preferences-desktop-icons
 {menu:apps_in_submenu=true} Applications in a submenu,mbwl-settings --do "mbwl-menucfg toggle apps_in_submenu" --tag menus,applications-other,,toggle=1
 Where menus open,^checkout(menuplace),view-restore
 Menu header (start menu and panels),^checkout(menuheader),image-x-generic
@@ -413,11 +410,15 @@ Choose font,^pipe(mbwl-menucfg --title-fonts),preferences-desktop-font
 ^sep(Menu frame color)
 {frame_colors}
 
-^tag(menuicons)
-^sep(Icons)
-Size,^checkout(menuiconsize),zoom-original
+^tag(icons)
+^sep(Theme)
 Icon theme,^pipe(mbwl-menucfg --icon-themes),preferences-desktop-icons
-Icon Style,^pipe(mbwl-menucfg --menu-icons),preferences-desktop-icons
+^sep(Menus)
+Menu icons,^pipe(mbwl-menucfg --menu-icons),preferences-desktop-icons
+Menu icon size,^checkout(menuiconsize),zoom-original
+^sep(Bar)
+{bar:icons=glyph} Glyph icons,mbwl-settings --do "mbwl-bar set icons={bar:icons=glyph?theme:glyph}" --tag icons,format-text-bold
+Tray icon size,^checkout(bartraysize),zoom-original
 
 ^tag(menuiconsize)
 ^sep(Icon size)

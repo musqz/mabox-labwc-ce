@@ -69,8 +69,6 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
     for k in ("search", "apps_in_submenu", "grow"):
         if m.get(k) == "false":
             cfg[k] = "false"
-    if re.fullmatch(r"[A-Za-z0-9_.+-]{1,40}", m.get("icon_theme", "")):
-        cfg["icon_theme"] = m["icon_theme"]
     if m.get("profile") and all(re.fullmatch(r"#[0-9a-fA-F]{6}", m.get(f"pc_{k}", "")) for k in PROFILE_KEYS):
         cfg["profile"] = {k: m[f"pc_{k}"] for k in PROFILE_KEYS}
     if m.get("font_size", "").isdigit() and 8 <= int(m["font_size"]) <= 24:
