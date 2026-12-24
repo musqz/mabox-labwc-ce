@@ -321,7 +321,10 @@ class MenuWindow(Gtk.Window):
             index = sel.get_index() if was else None
             col.width = self.col_width(col.tag)  # a new title may be wider; banners scale to it
             col.box.set_size_request(col.width, -1)
+            added = bool(col.rows) and self.is_back(col.rows[0]) and not col.rows[0].cmd  # by add_back
             self.fill(col)
+            if added:
+                self.add_back(col)  # before the indexes below are matched
             if sub:
                 col.open = next((n for n, it in enumerate(col.rows) if it.submenu == sub), None)
                 if col.open is None:
@@ -652,6 +655,7 @@ class MenuWindow(Gtk.Window):
         return it.desc.startswith("<<<")
 
     def has_thumbs(self, tag: str) -> bool:
+        self.load(tag)  # a ^pipe() is only known once it has run, as when it flies out
         return any(it.kind != "sep" and self.is_thumb(it) for it in self.menus.get(tag, []))
 
     def on_hover(self, ci: int, i: int) -> None:

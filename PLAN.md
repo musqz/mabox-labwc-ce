@@ -100,9 +100,9 @@ Het bureaublad kleurt mee met de wallpaper of een kleurprofiel (zoals Mabox en d
 ## Fase 3 — Exit-dialoog en zijpanelen
 **Taken**
 - [x] Exit-CSV: lock, logout, suspend, reboot, poweroff; `W-x` opent hem gecentreerd.
-- [ ] Minstens één zijpaneel via dezelfde CSV-engine (anchor links/rechts, volle hoogte).
+- Zijpanelen zijn vervallen (2026-12-24).
 
-**Klaar als:** exit en zijpaneel werken met dezelfde config en thema.
+**Klaar als:** exit werkt met dezelfde config en thema.
 
 ## Fase 4 — Lock, wallpaper, screenshots
 **Taken**
