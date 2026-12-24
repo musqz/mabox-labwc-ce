@@ -46,8 +46,7 @@ def header(name: str) -> list:
     return parse(out)[ROOT]
 
 
-def toggle(lock: str) -> None:
-    """A second call closes the running menu instead of opening another."""
+def close(lock: str) -> None:
     try:
         with open(lock) as fh:
             pid = int(fh.read())
@@ -58,6 +57,11 @@ def toggle(lock: str) -> None:
             sys.exit(0)
     except (OSError, ValueError):
         pass
+
+
+def toggle(lock: str) -> None:
+    """A second call closes the running menu instead of opening another."""
+    close(lock)
     with open(lock, "w") as fh:
         fh.write(str(os.getpid()))
 
@@ -74,8 +78,13 @@ ap.add_argument("--at-pointer", action="store_true", help="open at the mouse poi
 ap.add_argument("--config", default=os.path.join(CFG_DIR, "mbwl-menurc"))
 ap.add_argument("--tag", default=ROOT)
 ap.add_argument("--no-search", action="store_true", help="hide the search field")
+ap.add_argument("--close", action="store_true", help="close the open menu, never open one")
 ap.add_argument("--dump", action="store_true", help="print the menu tree and exit")
 args = ap.parse_args()
+lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
+if args.close:
+    close(lock)
+    sys.exit(0)
 start_menu = not (args.csv or args.csv_cmd or args.side)  # only the root menu gets a header
 
 if args.csv_cmd:
@@ -101,7 +110,6 @@ if args.dump:
 if not any(menus.values()):
     sys.exit("mbwl-menu: no menu entries found")
 
-lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
 toggle(lock)
 try:
     from .window import run
