@@ -56,7 +56,7 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
     if m.get("title_size", "").isdigit() and 8 <= int(m["title_size"]) <= 24:
         cfg["title_size"] = m["title_size"]
     for k in ("place_root", "place_settings", "place_exit", "place_other"):
-        if m.get(k) in ("top", "center", "pointer"):
+        if m.get(k) in ("top", "center", "pointer") or (k == "place_settings" and m.get(k) in ("bottom", "left", "right")):
             cfg[k] = m[k]
     if m.get("menu_icons") in ("nerd", "solar"):
         cfg["menu_icons"] = m["menu_icons"]

@@ -373,6 +373,8 @@ class MenuWindow(Gtk.Window):
             # along the screen edge, below the bar; flyouts open towards the middle. Full height, or as tall as the list at the top or bottom
             h, mx = side, 0
             v = "top" if full else self.cfg["panel_height"]
+        if self.mon and h != "center" and not self.at:
+            GtkLayerShell.set_monitor(self, self.mon)
         if h == "center":
             # the window grows with each flyout; a fixed left edge keeps the first column in place
             mon = self.mon or Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
@@ -608,9 +610,6 @@ class MenuWindow(Gtk.Window):
             if base and not any(self.is_back(it) for it in self.cols[base].rows):
                 self.add_back(self.cols[base])
                 return self.layout()
-            if self.full_side:  # the column shown is the panel, as tall as the first one
-                self.cols[base].box.set_size_request(self.cols[base].width, self.cols[0].box.get_size_request()[1])
-                hs[base] = max(hs[base], hs[0])
             # against the edge the menu opened from: the bottom when it grows upward
             ys[:base + 1] = [total - h if self.valign == "bottom" else max(0, min(ys[0], total - h)) for h in hs[:base + 1]]
             for i in range(base + 1, n):
@@ -1041,7 +1040,8 @@ class MenuWindow(Gtk.Window):
 
 
 def run(menus, cfg, tag=ROOT, at_pointer=False, reload=None) -> None:
-    # a centered menu opens on the output under the pointer
-    found = locate_pointer() if at_pointer or (cfg["menu_halign"] == "center" and not cfg.get("menu_side")) else None
+    # a centered or edge menu opens on the output under the pointer
+    placed = cfg["menu_halign"] != "left" or cfg["menu_valign"] == "center"
+    found = locate_pointer() if at_pointer or (placed and not cfg.get("menu_side")) else None
     MenuWindow(menus, cfg, tag, found if at_pointer else None, reload, found[2] if found else None)
     Gtk.main()
