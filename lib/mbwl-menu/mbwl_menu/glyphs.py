@@ -49,6 +49,7 @@ GLYPHS = {
     "notifications-disabled": "\U000F009B",  # md-bell_off
     "system-software-update": "\U000F06B0",  # md-update
     "camera-photo": "\U000F0100",  # md-camera
+    "preferences-desktop-screensaver": "\U000F0176",  # md-coffee
     "drive-harddisk": "\U000F02CA",  # md-harddisk
     "view-refresh": "\U000F0450",  # md-refresh
     "video-display": "\U000F0379",  # md-monitor

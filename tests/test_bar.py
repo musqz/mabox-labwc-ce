@@ -226,6 +226,19 @@ class WriteTest(unittest.TestCase):
         self.assertEqual(c["on-click-middle"], "mbwl-capture click middle")
         self.assertNotIn("custom/capture", self.bars(capture="false")[0])
 
+    def test_caffeine(self):
+        with mock.patch.object(bar, "CAFFEINE", "/nonexistent"):  # not the flag of the running session
+            self.assertIn("idle_inhibitor", self.bars()[0]["modules-right"])
+            self.assertNotIn("idle_inhibitor", self.bars(caffeine="false")[0])
+
+    def test_caffeine_survives_a_new_waybar(self):
+        with tempfile.TemporaryDirectory() as d:
+            flag = os.path.join(d, "on")
+            with mock.patch.object(bar, "CAFFEINE", flag):
+                self.assertFalse(self.bars()[0]["idle_inhibitor"]["start-activated"])
+                open(flag, "w").close()
+                self.assertTrue(self.bars()[0]["idle_inhibitor"]["start-activated"])
+
     def test_updates_button(self):
         b = self.bars()[0]
         self.assertIn("custom/updates", b["modules-right"])

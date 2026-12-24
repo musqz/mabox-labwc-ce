@@ -170,12 +170,14 @@ GLYPH_CSS = """
 }
 
 #custom-captureicon,
+#idle_inhibitor,
 #custom-power {
   font-family: "Symbols Nerd Font Mono", "Symbols Nerd Font", "Noto Sans", Sans;
   font-size: @mb_glyph;
 }
 
 #custom-captureicon,
+#idle_inhibitor,
 #custom-updates,
 #custom-power {
   padding: 0 8px;
@@ -183,6 +185,7 @@ GLYPH_CSS = """
 }
 
 #custom-captureicon:hover,
+#idle_inhibitor:hover,
 #custom-updates:hover,
 #custom-power:hover {
   background-color: alpha(@mb_accent, 0.35);
@@ -199,7 +202,7 @@ CAPSULE_CSS = """
 /* every module as a pill (mbwl-bar capsules=true) */
 #image, #custom-wsedit, #workspaces, #taskbar, #tray, #wireplumber, #custom-music, #custom-musictime, #clock,
 #cpu, #memory, #custom-hw-swap, #custom-hw-net, #custom-hw-io,
-#custom-capture, #custom-captureicon, #custom-updates, #custom-power {
+#custom-capture, #custom-captureicon, #idle_inhibitor, #custom-updates, #custom-power {
   background-color: alpha(@mb_bg_alt, 0.9);
   border-radius: @mb_capradius;
   margin: 4px 2px;
@@ -218,7 +221,7 @@ CAPSULE_CSS = """
 }
 
 #image:hover, #custom-wsedit:hover, #wireplumber:hover, #custom-music:hover, #custom-musictime:hover,
-#custom-capture:hover, #custom-captureicon:hover, #custom-updates:hover, #custom-power:hover {
+#custom-capture:hover, #custom-captureicon:hover, #idle_inhibitor:hover, #custom-updates:hover, #custom-power:hover {
   background-color: alpha(@mb_accent, 0.5);
 }
 """
@@ -243,7 +246,7 @@ def blocks_css(c: dict[str, str]) -> str:
 window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 
 #image, #custom-wsedit, #tray, #wireplumber, #custom-music, #custom-musictime,
-#custom-capture, #custom-captureicon, #custom-updates, #custom-power {{
+#custom-capture, #custom-captureicon, #idle_inhibitor, #custom-updates, #custom-power {{
   background-color: {block};
   border-radius: 0;
   margin: 0 1px;
@@ -292,7 +295,7 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 }}
 
 #image:hover, #custom-wsedit:hover, #wireplumber:hover, #custom-music:hover, #custom-musictime:hover,
-#custom-capture:hover, #custom-captureicon:hover, #custom-updates:hover, #custom-power:hover,
+#custom-capture:hover, #custom-captureicon:hover, #idle_inhibitor:hover, #custom-updates:hover, #custom-power:hover,
 #workspaces button:hover, #taskbar button:hover {{
   background-color: {lit};
 }}
@@ -307,7 +310,7 @@ window#waybar {{ background-color: alpha({strip}, @mb_opacity); }}
 
 # base color of each module for [bar] text=multi
 TEXT_HUES = {"#custom-music, #custom-musictime": "#2ec4b6", "#wireplumber": "#70b433", "#clock": "#efc541",
-             "#custom-updates": "#ff5e56", "#custom-captureicon, #custom-power": "#b07cff",
+             "#custom-updates": "#ff5e56", "#custom-captureicon, #idle_inhibitor, #custom-power": "#b07cff",
              "#custom-wsedit, #workspaces button label, #taskbar button label": "#368aeb"}
 
 
@@ -419,7 +422,7 @@ def look_css(c: dict[str, str]) -> str:
         # the first module of each group on the right: the icon image when there is one, and the first graph that is on
         mods = bar_modules()
         graphs = {"cpu", "memory", "custom/hw-swap", "custom/hw-net", "custom/hw-io"}
-        starts = ["image#capture" if "image#capture" in mods else "custom/captureicon",
+        starts = [next((m for m in mods if m in ("image#capture", "custom/captureicon")), "idle_inhibitor"),
                   "image#updates" if "image#updates" in mods else "custom/updates",
                   next((m for m in mods if m in graphs), "cpu"), "tray", "wireplumber", "clock"]
         first = ", ".join("#" + m.replace("image#", "image.").replace("custom/", "custom-") for m in starts)
@@ -459,6 +462,9 @@ def write_bar_css(c: dict[str, str]) -> None:
     css = open(tpl, encoding="utf-8").read() + BUTTON_CSS + GLYPH_CSS + (CAPSULE_CSS if mbwl_conf.get("bar", "capsules", "false") == "true" and not blocks else "") + clock_css() + (blocks_css(c) + graph_css(c) if blocks else "") + text_css(c, blocks) + look_css(c)
     if blocks and mbwl_conf.get("bar", "block_colors", "theme") == "multi":
         css += block_colors_css(c)
+    # after every block and text color: the button that is on has to stand out
+    css += "\n#idle_inhibitor.activated { background-color: @mb_accent; color: @mb_accent_fg; }\n"
+    css += "#idle_inhibitor.activated:hover { background-color: alpha(@mb_accent, 0.75); }\n"
     with open(os.path.join(bar, "style.css"), "w", encoding="utf-8") as fh:
         fh.write(re.sub(r"@mb_(\w+)", lambda m: tokens.get(m.group(1), m.group(0)), css))
 
