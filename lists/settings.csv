@@ -337,19 +337,15 @@ Icons,^checkout(menuicons),preferences-desktop-icons
 Where menus open,^checkout(menuplace),view-restore
 Menu header (settings and start menu),^checkout(menuheader),image-x-generic
 {menu:search=true} Search field,mbwl-settings --do "mbwl-menucfg toggle search" --tag menus,edit-find,,toggle=1
-^sep(Panel)
-Size,^checkout(menupanel),view-restore
 ^sep(Edit)
 Favorites (after a main menu reset),geany ${XDG_CONFIG_HOME:-$HOME/.config}/musbox/jgmenu/favorites.csv,document-edit
 Main menu,geany $HOME/.config/musbox/jgmenu/prepend.csv,document-edit
 Main menu (end),geany $HOME/.config/musbox/jgmenu/append.csv,document-edit
 Exit menu,geany $HOME/.config/musbox/jgmenu/exit.csv,document-edit
-Right side panel,geany $HOME/.config/musbox/jgmenu/right.csv,document-edit
 Menu look file,geany $HOME/.config/musbox/mbwl-menurc,document-edit
 Desktop right-click menu,geany $HOME/.config/musbox/menu.xml,document-edit
 ^sep(Reset)
 Reset main menu and favorites,mbwl-settings --do "mbwl-reset-wl prepend append favorites" --tag menus,edit-undo
-Reset right side panel,mbwl-settings --do "mbwl-reset-wl right" --tag menus,edit-undo
 Reset exit menu,mbwl-settings --do "mbwl-reset-wl exit" --tag menus,edit-undo
 Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-undo
 
@@ -380,19 +376,6 @@ Reset menu settings,mbwl-settings --do "mbwl-menucfg reset" --tag menus,edit-und
 ^tag(menuheader)
 ^sep(Image above a menu)
 {menu:header=thumb} Header picture,mbwl-settings --do "mbwl-menucfg set header={menu:header=thumb?off:thumb}" --tag menuheader,preferences-desktop-wallpaper
-
-^tag(menupanel)
-^sep(Side panel width)
-{menu:panel_width=} As opened,mbwl-settings --do "mbwl-menucfg set panel_width=" --tag menupanel,edit-undo
-{menu:panel_width=220} Narrow,mbwl-settings --do "mbwl-menucfg set panel_width=220" --tag menupanel,zoom-out
-{menu:panel_width=280} Normal,mbwl-settings --do "mbwl-menucfg set panel_width=280" --tag menupanel,zoom-original
-{menu:panel_width=340} Wide,mbwl-settings --do "mbwl-menucfg set panel_width=340" --tag menupanel,zoom-in
-{menu:panel_width=420} Extra wide,mbwl-settings --do "mbwl-menucfg set panel_width=420" --tag menupanel,zoom-in
-^sep(Side panel height)
-{menu:panel_height=full} Full height,mbwl-settings --do "mbwl-menucfg set panel_height=full" --tag menupanel,view-fullscreen
-{menu:panel_height=top} At the top,mbwl-settings --do "mbwl-menucfg set panel_height=top" --tag menupanel,go-top
-{menu:panel_height=center} In the middle,mbwl-settings --do "mbwl-menucfg set panel_height=center" --tag menupanel,view-restore
-{menu:panel_height=bottom} At the bottom,mbwl-settings --do "mbwl-menucfg set panel_height=bottom" --tag menupanel,go-bottom
 
 ^tag(menufont)
 ^sep(Item font)

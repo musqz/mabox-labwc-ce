@@ -76,22 +76,11 @@ class MenuCfgTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 mc.main(["set", arg])
 
-    def test_apps_and_panel_width(self):
+    def test_apps_in_submenu_reaches_the_menu(self):
         mc.main(["toggle", "apps_in_submenu"])
-        mc.main(["set", "panel_width=340"])
         cfg = config.load(None)
         config.apply_conf(cfg, CONF)
-        self.assertEqual((cfg["apps_in_submenu"], cfg["panel_width"]), ("false", "340"))
-        mc.main(["set", "panel_height=top"])
-        cfg = config.load(None)
-        config.apply_conf(cfg, CONF)
-        self.assertEqual(cfg["panel_height"], "top")
-        with self.assertRaises(SystemExit):
-            mc.main(["set", "panel_height=middle"])
-        mc.main(["set", "panel_width="])
-        self.assertEqual(mc.load()["panel_width"], "")
-        with self.assertRaises(SystemExit):
-            mc.main(["set", "panel_width=50"])
+        self.assertEqual(cfg["apps_in_submenu"], "false")
 
     def test_profile_name_is_checked(self):
         with self.assertRaises(SystemExit):

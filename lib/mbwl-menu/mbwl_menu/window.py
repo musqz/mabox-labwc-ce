@@ -201,7 +201,6 @@ class MenuWindow(Gtk.Window):
         self.refreshing = False
         self.refresh_again = False
         self.glyph_font = self._glyph_font() if cfg.get("glyph_icons") == "true" else ""
-        self.full_side = bool(cfg.get("menu_side")) and cfg.get("panel_height") not in ("top", "center", "bottom")
         self.halign, self.valign = cfg["menu_halign"], cfg["menu_valign"]
         self.cols: list[Column] = []
         self.tag0 = tag
@@ -229,8 +228,6 @@ class MenuWindow(Gtk.Window):
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: self.close_menu())
         self.connect("destroy", Gtk.main_quit)
-        if self.full_side:
-            self.connect_after("size-allocate", self.fill_side)
         self.add_column(tag)
         self.cols[0].box.pack_start(self.entry, False, False, 2)
         self.cols[0].box.reorder_child(self.entry, 0)
@@ -367,12 +364,6 @@ class MenuWindow(Gtk.Window):
                 h, mx = "right", max(0, width - x - w)
             else:
                 h, mx = "left", x
-        side = self.cfg.get("menu_side")
-        full = self.full_side
-        if side:
-            # along the screen edge, below the bar; flyouts open towards the middle. Full height, or as tall as the list at the top or bottom
-            h, mx = side, 0
-            v = "top" if full else self.cfg["panel_height"]
         if self.mon and h != "center" and not self.at:
             GtkLayerShell.set_monitor(self, self.mon)
         if h == "center":
@@ -386,7 +377,7 @@ class MenuWindow(Gtk.Window):
         self.margin_x, self.room_x = mx, mon.get_geometry().width - mx
         for edge, on, margin in (
             (GtkLayerShell.Edge.LEFT, h == "left", mx), (GtkLayerShell.Edge.RIGHT, h == "right", mx),
-            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom" or full, 0 if side else my),
+            (GtkLayerShell.Edge.TOP, v == "top", my), (GtkLayerShell.Edge.BOTTOM, v == "bottom", my),
         ):
             GtkLayerShell.set_anchor(self, edge, on)
             GtkLayerShell.set_margin(self, edge, margin)
@@ -433,7 +424,7 @@ class MenuWindow(Gtk.Window):
         base = num(self.cfg, "menu_width")
         if tag.startswith("pipe:"):
             self.load(tag)
-        if self.cfg.get("grow") == "false" or (self.cfg.get("menu_side") and tag == self.tag0):
+        if self.cfg.get("grow") == "false":
             return base
         parts = self.cfg["font"].replace("px", "").rsplit(" ", 1)
         family, size = (parts[0], parts[1]) if len(parts) == 2 and parts[1].isdigit() else ("Sans", "12")
@@ -580,8 +571,6 @@ class MenuWindow(Gtk.Window):
         n = len(self.cols)
         ws = [c.width for c in self.cols]
         hs = [c.box.get_preferred_height()[1] for c in self.cols]
-        if self.full_side:
-            hs[0] = max(hs[0], self.cols[0].box.get_size_request()[1])  # set by fill_side to the surface height
         maxh = self._max_height()
         ys = [0] * n
         if self.valign == "bottom":
@@ -629,13 +618,6 @@ class MenuWindow(Gtk.Window):
         self.resize(1, 1)
         if win:
             win.input_shape_combine_region(region, 0, 0)
-
-    def fill_side(self, _w, alloc) -> None:
-        """The panel column takes the height the compositor gave the surface."""
-        box = self.cols[0].box
-        if box.get_size_request()[1] != alloc.height:
-            box.set_size_request(num(self.cfg, "menu_width"), alloc.height)
-            self.layout()
 
     def on_search(self, *_) -> None:
         for tag in self.searches:
@@ -1039,6 +1021,6 @@ class MenuWindow(Gtk.Window):
 def run(menus, cfg, tag=ROOT, at_pointer=False, reload=None) -> None:
     # a centered or edge menu opens on the output under the pointer
     placed = cfg["menu_halign"] != "left" or cfg["menu_valign"] == "center"
-    found = locate_pointer() if at_pointer or (placed and not cfg.get("menu_side")) else None
+    found = locate_pointer() if at_pointer or placed else None
     MenuWindow(menus, cfg, tag, found if at_pointer else None, reload, found[2] if found else None)
     Gtk.main()

@@ -31,7 +31,7 @@ def load(path: str | None) -> dict[str, str]:
 
 
 RANGES = {"icon_size": (0, 48), "menu_border": (0, 10), "menu_radius": (0, 30), "item_radius": (0, 20),
-          "menu_width": (120, 600), "item_height": (14, 60), "panel_width": (160, 600), "sep_thickness": (0, 4)}  # same limits as mbwl-menucfg
+          "menu_width": (120, 600), "item_height": (14, 60), "sep_thickness": (0, 4)}  # same limits as mbwl-menucfg
 
 
 def apply_conf(cfg: dict[str, str], path: str) -> None:
@@ -64,8 +64,6 @@ def apply_conf(cfg: dict[str, str], path: str) -> None:
         cfg["frame_color"] = m["frame_color"]
     if m.get("sep_halign") in ("left", "center", "right"):
         cfg["sep_halign"] = m["sep_halign"]
-    if m.get("panel_height") in ("full", "top", "center", "bottom"):
-        cfg["panel_height"] = m["panel_height"]
     for k in ("search", "apps_in_submenu", "grow"):
         if m.get(k) == "false":
             cfg[k] = "false"
