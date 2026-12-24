@@ -78,6 +78,8 @@ lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "mbwl-menu.pid")
 if args.close:
     close(lock)
     sys.exit(0)
+if args.csv_cmd == "mbwl-settings --csv":  # the chosen place wins, also over --side
+    args.side, args.place = None, "settings"
 start_menu = not (args.csv or args.csv_cmd or args.side)  # only the root menu gets a header
 
 if args.csv_cmd:
@@ -133,7 +135,8 @@ try:
         where = cfg["place_" + args.place]
         at_pointer = where == "pointer"
         if not at_pointer:
-            cfg.update(menu_halign="center", menu_valign="top" if where == "top" else "center")
+            h, v = {"top": ("center", "top"), "bottom": ("center", "bottom"), "left": ("left", "center"), "right": ("right", "center")}.get(where, ("center", "center"))
+            cfg.update(menu_halign=h, menu_valign=v)
     elif args.center:
         cfg.update(menu_halign="center", menu_valign="center")
     if not (start_menu or args.csv_cmd == "mbwl-settings --csv"):

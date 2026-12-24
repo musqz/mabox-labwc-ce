@@ -103,6 +103,7 @@ GLYPHS = {
     "document-open": "\U000F0770",  # md-folder_open
     "edit-delete": "\U000F01B4",  # md-delete
     "go-previous": "\U000F004D",  # md-arrow_left
+    "go-next": "\U000F0054",  # md-arrow_right
     "media-playback-start": "\U000F040A",  # md-play
     "media-playback-stop": "\U000F04DB",  # md-stop
     "media-playlist-repeat": "\U000F0458",  # md-repeat_once
