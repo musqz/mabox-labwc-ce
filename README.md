@@ -17,6 +17,8 @@ Created and developed with claude-code pro.
   <a href="docs/img/screenshot.jpg"><img src="docs/img/screenshot.jpg" width="100%" alt="Desktop with the bar, the settings menu, conky panels and the audio visualizer"></a>
   <a href="docs/img/screenshot-2.jpg"><img src="docs/img/screenshot-2.jpg" width="49%" alt="Yellow theme with the bar button settings open"></a>
   <a href="docs/img/screenshot-3.jpg"><img src="docs/img/screenshot-3.jpg" width="49%" alt="Cyan theme with the default apps menu open"></a>
+  <a href="docs/img/screenshot-4.jpg"><img src="docs/img/screenshot-4.jpg" width="49%" alt="Purple theme with the login screen style menu open"></a>
+  <a href="docs/img/screenshot-5.jpg"><img src="docs/img/screenshot-5.jpg" width="49%" alt="Purple theme with the color profiles menu open and a different icon theme"></a>
 </p>
 
 ## Install
