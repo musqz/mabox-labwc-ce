@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Show the BeautySolar tray icon for Vorta.
 - Add `mbwl-version`: versions, system and paths beside the MUS logo, for bug reports and developers.
 - Add your own icon theme to the menu list by folder name, and remove it again.
 - Add Settings → Icons: one icon theme for the desktop, menus and bar; Nerd glyphs or theme icons in the menus other than the start menu.
